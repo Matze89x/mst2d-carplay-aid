@@ -8,7 +8,7 @@ Stand: 2026-11-05. Alle Angaben stammen aus Protokollen von Radios, die beim Tes
 
 | | Test 1 (Beta 4) | Test 2 (Beta 6) |
 |---|---|---|
-| Fahrzeug | Tester, Radio `3Q0 035 874 C`, Kombi `3G0 920 791 B` (Angabe des Testers) | Fahrzeug des Projekteigners |
+| Fahrzeug | Tester, Radio MU 0879 mit 12,3"-AID (Teilenummern nicht genannt) | Fahrzeug des Projekteigners |
 | Prüfung (Dateigrößen, Variante `runHMI.sh`) | bestanden (Standardvariante) | bestanden (NavIgnore-Variante des Radios) |
 | Installation (Sicherung auf Radio **und** SD-Karte) | grün, Dateien wie erwartet | grün, Dateien wie erwartet |
 | Radio startet danach | ja, **aber** Navigationsprogramm stürzte beim Start ab (`run fault … signal 11 … ip 0`) | ja, **kein** Absturz im Start (ein Lauf) |
@@ -94,9 +94,10 @@ Anlass: das Projekt `tetesh/mst2-delphi-mod` (Android Auto im AID desselben Zuge
 
 ## Nächste Schritte
 
-1. Die Bibliotheken **einzeln** zuschalten (NavigationServer-Teil, dann MediaHandler-Teil, dann CarPlay-Teil), auf dem Tisch, mit Dauer-Logger.
-2. Das iPhone-Protokoll mitsichern (`iap2.log`).
-3. Erst nach einem Lauf mit angeschlossenem iPhone ohne Ausfall wieder Fahrzeugtests empfehlen.
+1. **beta.12 im Fahrzeug:** installieren, **kein iPhone** anschließen, mindestens 12 Minuten warten (Motor läuft). Setzt sich das Radio auch ohne iPhone zurück, war die Annahme zum CRC-Vertrag falsch oder unvollständig ([`INTEGRITAET.md`](INTEGRITAET.md)).
+2. Nur bei stabilem Radio: iPhone anschließen, dann eine Route starten; Protokolle sichern (das iPhone-Protokoll `iap2.log` wird mitgesichert).
+3. Die frühere Stufen-Prüfung (Bibliotheken einzeln zuschalten) ist **entfernt**; sie veränderte `runHMI.sh` in jeder Stufe und war damit nicht mehr aussagekräftig.
+4. Erst nach einem Lauf mit angeschlossenem iPhone ohne Ausfall wieder weitere Fahrzeugtests empfehlen. Geplant danach: der Videostrom nach dem Aufbau des Werksstroms des Radios und das Anfordern des Kartenbilds beim iPhone (`showUI`, `forceKeyFrame`); beides noch nicht umgesetzt.
 
 ## Fehler in unseren Werkzeugen, die die Tests aufgedeckt haben (behoben)
 
@@ -121,7 +122,7 @@ Status: 2026-11-05. All statements come from logs that the radios wrote to the S
 
 | | Test 1 (beta 4) | Test 2 (beta 6) |
 |---|---|---|
-| Vehicle | Tester, radio `3Q0 035 874 C`, cluster `3G0 920 791 B` (as reported by the tester) | Vehicle of the project owner |
+| Vehicle | Tester, radio MU 0879 with a 12.3" AID (part numbers not given) | Vehicle of the project owner |
 | Check (file sizes, `runHMI.sh` variant) | passed (standard variant) | passed (the radio's NavIgnore variant) |
 | Installation (backup on the radio **and** SD card) | green, files as expected | green, files as expected |
 | Radio starts afterwards | yes, **but** the navigation program crashed at startup (`run fault … signal 11 … ip 0`) | yes, **no** crash at startup (one run) |
@@ -207,9 +208,10 @@ Reason: the project `tetesh/mst2-delphi-mod` (Android Auto in the AID of the sam
 
 ## Next steps
 
-1. Enable the libraries **one at a time** (NavigationServer part, then MediaHandler part, then CarPlay part), on a bench, with the permanent logger.
-2. Save the iPhone log as well (`iap2.log`).
-3. Recommend vehicle tests again only after a run with a connected iPhone without a drop-out.
+1. **beta.12 in a vehicle:** install, connect **no iPhone**, wait at least 12 minutes (engine running). If the radio resets even without an iPhone, the assumption about the CRC contract was wrong or incomplete ([`INTEGRITAET.md`](INTEGRITAET.md)).
+2. Only with a stable radio: connect the iPhone, then start a route; save the logs (the iPhone log `iap2.log` is saved along).
+3. The earlier stage-by-stage test (enabling the libraries one at a time) is **removed**; it changed `runHMI.sh` in every stage and was therefore no longer conclusive.
+4. Recommend further vehicle tests only after a run with a connected iPhone without a drop-out. Planned after that: the video stream built like the radio's factory stream and requesting the map picture from the iPhone (`showUI`, `forceKeyFrame`); neither is implemented yet.
 
 ## Errors in our own tools that the tests uncovered (fixed)
 

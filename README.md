@@ -15,7 +15,7 @@
 > **Vorgesehene Hardware** (Teilenummern, Angabe des Projekteigners): Radio **3Q0 035 864** (ohne Index-Buchstabe oder A, B, C;
 > Delphi-MST2, Softwarestand `MST2_EU_VW_P0879D`) und Kombi **AID 1: 5NA 920 791** (ohne Index-Buchstabe oder A, B). Die Index-Buchstaben
 > sind eine Annahme des Projekteigners; entwickelt wurde mit einem Gerät dieser Teilenummern, welche Indizes im Einzelnen passen, ist nicht geprüft. Der Installer kann Teilenummern nicht prüfen – er erkennt das Gerät
-> nur an den Dateien der Firmware. **Von einem Tester gemeldet** (Installation und Start in Ordnung): Radio 3Q0 035 874 C (MU 0879, `H29.319.115_STD2Nav_EU`) mit Kombi 3G0 920 791 B (12,3"-AID).
+> nur an den Dateien der Firmware. **Von einem Tester gemeldet** (Installation und Start in Ordnung): ein Radio mit MU 0879 (`H29.319.115_STD2Nav_EU`) und einem 12,3"-AID (Teilenummern des Testers hier nicht genannt).
 
 > [!CAUTION]
 > **Unfertige Beta – derzeit nur für Tests auf dem Tisch geeignet.** Zwei Fahrzeugtests (Beta 4 und Beta 6, zwei verschiedene Fahrzeuge): Installation und Deinstallation liefen sauber. **Aber:** sobald ein iPhone angeschlossen wird, geht das Radio nach etwa 1,5 Minuten aus bzw. startet neu und zeigt danach den blauen „EMERGENCY UPDATE"-Bildschirm (nach einem Neustart war das Radio jeweils wieder normal). Der Absturz des Navigationsprogramms beim Start trat mit Beta 5/6 nicht mehr auf. **CarPlay und die Karte im Kombi haben bisher nicht funktioniert;** die Ursache im Weg der iPhone-Verbindung ist noch nicht gefunden (siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). Das Projekt verändert Startdateien des Infotainment-Geräts und kann eine
@@ -38,6 +38,9 @@ Lizenz- und Herkunftshinweise stehen in [`LICENSE`](LICENSE) und [`NOTICE`](NOTI
 **Alle Unterschiede zum Original** – was neu ist, was entfernt wurde, was gleich blieb – stehen in
 [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md); der Abgleich aller Daten mit den Firmwaredateien in
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
+Weiteres: Änderungsverlauf je Beta in [`CHANGELOG.md`](CHANGELOG.md), die Prüfsummen der Systemverwaltung (warum Länge und CRC32 von
+`runHMI.sh` und `procman_core.cfg` gleich bleiben müssen) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), verwandte Projekte und Lizenzen in
+[`docs/QUELLEN.md`](docs/QUELLEN.md).
 
 ## Unterstütztes Gerät
 
@@ -203,7 +206,8 @@ Wir suchen Tester mit genau diesem Gerät. Ablauf, Voraussetzungen und was beric
 ## Was dieses Repository nicht enthält
 
 Keine Firmware, keine Signierschlüssel, keine Kartendaten, keine Herstellerdateien, keine Freischaltung von Telnet oder
-Konsole, keine Fahrzeug- oder Personendaten. Ein Prüfskript im Entwicklungsablauf verhindert, dass solche Dateien
+Konsole (auch keine Dateien der Community-Freischaltungen wie Congo/Duke oder NavIgnore), keinen Code oder Text anderer Projekte außer dem unter MIT
+stehenden Original (siehe [`docs/QUELLEN.md`](docs/QUELLEN.md)), keine Fahrzeug- oder Personendaten. Ein Prüfskript im Entwicklungsablauf verhindert, dass solche Dateien
 versehentlich eingecheckt werden. Beiträge dürfen deshalb ebenfalls nichts davon enthalten.
 
 ## Lizenz und Marken
@@ -231,7 +235,7 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 >
 > **Intended hardware** (part numbers, statement of the project owner): radio **3Q0 035 864** (no index letter, or A, B, C;
 > Delphi MST2, software stage `MST2_EU_VW_P0879D`) and cluster **AID 1: 5NA 920 791** (no index letter, or A, B). The index letters are an
-> assumption of the project owner; it was developed with a unit of these part numbers, which indices fit is not verified. The installer cannot check part numbers – it recognises the unit only by the firmware files. **Reported by a tester** (installation and boot OK): radio 3Q0 035 874 C (MU 0879, `H29.319.115_STD2Nav_EU`) with cluster 3G0 920 791 B (12.3" AID).
+> assumption of the project owner; it was developed with a unit of these part numbers, which indices fit is not verified. The installer cannot check part numbers – it recognises the unit only by the firmware files. **Reported by a tester** (installation and boot OK): a radio with MU 0879 (`H29.319.115_STD2Nav_EU`) and a 12.3" AID (the tester's part numbers are not given here).
 
 > [!CAUTION]
 > **Unfinished beta – currently suitable for bench tests only.** Two vehicle tests (beta 4 and beta 6, two different vehicles): installation and uninstall ran cleanly. **But:** as soon as an iPhone is connected, the radio switches off or restarts after about 1.5 minutes and then shows the blue "EMERGENCY UPDATE" screen (after a restart the radio was normal again each time). The navigation program crash at startup did not occur with beta 5/6. **CarPlay and the map in the cluster have not worked so far;** the cause on the iPhone connection path has not been found yet (see [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). This project modifies startup files of the infotainment unit and can cause a
@@ -254,6 +258,9 @@ License and attribution notices are in [`LICENSE`](LICENSE) and [`NOTICE`](NOTIC
 **All differences from the original** – what is new, what was removed, what stayed the same – are listed in
 [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md); the comparison of all data with the firmware files is in
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
+Also: the change history per beta in [`CHANGELOG.md`](CHANGELOG.md), the system manager's checksums (why length and CRC32 of `runHMI.sh` and
+`procman_core.cfg` have to stay the same) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), related projects and licences in
+[`docs/QUELLEN.md`](docs/QUELLEN.md).
 
 ## Supported unit
 
@@ -414,7 +421,8 @@ We are looking for testers with exactly this unit. Procedure, requirements and w
 
 ## What this repository does not contain
 
-No firmware, no signing material, no map data, no vendor files, no Telnet or console unlock, no vehicle or personal data. A
+No firmware, no signing material, no map data, no vendor files, no Telnet or console unlock (also no files of the community unlocks such as
+Congo/Duke or NavIgnore), no code or text of other projects except the MIT-licensed original (see [`docs/QUELLEN.md`](docs/QUELLEN.md)), no vehicle or personal data. A
 check script in the development workflow prevents such files from being committed by accident. Contributions must not contain
 any of this either.
 

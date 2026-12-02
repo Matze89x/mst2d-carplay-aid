@@ -24,10 +24,13 @@ Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests 
 1. Prüfen, ohne etwas zu ändern: `ksh install.sh --check` (meldet auch, ob die SD-Karte beschreibbar ist).
 2. Installieren: `ksh install.sh`. Der Installer sichert jede geänderte Datei auf dem Gerät **und** auf der SD-Karte und stellt
    bei einem Fehler die Originale selbst wieder her. Erst nach der Meldung „Installation erfolgreich abgeschlossen" neu starten.
-3. Testen (nur im Stand): Gerät startet normal? Radio/Medien weiterhin in Ordnung? iPhone anschließen, CarPlay starten,
+3. **Zuerst ohne iPhone (ab beta.12, entscheidender Test):** nach der Installation neu starten, **kein iPhone** anschließen und bei laufendem Motor
+   **mindestens 12 Minuten** warten. Setzt sich das Radio zurück (blauer „EMERGENCY UPDATE"-Bildschirm)? Wann? Dann nicht weitermachen, sondern Zeit notieren und Logs sichern.
+   Hintergrund: [`INTEGRITAET.md`](INTEGRITAET.md).
+4. Nur wenn das Radio stabil blieb, testen (nur im Stand): Gerät startet normal? Radio/Medien weiterhin in Ordnung? iPhone anschließen, CarPlay starten,
    Navigation starten: erscheinen Pfeile, Distanz, Straße, Ankunftszeit und Spuren im Kombi? Ändert sich die Kartenansicht
    im Kombi? Navigation beenden und iPhone trennen: kommt die Werkskarte zurück? Wiederverbinden und einen Zündungswechsel wiederholen.
-4. Deinstallieren: `ksh uninstall.sh` – entfernt alles vom Gerät; die Sicherungen auf der SD-Karte bleiben.
+5. Deinstallieren: `ksh uninstall.sh` – entfernt alles vom Gerät; die Sicherungen auf der SD-Karte bleiben.
 
 ## Was wir wissen möchten (bitte genau)
 
@@ -35,7 +38,7 @@ Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests 
 `mst2d-carplay-aid/sd_lauf<Nr>_<Kennung>/` sichern (Protokoll, Ablaufspur, Zustand vorher/nachher, Siegel, Sicherungen), beim Installer von Hand
 die komplette Ausgabe. Kurz beschreiben, was du gemacht hast und was passiert ist. Ohne Logs können wir den Fehler nicht finden.
 
-- Fahrzeug, Baujahr, Kombi-Generation (AID 1: 12,3″/1440×540 oder AID 2: 10,25″/1280×480), Teilenummern von Radio und Kombi (mit Index-Buchstaben), Zug und MU. Keine Seriennummern, keine Fahrgestellnummer.
+- Fahrzeug, Baujahr, Kombi-Generation (AID 1: 12,3″/1440×540 oder AID 2: 10,25″/1280×480), Teilenummern von Radio und Kombi (mit Index-Buchstaben), beim Kombi zusätzlich Software- und Hardwarestand aus Modul 17 (VCDS/OBD), Zug und MU. Keine Seriennummern, keine Fahrgestellnummer.
 - Ein Foto des Kombis bei laufender Navigation (Lage, Größe und Schärfe des Kartenfensters; Schriftgrößen).
 - iPhone-Modell, iOS-Version, Karten-App.
 - Ergebnis für: Start, Führung im Kombi, Karte, Trennen, Wiederverbinden, Zündungswechsel.
@@ -73,10 +76,13 @@ We welcome **volunteer testers with exactly this unit**. Without tests in a vehi
 1. Check without changing anything: `ksh install.sh --check` (also reports whether the SD card is writable).
 2. Install: `ksh install.sh`. The installer backs up every changed file on the unit **and** on the SD card and restores the
    originals itself on error. Reboot only after "Installation completed successfully".
-3. Test (parked only): does the unit start normally? Are radio/media still fine? Connect an iPhone, start CarPlay, start
+3. **Without an iPhone first (from beta.12, the decisive test):** after the installation restart, connect **no iPhone** and, with the engine running,
+   wait **at least 12 minutes**. Does the radio reset (blue "EMERGENCY UPDATE" screen)? When? If so, do not go on; note the time and save the logs.
+   Background: [`INTEGRITAET.md`](INTEGRITAET.md).
+4. Only if the radio stayed stable, test (parked only): does the unit start normally? Are radio/media still fine? Connect an iPhone, start CarPlay, start
    navigation: do arrows, distance, street, arrival time and lanes appear in the cluster? Does the cluster map change? End
    navigation and disconnect the iPhone: does the factory map return? Repeat reconnect and one ignition cycle.
-4. Uninstall: `ksh uninstall.sh` – removes everything from the unit; the backups on the SD card stay.
+5. Uninstall: `ksh uninstall.sh` – removes everything from the unit; the backups on the SD card stay.
 
 ## What we would like to know (please be precise)
 
@@ -84,7 +90,7 @@ We welcome **volunteer testers with exactly this unit**. Without tests in a vehi
 `mst2d-carplay-aid/sd_lauf<no>_<ID>/` (log, trace, state before/after, seal, backups); with the installer run by hand, the complete output.
 Briefly describe what you did and what happened. Without logs we cannot find the error.
 
-- Vehicle, model year, cluster generation (AID 1: 12.3″/1440×540 or AID 2: 10.25″/1280×480), part numbers of radio and cluster (with index letters), train and MU. No serial numbers, no VIN.
+- Vehicle, model year, cluster generation (AID 1: 12.3″/1440×540 or AID 2: 10.25″/1280×480), part numbers of radio and cluster (with index letters), for the cluster also software and hardware version from module 17 (VCDS/OBD), train and MU. No serial numbers, no VIN.
 - A photo of the cluster while navigation is running (position, size and sharpness of the map window; font sizes).
 - iPhone model, iOS version, map app.
 - Result for: boot, guidance in the cluster, map, disconnect, reconnect, ignition cycle.
