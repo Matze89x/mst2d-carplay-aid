@@ -27,6 +27,10 @@ Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests 
 3. **Zuerst ohne iPhone (ab beta.12, entscheidender Test):** nach der Installation neu starten, **kein iPhone** anschließen und bei laufendem Motor
    **mindestens 12 Minuten** warten. Setzt sich das Radio zurück (blauer „EMERGENCY UPDATE"-Bildschirm)? Wann? Dann nicht weitermachen, sondern Zeit notieren und Logs sichern.
    Hintergrund: [`INTEGRITAET.md`](INTEGRITAET.md).
+   **Mitschnitt (ab beta.13, weiterhin ohne iPhone):** die Navigation des Radios starten (beliebiges Ziel, Führung beginnen, das Auto muss nicht fahren),
+   das Kombi auf die Kartenansicht stellen und sie **mindestens 6 Minuten** zeigen, dabei einmal kurz auf eine andere Ansicht und zurück. Danach in den Lauf-Ordnern
+   auf der Karte nachsehen, ob `hook_mst2-eu-factory-ts.log` da ist (Textdatei, nur Kopfdaten, **keine Bilddaten**; [`MITSCHNITT.md`](MITSCHNITT.md)).
+   Zeigt das Kombi keine Karte der Werksnavigation, das im Bericht vermerken.
 4. Nur wenn das Radio stabil blieb, testen (nur im Stand): Gerät startet normal? Radio/Medien weiterhin in Ordnung? iPhone anschließen, CarPlay starten,
    Navigation starten: erscheinen Pfeile, Distanz, Straße, Ankunftszeit und Spuren im Kombi? Ändert sich die Kartenansicht
    im Kombi? Navigation beenden und iPhone trennen: kommt die Werkskarte zurück? Wiederverbinden und einen Zündungswechsel wiederholen.
@@ -79,6 +83,10 @@ We welcome **volunteer testers with exactly this unit**. Without tests in a vehi
 3. **Without an iPhone first (from beta.12, the decisive test):** after the installation restart, connect **no iPhone** and, with the engine running,
    wait **at least 12 minutes**. Does the radio reset (blue "EMERGENCY UPDATE" screen)? When? If so, do not go on; note the time and save the logs.
    Background: [`INTEGRITAET.md`](INTEGRITAET.md).
+   **Capture (from beta.13, still without an iPhone):** start the radio's own navigation (any destination, begin guidance; the car does not have to move),
+   set the cluster to its map view and keep it there for **at least 6 minutes**, switching once briefly to another view and back. Afterwards look in the run folders
+   on the card for `hook_mst2-eu-factory-ts.log` (text file, headers only, **no picture data**; [`MITSCHNITT.md`](MITSCHNITT.md)).
+   If the cluster shows no map from the factory navigation, note that in the report.
 4. Only if the radio stayed stable, test (parked only): does the unit start normally? Are radio/media still fine? Connect an iPhone, start CarPlay, start
    navigation: do arrows, distance, street, arrival time and lanes appear in the cluster? Does the cluster map change? End
    navigation and disconnect the iPhone: does the factory map return? Repeat reconnect and one ignition cycle.

@@ -15,3 +15,9 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-prote
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
   -I"$HERE/include" -I"$HERE/../rgi/include" -o "$OUT.guard" "$HERE/test/guard_host.c"
 "$OUT.guard"
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
+  -I"$HERE/include" -o "$OUT.fcap" "$HERE/test/fcap_host.c" "$HERE/src/factory_capture.c"
+"$OUT.fcap"
+# the capture runs inside the factory process on every write: random data against a buffer that ends at an inaccessible page (hosted libc)
+${CLANG:-clang} -std=gnu99 -O2 -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.fuzz" "$HERE/test/fcap_fuzz.c" "$HERE/src/factory_capture.c"
+"$OUT.fuzz"

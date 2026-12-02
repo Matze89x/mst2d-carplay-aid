@@ -85,6 +85,14 @@ Anlass: das Projekt `tetesh/mst2-delphi-mod` (Android Auto im AID desselben Zuge
 - **Stufen-Tests entfernt:** es gibt keine Bisect-Karte mehr. Karte 1 installiert und protokolliert, Karte 2 deinstalliert.
 - **Geprüft:** Knoten-Tests (`test/crc-neutral.test.cjs`, 40 Tests gesamt), Probeläufe mit `mksh` und `dash` im Container (CRC-Vertrag der installierten Dateien, byteidentische Deinstallation, auch der Community-Variante). **Nicht geprüft:** das Verhalten im Radio. Ob die Resets etwa 5,5 bis 6 Minuten nach dem Start (siehe Test 2) wirklich an der Abweichung liegen, ist eine **Annahme**; der entscheidende Test ist Installation, **kein iPhone**, mindestens 10 Minuten warten. Ob der Prozess-Parser die gekürzten Leerzeichen in `procman_core.cfg` verträgt, ist nicht im Radio erprobt (die Community-Skripte kürzen ebenso).
 
+## Neu in beta.13: Mitschnitt des Werksstroms, nur lesend (noch nicht im Auto geprüft)
+
+Anlass: Wir kennen den Aufbau des Videostroms, den die Navigation des Radios an das Kombi schickt, für **dieses** Radio und **dieses** Kombi nicht. Ein bei einem anderen Kombi (`5NA 920 790 D`) erprobtes Projekt nennt Zahlen, die nicht automatisch übertragbar sind. Unser eigener Strom (andere PID für die Tabelle PMT, Takt im Videopaket, nur PTS) war eine Annahme.
+
+- **Neu:** der Videoteil schreibt die **Struktur** des Werksstroms in `/dev/shmem/mst2-eu-factory-ts.log` (Datei im Arbeitsspeicher, höchstens 90 000 Byte; der Dauer-Logger kopiert sie als `hook_mst2-eu-factory-ts.log` auf die Karte). **Keine Bilddaten.** Aufbau und Grenzen: [`MITSCHNITT.md`](MITSCHNITT.md).
+- **Auslöser im Auto:** nur wenn die Navigation des Radios ihre Karte im Kombi zeigt (Ziel eingeben, Führung starten, Kartenansicht im Kombi, mindestens 6 Minuten, **ohne iPhone**). Ohne Werksnavigation oder ohne Kartenansicht bleibt die Datei aus; auch das ist ein Ergebnis.
+- **Geprüft:** Host-Test mit künstlichem Transportstrom (PAT, PMT, PCR, H.264 mit AUD/SPS/PPS/IDR, Leerpakete): Zählung, PTS/DTS, PCR-Wert, SPS/PPS-Bytes, Zählerfehler, versetzter Anfang, `writev` mit zwei Puffern, Daten ohne Synchronbytes, Grenzen, mehrfacher Aufruf, abgeschnittene Zeilen; Zufallstest mit 40 000 Schreibvorgängen gegen Puffer, die an einer gesperrten Seite enden. Die Bibliotheken werden gebaut und per `readelf` geprüft (keine neuen Importe). **Nicht geprüft:** das Verhalten im Radio, ob der Werksstrom überhaupt über `write`/`writev` läuft, die Wirkung auf die `NavigationServer`.
+
 ## Was wir **nicht** wissen
 
 - Warum das Radio ausgeht. Das Protokoll des iPhone-Teils (`/dev/shmem/iap2.log`, etwa 148 KB) liegt im Arbeitsspeicher und war nach dem Neustart weg; der Logger sicherte es damals nicht (inzwischen behoben).
@@ -94,10 +102,10 @@ Anlass: das Projekt `tetesh/mst2-delphi-mod` (Android Auto im AID desselben Zuge
 
 ## Nächste Schritte
 
-1. **beta.12 im Fahrzeug:** installieren, **kein iPhone** anschließen, mindestens 12 Minuten warten (Motor läuft). Setzt sich das Radio auch ohne iPhone zurück, war die Annahme zum CRC-Vertrag falsch oder unvollständig ([`INTEGRITAET.md`](INTEGRITAET.md)).
+1. **beta.13 im Fahrzeug:** installieren, **kein iPhone** anschließen, mindestens 12 Minuten warten (Motor läuft). Setzt sich das Radio auch ohne iPhone zurück, war die Annahme zum CRC-Vertrag falsch oder unvollständig ([`INTEGRITAET.md`](INTEGRITAET.md)). Danach, weiterhin ohne iPhone: die Navigation des Radios starten und mindestens 6 Minuten die Karte im Kombi zeigen (Mitschnitt, [`MITSCHNITT.md`](MITSCHNITT.md)).
 2. Nur bei stabilem Radio: iPhone anschließen, dann eine Route starten; Protokolle sichern (das iPhone-Protokoll `iap2.log` wird mitgesichert).
 3. Die frühere Stufen-Prüfung (Bibliotheken einzeln zuschalten) ist **entfernt**; sie veränderte `runHMI.sh` in jeder Stufe und war damit nicht mehr aussagekräftig.
-4. Erst nach einem Lauf mit angeschlossenem iPhone ohne Ausfall wieder weitere Fahrzeugtests empfehlen. Geplant danach: der Videostrom nach dem Aufbau des Werksstroms des Radios und das Anfordern des Kartenbilds beim iPhone (`showUI`, `forceKeyFrame`); beides noch nicht umgesetzt.
+4. Erst nach einem Lauf mit angeschlossenem iPhone ohne Ausfall wieder weitere Fahrzeugtests empfehlen. Geplant danach (beta.14): der Videostrom nach dem Aufbau des mitgeschnittenen Werksstroms und das Anfordern des Kartenbilds beim iPhone (`showUI`, `forceKeyFrame`); beides noch nicht umgesetzt.
 
 ## Fehler in unseren Werkzeugen, die die Tests aufgedeckt haben (behoben)
 
@@ -199,6 +207,14 @@ Reason: the project `tetesh/mst2-delphi-mod` (Android Auto in the AID of the sam
 - **Stage tests removed:** there is no bisect card any more. Card 1 installs and records, card 2 uninstalls.
 - **Checked:** node tests (`test/crc-neutral.test.cjs`, 40 tests in total), rehearsals with `mksh` and `dash` in a container (CRC contract of the installed files, byte-identical uninstall, also of the community variant). **Not checked:** the behaviour in the radio. Whether the resets about 5.5 to 6 minutes after start (see test 2) really come from the deviation is an **assumption**; the decisive test is install, **no iPhone**, wait at least 10 minutes. Whether the process parser tolerates the shortened spaces in `procman_core.cfg` is not tried in a radio (the community scripts shorten the same way).
 
+## New in beta.13: capture of the factory stream, read-only (not yet checked in a car)
+
+Reason: we do not know the structure of the video stream the radio's navigation sends to the cluster for **this** radio and **this** cluster. A project tested with a different cluster (`5NA 920 790 D`) gives numbers that do not transfer automatically. Our own stream (different PID for the PMT table, clock in the video packet, PTS only) was an assumption.
+
+- **New:** the video part writes the **structure** of the factory stream into `/dev/shmem/mst2-eu-factory-ts.log` (a file in RAM, at most 90,000 bytes; the permanent logger copies it to the card as `hook_mst2-eu-factory-ts.log`). **No picture data.** Format and limits: [`MITSCHNITT.md`](MITSCHNITT.md).
+- **Trigger in the car:** only when the radio's navigation shows its map in the cluster (enter a destination, start guidance, map view in the cluster, at least 6 minutes, **no iPhone**). Without factory navigation or without a map view the file stays absent; that is a result too.
+- **Checked:** host test with an artificial transport stream (PAT, PMT, PCR, H.264 with AUD/SPS/PPS/IDR, null packets): counting, PTS/DTS, PCR value, SPS/PPS bytes, counter errors, offset start, `writev` with two buffers, data without sync bytes, limits, repeated calls, cut-off lines; random test with 40,000 writes against buffers that end at a protected page. The libraries are built and checked with `readelf` (no new imports). **Not checked:** the behaviour in the radio, whether the factory stream runs through `write`/`writev` at all, the effect on the `NavigationServer`.
+
 ## What we do **not** know
 
 - Why the radio drops out. The log of the iPhone part (`/dev/shmem/iap2.log`, about 148 KB) lives in RAM and was gone after the restart; the logger did not save it then (fixed since).
@@ -208,10 +224,10 @@ Reason: the project `tetesh/mst2-delphi-mod` (Android Auto in the AID of the sam
 
 ## Next steps
 
-1. **beta.12 in a vehicle:** install, connect **no iPhone**, wait at least 12 minutes (engine running). If the radio resets even without an iPhone, the assumption about the CRC contract was wrong or incomplete ([`INTEGRITAET.md`](INTEGRITAET.md)).
+1. **beta.13 in a vehicle:** install, connect **no iPhone**, wait at least 12 minutes (engine running). If the radio resets even without an iPhone, the assumption about the CRC contract was wrong or incomplete ([`INTEGRITAET.md`](INTEGRITAET.md)). Then, still without an iPhone: start the radio's navigation and show its map in the cluster for at least 6 minutes (capture, [`MITSCHNITT.md`](MITSCHNITT.md)).
 2. Only with a stable radio: connect the iPhone, then start a route; save the logs (the iPhone log `iap2.log` is saved along).
 3. The earlier stage-by-stage test (enabling the libraries one at a time) is **removed**; it changed `runHMI.sh` in every stage and was therefore no longer conclusive.
-4. Recommend further vehicle tests only after a run with a connected iPhone without a drop-out. Planned after that: the video stream built like the radio's factory stream and requesting the map picture from the iPhone (`showUI`, `forceKeyFrame`); neither is implemented yet.
+4. Recommend further vehicle tests only after a run with a connected iPhone without a drop-out. Planned after that (beta.14): the video stream built like the captured factory stream and requesting the map picture from the iPhone (`showUI`, `forceKeyFrame`); neither is implemented yet.
 
 ## Errors in our own tools that the tests uncovered (fixed)
 

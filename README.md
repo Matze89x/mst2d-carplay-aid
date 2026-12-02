@@ -39,8 +39,8 @@ Lizenz- und Herkunftshinweise stehen in [`LICENSE`](LICENSE) und [`NOTICE`](NOTI
 [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md); der Abgleich aller Daten mit den Firmwaredateien in
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
 Weiteres: Änderungsverlauf je Beta in [`CHANGELOG.md`](CHANGELOG.md), die Prüfsummen der Systemverwaltung (warum Länge und CRC32 von
-`runHMI.sh` und `procman_core.cfg` gleich bleiben müssen) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), verwandte Projekte und Lizenzen in
-[`docs/QUELLEN.md`](docs/QUELLEN.md).
+`runHMI.sh` und `procman_core.cfg` gleich bleiben müssen) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), der Mitschnitt des Werksstroms (ab beta.13,
+nur lesend, keine Bilddaten) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), verwandte Projekte und Lizenzen in [`docs/QUELLEN.md`](docs/QUELLEN.md).
 
 ## Unterstütztes Gerät
 
@@ -259,8 +259,8 @@ License and attribution notices are in [`LICENSE`](LICENSE) and [`NOTICE`](NOTIC
 [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md); the comparison of all data with the firmware files is in
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
 Also: the change history per beta in [`CHANGELOG.md`](CHANGELOG.md), the system manager's checksums (why length and CRC32 of `runHMI.sh` and
-`procman_core.cfg` have to stay the same) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), related projects and licences in
-[`docs/QUELLEN.md`](docs/QUELLEN.md).
+`procman_core.cfg` have to stay the same) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), the capture of the factory stream (from beta.13,
+read-only, no picture data) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), related projects and licences in [`docs/QUELLEN.md`](docs/QUELLEN.md).
 
 ## Supported unit
 

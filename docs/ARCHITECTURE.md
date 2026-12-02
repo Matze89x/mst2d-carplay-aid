@@ -39,6 +39,10 @@ aus der Quelle abgeleitete PTS, PCR und Schreibvorgänge zu je 64 Paketen. Die A
 wird erst unterdrückt, wenn der erste vollständige eigene Block gelungen ist. Bei Stopp, Fehler, fehlendem IDR oder
 veraltetem Strom geht die Zuständigkeit sofort an den Werkspfad zurück.
 
+**Seit beta.13** schreibt derselbe Videoteil (nur lesend, auch wenn er die Werksdaten nicht unterdrückt) die Struktur des Werksstroms mit
+(`src/factory_capture.c`, Datei `/dev/shmem/mst2-eu-factory-ts.log`); die eigene PID-Wahl, der Takt und die Blockgröße sollen danach an diesen Mitschnitt angepasst werden.
+Siehe [`MITSCHNITT.md`](MITSCHNITT.md).
+
 ## Zielsperre
 
 Der Paketbauer prüft die Originalfirmware und jede geänderte Komponente gegen die Zielbeschreibung in `targets/`
@@ -99,6 +103,10 @@ uses H.264 PID `0x11`, PMT PID `0x1000`, source-derived PTS, PCR, and 64-packet
 writes. Stock NavigationServer output is suppressed only after the first full
 custom block succeeds. A stop, error, missing IDR, or stale stream immediately
 returns ownership to the factory path.
+
+**Since beta.13** the same video part records the structure of the factory stream (read-only, even while it does not suppress the factory data;
+`src/factory_capture.c`, file `/dev/shmem/mst2-eu-factory-ts.log`); our PID choice, clock and block size are to be adapted to that capture afterwards.
+See [`MITSCHNITT.md`](MITSCHNITT.md).
 
 ## Target locking
 

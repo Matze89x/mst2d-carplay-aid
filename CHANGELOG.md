@@ -6,6 +6,14 @@ Ehrlicher Stand: **Am Fahrzeug geprüft sind nur Beta 4 und Beta 6** (Installati
 Radio nach einigen Minuten aus, CarPlay und die Karte im Kombi erschienen nicht, siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)).
 Alles ab Beta 7 ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums). Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.13 – 2026-12-02 – Mitschnitt des Werksstroms (nur lesend)
+- Der Videoteil schreibt die **Struktur** dessen mit, was die Navigation des Radios an `isoTX` schickt (Größen, Zeiten, PID-Zählung, PCR, PTS/DTS, PAT/PMT, SPS/PPS,
+  NAL-Typen), in `/dev/shmem/mst2-eu-factory-ts.log`; der Dauer-Logger kopiert sie auf die Karte. **Keine Bilddaten.** Die Werksdaten laufen unverändert weiter.
+  Zweck: nachsehen, wie der Strom bei diesem Radio und Kombi wirklich aufgebaut ist, bevor wir unseren danach bauen. Einzelheiten: [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md).
+- Feste Grenzen (520 Ereignisse, 90 KB Datei), kein Zugriff auf Dateien im heißen Pfad, Notfalldatei und Selbstschutz gelten auch dafür.
+- Geprüft nur am Rechner: Host-Test mit künstlichem Transportstrom und ein Zufallstest, dessen Puffer an einer gesperrten Speicherseite enden. **Nicht im Radio.**
+- Alles andere wie beta.12 (CRC-neutrale Installation, im Fahrzeug weiterhin ungeprüft).
+
 ## beta.12 – 2026-12-02 – Installation CRC-neutral
 - `procman_core.cfg` und `runHMI.sh` werden beim Bau vorbereitet und haben **dieselbe Länge und denselben CRC32 wie die Originale**
   (Standard- und NavIgnore-Variante getrennt). Der Installer kopiert nur noch und schreibt `runHMI.sh` nicht mehr auf dem Radio um.
@@ -53,6 +61,14 @@ Alles ab Beta 7 ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateib
 Honest status: **only beta 4 and beta 6 were checked in a vehicle** (installation and uninstall clean; with an iPhone connected the radio dropped
 out after a few minutes, CarPlay and the cluster map did not appear, see [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). Everything from
 beta 7 on is **checked on a computer only** (host tests, mock file tree). Version numbers follow the Git tags `v0.1.0-beta.N`.
+
+## beta.13 – 2026-12-02 – capture of the factory stream (read-only)
+- The video part records the **structure** of what the radio's navigation sends to `isoTX` (sizes, times, PID counts, PCR, PTS/DTS, PAT/PMT, SPS/PPS,
+  NAL types) into `/dev/shmem/mst2-eu-factory-ts.log`; the permanent logger copies it to the card. **No picture data.** The factory data goes on unchanged.
+  Purpose: see how the stream is really built on this radio and cluster before building ours accordingly. Details: [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md).
+- Fixed limits (520 events, 90 KB file), no file access on the hot path; the emergency file and the self-protection apply to it as well.
+- Checked on a computer only: host test with an artificial transport stream and a random test whose buffers end at a protected memory page. **Not in a radio.**
+- Everything else as in beta.12 (CRC-neutral installation, still unchecked in a vehicle).
 
 ## beta.12 – 2026-12-02 – CRC-neutral installation
 - `procman_core.cfg` and `runHMI.sh` are prepared at build time and have **the same length and CRC32 as the originals** (standard and NavIgnore
