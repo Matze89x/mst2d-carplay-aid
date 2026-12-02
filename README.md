@@ -178,6 +178,9 @@ auf dem Gerät in `/extbin/apps/mst2-eu-carplay-maps-backup` und zusätzlich auf
 Originale selbst wieder her und lässt beide Sicherungen liegen. Eine bekannte Community-Variante von `runHMI.sh` (zusätzliche
 Zeile im Boot-Klassenpfad, z. B. der Dual-Navigations-Patch NavIgnore) bleibt erhalten; unser Jar wird nur an die erste
 Zuweisung angehängt.
+**Seit beta.12** sind `runHMI.sh` und `procman_core.cfg` beim Bau vorbereitet und haben **dieselbe Länge und denselben CRC32 wie die
+Originale** (die Systemverwaltung des Radios bildet Prüfsummen über diese Dateien, siehe `docs/FAHRZEUGTESTS.md`); der Installer
+kopiert sie nur und schreibt `runHMI.sh` nicht mehr auf dem Radio um.
 
 ## Deinstallieren / Wiederherstellen
 
@@ -387,7 +390,9 @@ up twice** (and each copy is verified with `cmp`): on the unit in `/extbin/apps/
 the SD card in `sd-backup/backup-<n>` (next to the installer, with a `MANIFEST.txt`). Only then does it copy and verify the
 payload; on any error it restores the originals itself and leaves both backups in place. A known community variant of
 `runHMI.sh` (an extra boot class path line, for example the NavIgnore dual navigation patch) is preserved; our jar is only
-appended to the first assignment.
+appended to the first assignment. **Since beta.12** `runHMI.sh` and `procman_core.cfg` are prepared at build time and have the
+same length and CRC32 as the originals (the radio's SystemManager checksums them; see `docs/FAHRZEUGTESTS.md`); the installer
+only copies them and does not rewrite `runHMI.sh` on the radio.
 
 ## Uninstall / recover
 

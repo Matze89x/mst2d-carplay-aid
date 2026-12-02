@@ -3,14 +3,16 @@
 # Stellt die Originaldateien wieder her und entfernt danach ALLES von diesem Projekt vom Geraet (Nutzlast UND die Sicherung auf
 # dem Geraet) - oder benennt es nur um (UNINSTALL_MODE=rename, nichts geht verloren). Die Sicherung auf der SD-Karte bleibt erhalten.
 # Quelle fuer jede Originaldatei, in dieser Reihenfolge: 1. die Sicherung von install.sh (auf dem Geraet oder BACKUP_DIR_OVERRIDE),
-# 2. fuer runHMI.sh der Rueckbau unseres Jars aus der aktuellen Datei (bewahrt auch eine Community-Variante), 3. eine eigene Kopie der
-# Originale im Ordner stock/ neben diesem Skript (nur im SD-Paket, nie im oeffentlichen Repo). Jede Quelle wird vorher geprueft
+# 2. eine eigene Kopie der Originale im Ordner stock/ neben diesem Skript (nur im SD-Paket, nie im oeffentlichen Repo; fuer runHMI.sh
+# runHMI.sh bzw. runHMI.navignore.sh, je nach Variante). Ein Rueckbau des Jars ist nicht mehr moeglich: die geaenderte Datei hat dieselbe
+# Laenge und CRC32 wie das Original (CRC-Vertrag), sie ist nicht mehr durch Streichen einer Zeile umkehrbar. Jede Quelle wird vorher geprueft
 # (Groesse laut stage.conf); fehlt fuer eine Datei eine gueltige Quelle, wird VOR jeder Aenderung abgebrochen.
 # Restores the stock files and then removes EVERYTHING of this project from the unit (payload AND the backup on the unit) - or only
 # renames it (UNINSTALL_MODE=rename, nothing is lost). The backup on the SD card is kept.
-# Source of every stock file, in this order: 1. the backup made by install.sh (on the unit or BACKUP_DIR_OVERRIDE), 2. for runHMI.sh
-# removing our jar from the current file (also keeps a community variant), 3. an own copy of the stock files in stock/ next to this
-# script (SD package only, never in the public repository). Every source is checked first (size from stage.conf); if a file has no
+# Source of every stock file, in this order: 1. the backup made by install.sh (on the unit or BACKUP_DIR_OVERRIDE), 2. an own copy of the
+# stock files in stock/ next to this script (SD package only, never in the public repository; for runHMI.sh runHMI.sh or
+# runHMI.navignore.sh, by variant). Removing the jar is no longer possible: the changed file has the same length and CRC32 as the original
+# (CRC contract) and cannot be reversed by deleting a line. Every source is checked first (size from stage.conf); if a file has no
 # valid source the script aborts BEFORE any change.
 # Jede Meldung steht zuerst auf Deutsch, darunter auf Englisch. / Every message is German first, English below.
 
@@ -90,45 +92,6 @@ ok_copy() {
     return 0
 }
 
-# Rueckbau: unser Jar aus der BOOTCLASSPATH-Zeile der aktuellen runHMI.sh entfernen (Umkehrung von install.sh; byte-genau)
-# Reversal: remove our jar from the BOOTCLASSPATH line of the current runHMI.sh (inverse of install.sh; byte-exact)
-reverse_hmi() {
-    REV_HMI=${TMPDIR:-/tmp}/mst2-runHMI.rev.$$
-    [ -f "$HMI_LIVE" ] || return 1
-    LC_ALL=C grep -q "$JAR_REF" "$HMI_LIVE" || return 1
-    RV_SUFFIX=":$JAR_REF\""
-    t_selftest_nonl
-    : > "$REV_HMI" || return 1
-    RV_DONE=0
-    while :; do
-        if IFS= read -r RV_LINE; then
-            RV_NL=1
-        else
-            RV_NL=0
-            [ -n "$RV_LINE" ] || break
-        fi
-        if [ "$RV_DONE" = "0" ]; then
-            case $RV_LINE in
-                BOOTCLASSPATH=\"/*)
-                    case $RV_LINE in
-                        *"$RV_SUFFIX")
-                            RV_LINE=${RV_LINE%"$RV_SUFFIX"}
-                            RV_LINE="$RV_LINE\""
-                            RV_DONE=1
-                            ;;
-                    esac
-                    ;;
-            esac
-        fi
-        if [ "$RV_NL" = "1" ]; then t_emit "$RV_LINE" >> "$REV_HMI" || return 1; else t_emit_nonl "$RV_LINE" >> "$REV_HMI" || return 1; fi
-    done < "$HMI_LIVE"
-    [ "$RV_DONE" = "1" ] || { rm -f "${REV_HMI:?}"; return 1; }
-    [ "$(t_size "$REV_HMI")" = "$(( $(t_size "$HMI_LIVE") - ${#JAR_REF} - 1 ))" ] || { rm -f "${REV_HMI:?}"; return 1; }
-    LC_ALL=C grep -q "$JAR_REF" "$REV_HMI" && { rm -f "${REV_HMI:?}"; return 1; }
-    ok_copy "$REV_HMI" runHMI.sh || { rm -f "${REV_HMI:?}"; return 1; }
-    return 0
-}
-
 # Quelle fuer NAME waehlen: setzt PICK (Pfad) und PICK_HOW / choose the source for NAME: sets PICK (path) and PICK_HOW
 pick() {
     PICK=""
@@ -138,10 +101,17 @@ pick() {
         PICK_HOW="Sicherung von install.sh / backup from install.sh ($BACKUP_DIR)"
         return 0
     fi
-    if [ "$1" = "runHMI.sh" ] && reverse_hmi; then
-        PICK=$REV_HMI
-        PICK_HOW="Rueckbau unseres Jars / removal of our jar"
-        return 0
+    # runHMI.sh: die Variante (Original oder NavIgnore) steht an der NavIgnore-Zeile der aktuellen, vorbereiteten Datei
+    # runHMI.sh: the variant (stock or NavIgnore) is shown by the NavIgnore line of the current, prepared file
+    if [ "$1" = "runHMI.sh" ]; then
+        _hmi_src=$STOCK_DIR/runHMI.sh
+        LC_ALL=C grep -q 'NavActiveIgnore.jar' "$HMI_LIVE" && _hmi_src=$STOCK_DIR/runHMI.navignore.sh
+        if ok_copy "$_hmi_src" "$1"; then
+            PICK=$_hmi_src
+            PICK_HOW="eigene Kopie der Originale / built-in copy of the stock files ($_hmi_src)"
+            return 0
+        fi
+        return 1
     fi
     if ok_copy "$STOCK_DIR/$1" "$1"; then
         PICK=$STOCK_DIR/$1
@@ -160,7 +130,7 @@ echo "Modus / mode: $UNINSTALL_MODE (rename = umbenennen statt loeschen / rename
 # ALLE Quellen waehlen und pruefen, bevor irgendetwas geaendert wird / choose and check ALL sources before anything is changed
 pick iap2.cfg || fail "keine gueltige Quelle fuer iap2.cfg (weder Sicherung noch eigene Kopie) - nichts wurde geaendert" "no valid source for iap2.cfg (neither backup nor own copy) - nothing was changed"
 S_IAP2=$PICK; echo "iap2.cfg <- $PICK_HOW"
-pick runHMI.sh || fail "keine gueltige Quelle fuer runHMI.sh (weder Sicherung noch Rueckbau) - nichts wurde geaendert" "no valid source for runHMI.sh (neither backup nor jar removal) - nothing was changed"
+pick runHMI.sh || fail "keine gueltige Quelle fuer runHMI.sh (weder Sicherung noch eigene Kopie der passenden Variante) - nichts wurde geaendert" "no valid source for runHMI.sh (neither backup nor a built-in copy of the matching variant) - nothing was changed"
 S_HMI=$PICK; echo "runHMI.sh <- $PICK_HOW"
 pick bundles.properties || fail "keine gueltige Quelle fuer bundles.properties - nichts wurde geaendert" "no valid source for bundles.properties - nothing was changed"
 S_BUNDLES=$PICK; echo "bundles.properties <- $PICK_HOW"
@@ -177,7 +147,6 @@ restore "$S_IAP2" "$APP_ROOT/cfg/iap2.cfg" 644
 restore "$S_HMI" "$HMI_LIVE" 755
 restore "$S_BUNDLES" "$APP_ROOT/hmi/HMI/config/bundles.properties" 644
 restore "$S_PROCMAN" "$ETC_DIR/procman_core.cfg" 644
-[ -z "${REV_HMI:-}" ] || rm -f "${REV_HMI:?}"
 echo "Originaldateien wiederhergestellt und geprueft."
 echo "  Stock files restored and verified."
 
@@ -208,8 +177,8 @@ elif [ "$BACKUP_DIR" != "$MMI_BACKUP_DIR" ]; then
     echo "Sicherung stammt aus einer Kopie (BACKUP_DIR_OVERRIDE); sie wird nicht veraendert."
     echo "  The backup comes from a copy (BACKUP_DIR_OVERRIDE); it is left untouched."
 else
-    echo "Auf dem Geraet gibt es keine Sicherung; die Originale kamen aus dem Rueckbau bzw. aus der eigenen Kopie."
-    echo "  There is no backup on the unit; the originals came from the removal / the own copy."
+    echo "Auf dem Geraet gibt es keine Sicherung; die Originale kamen aus der eigenen Kopie."
+    echo "  There is no backup on the unit; the originals came from the own copy."
 fi
 
 # 3. ALLES von diesem Projekt vom Geraet entfernen (delete) oder umbenennen (rename) / remove (delete) or rename (rename) EVERYTHING of this project

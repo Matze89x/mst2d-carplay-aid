@@ -138,44 +138,11 @@ g() {
     LC_ALL=C grep "$@"
 }
 
-# Haengt das HMI-Jar an die erste Zuweisung des Boot-Klassenpfads an (Original ODER Community-Patch wie NavIgnore).
-# Byte-genau: nur diese eine Zeile wird ersetzt, der Rest der Datei bleibt unveraendert (auch ohne Zeilenende am Dateiende).
-# Appends the HMI jar to the first boot class path assignment (stock OR community patch such as NavIgnore).
-# Byte-exact: only that one line is replaced, the rest of the file stays unchanged (even without a trailing newline).
-patch_hmi() {
-    # reine Shell-Fassung (kein head/tail/cut auf dem Radio): liest Zeile fuer Zeile, aendert nur die erste
-    # BOOTCLASSPATH-Zeile; die Gesamtgroesse wird danach gegen den erwarteten Wert geprueft
-    # pure shell version (no head/tail/cut on the radio): reads line by line, changes only the first
-    # BOOTCLASSPATH line; the total size is checked against the expected value afterwards
-    PH_DONE=0
-    t_selftest_nonl
-    : > "$2" || return 1
-    while :; do
-        if IFS= read -r PH_LINE; then
-            PH_NL=1
-        else
-            PH_NL=0
-            [ -n "$PH_LINE" ] || break
-        fi
-        if [ "$PH_DONE" = "0" ]; then
-            case $PH_LINE in
-                BOOTCLASSPATH=\"/*)
-                    case $PH_LINE in
-                        *\") ;;
-                        *) return 3 ;;
-                    esac
-                    PH_LINE="${PH_LINE%\"}:$JAR_REF\""
-                    PH_DONE=1
-                    ;;
-            esac
-        fi
-        # fehlt das Zeilenende der letzten Zeile, bleibt es auch im Ergebnis weg (byte-genau)
-        # if the last line has no line ending, the result keeps it that way (byte-exact)
-        if [ "$PH_NL" = "1" ]; then t_emit "$PH_LINE" >> "$2" || return 1; else t_emit_nonl "$PH_LINE" >> "$2" || return 1; fi
-    done < "$1"
-    [ "$PH_DONE" = "1" ] || return 3
-    return 0
-}
+# CRC-Vertrag / CRC contract: Die SystemManager des Radios prueft Laenge und CRC32 von /etc/procman_core.cfg und runHMI.sh. Darum werden
+# die geaenderten Dateien NICHT auf dem Radio erzeugt, sondern fertig mitgeliefert (patched/): gleiche Laenge und gleiche CRC32 wie das Original,
+# beim Bau mit tools/crc-neutral.cjs hergestellt und geprueft. Auf dem Radio gibt es kein cksum zum Nachrechnen.
+# The SystemManager of the radio checks length and CRC32 of /etc/procman_core.cfg and runHMI.sh. The changed files are therefore NOT made on
+# the radio but shipped ready-made (patched/): same length and same CRC32 as the original, produced and verified at build time.
 
 [ -f "$SELF_DIR/tools.sh" ] || fail "tools.sh fehlt in $SELF_DIR" "tools.sh is missing in $SELF_DIR"
 . "$SELF_DIR/tools.sh" || fail "tools.sh nicht lesbar" "tools.sh is unreadable"
@@ -236,21 +203,25 @@ grep -q 'CarPlay.*-c15' "$ETC_DIR/procman_core.cfg" || fail "CarPlay-Dienst nich
 grep -q 'NavigationServer.*NavServer.cfg' "$ETC_DIR/procman_core.cfg" || fail "NavigationServer-Dienst nicht gefunden" "NavigationServer service was not found"
 grep -q 'LD_PRELOAD=.*/mst2-eu-carplay-maps' "$ETC_DIR/procman_core.cfg" && fail "Prozesskonfiguration ist schon veraendert" "procman configuration is already modified"
 
-# runHMI.sh vorbereiten und pruefen (noch ohne etwas zu aendern) / prepare and verify runHMI.sh (nothing changed yet)
-HMI_NEW=${TMPDIR:-/tmp}/mst2-runHMI.new.$$
-patch_hmi "$HMI_LIVE" "$HMI_NEW" || { rm -f "${HMI_NEW:?}"; fail "Boot-Klassenpfad in runHMI.sh nicht erkannt" "boot class path in runHMI.sh not recognized"; }
-[ "$(g -c "$JAR_REF" "$HMI_NEW")" = "1" ] || { rm -f "${HMI_NEW:?}"; fail "Pruefung der neuen runHMI.sh fehlgeschlagen (Jar-Zahl)" "new runHMI.sh check failed (jar count)"; }
-[ "$(t_lines "$HMI_NEW")" = "$(t_lines "$HMI_LIVE")" ] || { rm -f "${HMI_NEW:?}"; fail "Pruefung der neuen runHMI.sh fehlgeschlagen (Zeilenzahl)" "new runHMI.sh check failed (line count)"; }
-[ "$(t_size "$HMI_NEW")" = "$(( $(t_size "$HMI_LIVE") + ${#JAR_REF} + 1 ))" ] || { rm -f "${HMI_NEW:?}"; fail "Pruefung der neuen runHMI.sh fehlgeschlagen (Groesse)" "new runHMI.sh check failed (size)"; }
-if [ "$HMI_VARIANT" = "STOCK" ]; then
-    t_same "$HMI_NEW" "$SELF_DIR/patched/hmi/HMI/runHMI.sh" || { rm -f "${HMI_NEW:?}"; fail "neue runHMI.sh weicht von der vorbereiteten Datei ab" "new runHMI.sh differs from the prepared file"; }
-fi
+# Vorbereitete Dateien waehlen und pruefen (noch ohne etwas zu aendern) / choose and verify the prepared files (nothing changed yet)
+case $HMI_VARIANT in
+    STOCK) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.sh ;;
+    NAVIGNORE) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.navignore.sh ;;
+    *) HMI_PREPARED="" ;;
+esac
+[ -n "$HMI_PREPARED" ] && [ -f "$HMI_PREPARED" ] || fail "das Paket enthaelt keine vorbereitete runHMI.sh fuer die Variante $HMI_VARIANT - es wurde nichts geaendert" "the package has no prepared runHMI.sh for variant $HMI_VARIANT - nothing was changed"
+eval "HMI_PREPARED_EXPECT=\$EXPECT_PATCHED_HMI_$HMI_VARIANT"
+expect_pair "$HMI_PREPARED" "$HMI_PREPARED_EXPECT" "vorbereitete runHMI.sh / prepared runHMI.sh ($HMI_VARIANT)"
+expect_pair "$SELF_DIR/patched/etc/procman_core.cfg" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
+[ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
+# CRC-Vertrag: gleiche Laenge wie die Datei auf dem Radio / CRC contract: same length as the file on the radio
+[ "$(t_size "$HMI_PREPARED")" = "$(t_size "$HMI_LIVE")" ] || fail "vorbereitete runHMI.sh hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared runHMI.sh does not have the length of the file on the radio (CRC contract)"
+[ "$(t_size "$SELF_DIR/patched/etc/procman_core.cfg")" = "$(t_size "$ETC_DIR/procman_core.cfg")" ] || fail "vorbereitete procman_core.cfg hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared procman_core.cfg does not have the length of the file on the radio (CRC contract)"
 if [ "$HMI_VARIANT" = "NAVIGNORE" ]; then
-    g -q 'NavActiveIgnore.jar' "$HMI_NEW" || { rm -f "${HMI_NEW:?}"; fail "NavIgnore-Zeile ging verloren" "the NavIgnore line was lost"; }
+    g -q 'NavActiveIgnore.jar' "$HMI_PREPARED" || fail "NavIgnore-Zeile fehlt in der vorbereiteten runHMI.sh" "the NavIgnore line is missing in the prepared runHMI.sh"
 fi
 
 if [ "$CHECK_ONLY" = "1" ]; then
-    rm -f "${HMI_NEW:?}"
     echo
     echo "Pruefung bestanden. Am Geraet wurde NICHTS geaendert."
     echo "  Check passed. NOTHING was changed on the unit."
@@ -260,8 +231,8 @@ fi
 # QNX akzeptiert mount -uw auf einem bereits eingehaengten Dateisystem. / QNX accepts mount -uw on a mounted filesystem.
 mount -uw / >/dev/null 2>&1
 mount -uw "$APP_ROOT" >/dev/null 2>&1
-t_writetest "$APP_ROOT" || { rm -f "${HMI_NEW:?}"; fail "$APP_ROOT ist nicht beschreibbar" "$APP_ROOT is not writable"; }
-t_writetest "$ETC_DIR" || { rm -f "${HMI_NEW:?}"; fail "$ETC_DIR ist nicht beschreibbar; nichts wurde geaendert" "$ETC_DIR is not writable; no files were changed"; }
+t_writetest "$APP_ROOT" || fail "$APP_ROOT ist nicht beschreibbar" "$APP_ROOT is not writable"
+t_writetest "$ETC_DIR" || fail "$ETC_DIR ist nicht beschreibbar; nichts wurde geaendert" "$ETC_DIR is not writable; no files were changed"
 
 # Sicherung 1: auf dem Geraet / backup 1: on the unit
 mkdir "$BACKUP_DIR" || fail "Sicherungsordner nicht anlegbar" "could not create backup directory"
@@ -320,10 +291,9 @@ copy_checked "$SELF_DIR/payload/libmst2_eu_video_gate.so" "$INSTALL_DIR/libmst2_
 copy_checked "$SELF_DIR/payload/libmst2_eu_airplay.so" "$INSTALL_DIR/libmst2_eu_airplay.so" 755 || rollback
 copy_checked "$SELF_DIR/payload/mst2-eu-rgi-hmi.jar" "$JAR_FILE" 644 || rollback
 copy_checked "$SELF_DIR/patched/cfg/iap2.cfg" "$APP_ROOT/cfg/iap2.cfg" 644 || rollback
-copy_checked "$HMI_NEW" "$HMI_LIVE" 755 || rollback
+copy_checked "$HMI_PREPARED" "$HMI_LIVE" 755 || rollback
 copy_checked "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" "$APP_ROOT/hmi/HMI/config/bundles.properties" 644 || rollback
 copy_checked "$SELF_DIR/patched/etc/procman_core.cfg" "$ETC_DIR/procman_core.cfg" 644 || rollback
-rm -f "${HMI_NEW:?}"
 
 echo "$TARGET_TRAIN beta" > "$MARKER" || rollback
 t_sync

@@ -12,6 +12,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { rewriteIap2Config } = require('./build-iap2-config.cjs');
+const { neutralize, crc32 } = require('./crc-neutral.cjs');
 
 const INSTALL = '/extbin/apps/mst2-eu-carplay-maps';
 const INPUTS = {
@@ -101,7 +102,7 @@ function patchProcman(text) {
 
 // Erwartungswerte fuer den Installer als Shell-Datei. Nur Ziffern, Hexzeichen und Bezeichner, daher sicher.
 // Expected values for the installer as a shell file. Digits, hex and identifiers only, hence safe.
-function stageConf(target) {
+function stageConf(target, patched = {}) {
   const line = (name, value) => {
     if (!/^[A-Za-z0-9_. -]+$/.test(String(value))) throw new Error(`unsafe value for ${name}`);
     return `${name}='${value}'`;
@@ -120,6 +121,11 @@ function stageConf(target) {
   const variants = (target.knownVariants || {})[INPUTS.hmi] || [];
   for (const v of variants) rows.push(line(`EXPECT_HMI_${v.name.toUpperCase()}`, pair(v)));
   rows.push(line('HMI_VARIANTS', ['STOCK', ...variants.map((v) => v.name.toUpperCase())].join(' ')));
+  // Vorbereitete, CRC-neutrale Dateien (Groesse = Groesse des Originals): fuer die Pruefung auf dem Radio
+  // prepared CRC-neutral files (size = size of the original): for the check on the radio
+  for (const [name, data] of Object.entries(patched)) rows.push(line(`EXPECT_PATCHED_${name}`, `${data.length} ${sha256(data)}`));
+  const preparedVariants = Object.keys(patched).filter((n) => n.startsWith('HMI_')).map((n) => n.slice(4));
+  if (preparedVariants.length) rows.push(line('HMI_PATCHED_VARIANTS', preparedVariants.join(' ')));
   return `${rows.join('\n')}\n`;
 }
 
@@ -130,7 +136,7 @@ function write(root, relative, data, mode = 0o644) {
   return output;
 }
 
-function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output }) {
+function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi }) {
   if (fs.existsSync(output)) throw new Error(`refusing to overwrite ${output}`);
   for (const relative of Object.values(INPUTS)) checkedRead(target, firmwareRoot, relative);
   const binaries = ['libmst2_eu_ipod.so', 'libmst2_eu_launch.so', 'libmst2_eu_video_gate.so', 'libmst2_eu_airplay.so'];
@@ -147,6 +153,20 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output }) {
   if (!fs.statSync(hmiJar).isFile()) throw new Error('missing HMI jar');
   const jar = fs.readFileSync(hmiJar); validateJar(jar);
   const procman = checkedProcman(target, stdf);
+  // CRC-neutrale Fassungen der beiden von der SystemManager ueberwachten Dateien (gleiche Laenge UND gleiche CRC32 wie das Original)
+  const hmiStock = checkedRead(target, firmwareRoot, INPUTS.hmi);
+  const neutralProcman = neutralize(procman, Buffer.from(patchProcman(procman.toString('latin1')), 'latin1'), 'procman');
+  const neutralHmi = { STOCK: neutralize(hmiStock, Buffer.from(patchHmi(hmiStock.toString('latin1')), 'latin1'), 'shell') };
+  if (navignoreHmi) {
+    const known = ((target.knownVariants || {})[INPUTS.hmi] || []).find((v) => v.name === 'navignore');
+    const variant = fs.readFileSync(navignoreHmi);
+    if (!known || variant.length !== known.bytes || sha256(variant) !== known.sha256) throw new Error('the NavIgnore runHMI.sh is not the known variant of this target');
+    neutralHmi.NAVIGNORE = neutralize(variant, Buffer.from(patchHmi(variant.toString('latin1')), 'latin1'), 'shell');
+  }
+  for (const [name, data] of [['procman_core.cfg', neutralProcman], ...Object.entries(neutralHmi)]) {
+    const original = name === 'procman_core.cfg' ? procman : name === 'STOCK' ? hmiStock : fs.readFileSync(navignoreHmi);
+    if (data.length !== original.length || crc32(data) !== crc32(original)) throw new Error(`${name}: the prepared file does not keep length and CRC32`);
+  }
   const staging = `${output}.partial-${process.pid}`;
   if (fs.existsSync(staging)) throw new Error(`temporary stage already exists: ${staging}`);
   mkdir(staging);
@@ -158,11 +178,14 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output }) {
   try {
     for (const name of binaries) add(`payload/${name}`, native[name], 0o755);
     add('payload/mst2-eu-rgi-hmi.jar', jar);
-    add('patched/hmi/HMI/runHMI.sh', patchHmi(checkedRead(target, firmwareRoot, INPUTS.hmi).toString('utf8')), 0o755);
+    add('patched/hmi/HMI/runHMI.sh', neutralHmi.STOCK, 0o755);
+    if (neutralHmi.NAVIGNORE) add('patched/hmi/HMI/runHMI.navignore.sh', neutralHmi.NAVIGNORE, 0o755);
     add('patched/hmi/HMI/config/bundles.properties', patchBundles(checkedRead(target, firmwareRoot, INPUTS.bundles).toString('utf8')));
     add('patched/cfg/iap2.cfg', rewriteIap2Config(checkedRead(target, firmwareRoot, INPUTS.iap2).toString('utf8')));
-    add('patched/etc/procman_core.cfg', patchProcman(procman.toString('utf8')));
-    add('stage.conf', stageConf(target));
+    add('patched/etc/procman_core.cfg', neutralProcman);
+    const patchedConf = { PROCMAN: neutralProcman, HMI_STOCK: neutralHmi.STOCK };
+    if (neutralHmi.NAVIGNORE) patchedConf.HMI_NAVIGNORE = neutralHmi.NAVIGNORE;
+    add('stage.conf', stageConf(target, patchedConf));
     add('install.sh', fs.readFileSync(path.join(__dirname, '..', 'installer', 'install.sh')), 0o755);
     add('uninstall.sh', fs.readFileSync(path.join(__dirname, '..', 'installer', 'uninstall.sh')), 0o755);
     add('tools.sh', fs.readFileSync(path.join(__dirname, '..', 'installer', 'tools.sh')), 0o644);
@@ -178,10 +201,10 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output }) {
 }
 
 function main(argv) {
-  if (argv.length !== 6) throw new Error('usage: node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir>');
-  const [targetPath, firmwareRoot, stdf, nativeDir, hmiJar, output] = argv.map((value) => path.resolve(value));
+  if (argv.length !== 6 && argv.length !== 7) throw new Error('usage: node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir> [<NavIgnore-runHMI.sh>]');
+  const [targetPath, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi] = argv.map((value) => path.resolve(value));
   const target = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
-  const result = build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output });
+  const result = build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; } }

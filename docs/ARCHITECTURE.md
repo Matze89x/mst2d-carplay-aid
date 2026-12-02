@@ -51,9 +51,9 @@ der Werte aus `stage.conf`, die aus derselben Zielbeschreibung erzeugt wird.
 Der Installer sichert und ersetzt:
 
 - `/extbin/apps/cfg/iap2.cfg`
-- `/extbin/apps/hmi/HMI/runHMI.sh` (nur eine Zeile im Boot-Klassenpfad; eine bekannte Community-Variante bleibt erhalten)
+- `/extbin/apps/hmi/HMI/runHMI.sh` (nur eine Zeile im Boot-Klassenpfad; vorgefertigt und seit beta.12 CRC-neutral, d. h. gleiche Länge und CRC32 wie das Original; eine bekannte Community-Variante bleibt erhalten)
 - `/extbin/apps/hmi/HMI/config/bundles.properties`
-- `/etc/procman_core.cfg`
+- `/etc/procman_core.cfg` (vorgefertigt, seit beta.12 ebenfalls mit Länge und CRC32 des Originals)
 
 Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Der Deinstaller stellt die vier Originale wieder her
 und entfernt die Nutzlast.
@@ -112,9 +112,9 @@ is a hard stop.
 The installer backs up and replaces:
 
 - `/extbin/apps/cfg/iap2.cfg`
-- `/extbin/apps/hmi/HMI/runHMI.sh`
+- `/extbin/apps/hmi/HMI/runHMI.sh` (prepared at build time; since beta.12 CRC-neutral: same length and CRC32 as the original)
 - `/extbin/apps/hmi/HMI/config/bundles.properties`
-- `/etc/procman_core.cfg`
+- `/etc/procman_core.cfg` (prepared; since beta.12 also with the length and CRC32 of the original)
 
 Payloads are installed under `/extbin/apps/mst2-eu-carplay-maps`. The
 uninstaller restores the four originals and removes the payload.

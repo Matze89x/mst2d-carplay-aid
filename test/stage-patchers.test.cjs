@@ -18,6 +18,17 @@ test('installer is driven by stage.conf and keeps a reversible stock backup',()=
   assert.doesNotMatch(uninstall,/rm\s+-rf/);
 });
 
+test('installer copies prepared CRC-neutral files and never edits runHMI.sh on the radio (beta.12)',()=>{
+  const install=fs.readFileSync(path.join(__dirname,'..','installer','install.sh'),'utf8');
+  const uninstall=fs.readFileSync(path.join(__dirname,'..','installer','uninstall.sh'),'utf8');
+  assert.match(install,/EXPECT_PATCHED_PROCMAN/);
+  assert.match(install,/EXPECT_PATCHED_HMI_\$HMI_VARIANT/);
+  assert.match(install,/CRC-Vertrag/);                       // Laenge der vorbereiteten Datei = Laenge der Datei auf dem Radio
+  assert.doesNotMatch(install,/patch_hmi|HMI_NEW/);          // kein Umschreiben auf dem Radio
+  assert.doesNotMatch(uninstall,/reverse_hmi/);
+  assert.match(uninstall,/runHMI\.navignore\.sh/);          // eigene Kopie der bekannten Community-Variante
+});
+
 test('patchHmi appends exactly one target jar',()=>{
   const result=patchHmi('before\nBOOTCLASSPATH="/ifs1/a.jxe:/x/b.jar"\nafter\n');
   assert.match(result,/BOOTCLASSPATH="\/ifs1\/a\.jxe:\/x\/b\.jar:\/extbin\/apps\/mst2-eu-carplay-maps\/mst2-eu-rgi-hmi\.jar"/);

@@ -75,6 +75,16 @@ Das Projekt `perkthefox/mst2-cluster-nav` (TechniSat) berichtet, dass sein Radio
 - **Nicht enthalten:** die Umhüllung des iAP2-Empfangseingangs (Treiber meldet bei Routenführung womöglich „Device timed out"); dafür ist eine eigene Analyse des Delphi-Treibers nötig.
 - Geprüft mit nachgebauter Dateiverwaltung (`native/delphi-qnx/host_test.sh`): Kill-Switch an drei Stellen, Strikes, Zurücksetzen, Unabhängigkeit der Teile. Nicht geprüft: das Verhalten im Radio.
 
+## Neu in beta.12: Installation CRC-neutral, wie es die Community-Skripte tun (noch nicht im Auto geprüft)
+
+Anlass: das Projekt `tetesh/mst2-delphi-mod` (Android Auto im AID desselben Zuges, im Fahrzeug erprobt) beschreibt, dass die `SystemManager` des MU 0879 CRC32-Ketten über feste Dateien bildet, darunter `/etc/procman_core.cfg` und `/extbin/apps/hmi/HMI/runHMI.sh`. Zwei Dateien liefern für jeden Startwert dasselbe Ergebnis genau dann, wenn **Länge und CRC32 gleich** sind. Die Community-Skripte (Congo/Duke, NavIgnore) halten deshalb beides ein: Leerraum wird gekürzt, vier Korrekturbytes stehen hinter einem Kommentar. Unsere eigene Messung bestätigt das: die NavIgnore-`runHMI.sh` auf einem Radio hat 12222 Byte und CRC32 `46C6D4CA`, wie das Original.
+
+- **Bisher verletzt:** unsere Installation machte aus `runHMI.sh` 12276 Byte (CRC `95451AB3`) und aus `procman_core.cfg` 6709 Byte (CRC `6FE93C8E`, Original 6444 Byte und `3F65E978`).
+- **Jetzt:** beide Dateien werden **vorgefertigt** ausgeliefert (`tools/crc-neutral.cjs`, `tools/build-stage.cjs`) mit **gleicher Länge und gleichem CRC32 wie das Original**; die Standard- und die NavIgnore-Variante von `runHMI.sh` je einzeln. Der Installer kopiert nur noch und prüft Länge und SHA-256 gegen `stage.conf`; er schreibt `runHMI.sh` nicht mehr auf dem Radio um. Fachlich ändern sich nur das Jar im Boot-Klassenpfad und die drei Startzeilen in `procman_core.cfg`; sonst werden Zierlinien und Leerzeilen (`runHMI.sh`) bzw. Ausrichtungs-Leerzeichen (`procman_core.cfg`) gekürzt, und am Ende steht eine Kommentarzeile `#crc-neutral …` mit vier druckbaren Korrekturbytes.
+- **Deinstallation:** die Originale (und die bekannte NavIgnore-Variante) liegen als eigene Kopie im Deinstallations-Paket; die Rückgabe ist byteidentisch.
+- **Stufen-Tests entfernt:** es gibt keine Bisect-Karte mehr. Karte 1 installiert und protokolliert, Karte 2 deinstalliert.
+- **Geprüft:** Knoten-Tests (`test/crc-neutral.test.cjs`, 40 Tests gesamt), Probeläufe mit `mksh` und `dash` im Container (CRC-Vertrag der installierten Dateien, byteidentische Deinstallation, auch der Community-Variante). **Nicht geprüft:** das Verhalten im Radio. Ob die Resets etwa 5,5 bis 6 Minuten nach dem Start (siehe Test 2) wirklich an der Abweichung liegen, ist eine **Annahme**; der entscheidende Test ist Installation, **kein iPhone**, mindestens 10 Minuten warten. Ob der Prozess-Parser die gekürzten Leerzeichen in `procman_core.cfg` verträgt, ist nicht im Radio erprobt (die Community-Skripte kürzen ebenso).
+
 ## Was wir **nicht** wissen
 
 - Warum das Radio ausgeht. Das Protokoll des iPhone-Teils (`/dev/shmem/iap2.log`, etwa 148 KB) liegt im Arbeitsspeicher und war nach dem Neustart weg; der Logger sicherte es damals nicht (inzwischen behoben).
@@ -177,6 +187,16 @@ The project `perkthefox/mst2-cluster-nav` (TechniSat) reports that its unit rese
 - **Limits:** the marks live in RAM. They protect against a part that keeps dying within one start, **not** against a reset of the whole radio (perkthefox stores on flash; we know no writable place for the hooks on Delphi). Whether QNX calls `DT_FINI` on a normal process end is unchecked; if not, a normal end counts as a strike and a part is switched off after three starts in the same boot.
 - **Not included:** the wrapper around the iAP2 receive entry (the driver may report "Device timed out" during route guidance); that needs its own analysis of the Delphi driver.
 - Checked with a faked file system (`native/delphi-qnx/host_test.sh`): kill switch in three places, strikes, reset, independence of the parts. Not checked: the behaviour in the radio.
+
+## New in beta.12: installation CRC-neutral, the way the community scripts do it (not yet checked in a car)
+
+Reason: the project `tetesh/mst2-delphi-mod` (Android Auto in the AID of the same train, tested in a vehicle) describes that the `SystemManager` of the MU 0879 builds CRC32 chains over fixed files, among them `/etc/procman_core.cfg` and `/extbin/apps/hmi/HMI/runHMI.sh`. Two files give the same result for every starting value exactly when **length and CRC32 are equal**. The community scripts (Congo/Duke, NavIgnore) therefore keep both: whitespace is shortened and four correction bytes sit behind a comment. Our own measurement confirms it: the NavIgnore `runHMI.sh` on a radio has 12222 bytes and CRC32 `46C6D4CA`, like the original.
+
+- **Violated so far:** our installation turned `runHMI.sh` into 12276 bytes (CRC `95451AB3`) and `procman_core.cfg` into 6709 bytes (CRC `6FE93C8E`; original 6444 bytes and `3F65E978`).
+- **Now:** both files are shipped **prebuilt** (`tools/crc-neutral.cjs`, `tools/build-stage.cjs`) with **the same length and CRC32 as the original**; the standard and the NavIgnore variant of `runHMI.sh` separately. The installer only copies and checks length and SHA-256 against `stage.conf`; it no longer rewrites `runHMI.sh` on the radio. Functionally only the jar in the boot class path and the three start lines in `procman_core.cfg` change; otherwise decoration lines and blank lines (`runHMI.sh`) or alignment spaces (`procman_core.cfg`) are shortened, and the file ends with a comment line `#crc-neutral …` holding four printable correction bytes.
+- **Uninstall:** the originals (and the known NavIgnore variant) are an own copy in the uninstall package; the restore is byte-identical.
+- **Stage tests removed:** there is no bisect card any more. Card 1 installs and records, card 2 uninstalls.
+- **Checked:** node tests (`test/crc-neutral.test.cjs`, 40 tests in total), rehearsals with `mksh` and `dash` in a container (CRC contract of the installed files, byte-identical uninstall, also of the community variant). **Not checked:** the behaviour in the radio. Whether the resets about 5.5 to 6 minutes after start (see test 2) really come from the deviation is an **assumption**; the decisive test is install, **no iPhone**, wait at least 10 minutes. Whether the process parser tolerates the shortened spaces in `procman_core.cfg` is not tried in a radio (the community scripts shorten the same way).
 
 ## What we do **not** know
 

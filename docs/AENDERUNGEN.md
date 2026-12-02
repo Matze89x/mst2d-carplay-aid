@@ -57,7 +57,8 @@ Hooks stimmen mit der EU-Firmware überein.
 - **`tools/rehearse-install.sh`** (neu): spielt Prüfen, Installieren und Deinstallieren auf einem Nachbau des Dateibaums durch.
 - **`tools/docker/Dockerfile`** (neu): Linux-Umgebung für Bau und Tests (Node 22, Clang, LLD, CMake, `mksh`).
 - **Änderung `runHMI.sh`:** Das Original ersetzte die ganze Datei durch eine fertig gebaute Fassung. Jetzt wird **nur die erste
-  Zuweisung des Boot-Klassenpfads** byte-genau um unser Jar ergänzt; der Rest der Datei bleibt unverändert. So bleibt eine
+  Zuweisung des Boot-Klassenpfads** um unser Jar ergänzt; der Rest der Datei bleibt funktional unverändert. **Seit beta.12** wird die Datei beim Bau
+  vorbereitet und **CRC-neutral** ausgeliefert (gleiche Länge und CRC32 wie das Original, siehe `FAHRZEUGTESTS.md`), nicht mehr auf dem Radio umgeschrieben. So bleibt eine
   bekannte Community-Variante (zusätzliche Zeile, z. B. der Dual-Navigations-Patch NavIgnore) erhalten. Die Zielbeschreibung
   kennt diese Variante als `knownVariants`.
 
@@ -190,7 +191,7 @@ All 18 fixed addresses and function prologues of the hooks match the EU firmware
 - **`tools/rehearse-install.sh`** (new): rehearses check, install and uninstall on a mock file tree.
 - **`tools/docker/Dockerfile`** (new): Linux environment for build and tests (Node 22, Clang, LLD, CMake, `mksh`).
 - **Change to `runHMI.sh`:** the original replaced the whole file with a prebuilt version. Now **only the first boot class
-  path assignment** is extended byte-exactly with our jar; the rest of the file stays unchanged. A known community variant
+  path assignment** is extended with our jar; the rest of the file stays functionally unchanged. **Since beta.12** the file is prepared at build time and shipped **CRC-neutral** (same length and CRC32 as the original, see `FAHRZEUGTESTS.md`) instead of being rewritten on the radio. A known community variant
   (an extra line, e.g. the NavIgnore dual-navigation patch) is therefore preserved. The target description lists this variant
   under `knownVariants`.
 

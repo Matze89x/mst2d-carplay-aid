@@ -31,6 +31,8 @@ if [ "$LIMITED" != "0" ]; then
   echo "EINGESCHRAENKTE UMGEBUNG / LIMITED ENVIRONMENT: PATH=$LIMBIN ($(ls "$LIMBIN" | tr '\n' ' '))"
 fi
 FAILS=0
+# CRC32 (wie zlib) ueber gzip-Anhang / CRC32 like zlib via the gzip trailer
+crc_of() { gzip -c "$1" | tail -c 8 | head -c 4 | od -An -tx4 | tr -d ' '; }
 ok()   { echo "  OK     $*"; }
 bad()  { echo "  FEHLER $*"; FAILS=$((FAILS + 1)); }
 
@@ -90,6 +92,9 @@ for SH in $SHELLS; do
   cmp -s "$W/a/apps/cfg/iap2.cfg" "$STAGE/patched/cfg/iap2.cfg" && ok "iap2.cfg = vorbereitete Datei" || bad "iap2.cfg weicht ab"
   cmp -s "$W/a/apps/hmi/HMI/config/bundles.properties" "$STAGE/patched/hmi/HMI/config/bundles.properties" && ok "bundles.properties = vorbereitete Datei" || bad "bundles.properties weicht ab"
   cmp -s "$W/a/etc/procman_core.cfg" "$STAGE/patched/etc/procman_core.cfg" && ok "procman_core.cfg = vorbereitete Datei" || bad "procman_core.cfg weicht ab"
+  # CRC-Vertrag der SystemManager: Laenge UND CRC32 der beiden ueberwachten Dateien bleiben wie im Original / CRC contract: length AND CRC32 unchanged
+  [ "$(wc -c < "$W/a/etc/procman_core.cfg")" = "$(wc -c < "$PROCMAN")" ] && [ "$(crc_of "$W/a/etc/procman_core.cfg")" = "$(crc_of "$PROCMAN")" ] && ok "CRC-Vertrag: procman_core.cfg hat Laenge und CRC32 des Originals" || bad "CRC-Vertrag procman_core.cfg verletzt"
+  [ "$(wc -c < "$W/a/apps/hmi/HMI/runHMI.sh")" = "$(wc -c < "$STOCK/hmi/HMI/runHMI.sh")" ] && [ "$(crc_of "$W/a/apps/hmi/HMI/runHMI.sh")" = "$(crc_of "$STOCK/hmi/HMI/runHMI.sh")" ] && ok "CRC-Vertrag: runHMI.sh hat Laenge und CRC32 des Originals" || bad "CRC-Vertrag runHMI.sh verletzt"
   [ -f "$W/a/apps/mst2-eu-carplay-maps/.installed" ] && ok "Markierung gesetzt" || bad "Markierung fehlt"
   sdbackup_ok "$W/a/apps/mst2-eu-carplay-maps-backup" "$STOCK" && ok "Sicherung AUF DEM GERAET vollstaendig und byteidentisch zu den Originalen" || bad "Geraete-Sicherung unvollstaendig"
   if [ -f "$W/sd/b1/iap2.cfg" ] && cmp -s "$W/sd/b1/iap2.cfg" "$STOCK/cfg/iap2.cfg" && cmp -s "$W/sd/b1/runHMI.sh" "$STOCK/hmi/HMI/runHMI.sh" && cmp -s "$W/sd/b1/bundles.properties" "$STOCK/hmi/HMI/config/bundles.properties" && cmp -s "$W/sd/b1/procman_core.cfg" "$PROCMAN" && [ -f "$W/sd/b1/MANIFEST.txt" ] && [ -f "$W/sd/b1/LIESMICH.txt" ]; then ok "Sicherung AUF DER SD-KARTE vollstaendig (4 Dateien + MANIFEST + LIESMICH) und byteidentisch"; else bad "SD-Sicherung unvollstaendig"; fi
@@ -144,20 +149,20 @@ for SH in $SHELLS; do
     grep -q "NavActiveIgnore.jar" "$W/d/apps/hmi/HMI/runHMI.sh" && ok "NavIgnore-Zeile erhalten" || bad "NavIgnore-Zeile verloren"
     grep -q "mst2-eu-rgi-hmi.jar" "$W/d/apps/hmi/HMI/runHMI.sh" && ok "Jar angehaengt" || bad "Jar fehlt"
     cmp -s "$W/sd/b6/runHMI.sh" "$COMMUNITY" && ok "SD-Sicherung enthaelt die Community-Variante byteidentisch" || bad "SD-Sicherung der Community-Variante weicht ab"
-    L1=$(wc -l < "$COMMUNITY"); L2=$(wc -l < "$W/d/apps/hmi/HMI/runHMI.sh"); [ "$L1" = "$L2" ] && ok "Zeilenzahl gleich" || bad "Zeilenzahl geaendert"
+    [ "$(wc -c < "$COMMUNITY")" = "$(wc -c < "$W/d/apps/hmi/HMI/runHMI.sh")" ] && [ "$(crc_of "$COMMUNITY")" = "$(crc_of "$W/d/apps/hmi/HMI/runHMI.sh")" ] && ok "CRC-Vertrag: Laenge und CRC32 der Community-Variante unveraendert" || bad "CRC-Vertrag der Community-Variante verletzt"
     runun "$SH" "$W/d" "$W/sd/u2" > /dev/null
     [ "$(snapshot "$W/d")" = "$(cat "$W/d.before")" ] && ok "Deinstallation: Geraet exakt wie vorher (Community-Variante byteidentisch)" || bad "Community-Variante/Geraet NICHT identisch zurueck"
   fi
-  echo "[10] Deinstallation ganz ohne Sicherung: Rueckbau (runHMI.sh) + eigene Kopie (STOCK_DIR), Modus rename / uninstall without any backup: jar removal + own copy, rename mode"
+  echo "[10] Deinstallation ganz ohne Sicherung: eigene Kopie (STOCK_DIR), Modus rename / uninstall without any backup: own copy, rename mode"
   mock "$W/g"; snapshot "$W/g" > "$W/g.before"
   run "$SH" "$W/g" "$W/sd/g1" > /dev/null
   rm -rf "$W/g/apps/mst2-eu-carplay-maps-backup"
-  mkdir -p "$W/stockcopy"; cp "$STOCK/cfg/iap2.cfg" "$STOCK/hmi/HMI/config/bundles.properties" "$PROCMAN" "$W/stockcopy/"
+  mkdir -p "$W/stockcopy"; cp "$STOCK/cfg/iap2.cfg" "$STOCK/hmi/HMI/config/bundles.properties" "$STOCK/hmi/HMI/runHMI.sh" "$PROCMAN" "$W/stockcopy/"
   OUT=$(lim APP_ROOT="$W/g/apps" ETC_DIR="$W/g/etc" SD_BACKUP_DIR="$W/sd/g2" STOCK_DIR="$W/stockcopy" UNINSTALL_MODE=rename UNINSTALL_SUFFIX=T1 "$SH" "$STAGE/uninstall.sh" 2>&1); echo "$OUT" | tail -3
   echo "$OUT" | grep -q "UMBENANNT" && ok "Deinstallation meldet: umbenannt" || bad "Deinstallation (ohne Sicherung) fehlgeschlagen"
   [ "$(snapshot "$W/g")" = "$(cat "$W/g.before")" ] && ok "Radio exakt wie vor der Installation (ohne Sicherung)" || bad "Radio NICHT wie vorher"
   [ -d "$W/g/apps/mst2-eu-carplay-maps.entfernt-T1" ] && ok "Ordner umbenannt (.entfernt-T1), nichts geloescht" || bad "kein umbenannter Ordner"
-  echo "$OUT" | grep -q "Rueckbau" && echo "$OUT" | grep -q "eigene Kopie" && ok "Quellen im Protokoll" || bad "Quellen fehlen im Protokoll"
+  echo "$OUT" | grep -q "eigene Kopie" && ok "Quellen im Protokoll" || bad "Quellen fehlen im Protokoll"
   mock "$W/h"; snapshot "$W/h" > "$W/h.before"
   run "$SH" "$W/h" "$W/sd/h1" > /dev/null
   rm -rf "$W/h/apps/mst2-eu-carplay-maps-backup" "$W/stockcopy/iap2.cfg"
