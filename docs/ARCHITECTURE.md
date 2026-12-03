@@ -50,6 +50,12 @@ Der Paketbauer prüft die Originalfirmware und jede geänderte Komponente gegen 
 sie Prozessspeicher ändern. Eine Abweichung ist ein harter Stopp. Der Installer prüft die Dateien auf dem Gerät anhand
 der Werte aus `stage.conf`, die aus derselben Zielbeschreibung erzeugt wird.
 
+## Selbstschutz
+
+Seit beta.11 schreiben die Teile Absturzmarken und beachten den Kill-Switch (`dcc_guard.h`). **Seit beta.14** kommen dazu (`dcc_boot.h`, Java: `Guard.java`): die Prüfung, ob der Prozess der eigene ist
+(zuerst), und ein Journal auf `/persistence`, das Starts ohne Bestätigung zählt und nach zu vielen alle Teile abschaltet. Reihenfolge in jedem Teil: eigener Prozess → Kill-Switch → Aus-Marke → Boot-Entscheidung →
+Absturzmarken. Die Entscheidung trifft der erste Teil im Start (Sperrdatei im RAM); die anderen lesen sie. Ausführlich mit Grenzen: [`SCHUTZ.md`](SCHUTZ.md).
+
 ## Geänderte Dateien
 
 Der Installer sichert und ersetzt:
@@ -59,7 +65,7 @@ Der Installer sichert und ersetzt:
 - `/extbin/apps/hmi/HMI/config/bundles.properties`
 - `/etc/procman_core.cfg` (vorgefertigt, seit beta.12 ebenfalls mit Länge und CRC32 des Originals)
 
-Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Der Deinstaller stellt die vier Originale wieder her
+Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Seit beta.14 kommt das Journal `/persistence/mst2-eu-boot.dat` hinzu (15 Byte; ein altes Journal entfernt der Installer, das aktuelle der Deinstaller). Der Deinstaller stellt die vier Originale wieder her
 und entfernt die Nutzlast.
 
 ---
@@ -115,6 +121,12 @@ against the target description in `targets/` (for example `MST2_EU_VW_P0879D.jso
 addresses and instruction prologues before changing process memory. A mismatch
 is a hard stop.
 
+## Self-protection
+
+Since beta.11 the parts write crash marks and honour the kill switch (`dcc_guard.h`). **Since beta.14** there are also (`dcc_boot.h`, Java: `Guard.java`): the check whether the process is the part's own (first), and a journal on
+`/persistence` that counts boots without confirmation and switches every part off after too many. Order in every part: own process → kill switch → off mark → boot decision → crash marks. The decision is made by the first
+part to start in a boot (lock file in RAM); the others read it. Details and limits: [`SCHUTZ.md`](SCHUTZ.md).
+
 ## Modified runtime files
 
 The installer backs up and replaces:
@@ -124,5 +136,5 @@ The installer backs up and replaces:
 - `/extbin/apps/hmi/HMI/config/bundles.properties`
 - `/etc/procman_core.cfg` (prepared; since beta.12 also with the length and CRC32 of the original)
 
-Payloads are installed under `/extbin/apps/mst2-eu-carplay-maps`. The
+Payloads are installed under `/extbin/apps/mst2-eu-carplay-maps`. Since beta.14 there is also the journal `/persistence/mst2-eu-boot.dat` (15 bytes; the installer removes an old one, the uninstaller removes the current one). The
 uninstaller restores the four originals and removes the payload.

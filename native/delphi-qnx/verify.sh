@@ -32,11 +32,11 @@ readelf -d "$AIRPLAY" | grep -q '(FINI)'
 readelf -d "$VIDEO" | grep -q '(INIT)'
 readelf --syms --wide "$IPOD" | grep -Eq '[0-9]+ +dcc_delphi_init$'
 
-unexpected=$(imports "$IPOD" | grep -Ev '^(close|delay|dlopen|dlsym|lseek|memcmp|memcpy|memset|open|pthread_create|pthread_detach|read|rename|strlen|write)$' || true)
+unexpected=$(imports "$IPOD" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|memcmp|memcpy|memset|open|pthread_create|pthread_detach|read|rename|strlen|write)$' || true)
 test -z "$unexpected"
-unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|dlopen|dlsym|lseek|open|read|strlen|write)$' || true)
+unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|open|read|strlen|write)$' || true)
 test -z "$unexpected"
-unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
+unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
 test -z "$unexpected"
 unexpected=$(imports "$AIRPLAY_RUNTIME" | grep -Ev '^(close|dlsym|ftruncate|memcpy|memset|mmap|mprotect|msync|munmap|open)$' || true)
 test -z "$unexpected"
@@ -44,7 +44,7 @@ readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_runtime_hook_install$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_begin$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_feed$'
-unexpected=$(imports "$AIRPLAY" | grep -Ev '^(accept|close|delay|dlopen|dlsym|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|shutdown|strlen|write)$' || true)
+unexpected=$(imports "$AIRPLAY" | grep -Ev '^(accept|close|delay|dlopen|dlsym|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|shutdown|strlen|write)$' || true)
 test -z "$unexpected"
 readelf -d "$AIRPLAY" | grep -q '(INIT)'
 readelf --dyn-syms --wide "$AIRPLAY" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +AES_CBCFrame_Init$'

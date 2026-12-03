@@ -13,9 +13,19 @@ final class StateReader implements Runnable {
     private String previous="";private long accepted=0,published=0;private boolean active=false;
     private int videoSequence;private long videoAccepted;private boolean videoActive;
     public void stop(){running=false;}
+    private static final int CONFIRM_TICKS=480;   // 480 x 250 ms = 2 minutes up: the boot is confirmed (see Guard)
+    private int ticks;private boolean off;
     public void run(){
         while(running){
             long now=System.currentTimeMillis();
+            if(ticks<Integer.MAX_VALUE)ticks++;
+            if((ticks&7)==1){   // every 2 s
+                boolean killed=Guard.killed();
+                if(killed&&!off){off=true;active=false;previous="";videoActive=false;Publisher.clear();KombiMapOwner.update(false);System.out.println("[mst2-eu-rgi] kill switch or boot-loop breaker: bundle idle");}
+                else if(!killed&&off){off=false;}
+            }
+            if(ticks==CONFIRM_TICKS){try{Guard.confirm();}catch(Throwable ignored){}}
+            if(off){try{Thread.sleep(250);}catch(InterruptedException ignored){}continue;}
             try {
                 String text=read();
                 if(!text.equals(previous)){

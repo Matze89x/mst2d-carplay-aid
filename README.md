@@ -40,7 +40,7 @@ Lizenz- und Herkunftshinweise stehen in [`LICENSE`](LICENSE) und [`NOTICE`](NOTI
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
 Weiteres: Änderungsverlauf je Beta in [`CHANGELOG.md`](CHANGELOG.md), die Prüfsummen der Systemverwaltung (warum Länge und CRC32 von
 `runHMI.sh` und `procman_core.cfg` gleich bleiben müssen) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), der Mitschnitt des Werksstroms (ab beta.13,
-nur lesend, keine Bilddaten) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), verwandte Projekte und Lizenzen in [`docs/QUELLEN.md`](docs/QUELLEN.md).
+nur lesend, keine Bilddaten) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), der Schutz vor Boot-Schleifen (ab beta.14) in [`docs/SCHUTZ.md`](docs/SCHUTZ.md), verwandte Projekte und Lizenzen in [`docs/QUELLEN.md`](docs/QUELLEN.md).
 
 ## Unterstütztes Gerät
 
@@ -184,6 +184,9 @@ Zuweisung angehängt.
 **Seit beta.12** sind `runHMI.sh` und `procman_core.cfg` beim Bau vorbereitet und haben **dieselbe Länge und denselben CRC32 wie die
 Originale** (die Systemverwaltung des Radios bildet Prüfsummen über diese Dateien, siehe `docs/FAHRZEUGTESTS.md`); der Installer
 kopiert sie nur und schreibt `runHMI.sh` nicht mehr auf dem Radio um.
+**Seit beta.14** prüft der Installer außerdem, ob `/persistence` beschreibbar ist (dort liegt das 15 Byte große Journal des Boot-Schleifen-Schutzes) und bricht sonst vor jeder
+Änderung ab (Ausnahme: Datei `schutz-optional.txt` neben dem Installer). Der erste Start nach der Installation ist ein **Probelauf**: bleibt das Radio dabei nicht mindestens 2 Minuten an,
+schaltet sich das Projekt beim 3. Mal selbst ab. Einzelheiten und Grenzen: [`docs/SCHUTZ.md`](docs/SCHUTZ.md).
 
 ## Deinstallieren / Wiederherstellen
 
@@ -260,7 +263,7 @@ License and attribution notices are in [`LICENSE`](LICENSE) and [`NOTICE`](NOTIC
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
 Also: the change history per beta in [`CHANGELOG.md`](CHANGELOG.md), the system manager's checksums (why length and CRC32 of `runHMI.sh` and
 `procman_core.cfg` have to stay the same) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), the capture of the factory stream (from beta.13,
-read-only, no picture data) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), related projects and licences in [`docs/QUELLEN.md`](docs/QUELLEN.md).
+read-only, no picture data) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), the protection against boot loops (from beta.14) in [`docs/SCHUTZ.md`](docs/SCHUTZ.md), related projects and licences in [`docs/QUELLEN.md`](docs/QUELLEN.md).
 
 ## Supported unit
 
@@ -400,6 +403,9 @@ payload; on any error it restores the originals itself and leaves both backups i
 appended to the first assignment. **Since beta.12** `runHMI.sh` and `procman_core.cfg` are prepared at build time and have the
 same length and CRC32 as the originals (the radio's SystemManager checksums them; see `docs/FAHRZEUGTESTS.md`); the installer
 only copies them and does not rewrite `runHMI.sh` on the radio.
+**Since beta.14** the installer also checks that `/persistence` is writable (it holds the 15-byte journal of the boot-loop protection) and otherwise aborts before any change (exception: a file
+`schutz-optional.txt` next to the installer). The first boot after the install is a **trial run**: if the radio does not stay up for at least 2 minutes during it, the project switches itself off on the 3rd one.
+Details and limits: [`docs/SCHUTZ.md`](docs/SCHUTZ.md).
 
 ## Uninstall / recover
 

@@ -45,8 +45,8 @@ lim() {  # lim VAR=WERT... SHELL SKRIPT [ARGS]: im eingeschraenkten Modus mit le
     env "$@"
   fi
 }
-mock() {  # mock <wurzel>: Nachbau von /extbin/apps und /etc / mock of /extbin/apps and /etc
-  R="$1"; rm -rf "$R"; mkdir -p "$R/apps/cfg" "$R/apps/hmi/HMI/config" "$R/etc"
+mock() {  # mock <wurzel>: Nachbau von /extbin/apps, /etc und /persistence / mock of /extbin/apps, /etc and /persistence
+  R="$1"; rm -rf "$R"; mkdir -p "$R/apps/cfg" "$R/apps/hmi/HMI/config" "$R/etc" "$R/persist"
   cp "$STOCK/cfg/iap2.cfg" "$R/apps/cfg/"
   cp "$STOCK/hmi/HMI/runHMI.sh" "$R/apps/hmi/HMI/runHMI.sh"
   cp "$STOCK/hmi/HMI/config/bundles.properties" "$R/apps/hmi/HMI/config/"
@@ -55,12 +55,12 @@ mock() {  # mock <wurzel>: Nachbau von /extbin/apps und /etc / mock of /extbin/a
 snapshot() { ( cd "$1" && find . -type f -not -path '*.entfernt-*' | sort | xargs sha256sum ) ; }   # STRENG: alles zaehlt / STRICT: everything counts
 run() {  # run <shell> <root> <sd-backup-dir> <args...>
   SH="$1"; R="$2"; SDB="$3"; shift 3
-  lim APP_ROOT="$R/apps" ETC_DIR="$R/etc" SD_BACKUP_DIR="$SDB" "$SH" "$STAGE/install.sh" "$@" 2>&1
+  lim APP_ROOT="$R/apps" ETC_DIR="$R/etc" PERSIST_DIR="${PERSIST_OVERRIDE:-$R/persist}" SD_BACKUP_DIR="$SDB" "$SH" "${STAGE_OVERRIDE:-$STAGE}/install.sh" "$@" 2>&1
 }
 runun() {  # runun <shell> <root> <sd-copy-dir> [<override>]
   SH="$1"; R="$2"; SDC="$3"; OV="${4:-}"
-  if [ -n "$OV" ]; then lim APP_ROOT="$R/apps" ETC_DIR="$R/etc" SD_BACKUP_DIR="$SDC" BACKUP_DIR_OVERRIDE="$OV" "$SH" "$STAGE/uninstall.sh" 2>&1
-  else lim APP_ROOT="$R/apps" ETC_DIR="$R/etc" SD_BACKUP_DIR="$SDC" "$SH" "$STAGE/uninstall.sh" 2>&1; fi
+  if [ -n "$OV" ]; then lim APP_ROOT="$R/apps" ETC_DIR="$R/etc" PERSIST_DIR="$R/persist" SD_BACKUP_DIR="$SDC" BACKUP_DIR_OVERRIDE="$OV" "$SH" "$STAGE/uninstall.sh" 2>&1
+  else lim APP_ROOT="$R/apps" ETC_DIR="$R/etc" PERSIST_DIR="$R/persist" SD_BACKUP_DIR="$SDC" "$SH" "$STAGE/uninstall.sh" 2>&1; fi
 }
 sdbackup_ok() {  # <dir> <wurzel>: alle vier Originale auf der SD-Karte, byteidentisch zum Auslieferungszustand
   D="$1"; ST="$2"; good=1
@@ -83,6 +83,7 @@ for SH in $SHELLS; do
   echo "$OUT" | grep -q "SD card is writable" && ok "SD-Schreibpruefung im Pruefmodus" || bad "keine SD-Schreibpruefung"
   [ "$(snapshot "$W/a")" = "$(cat "$W/a.before")" ] && ok "Geraet unveraendert" || bad "Geraet veraendert"
   [ ! -e "$W/sd/b1" ] && ok "kein SD-Ordner angelegt" || bad "SD-Ordner im Pruefmodus angelegt"
+  echo "$OUT" | grep -q "Boot-loop breaker: storage" && ok "Pruefmodus meldet den Speicher des Boot-Schleifen-Schutzes" || bad "Pruefmodus meldet den Schutz-Speicher nicht"
 
   echo "[2] Installation: Sicherung auf dem Geraet UND auf der SD-Karte / install: backup on the unit AND on the SD card"
   OUT=$(run "$SH" "$W/a" "$W/sd/b1"); echo "$OUT" | tail -5
@@ -96,6 +97,8 @@ for SH in $SHELLS; do
   [ "$(wc -c < "$W/a/etc/procman_core.cfg")" = "$(wc -c < "$PROCMAN")" ] && [ "$(crc_of "$W/a/etc/procman_core.cfg")" = "$(crc_of "$PROCMAN")" ] && ok "CRC-Vertrag: procman_core.cfg hat Laenge und CRC32 des Originals" || bad "CRC-Vertrag procman_core.cfg verletzt"
   [ "$(wc -c < "$W/a/apps/hmi/HMI/runHMI.sh")" = "$(wc -c < "$STOCK/hmi/HMI/runHMI.sh")" ] && [ "$(crc_of "$W/a/apps/hmi/HMI/runHMI.sh")" = "$(crc_of "$STOCK/hmi/HMI/runHMI.sh")" ] && ok "CRC-Vertrag: runHMI.sh hat Laenge und CRC32 des Originals" || bad "CRC-Vertrag runHMI.sh verletzt"
   [ -f "$W/a/apps/mst2-eu-carplay-maps/.installed" ] && ok "Markierung gesetzt" || bad "Markierung fehlt"
+  echo "$OUT" | grep -q "Boot-loop breaker active" && ok "Installation meldet den Probelauf" || bad "Probelauf nicht gemeldet"
+  [ ! -e "$W/a/persist/mst2-eu-boot.dat" ] && ok "kein Journal nach der Installation (der naechste Start ist der Probelauf)" || bad "Journal nach der Installation vorhanden"
   sdbackup_ok "$W/a/apps/mst2-eu-carplay-maps-backup" "$STOCK" && ok "Sicherung AUF DEM GERAET vollstaendig und byteidentisch zu den Originalen" || bad "Geraete-Sicherung unvollstaendig"
   if [ -f "$W/sd/b1/iap2.cfg" ] && cmp -s "$W/sd/b1/iap2.cfg" "$STOCK/cfg/iap2.cfg" && cmp -s "$W/sd/b1/runHMI.sh" "$STOCK/hmi/HMI/runHMI.sh" && cmp -s "$W/sd/b1/bundles.properties" "$STOCK/hmi/HMI/config/bundles.properties" && cmp -s "$W/sd/b1/procman_core.cfg" "$PROCMAN" && [ -f "$W/sd/b1/MANIFEST.txt" ] && [ -f "$W/sd/b1/LIESMICH.txt" ]; then ok "Sicherung AUF DER SD-KARTE vollstaendig (4 Dateien + MANIFEST + LIESMICH) und byteidentisch"; else bad "SD-Sicherung unvollstaendig"; fi
 
@@ -121,7 +124,7 @@ for SH in $SHELLS; do
   echo "[6] fehlende Nutzlast: Rueckrollen stellt Originale her, beide Sicherungen bleiben / missing payload: rollback restores, backups stay"
   mock "$W/c"; snapshot "$W/c" > "$W/c.before"
   cp -R "$STAGE" "$W/stage-broken"; rm -f "$W/stage-broken/payload/libmst2_eu_airplay.so"
-  OUT=$(lim APP_ROOT="$W/c/apps" ETC_DIR="$W/c/etc" SD_BACKUP_DIR="$W/sd/b4" "$SH" "$W/stage-broken/install.sh" 2>&1); echo "$OUT" | tail -3
+  OUT=$(lim APP_ROOT="$W/c/apps" ETC_DIR="$W/c/etc" PERSIST_DIR="$W/c/persist" SD_BACKUP_DIR="$W/sd/b4" "$SH" "$W/stage-broken/install.sh" 2>&1); echo "$OUT" | tail -3
   echo "$OUT" | grep -q "wiederhergestellt" && ok "Rueckrollen gemeldet" || bad "kein Rueckrollen"
   [ -f "$W/c/apps/mst2-eu-carplay-maps-backup/iap2.cfg" ] && [ -f "$W/sd/b4/iap2.cfg" ] && ok "beide Sicherungen bleiben nach dem Rueckrollen erhalten" || bad "Sicherungen weg"
   rm -rf "$W/c/apps/mst2-eu-carplay-maps-backup" "$W/c/apps/mst2-eu-carplay-maps"
@@ -158,7 +161,7 @@ for SH in $SHELLS; do
   run "$SH" "$W/g" "$W/sd/g1" > /dev/null
   rm -rf "$W/g/apps/mst2-eu-carplay-maps-backup"
   mkdir -p "$W/stockcopy"; cp "$STOCK/cfg/iap2.cfg" "$STOCK/hmi/HMI/config/bundles.properties" "$STOCK/hmi/HMI/runHMI.sh" "$PROCMAN" "$W/stockcopy/"
-  OUT=$(lim APP_ROOT="$W/g/apps" ETC_DIR="$W/g/etc" SD_BACKUP_DIR="$W/sd/g2" STOCK_DIR="$W/stockcopy" UNINSTALL_MODE=rename UNINSTALL_SUFFIX=T1 "$SH" "$STAGE/uninstall.sh" 2>&1); echo "$OUT" | tail -3
+  OUT=$(lim APP_ROOT="$W/g/apps" ETC_DIR="$W/g/etc" PERSIST_DIR="$W/g/persist" SD_BACKUP_DIR="$W/sd/g2" STOCK_DIR="$W/stockcopy" UNINSTALL_MODE=rename UNINSTALL_SUFFIX=T1 "$SH" "$STAGE/uninstall.sh" 2>&1); echo "$OUT" | tail -3
   echo "$OUT" | grep -q "UMBENANNT" && ok "Deinstallation meldet: umbenannt" || bad "Deinstallation (ohne Sicherung) fehlgeschlagen"
   [ "$(snapshot "$W/g")" = "$(cat "$W/g.before")" ] && ok "Radio exakt wie vor der Installation (ohne Sicherung)" || bad "Radio NICHT wie vorher"
   [ -d "$W/g/apps/mst2-eu-carplay-maps.entfernt-T1" ] && ok "Ordner umbenannt (.entfernt-T1), nichts geloescht" || bad "kein umbenannter Ordner"
@@ -166,9 +169,45 @@ for SH in $SHELLS; do
   mock "$W/h"; snapshot "$W/h" > "$W/h.before"
   run "$SH" "$W/h" "$W/sd/h1" > /dev/null
   rm -rf "$W/h/apps/mst2-eu-carplay-maps-backup" "$W/stockcopy/iap2.cfg"
-  OUT=$(lim APP_ROOT="$W/h/apps" ETC_DIR="$W/h/etc" SD_BACKUP_DIR="$W/sd/h2" STOCK_DIR="$W/stockcopy" "$SH" "$STAGE/uninstall.sh" 2>&1)
+  OUT=$(lim APP_ROOT="$W/h/apps" ETC_DIR="$W/h/etc" PERSIST_DIR="$W/h/persist" SD_BACKUP_DIR="$W/sd/h2" STOCK_DIR="$W/stockcopy" "$SH" "$STAGE/uninstall.sh" 2>&1)
   echo "$OUT" | grep -q "keine gueltige Quelle fuer iap2.cfg" && ok "fehlende Quelle: Abbruch vor jeder Aenderung" || bad "fehlende Quelle nicht gemeldet"
   [ "$(snapshot "$W/h")" != "$(cat "$W/h.before")" ] && [ -f "$W/h/apps/mst2-eu-carplay-maps/.installed" ] && ok "Radio blieb dabei im installierten Zustand (nichts halb zurueckgebaut)" || bad "halb zurueckgebaut"
+  echo "[11] Boot-Schleifen-Schutz: altes (ausgeloestes) Journal wird bei der Installation entfernt, bei der Deinstallation ebenfalls / old tripped journal is removed by install and uninstall"
+  mock "$W/j"; snapshot "$W/j" > "$W/j.before"
+  printf 'J1 T 04 B 0000\n' > "$W/j/persist/mst2-eu-boot.dat"
+  OUT=$(run "$SH" "$W/j" "$W/sd/j1"); echo "$OUT" | grep -q "erfolgreich" && ok "Installation trotz altem Journal" || bad "Installation mit altem Journal fehlgeschlagen"
+  [ ! -e "$W/j/persist/mst2-eu-boot.dat" ] && ok "altes Journal entfernt (frischer Probelauf)" || bad "altes Journal blieb stehen"
+  printf 'J1 O 00 - 0000\n' > "$W/j/persist/mst2-eu-boot.dat"   # so sieht ein laufendes Radio spaeter aus / what a running radio looks like later
+  OUT=$(runun "$SH" "$W/j" "$W/sd/j2"); echo "$OUT" | grep -q "nichts von diesem Projekt" && ok "Deinstallation meldet: nichts zurueckgeblieben" || bad "Deinstallation mit Journal"
+  [ ! -e "$W/j/persist/mst2-eu-boot.dat" ] && ok "Journal bei der Deinstallation entfernt" || bad "Journal nach der Deinstallation vorhanden"
+  [ "$(snapshot "$W/j")" = "$(cat "$W/j.before")" ] && ok "Geraet samt Speicher exakt wie vorher" || bad "Geraet/Speicher NICHT wie vorher"
+
+  echo "[12] Speicher fehlt -> Abbruch vor jeder Aenderung; mit schutz-optional.txt geht es mit Warnung weiter / storage missing -> abort; with schutz-optional.txt: warning, goes on"
+  mock "$W/k"; snapshot "$W/k" > "$W/k.before"
+  PERSIST_OVERRIDE="$W/k/gibt-es-nicht"; OUT=$(run "$SH" "$W/k" "$W/sd/k1"); echo "$OUT" | grep -E "FEHLER" | head -1
+  echo "$OUT" | grep -q "FEHLER" && ok "abgelehnt" || bad "fehlender Speicher nicht abgelehnt"
+  [ "$(snapshot "$W/k")" = "$(cat "$W/k.before")" ] && ok "nichts geaendert" || bad "Geraet trotz Ablehnung veraendert"
+  [ ! -e "$W/sd/k1" ] && ok "keine SD-Sicherung angelegt" || bad "SD-Sicherung bei Ablehnung angelegt"
+  OUT=$(run "$SH" "$W/k" "$W/sd/k1" --check); echo "$OUT" | grep -q "FEHLER" && ok "auch der Pruefmodus lehnt ab" || bad "Pruefmodus lehnt nicht ab"
+  mkdir -p "$W/opt"; cp -R "$STAGE" "$W/opt/stage"; : > "$W/opt/schutz-optional.txt"
+  STAGE_OVERRIDE="$W/opt/stage"; OUT=$(run "$SH" "$W/k" "$W/sd/k2"); echo "$OUT" | grep -E "WARNUNG|erfolgreich" | head -2
+  echo "$OUT" | grep -q "WARNUNG" && echo "$OUT" | grep -q "erfolgreich" && ok "mit schutz-optional.txt: Warnung und Installation" || bad "schutz-optional.txt wirkt nicht"
+  echo "$OUT" | grep -q "Boot-loop breaker active" && bad "Schutz faelschlich als aktiv gemeldet" || ok "Schutz wird nicht als aktiv gemeldet"
+  STAGE_OVERRIDE=""; PERSIST_OVERRIDE=""
+  runun "$SH" "$W/k" "$W/sd/k3" > /dev/null
+  [ "$(snapshot "$W/k")" = "$(cat "$W/k.before")" ] && ok "Deinstallation: Geraet exakt wie vorher" || bad "Deinstallation nach schutz-optional: NICHT wie vorher"
+
+  if [ -n "$RODIR" ]; then
+    echo "[13] Speicher NICHT beschreibbar (schreibgeschuetzter Ordner) -> Abbruch vor jeder Aenderung / storage NOT writable -> abort"
+    mock "$W/m"; snapshot "$W/m" > "$W/m.before"
+    PERSIST_OVERRIDE="$RODIR"; OUT=$(run "$SH" "$W/m" "$W/sd/m1"); echo "$OUT" | grep -E "FEHLER" | head -1
+    echo "$OUT" | grep -q "nicht beschreibbar" && ok "Abbruch wegen nicht beschreibbarem Speicher" || bad "kein Abbruch bei schreibgeschuetztem Speicher"
+    [ "$(snapshot "$W/m")" = "$(cat "$W/m.before")" ] && ok "Geraet unveraendert" || bad "Geraet trotz Abbruch veraendert"
+    [ ! -e "$W/sd/m1" ] && ok "keine SD-Sicherung angelegt" || bad "SD-Sicherung bei Abbruch angelegt"
+    STAGE_OVERRIDE="$W/opt/stage"; OUT=$(run "$SH" "$W/m" "$W/sd/m2"); echo "$OUT" | grep -q "WARNUNG" && echo "$OUT" | grep -q "erfolgreich" && ok "mit schutz-optional.txt: Warnung und Installation" || bad "schutz-optional.txt wirkt bei schreibgeschuetztem Speicher nicht"
+    STAGE_OVERRIDE=""; PERSIST_OVERRIDE=""
+    runun "$SH" "$W/m" "$W/sd/m3" > /dev/null
+  fi
   rm -rf "$W"
 done
 rm -rf "$LIMBIN"

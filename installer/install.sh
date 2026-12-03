@@ -30,6 +30,10 @@ SELF_DIR=$(cd "$_sd" && pwd)
 APP_ROOT=${APP_ROOT:-/extbin/apps}
 ETC_DIR=${ETC_DIR:-/etc}
 SD_BACKUP_DIR=${SD_BACKUP_DIR:-}
+# Journal des Boot-Schleifen-Schutzes (beta.14, docs/SCHUTZ.md): liegt auf dem Persistenz-Speicher, damit er einen Neustart des Radios ueberlebt
+# Journal of the boot-loop breaker (beta.14, docs/SCHUTZ.md): on the persistence partition so that it survives a reset of the radio
+PERSIST_DIR=${PERSIST_DIR:-/persistence}
+JOURNAL=$PERSIST_DIR/mst2-eu-boot.dat
 INSTALL_DIR=$APP_ROOT/mst2-eu-carplay-maps
 BACKUP_DIR=$APP_ROOT/mst2-eu-carplay-maps-backup
 MARKER=$INSTALL_DIR/.installed
@@ -221,6 +225,15 @@ if [ "$HMI_VARIANT" = "NAVIGNORE" ]; then
     g -q 'NavActiveIgnore.jar' "$HMI_PREPARED" || fail "NavIgnore-Zeile fehlt in der vorbereiteten runHMI.sh" "the NavIgnore line is missing in the prepared runHMI.sh"
 fi
 
+if [ -d "$PERSIST_DIR" ]; then
+    echo "Boot-Schleifen-Schutz: Speicher $PERSIST_DIR ist vorhanden (die Schreibprobe folgt erst bei der Installation, vor jeder Aenderung)."
+    echo "  Boot-loop breaker: storage $PERSIST_DIR exists (the write test follows at install time, before any change)."
+else
+    [ -f "$SELF_DIR/../schutz-optional.txt" ] || fail "$PERSIST_DIR fehlt: der Boot-Schleifen-Schutz waere unwirksam (Ausnahme: Datei schutz-optional.txt im Ordner mst2d-carplay-aid der Karte)" "$PERSIST_DIR is missing: the boot-loop breaker would not work (exception: file schutz-optional.txt in the card's mst2d-carplay-aid folder)"
+    echo "WARNUNG: $PERSIST_DIR fehlt; schutz-optional.txt liegt auf der Karte, deshalb geht es ohne Boot-Schleifen-Schutz weiter."
+    echo "  WARNING: $PERSIST_DIR is missing; schutz-optional.txt is on the card, so this goes on without the boot-loop breaker."
+fi
+
 if [ "$CHECK_ONLY" = "1" ]; then
     echo
     echo "Pruefung bestanden. Am Geraet wurde NICHTS geaendert."
@@ -233,6 +246,15 @@ mount -uw / >/dev/null 2>&1
 mount -uw "$APP_ROOT" >/dev/null 2>&1
 t_writetest "$APP_ROOT" || fail "$APP_ROOT ist nicht beschreibbar" "$APP_ROOT is not writable"
 t_writetest "$ETC_DIR" || fail "$ETC_DIR ist nicht beschreibbar; nichts wurde geaendert" "$ETC_DIR is not writable; no files were changed"
+# Boot-Schleifen-Schutz: ohne beschreibbaren Speicher haette er keine Wirkung (Neustart loescht den RAM), also VOR jeder Aenderung abbrechen
+if t_writetest "$PERSIST_DIR"; then
+    JOURNAL_OK=1
+else
+    JOURNAL_OK=0
+    [ -f "$SELF_DIR/../schutz-optional.txt" ] || fail "$PERSIST_DIR ist nicht beschreibbar: der Boot-Schleifen-Schutz waere unwirksam; nichts wurde geaendert (Ausnahme: Datei schutz-optional.txt im Ordner mst2d-carplay-aid der Karte)" "$PERSIST_DIR is not writable: the boot-loop breaker would not work; no files were changed (exception: file schutz-optional.txt in the card's mst2d-carplay-aid folder)"
+    echo "WARNUNG: $PERSIST_DIR ist nicht beschreibbar; schutz-optional.txt liegt auf der Karte, die Installation geht OHNE Boot-Schleifen-Schutz weiter."
+    echo "  WARNING: $PERSIST_DIR is not writable; schutz-optional.txt is on the card, the installation goes on WITHOUT the boot-loop breaker."
+fi
 
 # Sicherung 1: auf dem Geraet / backup 1: on the unit
 mkdir "$BACKUP_DIR" || fail "Sicherungsordner nicht anlegbar" "could not create backup directory"
@@ -296,6 +318,10 @@ copy_checked "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" "$APP_ROOT/hm
 copy_checked "$SELF_DIR/patched/etc/procman_core.cfg" "$ETC_DIR/procman_core.cfg" 644 || rollback
 
 echo "$TARGET_TRAIN beta" > "$MARKER" || rollback
+# Frisches Journal: der naechste Start ist der Probelauf (ein altes, ausgeloestes Journal darf nicht stehen bleiben)
+# Fresh journal: the next boot is the trial run (an old tripped journal must not stay)
+rm -f "${JOURNAL:?}"
+[ ! -e "$JOURNAL" ] || rollback
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
 
@@ -303,6 +329,10 @@ echo
 echo "Wenn etwas schiefgeht: Logs und Sicherungen aufheben und melden! / If anything goes wrong: keep and report the logs and backups!"
 echo "Installation erfolgreich abgeschlossen."
 echo "  Installation completed successfully."
+if [ "$JOURNAL_OK" = "1" ]; then
+    echo "Boot-Schleifen-Schutz aktiv: der naechste Start ist ein Probelauf; bleibt das Radio dabei keine 2 Minuten an, wird es beim 3. Mal ausgeschaltet."
+    echo "  Boot-loop breaker active: the next boot is a trial run; if the radio does not stay up for 2 minutes, the mod switches itself off on the 3rd one."
+fi
 echo "Sicherung auf dem Geraet / backup on the unit: $BACKUP_DIR"
 echo "Sicherung auf der SD-Karte / backup on the SD card: $SD_BACKUP_DIR"
 echo "SD-Karte entfernen, dann das Geraet von Hand neu starten. / Remove the SD card, then reboot the unit manually."

@@ -26,6 +26,7 @@ size_t strlen(const char *s){size_t n=0;while(s[n])n++;return n;}
 int open(const char *path,int flags,...){
     int f=-1,i;
     for(i=0;i<24;i++)if(files[i].used&&same(files[i].name,path))f=i;
+    if(f>=0&&(flags&O_CREAT)&&(flags&O_EXCL))return -1;
     if(f<0){
         if(!(flags&O_CREAT))return -1;
         for(i=0;i<24;i++)if(!files[i].used){f=i;files[i].used=1;files[i].size=0;{int k=0;for(;path[k]&&k<95;k++)files[i].name[k]=path[k];files[i].name[k]=0;}break;}
@@ -42,6 +43,8 @@ ssize_t write(int fd,const void *b,size_t n){struct ffile *f=&files[fds[fd].file
     memcpy(f->data+fds[fd].pos,b,n);fds[fd].pos+=(long)n;if(fds[fd].pos>f->size)f->size=fds[fd].pos;return (ssize_t)n;}
 ssize_t read(int fd,void *b,size_t n){struct ffile *f=&files[fds[fd].file];long left=f->size-fds[fd].pos;
     if(left<=0)return 0;if((long)n<left)left=(long)n;memcpy(b,f->data+fds[fd].pos,(size_t)left);fds[fd].pos+=left;return left;}
+int fsync(int fd){(void)fd;return 0;}
+int delay(unsigned ms){(void)ms;return 0;}
 void *dlopen(const char *p,int f){(void)p;(void)f;return 0;}
 void *dlsym(void *h,const char *s){(void)h;(void)s;return 0;}
 

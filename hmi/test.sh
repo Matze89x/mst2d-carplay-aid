@@ -15,5 +15,6 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/Snapshot.java" \
   "$HERE/src/mst2/eu/cluster/LaneData.java" \
   "$HERE/src/mst2/eu/cluster/Maneuver.java" \
+  "$HERE/src/mst2/eu/cluster/Guard.java" \
   "$HERE/test/mst2/eu/cluster/Check.java"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.Check

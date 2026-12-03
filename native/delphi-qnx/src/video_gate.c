@@ -184,6 +184,15 @@ static void capture_service(void)
     cap_flush();
 }
 
+/* Worker thread only (second way; the HMI bundle is the first): once the radio has been up long enough, this boot is confirmed in the journal. */
+static int boot_checked;
+static void boot_service(void)
+{
+    if (boot_checked || !clock_ok || now_ms() < DCC_BOOT_STABLE_MS) return;
+    boot_checked = 1;
+    dcc_boot_confirm();
+}
+
 static void *video_worker(void *unused)
 {
     const struct dcc_video_slot *slot = NULL;
@@ -201,6 +210,7 @@ static void *video_worker(void *unused)
     block.write_call = real_write;
     for (;;) {
         int result, fd;
+        boot_service();
         capture_service();
         if (!slot) {
             slot = map_video_slot();

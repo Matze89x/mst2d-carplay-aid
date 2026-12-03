@@ -6,6 +6,16 @@ Ehrlicher Stand: **Am Fahrzeug geprüft sind nur Beta 4 und Beta 6** (Installati
 Radio nach einigen Minuten aus, CarPlay und die Karte im Kombi erschienen nicht, siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)).
 Alles ab Beta 7 ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums). Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.14 – 2026-12-03 – Schutz vor Boot-Schleifen und fremden Prozessen
+- **Probelauf mit Journal:** eine 15-Byte-Datei `/persistence/mst2-eu-boot.dat` zählt Starts ohne Bestätigung; nach der Installation sind 2 erlaubt, der 3. schaltet alle Teile ab (danach bestätigt: 3 erlaubt,
+  der 4. schaltet ab). Bestätigt ist ein Start, wenn der HMI-Teil oder der Videoteil 120 Sekunden am Stück läuft. Das Journal wird vor jeder Handlung der Teile geschrieben (`fsync`, Rücklesen).
+  Ohne beschreibbaren Speicher läuft alles wie vorher; der Installer bricht dann vor jeder Änderung ab (Ausnahme: Datei `schutz-optional.txt` auf der Karte).
+- **Nur im eigenen Prozess:** jeder Teil arbeitet nur in dem Programm, für das er gebaut ist (Symbolprüfung per `dlsym`, gegen alle 397 Dateien der Firmware geprüft); Kindprozesse mit geerbtem `LD_PRELOAD` bleiben unberührt.
+  Ausweg: Datei `mst2-eu-any-process` auf der Karte.
+- Wieder scharf schalten: neu installieren oder Datei `mst2-eu-rearm` in `mst2d-carplay-aid/` der Karte. Die Installation und die Deinstallation entfernen das Journal; der Dauer-Logger sichert es als `journal_boot.txt`.
+- Ausführlich mit allen Grenzen: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Geprüft **nur am Rechner** (Host-Tests mit nachgebautem Dateisystem, Java-Test, Probeläufe von Installer und SD-Karten mit nachgebautem `/persistence`). **Nicht im Radio.**
+- Alles andere wie beta.13 (Mitschnitt des Werksstroms) und beta.12 (CRC-neutrale Installation): im Fahrzeug weiterhin ungeprüft.
+
 ## beta.13 – 2026-12-02 – Mitschnitt des Werksstroms (nur lesend)
 - Der Videoteil schreibt die **Struktur** dessen mit, was die Navigation des Radios an `isoTX` schickt (Größen, Zeiten, PID-Zählung, PCR, PTS/DTS, PAT/PMT, SPS/PPS,
   NAL-Typen), in `/dev/shmem/mst2-eu-factory-ts.log`; der Dauer-Logger kopiert sie auf die Karte. **Keine Bilddaten.** Die Werksdaten laufen unverändert weiter.
@@ -61,6 +71,16 @@ Alles ab Beta 7 ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateib
 Honest status: **only beta 4 and beta 6 were checked in a vehicle** (installation and uninstall clean; with an iPhone connected the radio dropped
 out after a few minutes, CarPlay and the cluster map did not appear, see [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). Everything from
 beta 7 on is **checked on a computer only** (host tests, mock file tree). Version numbers follow the Git tags `v0.1.0-beta.N`.
+
+## beta.14 – 2026-12-03 – protection against boot loops and foreign processes
+- **Trial run with a journal:** a 15-byte file `/persistence/mst2-eu-boot.dat` counts boots without confirmation; after the install 2 are allowed, the 3rd switches every part off (once confirmed: 3 allowed, the 4th
+  switches off). A boot is confirmed when the HMI part or the video part has been running for 120 seconds in a row. The journal is written before any part acts (`fsync`, read-back). Without writable storage everything
+  runs as before; the installer then aborts before any change (exception: a file `schutz-optional.txt` on the card).
+- **Own process only:** each part works only in the program it was built for (symbol check via `dlsym`, verified against all 397 files of the firmware); child processes with an inherited `LD_PRELOAD` are left alone.
+  Escape: a file `mst2-eu-any-process` on the card.
+- Re-arming: reinstall or a file `mst2-eu-rearm` in the card's `mst2d-carplay-aid/`. Install and uninstall remove the journal; the permanent logger saves it as `journal_boot.txt`.
+- Details with all limits: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Checked **on a computer only** (host tests with a mock file system, Java test, rehearsals of the installer and the SD cards with a mock `/persistence`). **Not in a radio.**
+- Everything else as in beta.13 (capture of the factory stream) and beta.12 (CRC-neutral installation): still unchecked in a vehicle.
 
 ## beta.13 – 2026-12-02 – capture of the factory stream (read-only)
 - The video part records the **structure** of what the radio's navigation sends to `isoTX` (sizes, times, PID counts, PCR, PTS/DTS, PAT/PMT, SPS/PPS,

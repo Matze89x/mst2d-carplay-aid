@@ -18,6 +18,7 @@ typedef unsigned pthread_t;
 #define O_RDWR 0x0002
 #define O_CREAT 0x0100
 #define O_TRUNC 0x0200
+#define O_EXCL 0x0400   /* QNX 6.5 <fcntl.h>; the same value is used by the other MST2 projects' QNX headers */
 #define SEEK_SET 0
 #define SEEK_END 2
 #define PROT_READ 0x00000100
@@ -46,6 +47,7 @@ int mprotect(void *, size_t, int);
 int msync(void *, size_t, int);
 int munmap(void *, size_t);
 int rename(const char *,const char *);
+int fsync(int);
 int delay(unsigned);
 int pthread_create(pthread_t *,const void *,void *(*)(void *),void *);
 int pthread_detach(pthread_t);

@@ -4,11 +4,17 @@
 #include "dcc_qnx.h"
 
 /* Self-protection of the hooks (the idea is taken from perkthefox/mst2-cluster-nav: whatever goes wrong, the mod takes itself out and the
- * unit runs stock). Everything lives in RAM (/dev/shmem), so it protects against a part that keeps dying within one boot; it does NOT
- * survive a reset of the whole unit (no known writable flash on the Delphi radio for hooks; the uninstall card remains the way out).
+ * unit runs stock). The marks below live in RAM (/dev/shmem), so they protect against a part that keeps dying within one boot; they do NOT
+ * survive a reset of the whole unit. That is what the boot-loop breaker (dcc_boot.h, beta.14) is for: it keeps a small journal on the
+ * persistence partition. The uninstall card remains the way out in every case.
  *
  *  - Kill switch: a file named mst2-eu-disable in /dev/shmem, /sdc0 or /sdc1 (the SD card) makes every part pass through. Checked at the
  *    start of a part and at every decision point (never needs a restart for the parts that look again).
+ *  - Own process only (beta.14): a child process inherits LD_PRELOAD from its parent, so the library is loaded there too. Each part asks whether
+ *    the program it runs in is the one it was made for (it exports a symbol that no other program of the firmware defines); in any other process
+ *    it does nothing and leaves every mark alone.
+ *  - Boot-loop breaker (beta.14, dcc_boot.h): a journal on /persistence counts boots that did not stay up and switches every part off
+ *    before it acts when too many follow each other; the first boot after an install is a trial run.
  *  - Crash marks: each part writes "1" to /dev/shmem/mst2-eu-busy-<part> when it starts working and "0" when it ends cleanly (DT_FINI, or
  *    for mm-ipod the end of the first identification). A "1" found at the next start means the previous start died at work: that is a
  *    strike (/dev/shmem/mst2-eu-strikes-<part>, one digit). Three strikes in one boot create /dev/shmem/mst2-eu-off-<part>, and the part
@@ -82,17 +88,57 @@ static inline int dcc_guard_killed(void)
            dcc_guard_exists("/sdc1/mst2-eu-disable");
 }
 
+#include "dcc_boot.h"
+
+/* The symbol that identifies the program a part belongs to. Each one is defined by that program and by no shared library; checked against
+ * every executable and library of the firmware of the target. Programs of the same family (for example the other apps) may share one,
+ * but only the four programs below ever get one of our libraries preloaded. */
+static inline int dcc_guard_same(const char *a, const char *b)
+{
+    while (*a && *a == *b) { a++; b++; }
+    return *a == *b;
+}
+
+static inline const char *dcc_guard_own_symbol(const char *part)
+{
+    if (dcc_guard_same(part, "gate")) return "_ZTV24EV_GetNavSWVersionNumber";   /* NavigationServer */
+    if (dcc_guard_same(part, "airplay")) return "_Z22Callback_SessionFailedP28AirPlayReceiverServerPrivateiPv";   /* CarPlay */
+    if (dcc_guard_same(part, "launch")) return "_ZN19PersistenceSqFacade10mpInstanceE";   /* MediaHandler (shared by the app family) */
+    if (dcc_guard_same(part, "ipod")) return "ipod_main";   /* mm-ipod */
+    return NULL;
+}
+
+/* 1 = this process is the one the part was made for, or it cannot be told (then the part behaves as before beta.14). */
+static inline int dcc_guard_own_process(const char *part)
+{
+    const char *symbol = dcc_guard_own_symbol(part);
+    void *self;
+    if (!symbol) return 1;
+    if (dcc_guard_exists("/sdc0/mst2-eu-any-process") || dcc_guard_exists("/sdc1/mst2-eu-any-process")) return 1;   /* SD escape hatch */
+    self = dlopen(NULL, RTLD_LAZY);
+    if (!self || !dlsym(self, "open")) return 1;   /* the lookup through this handle does not work: no verdict */
+    return dlsym(self, symbol) != NULL;
+}
+
 /* Start of a part. Returns 1 when the part may act, 0 when it must pass everything through. */
 static inline int dcc_guard_start(const char *part)
 {
     char busy[96], strikes[96], off[96];
     int count;
+    if (!dcc_guard_own_process(part)) {
+        dcc_guard_note(part, "not the program this part is made for (child process): pass-through");
+        return 0;
+    }
     if (dcc_guard_killed()) {
         dcc_guard_note(part, "kill switch file present, part off");
         return 0;
     }
     dcc_guard_cat(off, sizeof(off), "/dev/shmem/mst2-eu-off-", part);
     if (dcc_guard_exists(off)) return 0;
+    if (!dcc_boot_allowed()) {
+        dcc_guard_note(part, "boot-loop breaker: part off for this boot");
+        return 0;
+    }
     dcc_guard_cat(busy, sizeof(busy), "/dev/shmem/mst2-eu-busy-", part);
     if (dcc_guard_first(busy) == '1') {
         char digit[2];

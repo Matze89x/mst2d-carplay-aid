@@ -31,6 +31,8 @@ SELF_DIR=$(cd "$_sd" && pwd)
 # can be redirected for tests/emergencies. BACKUP_DIR_OVERRIDE: Kopie der Sicherung, z. B. von der SD-Karte / copy of the backup, e.g. from the SD card
 APP_ROOT=${APP_ROOT:-/extbin/apps}
 ETC_DIR=${ETC_DIR:-/etc}
+PERSIST_DIR=${PERSIST_DIR:-/persistence}
+JOURNAL=$PERSIST_DIR/mst2-eu-boot.dat   # Journal des Boot-Schleifen-Schutzes (beta.14) / journal of the boot-loop breaker (beta.14)
 INSTALL_DIR=$APP_ROOT/mst2-eu-carplay-maps
 MMI_BACKUP_DIR=$APP_ROOT/mst2-eu-carplay-maps-backup
 BACKUP_DIR=${BACKUP_DIR_OVERRIDE:-$MMI_BACKUP_DIR}
@@ -203,6 +205,7 @@ else
     done
     t_rmdir "$MMI_BACKUP_DIR"
 fi
+rm -f "${JOURNAL:?}"
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
 
@@ -219,6 +222,11 @@ if [ -e "$MMI_BACKUP_DIR" ]; then
     echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $MMI_BACKUP_DIR"
     echo "  ERROR: leftovers remain on the unit: $MMI_BACKUP_DIR"
     t_lsall "$MMI_BACKUP_DIR"
+fi
+if [ -e "$JOURNAL" ]; then
+    LEFT=1
+    echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $JOURNAL"
+    echo "  ERROR: leftovers remain on the unit: $JOURNAL"
 fi
 [ "$LEFT" = "0" ] || exit 1
 
