@@ -46,7 +46,7 @@ readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_got_hook_install$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_begin$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_feed$'
-unexpected=$(imports "$AIRPLAY" | grep -Ev '^(__get_errno_ptr|accept|close|delay|dlopen|dlsym|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|shutdown|strlen|write)$' || true)
+unexpected=$(imports "$AIRPLAY" | grep -Ev '^(__get_errno_ptr|accept|close|delay|dlopen|dlsym|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|rename|shutdown|strlen|write)$' || true)
 test -z "$unexpected"
 readelf -d "$AIRPLAY" | grep -q '(INIT)'
 readelf --dyn-syms --wide "$AIRPLAY" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +AES_CBCFrame_Init$'

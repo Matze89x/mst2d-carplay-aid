@@ -78,6 +78,33 @@ function parseJournal(text) {
   return { valid: h.toString(16).toUpperCase().padStart(4, '0') === m[4], phase: m[1], boots: Number(m[2]), reason: m[3] };
 }
 
+/** beta.18 (dcc_ap.h): "A1 <level 0-3|X> <cap> <strikes> <open> <starts> <check>" - the levels of the CarPlay hooks; same check value rule as the C code (start 0xA5A5) */
+function parseApJournal(text) {
+  if (typeof text !== 'string') return null;
+  const raw = text.replace(/\r/g, '');
+  const m = /^A1 ([0-3X]) ([0-3]) (\d) ([01]) (\d\d) ([0-9A-F]{4})\n?$/.exec(raw);
+  if (!m) return { valid: false, raw: raw.trim().slice(0, 40) };
+  let h = 0xa5a5;
+  const head = `A1 ${m[1]} ${m[2]} ${m[3]} ${m[4]} ${m[5]} `;
+  for (let i = 0; i < head.length; i++) h = (h * 31 + head.charCodeAt(i)) & 0xffff;
+  return { valid: h.toString(16).toUpperCase().padStart(4, '0') === m[6], level: m[1], cap: Number(m[2]), strikes: Number(m[3]), open: m[4] === '1', starts: Number(m[5]) };
+}
+
+/** beta.18: lines "s<starts> t=<ms> L<level> <text>[ <number>]" of /persistence/mst2-eu-ap.log (older file first) */
+function parseApLog(...texts) {
+  const lines = [];
+  for (const text of texts) {
+    if (typeof text !== 'string') continue;
+    for (const raw of text.split(/\r?\n/)) {
+      const m = /^s(\d+) t=(\d+) L([0-3X]) (.*)$/.exec(raw);
+      if (!m) continue;
+      const n = /^(.*[^\d\s]) (\d+)$/.exec(m[4]);
+      lines.push({ starts: Number(m[1]), t: Number(m[2]), level: m[3], text: (n ? n[1] : m[4]).trim(), number: n ? Number(n[2]) : null });
+    }
+  }
+  return lines;
+}
+
 /** seconds of a run from the heartbeat cycle: 5 s for the first 120 cycles, then 15 s (see delphi_aktion.sh.vorlage) */
 function cycleSeconds(cycle) { return cycle <= 120 ? cycle * 5 : 600 + (cycle - 120) * 15; }
 
@@ -99,6 +126,8 @@ function loadRun(dir) {
   const hb = /Zyklus=(\d+) von (\d+)/.exec(get('herzschlag.txt') || '');
   if (hb) { run.cycle = Number(hb[1]); run.cycleMax = Number(hb[2]); run.seconds = cycleSeconds(run.cycle); }
   run.journal = parseJournal(get('journal_boot.txt'));
+  run.apJournal = parseApJournal(get('journal_ap.txt'));
+  run.apLog = parseApLog(get('protokoll_ap_alt.txt'), get('protokoll_ap.txt'));
   run.factoryText = get('hook_mst2-eu-factory-ts.log');
   run.hasAnyHook = files.some((f) => /^hook_mst2-eu-/.test(f));
   run.hasStage = Object.keys(run.stage).length > 0;
@@ -109,7 +138,7 @@ function findRuns(inputs) {
   const runs = [];
   const seen = new Set();
   const add = (dir) => { const real = path.resolve(dir); if (!seen.has(real)) { seen.add(real); try { runs.push(loadRun(real)); } catch { /* unreadable */ } } };
-  const looksLikeRun = (dir) => { try { return fs.readdirSync(dir).some((f) => /^(herzschlag\.txt|hook_mst2-eu-.*|START_.*\.txt|journal_boot\.txt)$/.test(f)); } catch { return false; } };
+  const looksLikeRun = (dir) => { try { return fs.readdirSync(dir).some((f) => /^(herzschlag\.txt|hook_mst2-eu-.*|START_.*\.txt|journal_boot\.txt|journal_ap\.txt)$/.test(f)); } catch { return false; } };
   const walk = (dir, depth) => {
     if (looksLikeRun(dir)) { add(dir); return; }
     if (depth <= 0) return;
@@ -309,6 +338,23 @@ function evaluate(run, followers) {
   else if (!jr.valid) add('G', 'journal', L('Boot-Schleifen-Schutz (Journal)', 'Boot-loop breaker (journal)'), FAIL, L(`Journal ungueltig: "${jr.raw || ''}"`, `journal invalid: "${jr.raw || ''}"`), L('Das Journal ist beschaedigt; die Teile laufen dann wie vor beta.14. Datei mst2-eu-rearm anlegen.', 'The journal is damaged; the parts then behave like before beta.14. Create the file mst2-eu-rearm.'));
   else if (jr.phase === 'T') add('G', 'journal', L('Boot-Schleifen-Schutz (Journal)', 'Boot-loop breaker (journal)'), FAIL, L(`ausgeloest (Phase T, ${jr.boots} Starts ohne Bestaetigung, Grund ${jr.reason}): alle Teile sind AUS`, `tripped (phase T, ${jr.boots} unconfirmed boots, reason ${jr.reason}): every part is OFF`), L('Das Radio ist mehrfach nicht stabil hochgekommen. Erst Ursache klaeren, dann Datei mst2-eu-rearm anlegen.', 'The radio did not come up stable several times. Find the cause first, then create the file mst2-eu-rearm.'));
   else add('G', 'journal', L('Boot-Schleifen-Schutz (Journal)', 'Boot-loop breaker (journal)'), PASS, L(`Phase ${jr.phase === 'P' ? 'P (Probelauf)' : 'O (bestaetigt)'}, ${jr.boots} Start(s) ohne Bestaetigung`, `phase ${jr.phase === 'P' ? 'P (trial run)' : 'O (confirmed)'}, ${jr.boots} unconfirmed boot(s)`));
+  // beta.18: the levels of the CarPlay hooks (journal and persistent log on the radio; they survive every restart)
+  const apj = run.apJournal, apLog = run.apLog || [];
+  const apTitle = L('Stufen der CarPlay-Haken (Journal)', 'Levels of the CarPlay hooks (journal)');
+  if (!apj) add('G', 'levels', apTitle, UNKNOWN, L('kein journal_ap.txt (beta.18 oder neuer schreibt es)', 'no journal_ap.txt (beta.18 or newer writes it)'));
+  else if (!apj.valid) add('G', 'levels', apTitle, FAIL, L(`Journal ungueltig: "${apj.raw || ''}"`, `journal invalid: "${apj.raw || ''}"`), L('Das Journal ist beschaedigt; der naechste Start beginnt wieder bei Stufe 0.', 'The journal is damaged; the next start begins again at level 0.'));
+  else {
+    const count = (sub) => apLog.filter((x) => x.text.includes(sub)).length;
+    const good = count('attempt GOOD'), bad = count('attempt BAD'), unfinished = count('the last attempt never ended');
+    const lastTry = [...apLog].reverse().find((x) => /^attempt (GOOD|BAD)/.test(x.text));
+    const lvl = apj.level === 'X' ? 'AUS' : apj.level, lvlEn = apj.level === 'X' ? 'OFF' : apj.level;
+    const lowered = apj.level === 'X' || apj.cap < 3 || apj.strikes > 0 || unfinished > 0 || bad > 0;
+    add('G', 'levels', apTitle, lowered ? FAIL : PASS,
+      L(`naechste Verbindung auf Stufe ${lvl} (Obergrenze ${apj.cap}), Fehlversuche in Folge ${apj.strikes}${apj.open ? ', ein Versuch ist noch offen' : ''}, Starts ${apj.starts}; Protokoll: ${good} gut, ${bad} schlecht, ${unfinished}x ohne Ende (Absturz/Reset)${lastTry ? `, letzte Verbindung ${lastTry.text.startsWith('attempt GOOD') ? 'gut' : 'schlecht'} nach ${fmt(lastTry.number)} s` : ''}`,
+        `next connection at level ${lvlEn} (cap ${apj.cap}), strikes in a row ${apj.strikes}${apj.open ? ', one attempt is still open' : ''}, starts ${apj.starts}; log: ${good} good, ${bad} bad, ${unfinished}x never ended (crash/reset)${lastTry ? `, last connection ${lastTry.text.startsWith('attempt GOOD') ? 'good' : 'bad'} after ${fmt(lastTry.number)} s` : ''}`),
+      apj.level === 'X' ? L('Die Haken sind AUS (zwei schlechte Verbindungen oder zwei Abbrueche auf Stufe 0): das Radio zeigt das Werk-CarPlay. In protokoll_ap.txt stehen die Sekunden jeder Verbindung; "never ended" heisst Absturz oder Reset waehrend einer Verbindung.', 'The hooks are OFF (two bad connections or two unfinished attempts at level 0): the radio shows its stock CarPlay. protokoll_ap.txt has the seconds of every connection; "never ended" means a crash or reset during a connection.')
+        : lowered ? L('Eine Stufe war nicht gut: protokoll_ap.txt nennt die Verbindung (Sekunden, Stufe). Die Obergrenze sperrt die gescheiterte Stufe, bis neu eingerichtet wird (Datei mst2-eu-rearm).', 'A level was not good: protokoll_ap.txt names the connection (seconds, level). The cap blocks the failed level until it is set up again (file mst2-eu-rearm).') : null);
+  }
   const off = run.guardNotes.filter((g) => /part off|kill switch|boot-loop breaker|strike|did not end cleanly|pass-through/.test(g.text));
   if (run.guardRaw === null || run.guardRaw === undefined) add('G', 'guard', L('Selbstschutz der Teile', 'Self-protection of the parts'), UNKNOWN, L('kein hook_mst2-eu-rgi.log', 'no hook_mst2-eu-rgi.log'));
   else {
@@ -351,9 +397,9 @@ function evaluate(run, followers) {
   const vs = (id, title, state, evidence, hint) => vid.push({ group: 'B', id, title, state, evidence, hint: hint || null });
   const air = (k) => val(run, 'airplay', k), gate = (k) => val(run, 'gate', k), hmi = (k) => val(run, 'hmi', k);
   const gateMissing = run.stage.gate === undefined && run.stage.airplay !== undefined && air('frames_published') > 0;
-  const hooksOn = hasEvent(run, 'airplay', 'CarPlay hooks installed'), hooksOff = hasEvent(run, 'airplay', 'hooks stay off') || hasEvent(run, 'airplay', 'reason code');
+  const hooksOn = hasEvent(run, 'airplay', 'CarPlay hooks installed'), hooksOff = hasEvent(run, 'airplay', 'hooks stay off') || hasEvent(run, 'airplay', 'reason code') || hasEvent(run, 'airplay', 'attempt journal');
   // beta.16: why the check of the CarPlay program failed (counters hook_resolve_*, see airplay_target.c)
-  const RESOLVE_REASON = { 1: 'first symbol not found', 2: 'another symbol missing', 3: 'symbol at another address', 4: 'first instruction words differ', 5: 'key function missing or elsewhere', 6: 'CoreFoundation symbol missing' };
+  const RESOLVE_REASON = { 1: 'first symbol not found', 2: 'another symbol missing', 3: 'symbol at another address', 4: 'first instruction words differ', 5: 'key function missing or elsewhere', 6: 'CoreFoundation symbol missing', 8: 'the attempt journal says off (hooks not installed)', 9: 'the attempt journal is not usable (hooks not installed)' };
   // beta.17: both hook layers (GOT slot = layer 1, code patch = layer 2), the schema offered, the controller (showUI) and PlatformControl
   const GOT_STEP = { 1: L('PLT-Stub Wort 0 weicht ab', 'PLT stub word 0 differs'), 2: L('PLT-Stub Wort 1 weicht ab', 'PLT stub word 1 differs'), 3: L('PLT-Stub Wort 2 weicht ab', 'PLT stub word 2 differs'), 4: L('Stub zeigt auf einen anderen GOT-Eintrag', 'stub decodes to another GOT slot'), 5: L('GOT-Eintrag hat unerwarteten Inhalt', 'GOT slot holds something unexpected'), 6: L('Schreibrecht fuer die GOT-Seite verweigert', 'write permission for the GOT page refused'), 7: L('der Wert blieb nicht stehen', 'the value did not stick') };
   const PATCH_STEP = { 1: L('Funktionsanfang weicht ab', 'function start differs'), 2: L('kein Plan fuer den Sprung', 'no plan for the trampoline'), 3: L('keine Seite fuer den Sprung (mmap)', 'no page for the trampoline (mmap)'), 4: L('Sprungseite nicht ausfuehrbar', 'trampoline page not executable'), 5: L('Schreibrecht auf die Codeseite verweigert, Kopie nicht moeglich', 'write permission on the code page refused, clone not possible'), 6: L('gepatcht, Seite nicht wieder ausfuehrbar', 'patched, page not executable again'), 8: L('abgelehnt (Literal-Pruefung)', 'refused (literal check)') };
@@ -393,7 +439,7 @@ function evaluate(run, followers) {
   const resolveCode = air('hook_resolve_code');
   const resolveText = resolveCode ? `reason ${resolveCode} (${RESOLVE_REASON[resolveCode] || '?'}), index ${fmt(air('hook_resolve_index'))}, delta ${fmt(air('hook_resolve_delta'))}, words ${fmt(air('hook_resolve_word0'))} ${fmt(air('hook_resolve_word1'))}, tries ${fmt(air('hook_attempts'))}` : '';
   vs('b1', L('CarPlay-Teil geladen, Haken eingebaut', 'CarPlay part loaded, hooks installed'), hooksOn ? PASS : hooksOff ? FAIL : (air('hook_enabled') === undefined ? UNKNOWN : air('hook_enabled') ? PASS : FAIL),
-    hooksOff ? withLayers(L(resolveText || (eventsOf(run, 'airplay', 'hooks stay off')[0] || eventsOf(run, 'airplay', 'reason code')[0]).text, resolveText || (eventsOf(run, 'airplay', 'hooks stay off')[0] || eventsOf(run, 'airplay', 'reason code')[0]).text)) : hooksOn ? withLayers(L('Haken fuer info, setup, teardown, platform control installiert', 'hooks for info, setup, teardown, platform control installed')) : L('kein Ereignis', 'no event'),
+    hooksOff ? withLayers(L(resolveText || (eventsOf(run, 'airplay', 'hooks stay off')[0] || eventsOf(run, 'airplay', 'reason code')[0] || eventsOf(run, 'airplay', 'attempt journal')[0]).text, resolveText || (eventsOf(run, 'airplay', 'hooks stay off')[0] || eventsOf(run, 'airplay', 'reason code')[0] || eventsOf(run, 'airplay', 'attempt journal')[0]).text)) : hooksOn ? withLayers(L('Haken fuer info, setup, teardown, platform control installiert', 'hooks for info, setup, teardown, platform control installed')) : L('kein Ereignis', 'no event'),
     hooksOff ? L('Das CarPlay-Programm dieses Radios passt nicht zum Ziel (oder CoreFoundation fehlt): die Haken bleiben aus. Das ist ein Fall fuer den Entwickler (Firmware-Abgleich).', 'This radio CarPlay program does not match the target (or CoreFoundation is missing): the hooks stay off. A case for the developer (firmware comparison).') : L('Der CarPlay-Teil lief nicht oder hat nichts geschrieben.', 'The CarPlay part did not run or wrote nothing.'));
   vs('b2', L('iPhone fragt /info (CarPlay verbunden)', 'iPhone asks /info (CarPlay connected)'), u(air('info_calls') === undefined ? undefined : air('info_calls') > 0), L(`info_calls=${fmt(air('info_calls'))}, Aufrufe ueber GOT=${fmt(air('hook_calls_via_got'))}, ueber Patch=${fmt(air('hook_calls_via_patch'))}, GOT-Eintraege von anderen veraendert=${fmt(air('hook_slots_changed'))}; ${pcText().de}`, `info_calls=${fmt(air('info_calls'))}, calls via GOT=${fmt(air('hook_calls_via_got'))}, via patch=${fmt(air('hook_calls_via_patch'))}, GOT slots changed by others=${fmt(air('hook_slots_changed'))}; ${pcText().en}`),
     L('Das iPhone hat CarPlay nicht bis /info gebracht (oder die Haken wurden nie aufgerufen: dann steht hook_calls_via_* auf 0 und das Radio nutzt den GOT-Eintrag nicht): Kabel, CarPlay-Freigabe, Codierung des Radios (CarPlay-Funktion)?', 'The iPhone did not get CarPlay as far as /info (or the hooks were never called: then hook_calls_via_* stay 0 and the radio does not use the GOT slot): cable, CarPlay permission, coding of the radio (CarPlay function)?'));
@@ -817,5 +863,5 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { parseStage, parseEvents, parseJournal, cycleSeconds, deriveProfile, confText, readPat, readPmt, analyse, evaluateQuality, factoryParamSets, findRuns, loadRun, PASS, FAIL, UNKNOWN, SKIP };
+module.exports = { parseStage, parseEvents, parseJournal, parseApJournal, parseApLog, cycleSeconds, deriveProfile, confText, readPat, readPmt, analyse, evaluateQuality, factoryParamSets, findRuns, loadRun, PASS, FAIL, UNKNOWN, SKIP };
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

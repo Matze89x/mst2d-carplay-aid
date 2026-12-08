@@ -33,6 +33,10 @@ APP_ROOT=${APP_ROOT:-/extbin/apps}
 ETC_DIR=${ETC_DIR:-/etc}
 PERSIST_DIR=${PERSIST_DIR:-/persistence}
 JOURNAL=$PERSIST_DIR/mst2-eu-boot.dat   # Journal des Boot-Schleifen-Schutzes (beta.14) / journal of the boot-loop breaker (beta.14)
+# Stufen-Journal und Protokoll der CarPlay-Haken (beta.18): nur diese drei eigenen Dateien / level journal and log of the CarPlay hooks (beta.18): only these three own files
+AP_JOURNAL=$PERSIST_DIR/mst2-eu-ap.dat
+AP_LOG=$PERSIST_DIR/mst2-eu-ap.log
+AP_LOG_OLD=$PERSIST_DIR/mst2-eu-ap.log.1
 INSTALL_DIR=$APP_ROOT/mst2-eu-carplay-maps
 MMI_BACKUP_DIR=$APP_ROOT/mst2-eu-carplay-maps-backup
 BACKUP_DIR=${BACKUP_DIR_OVERRIDE:-$MMI_BACKUP_DIR}
@@ -206,6 +210,9 @@ else
     t_rmdir "$MMI_BACKUP_DIR"
 fi
 rm -f "${JOURNAL:?}"
+for f in "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD"; do
+    rm -f "${f:?}"
+done
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
 
@@ -223,11 +230,13 @@ if [ -e "$MMI_BACKUP_DIR" ]; then
     echo "  ERROR: leftovers remain on the unit: $MMI_BACKUP_DIR"
     t_lsall "$MMI_BACKUP_DIR"
 fi
-if [ -e "$JOURNAL" ]; then
-    LEFT=1
-    echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $JOURNAL"
-    echo "  ERROR: leftovers remain on the unit: $JOURNAL"
-fi
+for f in "$JOURNAL" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD"; do
+    if [ -e "$f" ]; then
+        LEFT=1
+        echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $f"
+        echo "  ERROR: leftovers remain on the unit: $f"
+    fi
+done
 [ "$LEFT" = "0" ] || exit 1
 
 # 5. Nachkontrolle: nichts darf von diesem Projekt vergessen worden sein / final check: nothing of this project may be forgotten

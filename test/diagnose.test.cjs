@@ -25,7 +25,7 @@ const EVENTS_OK = [
   't=61000 gate first block written: map ownership taken from the factory',
 ].join('\n') + '\n';
 
-function makeRun(root, name, { air = AIR_OK, gate = GATE_OK, rgi = RGI_OK, hmi = HMI_OK, events = EVENTS_OK, cycle = 100, journal = 'J1 O 00 - 5483\n', guard = 'guard gate: isoTX opened: worker running\n' } = {}) {
+function makeRun(root, name, { air = AIR_OK, gate = GATE_OK, rgi = RGI_OK, hmi = HMI_OK, events = EVENTS_OK, cycle = 100, journal = 'J1 O 00 - 5483\n', guard = 'guard gate: isoTX opened: worker running\n', apJournal = null, apLog = null, apLogOld = null } = {}) {
   const dir = path.join(root, name);
   write(dir, 'herzschlag.txt', `Zyklus=${cycle} von 800\nSun Feb 01 07:05:52 UTC 2015\n`);
   if (air) write(dir, 'hook_mst2-eu-stage-airplay.txt', stage('airplay', air));
@@ -35,6 +35,9 @@ function makeRun(root, name, { air = AIR_OK, gate = GATE_OK, rgi = RGI_OK, hmi =
   if (events !== null) write(dir, 'hook_mst2-eu-stage-events.log', events);
   if (journal !== null) write(dir, 'journal_boot.txt', journal);
   if (guard !== null) write(dir, 'hook_mst2-eu-rgi.log', guard);
+  if (apJournal !== null) write(dir, 'journal_ap.txt', apJournal);
+  if (apLog !== null) write(dir, 'protokoll_ap.txt', apLog);
+  if (apLogOld !== null) write(dir, 'protokoll_ap_alt.txt', apLogOld);
   return dir;
 }
 
@@ -121,6 +124,65 @@ test('a tripped breaker and a switched-off part are failures of the general part
   const a = d.analyse(d.findRuns([root])[0], false);
   assert.equal(a.general.find((s) => s.id === 'journal').state, d.FAIL);
   assert.equal(a.general.find((s) => s.id === 'guard').state, d.FAIL);
+});
+
+test('beta.18: the journal of the hook levels is parsed with the same check value as the C code, a damaged one is refused', () => {
+  // the literals of native/delphi-qnx/test/ap_host.c
+  const p = d.parseApJournal('A1 1 3 0 0 07 6FD2\n');
+  assert.deepEqual([p.valid, p.level, p.cap, p.strikes, p.open, p.starts], [true, '1', 3, 0, false, 7]);
+  const x = d.parseApJournal('A1 X 0 9 1 99 AD07\n');
+  assert.deepEqual([x.valid, x.level, x.cap, x.strikes, x.open, x.starts], [true, 'X', 0, 9, true, 99]);
+  assert.equal(d.parseApJournal('A1 0 3 0 0 00 BC38\n').valid, true);
+  assert.equal(d.parseApJournal('A1 2 2 1 0 12 F1F9\n').valid, true);
+  assert.equal(d.parseApJournal('A1 1 3 0 0 07 6FD3\n').valid, false);   // one digit of the check value off
+  assert.equal(d.parseApJournal('A1 4 3 0 0 07 6FD2\n').valid, false);   // no such level
+  assert.equal(d.parseApJournal('rubbish').valid, false);
+  assert.equal(d.parseApJournal(null), null);
+  const log = d.parseApLog('s01 t=0 L0 start: journal read\n', 's01 t=5000 L0 attempt GOOD: the connection stayed up, seconds 20\nnoise\n');
+  assert.equal(log.length, 2);
+  assert.deepEqual([log[1].starts, log[1].t, log[1].level, log[1].text, log[1].number], [1, 5000, '0', 'attempt GOOD: the connection stayed up, seconds', 20]);
+});
+
+test('beta.18: the levels row - a good ladder passes, a lowered cap, a bad connection or the off state fail with the reason', () => {
+  const row = (opts) => {
+    const root = tmp();
+    makeRun(root, 'sd_lauf1_AAAA0001', opts);
+    return d.analyse(d.findRuns([root])[0], false).general.find((s) => s.id === 'levels');
+  };
+  assert.equal(row({}).state, d.UNKNOWN);   // a card from before beta.18 has no such file
+  const good = row({ apJournal: 'A1 2 3 0 0 03 ' + '0000' + '\n', apLog: null });
+  assert.equal(good.state, d.FAIL);   // the check value is wrong: refused, and the row says so
+  assert.match(good.evidence.de, /ungueltig/);
+  const ok = row({ apJournal: 'A1 1 3 0 0 07 6FD2\n', apLog: 's07 t=0 L0 start: journal read\ns07 t=9000 L0 attempt GOOD: the connection stayed up, seconds 33\n' });
+  assert.equal(ok.state, d.PASS);
+  assert.match(ok.evidence.de, /Stufe 1 \(Obergrenze 3\)/);
+  assert.match(ok.evidence.de, /1 gut, 0 schlecht, 0x ohne Ende/);
+  assert.match(ok.evidence.en, /next connection at level 1 \(cap 3\)/);
+  assert.match(ok.evidence.en, /last connection good after 33 s/);
+  const lowered = row({ apJournal: 'A1 2 2 1 0 12 F1F9\n', apLog: 's11 t=0 L3 start: two strikes in a row: the level went one down\ns11 t=8000 L3 attempt BAD: the phone ended the connection too soon, seconds 4\n' });
+  assert.equal(lowered.state, d.FAIL);
+  assert.match(lowered.evidence.de, /1 schlecht/);
+  assert.match(lowered.hint.en, /cap blocks the failed level/);
+  const off = row({ apJournal: 'A1 X 0 9 1 99 AD07\n', apLog: 's99 t=0 L0 start: the last attempt never ended (crash, reset, or power off in the first seconds): one strike counted, strikes now 2\n' });
+  assert.equal(off.state, d.FAIL);
+  assert.match(off.evidence.de, /Stufe AUS/);
+  assert.match(off.evidence.de, /1x ohne Ende \(Absturz\/Reset\)/);
+  assert.match(off.hint.en, /hooks are OFF/);
+  // the older log file is read first
+  const both = row({ apJournal: 'A1 1 3 0 0 07 6FD2\n', apLogOld: 's05 t=7000 L0 attempt GOOD: the connection stayed up, seconds 40\n', apLog: 's06 t=0 L1 start: journal read\n' });
+  assert.match(both.evidence.en, /last connection good after 40 s/);
+});
+
+test('beta.18: hooks left out by the journal show up as the reason of step b1', () => {
+  const root = tmp();
+  makeRun(root, 'sd_lauf1_AAAA0001', {
+    air: { ...AIR_OK, hook_enabled: 0, hook_resolve_code: 9, info_calls: 0 },
+    events: 't=0 airplay init: the attempt journal cannot be read and written: the CarPlay hooks are not installed, the radio runs stock CarPlay\n',
+  });
+  const a = d.analyse(d.findRuns([root])[0], false);
+  const b1 = a.video.find((s) => s.id === 'b1');
+  assert.equal(b1.state, d.FAIL);
+  assert.match(b1.evidence.en, /journal is not usable/);
 });
 
 test('a folder of beta.14 (no stage files) is reported as such, not as a failing chain', () => {

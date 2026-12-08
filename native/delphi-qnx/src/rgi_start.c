@@ -13,6 +13,8 @@
  *  - Sends only while the ipod hook says "offered" (/dev/shmem/mst2-eu-rgi-ready). After a rejection the hook writes "omitted", before
  *    the first identification "pending": then nothing is sent.
  *  - Stops as soon as the relay marks the first valid 0x52xx as seen (/dev/shmem/mst2-eu-rgi-seen = "1").
+ *  - Sends only while the CarPlay hook has written "1" into /dev/shmem/mst2-eu-rgi-send (beta.18: level 2 and up of the attempt journal, see
+ *    dcc_ap.h; the hook writes "0" for every connection that runs at a lower level, and the file does not exist before the first connection).
  *  - A file /dev/shmem/mst2-eu-rgi-nosend switches the sender off (RAM only, gone after a restart).
  *  - Everything runs in its own thread; every function pointer is checked before use.
  *  - Retry like the reference project: 10 times every 2 s, then every 30 s.
@@ -25,6 +27,7 @@
 #define RGI_READY "/dev/shmem/mst2-eu-rgi-ready"
 #define RGI_SEEN "/dev/shmem/mst2-eu-rgi-seen"
 #define RGI_NOSEND "/dev/shmem/mst2-eu-rgi-nosend"
+#define RGI_PERMIT "/dev/shmem/mst2-eu-rgi-send"
 #define RGI_LOG "/dev/shmem/mst2-eu-rgi.log"
 #define RGI_CLIENT_LIB "libiap2client.so.1"
 #define RGI_DEVICE "/dev/ipod0"
@@ -93,6 +96,7 @@ static int rgi_start_step(RgiStartState *state, unsigned long now_ms, const RgiS
     void *client;
     if (!state || !ops || !ops->connect_client || !ops->raw_send || !ops->disconnect_client) return 0;
     if (rgi_file_exists(RGI_NOSEND) || dcc_guard_killed()) return 0;
+    if (!rgi_file_starts(RGI_PERMIT, "1")) return 0;
     if (!rgi_file_starts(RGI_READY, "offered")) return 0;
     seen = rgi_file_starts(RGI_SEEN, "1");
     if (seen) {

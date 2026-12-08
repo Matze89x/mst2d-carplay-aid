@@ -4,7 +4,7 @@
 
 Stand: 2026-12-08. Alle Angaben stammen aus Protokollen von Radios, die beim Test auf die SD-Karte geschrieben wurden (und, wo ausdrücklich so gekennzeichnet, aus Angaben des Testers). Ohne Seriennummern, ohne Fahrgestellnummer, ohne Standortdaten.
 
-**Kurz und ehrlich (Stand beta.17):** Installation, Boot-Schutz, Zähler-Dateien, Mitschnitt des Werksstroms und Deinstallation haben in zwei Radiotests (beta.15, beta.16) funktioniert, das Radio blieb auch mit iPhone stabil. **Ein Bild vom iPhone ist im Kombi bisher nie erschienen**, weil der CarPlay-Haken in beiden Tests nicht eingebaut wurde. Alles, was in beta.17 neu ist (GOT-Haken, Schemata, Karten-Anforderung, Schutz vor Bildfehlern), ist **nur am Rechner geprüft**. Dass ein Bild „perfekt" ankommt, kann ohne Fahrzeugtest niemand zusichern ([`BILDQUALITAET.md`](BILDQUALITAET.md)).
+**Kurz und ehrlich (Stand beta.18):** Installation, Boot-Schutz, Zähler-Dateien, Mitschnitt des Werksstroms und Deinstallation haben in drei Radiotests (beta.15, beta.16, beta.17) funktioniert. In beta.17 wurden die CarPlay-Haken zum ersten Mal eingebaut (alle vier, über den GOT-Eintrag); danach **brach die CarPlay-Verbindung ab** („App-Connect: Die Verbindung wurde abgebrochen"). **Warum, ist nicht belegt:** die Zähler jenes Laufs lagen im Arbeitsspeicher und gingen verloren. **Ein Bild vom iPhone ist im Kombi bisher nie erschienen.** beta.18 folgt der Regel „das Werks-CarPlay geht immer zuerst": die Eingriffe werden in Stufen zugeschaltet, jede Stufe muss erst eine echte Verbindung überstehen, und die Beweise werden dauerhaft gespeichert. Alles, was in beta.18 neu ist, ist **nur am Rechner geprüft** und in **keinem Radio** gelaufen. Dass ein Bild „perfekt" ankommt, kann ohne Fahrzeugtest niemand zusichern ([`BILDQUALITAET.md`](BILDQUALITAET.md)).
 
 ## Test 3 und Test 4 (Fernprüfer, beta.15 und beta.16; Radio MU 0879, 12,3"-Kombi)
 
@@ -27,6 +27,30 @@ Was die beiden Tests gezeigt haben:
 3. **Der Werksstrom ist vermessen:** 800 × 480, H.264 Baseline, Level 3.1, etwa 3 Mbit/s, PTS gleich Takt (Einzelheiten: [`VIDEOPROFIL.md`](VIDEOPROFIL.md), [`BILDQUALITAET.md`](BILDQUALITAET.md)).
 4. **Erster Fehlschritt in beiden Tests: der Einbau des CarPlay-Hakens.** Ohne ihn kommt kein Bild vom iPhone, und ohne Bild ist alles dahinter (Speicher, Videoteil, Kombi) nicht ausgelöst worden, also auch nicht geprüft.
 5. Das Video des Testers aus Test 4 war nicht lesbar; aus dem Video lässt sich nichts folgern.
+
+## Test 5 (Fernprüfer, beta.17, 2026-12-08; Radio MU 0879, 12,3"-Kombi)
+
+Der erste Lauf der CarPlay-Haken in einem echten Radio. **Gemessen** = steht in Dateien der Karten; **Video / Angabe** = aus dem Video des Testers (26 s) oder aus seiner Aussage.
+
+| | Test 5 (beta.17) |
+|---|---|
+| Installation | grün: Prüfung und Installation Rückgabe 0, Sicherung auf Radio und Karte vollständig [gemessen] |
+| Boot-Schutz (Journal) | Probestart bestätigt, nichts abgeschaltet [gemessen] |
+| Navigation des Radios im Kombi | läuft einwandfrei [Angabe] |
+| CarPlay-Haken eingebaut | **ja, alle vier** (Info, Setup, Abbau, Plattformsteuerung) über den GOT-Eintrag, Maske 15, Code-Patch nicht nötig [gemessen]; in beta.16 war der Einbau gescheitert |
+| CarPlay-Verbindung | das Radio erkennt das iPhone als CarPlay-fähig und meldet „Verbindung über Apple CarPlay", dann „App-Connect: Die Verbindung wurde abgebrochen"; das iPhone bleibt auf dem Home-Bildschirm [Video] |
+| Bild vom iPhone im Kombi | nein; Angabe: „Nothing showing in the cluster" |
+| Zähler und Ereignisse dieses Laufs | **nicht vorhanden:** der Dauer-Logger der Karte 1 endete nach etwa 35 s (Zyklus 5 von 800); die Zähler lagen im Arbeitsspeicher und waren beim nächsten Start weg [gemessen] |
+| Deinstallation | grün, Nachkontrolle bestanden [gemessen] |
+
+Was der Test gezeigt hat, und was nicht:
+
+1. **Der Einbau über den GOT-Eintrag klappt im Radio.** Alle vier Haken saßen, ohne Boot-Probleme [gemessen].
+2. **Es war der erste Lauf des CarPlay-Verhaltens überhaupt.** In beta.15 und beta.16 liefen die Haken nie (`hook_enabled=0`); es gibt keinen früheren Lauf zum Vergleichen.
+3. **Die Verbindung brach ab; der Grund ist nicht belegt.** Vermutungen, alle ungeprüft: (a) die geänderte Antwort auf `/info` (beta.17 bot bei der ersten Verbindung nach jedem Start Schema C an, das die ganze Merkmalsliste durch zwei Einträge ersetzt) lehnt das iPhone ab; (b) ein Fehler im Haken selbst (Absturz des Prozesses `airplay` beim ersten Aufruf); (c) die zusätzlichen Haken (Abbau, Plattformsteuerung) oder der Sender 0x5200; (d) etwas Äußeres (Kabel, iPhone, Zustand des Radios; dagegen spricht, dass beta.15 und beta.16 am selben Tag verbanden).
+4. **Die iPod-Seite ist als Ursache unwahrscheinlich:** sie lief schon in beta.16 (Kennung angenommen, „Carplay available: Yes", etwa 15 Minuten stabil).
+5. **Offen:** ob CarPlay bei einer späteren Verbindung doch im Radio erschien (die Angaben dazu sind unklar), und ob das iPhone nach der Deinstallation mit demselben Kabel wieder normal verbindet.
+6. **Folgerung für beta.18:** Schema A statt des Wechsels C → B → A, der Sender erst auf einer höheren Stufe, ein Versuchs-Journal in `/persistence`, und Beweise, die einen Neustart überstehen (nächster Abschnitt „Neu in beta.18").
 
 ## Zusammenfassung der ersten beiden Tests
 
@@ -147,7 +171,7 @@ Anlass: Test 3 (beta.15) scheiterte am ersten Schritt, ohne den Grund zu nennen,
 - **Die Prüfung des Ziels nennt den Grund** (Codes 1 bis 6 in `hook_resolve_*`, `hook_cf_missing`, `hook_attempts`, Ereignisprotokoll); die Suche der Funktionen geht in drei Wegen (global, Hauptprogramm, benannte Bibliothek); vorher prüft der Teil, ob er im richtigen Programm läuft; kein Faden im Startcode. **Im Radio (Test 4):** die Prüfung bestand (`hook_resolve_via=1`, `hook_resolve_code=0`); **gescheitert ist der Einbau des Hakens** („function start differs"). Warum, wurde nicht gemessen.
 - **Einstellungsdatei `mst2-eu-ts.conf`** mit den Zahlen des Werksstroms (26 Pakete je 13 ms, Vorlauf 0, PAT/PMT byteweise vom Werk). Ob das Gate die Datei las, ist ohne Sitzung nicht zu sehen.
 
-## Neu in beta.17: Haken über den GOT-Eintrag, drei Beschreibungen, Karten-Anforderung, Schutz vor Bildfehlern (noch nicht im Auto geprüft)
+## Neu in beta.17: Haken über den GOT-Eintrag, drei Beschreibungen, Karten-Anforderung, Schutz vor Bildfehlern (im Radio erprobt in Test 5: Haken eingebaut, aber die CarPlay-Verbindung brach ab; Ursache nicht belegt)
 
 Anlass: in Test 3 und 4 kam kein Bild an, weil der Haken nicht eingebaut wurde; dazu der Auftrag, Bildfehler („Artefakte") bei längerer Fahrt so weit auszuschließen, wie es am Rechner geht. Einzelheiten: [`../CHANGELOG.md`](../CHANGELOG.md), [`BILDQUALITAET.md`](BILDQUALITAET.md), [`DIAGNOSE.md`](DIAGNOSE.md).
 
@@ -157,25 +181,46 @@ Anlass: in Test 3 und 4 kam kein Bild an, weil der Haken nicht eingebaut wurde; 
 - **Schutz vor Bildfehlern:** der Speicher zwischen CarPlay-Teil und Videoteil zeigt Verluste an (Version 2); der Videoteil verwirft Folgebilder bis zum nächsten Schlüsselbild und fordert eines an (sofort, dann nach 1, 2, 4, 8 s, höchstens 12 Versuche); nach 5 s ohne Schlüsselbild bekommt das Werk die Karte zurück; bei voller Warteschlange wird das Bild in Arbeit zu Ende geschrieben (kein halb abgeschnittenes Bild); zu große Bilder werden verworfen, gezählt und ein Schlüsselbild wird angefordert.
 - **Auswertung der Bildqualität** (`diagnose.cjs`, Schritte q1 bis q11): Profil, Größe, Bildrate und Datenmenge im Vergleich zum Werksstrom, Abstand der Schlüsselbilder, Lücken, Verluste und Wiedergutmachung, Überlauf.
 - **Geprüft nur am Rechner:** Host-Tests des Hakens (112 Prüfungen, auch gegen die echte `libAirPlay.so` der Firmware), der Steuerung (68), des Videoteils im `NavigationServer` (71, und 7 ohne Uhr), der Zielprüfung (18), der Beschreibungen (49); 10 Prüfprogramme des Videoteils (darunter ein Stresstest des Speichers); 98 Node-Tests (davon 35 der Diagnose, 22 der H.264-Leseroutine); die Übersetzung für ARM mit `-Werror` und die Prüfung der eingeführten Symbole.
-- **Nicht geprüft (im Radio):** ob der GOT-Eintrag schreibbar ist, ob das Telefon den Strom 111 verlangt, ob `showUI` und `forceKeyFrame` ankommen, ob das iPhone Schlüsselbilder auf Anforderung liefert (drahtlose Adapter ignorieren sie teils), ob das Kombi `5NA 920 791 B` das Bild annimmt und ob es bei längerer Fahrt sauber bleibt.
+- **Im Radio (Test 5):** der GOT-Eintrag war schreibbar, alle vier Haken wurden eingebaut, es gab keine Boot-Probleme. Alles dahinter (Schema, Strom 111, Karten-Anforderung, Sender, Bild im Kombi) blieb **ohne Beleg**, weil die Verbindung abbrach und die Zähler jenes Laufs verloren gingen (siehe Test 5 oben).
+- **Nicht geprüft (im Radio):** ob das Telefon den Strom 111 verlangt, ob `showUI` und `forceKeyFrame` ankommen, ob das iPhone Schlüsselbilder auf Anforderung liefert (drahtlose Adapter ignorieren sie teils), ob das Kombi `5NA 920 791 B` das Bild annimmt und ob es bei längerer Fahrt sauber bleibt.
 - **Wichtig für Tester:** den ganzen Ordner `mst2d-carplay-aid` (beider Karten) zurückschicken; für die Bildqualität mindestens 30 Minuten Fahrt mit laufender Karte, mindestens 3 Anschluss-Zyklen (jeder Anschluss wechselt das Schema), Fotos von Fehlern (Blöcke, Streifen, Einfrieren, Grünstich) mit ungefährer Zeit.
+
+## Neu in beta.18: Werks-CarPlay zuerst, Stufen mit dauerhaftem Journal, Beweise überstehen den Neustart (nur am Rechner geprüft, in keinem Radio gelaufen)
+
+Anlass: in Test 5 brach die CarPlay-Verbindung ab, und es gab keine Beweise, weil die Zähler im Arbeitsspeicher lagen. Regel für beta.18: **das Werks-CarPlay geht immer zuerst.** Der Eingriff wird in Stufen zugeschaltet; jede Stufe muss erst eine echte Verbindung überstehen, bevor die nächste kommt; was schiefgeht, schaltet sich selbst zurück; und jede Entscheidung steht in einer Datei, die einen Neustart übersteht. Einzelheiten: [`SCHUTZ.md`](SCHUTZ.md), [`DIAGNOSE.md`](DIAGNOSE.md), [`../CHANGELOG.md`](../CHANGELOG.md).
+
+- **Stufen** (Journal `/persistence/mst2-eu-ap.dat`, 19 Byte mit Prüfwert, geschrieben mit `fsync` und Rücklesen): **0** = Haken eingebaut, aber nur Beobachten (das Werk antwortet, wir zählen); **1** = Schema A für die zweite Anzeige (Strom 111, `showUI`, `forceKeyFrame`); **2** = Stufe 1 und die Start-Nachricht 0x5200; **3** = Stufe 2 und Karten-Optionen in der Anforderung (`showETA`, `showSpeedLimit`, `maneuverLayout`); **X** = Haken nicht eingebaut (Zustand wie beta.16). **Eine frische Installation beginnt bei Stufe 0.**
+- **Ein Versuch ist eine Verbindung des Telefons** (vom ersten `/info` oder `SETUP` bis zum Abbau der Sitzung). Hielt sie mindestens 15 s, gilt sie als gut: die Fehlpunkte werden gelöscht, die **nächste** Verbindung läuft eine Stufe höher (bis Stufe 3). Endete sie früher, oder findet der nächste Start des Prozesses einen „offenen" Versuch (Absturz, Reset, Strom weg), gibt das einen Fehlpunkt. Bei **2 Fehlpunkten in Folge** geht es eine Stufe nach unten (0 → X), und diese Stufe ist die neue Obergrenze. Eine Stufe gilt immer erst für die **nächste** Verbindung. **Zwei kurze Verbindungen** (unter 15 s, zum Beispiel der Stecker zu früh gezogen) zählen deshalb wie zwei Fehlschläge; dann hilft `mst2-eu-rearm` (siehe unten).
+- **Ohne lesbares und beschreibbares Journal beim Start werden die Haken gar nicht eingebaut:** das Radio fährt dann Werks-CarPlay (Protokollzeile „the attempt journal cannot be read and written").
+- **Schema A ist Standard,** der Wechsel C → B → A entfällt. Schema A hängt die Einträge an die Werkliste an, statt sie zu ersetzen. Der Sender 0x5200 läuft erst ab Stufe 2.
+- **Höchstens 25 Bilder je Sekunde** für die zweite Anzeige in allen Schemata (vorher 30 in A und C).
+- **Beweise überstehen den Neustart:** Journal und Protokoll `/persistence/mst2-eu-ap.log` (Zeilen `s<Starts> t=<ms> L<Stufe> Text [Zahl]`, höchstens 12 000 Byte je Datei, ab 6 000 Byte beim Prozessstart nach `.log.1` gedreht) liegen in `/persistence`. Der Logger der SD-Karte kopiert beide (`journal_ap.txt`, `protokoll_ap.txt`, `protokoll_ap_alt.txt`) und sichert bei einem Absturz die **Kerndateien aus `/persistence/coredumps`** (begrenzt: 16 MB je Datei, 64 MB gesamt, höchstens 20 Dateien; Hinweise in `abstuerze.txt`). Das ist nur Lesen und Kopieren.
+- **Auswertung:** `node tools/diagnose.cjs` zeigt eine allgemeine Zeile „Stufen der CarPlay-Haken (Journal)" (Stufe, Obergrenze, Fehlpunkte, Starts, gute, schlechte und offene Versuche, Dauer der letzten Verbindung).
+- **Installation und Deinstallation:** die Installation entfernt ein altes Stufen-Journal (das Protokoll bleibt), die Deinstallation entfernt Journal und beide Protokolldateien; die Datei `mst2-eu-rearm` setzt das Journal ebenfalls zurück (die Haken beginnen wieder bei Stufe 0).
+- **Geprüft nur am Rechner:** Host-Tests (Journal, Protokoll und Verbindungslogik: 107 Prüfungen, darunter vier feste Vektoren, jede einzelne Bytefälschung und Längen von 0 bis 22; Haken 112, Steuerung 68, Zielprüfung 18, Videoteil 71 und 7 ohne Uhr); 103 Node-Tests (davon 38 der Diagnose); die Übersetzung für ARM mit `-Werror` und die Prüfung der eingeführten Symbole; Probeläufe der SD-Karten (mksh und dash, drei Umgebungen) und des Installers.
+- **Nicht geprüft (im Radio):** das gesamte beta.18-Verhalten: ob das Journal im Prozess `airplay` so geschrieben und gelesen wird, ob die Stufen sich wie geplant hochschalten, ob Stufe 0 ohne Abbruch durchläuft, ob Schema A (Stufe 1) und die Optionen (Stufe 3) das iPhone nicht stören, und ob überhaupt ein Bild im Kombi erscheint. Ein Absturz beim ersten Aufruf eines Hakens lässt sich am Rechner nicht ausschließen; die Stufen begrenzen den Schaden auf höchstens zwei abgebrochene Verbindungen, danach läuft das Werks-CarPlay.
+- **Wichtig für Tester:** den ganzen Ordner `mst2d-carplay-aid` (beider Karten) zurückschicken. Ablauf: iPhone anschließen, CarPlay **mindestens 1 Minute** halten (ab 15 s zählt die Verbindung als gut), Stecker ab, wieder an; **mehrmals wiederholen** (nach etwa drei guten Verbindungen ist Stufe 3 erreicht, die vierte läuft auf Stufe 3). Fotos von Fehlern mit ungefährer Zeit.
 
 ## Was wir **nicht** wissen
 
-- **Ob ein Bild vom iPhone im Kombi erscheint und bei längerer Fahrt sauber bleibt.** In Test 3 und 4 wurde der CarPlay-Haken nicht eingebaut; alles dahinter ist im Radio ungeprüft (beta.17 ändert den Einbau).
-- **Warum das Radio in Test 1 und 2 mit iPhone ausging** (nach etwa 1,5 bis 6 Minuten). In Test 3 und 4 blieb es stabil. Dazwischen liegen die CRC-neutrale Installation und der Boot-Schutz; ob sie der Grund sind, ist nicht belegt (ein Test ohne diese Änderungen fehlt). Das Protokoll des iPhone-Teils (`iap2.log`) lag damals im Arbeitsspeicher und war nach dem Neustart weg; inzwischen wird es mitgesichert.
+- **Ob ein Bild vom iPhone im Kombi erscheint und bei längerer Fahrt sauber bleibt.** Es ist bisher nie eines erschienen. In Test 5 (beta.17) saßen die Haken, aber die Verbindung brach ab; alles dahinter ist im Radio ungeprüft.
+- **Warum die CarPlay-Verbindung in Test 5 abbrach.** Die Vermutungen stehen oben (Test 5); belegt ist keine, die Zähler jenes Laufs gingen verloren. beta.18 hält die Beweise in `/persistence`.
+- **Ob die Stufen von beta.18 im Radio so arbeiten wie am Rechner:** der Prozess `airplay` hat das Journal im Radio noch nie geschrieben (das Boot-Journal aus beta.14 funktioniert dort, ist aber ein anderer Teil).
+- **Warum das Radio in Test 1 und 2 mit iPhone ausging** (nach etwa 1,5 bis 6 Minuten). In Test 3 bis 5 blieb es stabil. Dazwischen liegen die CRC-neutrale Installation und der Boot-Schutz; ob sie der Grund sind, ist nicht belegt (ein Test ohne diese Änderungen fehlt). Das Protokoll des iPhone-Teils (`iap2.log`) lag damals im Arbeitsspeicher und war nach dem Neustart weg; inzwischen wird es mitgesichert.
 - Ob der Notfall-Update-Bildschirm auch dauerhaft stehen bleiben kann. In Test 1 und 2 war das Radio nach einem Neustart wieder normal; der Bootloader war jeweils intakt.
-- Ob es ohne unsere Änderungen mit demselben Kabel und Telefon funktioniert (Original-Zustand mit demselben iPhone).
-- Ob das Kombi `5NA 920 791 B` einen Strom wie unseren annimmt: in Test 3 und 4 wurde nie einer gesendet.
-- Warum der Einbau des Hakens in beta.16 scheiterte: beta.16 schrieb dafür keine Zwischenschritte (beta.17 schreibt sie).
+- Ob es ohne unsere Änderungen mit demselben Kabel und Telefon funktioniert (Original-Zustand mit demselben iPhone); die Kontrolle nach der Deinstallation von Test 5 steht aus.
+- Ob das Kombi `5NA 920 791 B` einen Strom wie unseren annimmt: in Test 3 bis 5 wurde nie einer gesendet.
+- Warum der Einbau des Hakens in beta.16 scheiterte: ungeklärt (beta.17 baut über den GOT-Eintrag ein, und das klappte).
 
 ## Nächste Schritte
 
-1. **beta.17 im Fahrzeug** (Karte 1 installieren; enthält alles aus beta.12 bis beta.16; Ablauf in der Anleitung des Pakets): zuerst die Navigation des Radios mit Ziel und Karte im Kombi (Mitschnitt), dann das iPhone anschließen, CarPlay mit Apple Karten und eine Route starten und **das Kombi mindestens 30 Minuten beobachten**; mindestens 3 Anschluss-Zyklen (Stecker ab und wieder an), damit die Schemata C → B → A durchlaufen.
-2. Den Ordner `mst2d-carplay-aid` beider Karten zurückschicken; `node tools/diagnose.cjs` nennt den ersten Fehlschritt und die Bildqualitäts-Schritte q1 bis q11.
-3. Nur wenn die Standarddatei `mst2-eu-ts.conf` kein Bild bringt oder Bildfehler zeigt: **auf Anweisung** die zweite Datei aus `OPTIONAL_ALT_TS_CONF/` verwenden ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)).
-4. Erst nach einem Lauf mit Bild im Kombi: die Bildrate weiter angehen (`mapsRefreshRate` über die Identifikation, regelmäßige Schlüsselbilder; nur beschrieben, nicht gebaut: [`BILDQUALITAET.md`](BILDQUALITAET.md)).
-5. Die frühere Stufen-Prüfung (Bibliotheken einzeln zuschalten) ist **entfernt**; sie veränderte `runHMI.sh` in jeder Stufe und war damit nicht mehr aussagekräftig.
+1. **Offene Fragen aus Test 5 klären** (Kontrolle nach der Deinstallation mit demselben iPhone und Kabel; wie viele Verbindungen es insgesamt waren und ob CarPlay bei einer späteren erschien; ob Karte 1 bis zum Ende steckte).
+2. **beta.18 im Fahrzeug** (Karte 1 installieren; Ablauf in der Anleitung des Pakets): zuerst die Navigation des Radios mit Ziel und Karte im Kombi (Mitschnitt), dann das iPhone anschließen, CarPlay mit Apple Karten starten und **jede Verbindung mindestens 1 Minute halten** (ab 15 s gilt sie als gut), trennen, wieder anschließen; **mehrmals wiederholen**. Erscheint ein Bild: das Kombi mindestens 30 Minuten beobachten.
+3. Den Ordner `mst2d-carplay-aid` beider Karten zurückschicken (er enthält jetzt auch Journal, Protokolle und gegebenenfalls Kerndateien); `node tools/diagnose.cjs` nennt den ersten Fehlschritt, die Stufen und die Bildqualitäts-Schritte q1 bis q11.
+4. Nur wenn die Standarddatei `mst2-eu-ts.conf` kein Bild bringt oder Bildfehler zeigt: **auf Anweisung** die zweite Datei aus `OPTIONAL_ALT_TS_CONF/` verwenden ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)).
+5. Erst nach einem Lauf mit Bild im Kombi: die Bildrate weiter angehen (`mapsRefreshRate` über die Identifikation, regelmäßige Schlüsselbilder; nur beschrieben, nicht gebaut: [`BILDQUALITAET.md`](BILDQUALITAET.md)).
+6. Weitere Möglichkeiten, die wir gefunden haben, kommen erst in späteren Versionen, schrittweise und nur, wenn die Stufen im Radio halten.
+7. Die frühere Stufen-Prüfung (Bibliotheken einzeln zuschalten) ist **entfernt**; sie veränderte `runHMI.sh` in jeder Stufe und war damit nicht mehr aussagekräftig. Die Stufen von beta.18 sind etwas anderes (sie betreffen das Verhalten der Haken, nicht die Installation).
 
 ## Fehler in unseren Werkzeugen, die die Tests aufgedeckt haben (behoben)
 
@@ -196,7 +241,7 @@ Anlass: in Test 3 und 4 kam kein Bild an, weil der Haken nicht eingebaut wurde; 
 
 Status: 2026-12-08. All statements come from logs that the radios wrote to the SD card during the tests (and, where marked, from statements of the tester). No serial numbers, no VIN, no location data.
 
-**In short, honestly (state of beta.17):** installation, boot protection, counter files, capture of the factory stream and uninstall worked in two radio tests (beta.15, beta.16), and the radio stayed stable even with an iPhone. **A picture from the iPhone has never yet appeared in the cluster**, because the CarPlay hook was not installed in either test. Everything that is new in beta.17 (GOT hook, schemas, map request, protection against picture errors) is **checked on a computer only**. That a picture arrives "perfectly" cannot be guaranteed by anyone without a vehicle test ([`BILDQUALITAET.md`](BILDQUALITAET.md)).
+**In short, honestly (state of beta.18):** installation, boot protection, counter files, capture of the factory stream and uninstall worked in three radio tests (beta.15, beta.16, beta.17). In beta.17 the CarPlay hooks were installed for the first time (all four, through the GOT slot); after that **the CarPlay connection broke off** ("App-Connect: the connection was aborted"). **Why is not proven:** the counters of that run lived in RAM and were lost. **A picture from the iPhone has never yet appeared in the cluster.** beta.18 follows the rule "factory CarPlay always works first": the changes are switched on in levels, every level has to survive a real connection first, and the evidence is kept permanently. Everything that is new in beta.18 is **checked on a computer only** and has **not run in any radio**. That a picture arrives "perfectly" cannot be guaranteed by anyone without a vehicle test ([`BILDQUALITAET.md`](BILDQUALITAET.md)).
 
 ## Test 3 and test 4 (remote tester, beta.15 and beta.16; radio MU 0879, 12.3" cluster)
 
@@ -219,6 +264,30 @@ What the two tests showed:
 3. **The factory stream is measured:** 800 × 480, H.264 Baseline, level 3.1, about 3 Mbit/s, PTS equal to the clock (details: [`VIDEOPROFIL.md`](VIDEOPROFIL.md), [`BILDQUALITAET.md`](BILDQUALITAET.md)).
 4. **First failing step in both tests: the installation of the CarPlay hook.** Without it no picture arrives from the iPhone, and without a picture everything behind it (memory, video part, cluster) was never triggered, so it was not checked either.
 5. The video of the tester from test 4 was not readable; nothing can be concluded from the video.
+
+## Test 5 (remote tester, beta.17, 2026-12-08; radio MU 0879, 12.3" cluster)
+
+The first run of the CarPlay hooks in a real radio. **Measured** = stands in files of the cards; **video / statement** = from the tester's video (26 s) or from what the tester said.
+
+| | Test 5 (beta.17) |
+|---|---|
+| Installation | green: check and installation returned 0, backup on the radio and on the card complete [measured] |
+| Boot protection (journal) | trial start confirmed, nothing switched off [measured] |
+| The radio's own navigation in the cluster | works fine [statement] |
+| CarPlay hooks installed | **yes, all four** (info, setup, teardown, platform control) through the GOT slot, mask 15, no code patch needed [measured]; in beta.16 the installation had failed |
+| CarPlay connection | the radio recognises the iPhone as CarPlay capable and shows "connection via Apple CarPlay", then "App-Connect: the connection was aborted"; the iPhone stays on its home screen [video] |
+| Picture from the iPhone in the cluster | no; statement: "Nothing showing in the cluster" |
+| Counters and events of this run | **not available:** the permanent logger of card 1 ended after about 35 s (cycle 5 of 800); the counters lived in RAM and were gone at the next start [measured] |
+| Uninstall | green, final check passed [measured] |
+
+What the test showed, and what it did not:
+
+1. **Installing through the GOT slot works in the radio.** All four hooks were in place, without boot problems [measured].
+2. **It was the first run of the CarPlay behaviour at all.** In beta.15 and beta.16 the hooks never ran (`hook_enabled=0`); there is no earlier run to compare with.
+3. **The connection broke off; the reason is not proven.** Suspicions, all unchecked: (a) the changed answer to `/info` (beta.17 offered schema C on the first connection after every start, which replaces the whole feature list by two entries) makes the iPhone refuse; (b) a defect in the hook itself (the `airplay` process crashing on its first call); (c) the additional hooks (teardown, platform control) or the 0x5200 sender; (d) something external (cable, iPhone, state of the radio; against this speaks that beta.15 and beta.16 connected on the same day).
+4. **The iPod side is an unlikely cause:** it already ran in beta.16 (identification accepted, "Carplay available: Yes", about 15 minutes stable).
+5. **Open:** whether CarPlay did appear in the radio on a later connection (what was said about it is unclear), and whether the iPhone connects normally again after the uninstall with the same cable.
+6. **Consequence for beta.18:** schema A instead of the rotation C → B → A, the sender only on a higher level, an attempt journal in `/persistence`, and evidence that survives a restart (next section "New in beta.18").
 
 ## Summary of the first two tests
 
@@ -339,7 +408,7 @@ Reason: test 3 (beta.15) failed at the first step without naming the reason, and
 - **The check of the target names the reason** (codes 1 to 6 in `hook_resolve_*`, `hook_cf_missing`, `hook_attempts`, event log); the functions are looked up in three ways (global, main program, named library); before that the part checks that it runs in the right program; no thread in the start code. **In the radio (test 4):** the check passed (`hook_resolve_via=1`, `hook_resolve_code=0`); **the installation of the hook failed** ("function start differs"). Why was not measured.
 - **Settings file `mst2-eu-ts.conf`** with the numbers of the factory stream (26 packets every 13 ms, lead 0, PAT/PMT byte for byte from the factory). Whether the gate read the file cannot be seen without a session.
 
-## New in beta.17: hooks through the GOT slot, three descriptions, map request, protection against picture errors (not yet checked in a car)
+## New in beta.17: hooks through the GOT slot, three descriptions, map request, protection against picture errors (tried in a radio in test 5: hooks installed, but the CarPlay connection broke off; cause not proven)
 
 Reason: in tests 3 and 4 no picture arrived because the hook was not installed; plus the task to rule out picture errors ("artefacts") on longer drives as far as a computer can. Details: [`../CHANGELOG.md`](../CHANGELOG.md), [`BILDQUALITAET.md`](BILDQUALITAET.md), [`DIAGNOSE.md`](DIAGNOSE.md).
 
@@ -349,25 +418,46 @@ Reason: in tests 3 and 4 no picture arrived because the hook was not installed; 
 - **Protection against picture errors:** the memory between the CarPlay part and the video part reports losses (version 2); the video part drops the following delta frames until the next key frame and asks for one (at once, then after 1, 2, 4, 8 s, at most 12 tries); after 5 s without a key frame the factory gets the map back; with a full queue the picture in flight is finished (no picture cut in half); oversize pictures are dropped, counted and a key frame is requested.
 - **Picture quality evaluation** (`diagnose.cjs`, steps q1 to q11): profile, size, frame rate and data rate compared with the factory stream, distance of key frames, gaps, losses and recovery, overflow.
 - **Checked on a computer only:** host tests of the hook (112 checks, also against the real `libAirPlay.so` of the firmware), the control (68), the video part inside the `NavigationServer` (71, and 7 without a clock), the target check (18), the descriptions (49); 10 test programs of the video part (among them a stress test of the memory); 98 Node tests (35 of the diagnosis, 22 of the H.264 reader); the build for ARM with `-Werror` and the check of the imported symbols.
-- **Not checked (in a radio):** whether the GOT slot is writable, whether the phone asks for stream 111, whether `showUI` and `forceKeyFrame` arrive, whether the iPhone delivers key frames on request (wireless adapters partly ignore them), whether the cluster `5NA 920 791 B` accepts the picture and whether it stays clean on longer drives.
+- **In the radio (test 5):** the GOT slot was writable, all four hooks were installed, there were no boot problems. Everything behind it (schema, stream 111, map request, sender, picture in the cluster) stayed **without evidence**, because the connection broke off and the counters of that run were lost.
+- **Not checked (in a radio):** whether the phone asks for stream 111, whether `showUI` and `forceKeyFrame` arrive, whether the iPhone delivers key frames on request (wireless adapters partly ignore them), whether the cluster `5NA 920 791 B` accepts the picture and whether it stays clean on longer drives.
 - **Important for testers:** send back the whole folder `mst2d-carplay-aid` (of both cards); for picture quality at least 30 minutes of driving with the map running, at least 3 connect cycles (every connect changes the schema), photos of errors (blocks, stripes, freezing, green tint) with an approximate time.
+
+## New in beta.18: factory CarPlay first, levels with a permanent journal, evidence that survives a restart (checked on a computer only, has not run in any radio)
+
+Reason: in test 5 the CarPlay connection broke off and there was no evidence, because the counters lived in RAM. Rule for beta.18: **factory CarPlay always works first.** The change is switched on in levels; every level has to survive a real connection before the next one comes; whatever goes wrong switches itself back; and every decision is written to a file that survives a restart. Details: [`SCHUTZ.md`](SCHUTZ.md), [`DIAGNOSE.md`](DIAGNOSE.md), [`../CHANGELOG.md`](../CHANGELOG.md).
+
+- **Levels** (journal `/persistence/mst2-eu-ap.dat`, 19 bytes with a check value, written with `fsync` and read back): **0** = hooks installed, but only watching (the factory answers, we count); **1** = schema A for the second display (stream 111, `showUI`, `forceKeyFrame`); **2** = level 1 and the start message 0x5200; **3** = level 2 and map options in the request (`showETA`, `showSpeedLimit`, `maneuverLayout`); **X** = hooks not installed (the state of beta.16). **A fresh installation starts at level 0.**
+- **An attempt is one connection of the phone** (from the first `/info` or `SETUP` to the teardown of the session). If it lasted at least 15 s it counts as good: the strikes are cleared and the **next** connection runs one level higher (up to level 3). If it ended sooner, or the next start of the process finds an "open" attempt (crash, reset, power lost), that is one strike. With **2 strikes in a row** the level goes one down (0 → X), and that level is the new ceiling. A level always applies to the **next** connection only. **Two short connections** (under 15 s, for example the plug pulled too early) therefore count like two failures; then `mst2-eu-rearm` helps (see below).
+- **Without a journal that can be read and written at the start, the hooks are not installed at all:** the radio then runs factory CarPlay (log line "the attempt journal cannot be read and written").
+- **Schema A is the default,** the rotation C → B → A is gone. Schema A appends its entries to the factory list instead of replacing it. The 0x5200 sender runs from level 2 on.
+- **At most 25 frames per second** for the second display in all schemas (30 before in A and C).
+- **Evidence survives a restart:** the journal and the log `/persistence/mst2-eu-ap.log` (lines `s<starts> t=<ms> L<level> text [number]`, at most 12,000 bytes per file, rotated to `.log.1` at process start from 6,000 bytes) live in `/persistence`. The SD logger copies both (`journal_ap.txt`, `protokoll_ap.txt`, `protokoll_ap_alt.txt`) and, after a crash, saves the **core files from `/persistence/coredumps`** (limited: 16 MB per file, 64 MB in total, at most 20 files; notes in `abstuerze.txt`). This is reading and copying only.
+- **Evaluation:** `node tools/diagnose.cjs` shows a general row "Levels of the CarPlay hooks (journal)" (level, ceiling, strikes, starts, good, bad and open attempts, duration of the last connection).
+- **Installation and uninstall:** the installation removes an old level journal (the log stays), the uninstall removes the journal and both log files; the file `mst2-eu-rearm` resets the journal too (the hooks start at level 0 again).
+- **Checked on a computer only:** host tests (journal, log and connection logic: 107 checks, among them four fixed vectors, every single falsified byte and lengths 0 to 22; hook 112, control 68, target check 18, video part 71 and 7 without a clock); 103 Node tests (38 of them of the diagnosis); the build for ARM with `-Werror` and the check of the imported symbols; rehearsals of the SD cards (mksh and dash, three environments) and of the installer.
+- **Not checked (in a radio):** the whole beta.18 behaviour: whether the journal is written and read like this inside the `airplay` process, whether the levels climb as planned, whether level 0 runs through without an abort, whether schema A (level 1) and the options (level 3) leave the iPhone alone, and whether a picture appears in the cluster at all. A crash on the first call of a hook cannot be ruled out on a computer; the levels limit the damage to at most two aborted connections, after that factory CarPlay runs.
+- **Important for testers:** send back the whole folder `mst2d-carplay-aid` (of both cards). Procedure: connect the iPhone, keep CarPlay up for **at least 1 minute** (from 15 s the connection counts as good), unplug, plug in again; **repeat several times** (after about three good connections level 3 is reached, the fourth runs at level 3). Photos of errors with an approximate time.
 
 ## What we do **not** know
 
-- **Whether a picture from the iPhone appears in the cluster and stays clean on longer drives.** In tests 3 and 4 the CarPlay hook was not installed; everything behind it is unchecked in a radio (beta.17 changes the installation).
-- **Why the radio dropped out with an iPhone in tests 1 and 2** (after about 1.5 to 6 minutes). In tests 3 and 4 it stayed stable. In between come the CRC-neutral installation and the boot protection; whether they are the reason is not shown (a test without these changes is missing). The log of the iPhone part (`iap2.log`) lived in RAM then and was gone after the restart; it is saved along now.
+- **Whether a picture from the iPhone appears in the cluster and stays clean on longer drives.** None has ever appeared. In test 5 (beta.17) the hooks were in place but the connection broke off; everything behind it is unchecked in a radio.
+- **Why the CarPlay connection broke off in test 5.** The suspicions are listed above (test 5); none is proven, the counters of that run were lost. beta.18 keeps the evidence in `/persistence`.
+- **Whether the levels of beta.18 work in the radio the way they do on a computer:** the `airplay` process has never written the journal in a radio (the boot journal from beta.14 works there, but it is a different part).
+- **Why the radio dropped out with an iPhone in tests 1 and 2** (after about 1.5 to 6 minutes). In tests 3 to 5 it stayed stable. In between come the CRC-neutral installation and the boot protection; whether they are the reason is not shown (a test without these changes is missing). The log of the iPhone part (`iap2.log`) lived in RAM then and was gone after the restart; it is saved along now.
 - Whether the emergency-update screen can also stay permanently. In tests 1 and 2 the radio was normal again after a restart; the bootloader was intact each time.
-- Whether it works without our changes with the same cable and phone (stock state with the same iPhone).
-- Whether the cluster `5NA 920 791 B` accepts a stream like ours: in tests 3 and 4 none was ever sent.
-- Why the installation of the hook failed in beta.16: beta.16 wrote no intermediate steps for it (beta.17 does).
+- Whether it works without our changes with the same cable and phone (stock state with the same iPhone); the check after the uninstall of test 5 is still outstanding.
+- Whether the cluster `5NA 920 791 B` accepts a stream like ours: in tests 3 to 5 none was ever sent.
+- Why the installation of the hook failed in beta.16: not clarified (beta.17 installs through the GOT slot, and that worked).
 
 ## Next steps
 
-1. **beta.17 in a vehicle** (install card 1; contains everything from beta.12 to beta.16; procedure in the instructions of the package): first the radio's navigation with a destination and the map in the cluster (capture), then connect the iPhone, start CarPlay with Apple Maps and a route and **watch the cluster for at least 30 minutes**; at least 3 connect cycles (unplug and plug in again) so that the schemas C → B → A run through.
-2. Send back the folder `mst2d-carplay-aid` of both cards; `node tools/diagnose.cjs` names the first failing step and the picture-quality steps q1 to q11.
-3. Only if the standard file `mst2-eu-ts.conf` brings no picture or shows picture errors: **on instruction** use the second file from `OPTIONAL_ALT_TS_CONF/` ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)).
-4. Only after a run with a picture in the cluster: take on the frame rate further (`mapsRefreshRate` through the identification, regular key frames; described only, not built: [`BILDQUALITAET.md`](BILDQUALITAET.md)).
-5. The earlier stage-by-stage test (enabling the libraries one at a time) is **removed**; it changed `runHMI.sh` in every stage and was therefore no longer conclusive.
+1. **Clear up the open questions of test 5** (the check after the uninstall with the same iPhone and cable; how many connections there were in total and whether CarPlay appeared on a later one; whether card 1 stayed in until the end).
+2. **beta.18 in a vehicle** (install card 1; procedure in the instructions of the package): first the radio's navigation with a destination and the map in the cluster (capture), then connect the iPhone, start CarPlay with Apple Maps and **keep every connection up for at least 1 minute** (from 15 s it counts as good), unplug, plug in again; **repeat several times**. If a picture appears: watch the cluster for at least 30 minutes.
+3. Send back the folder `mst2d-carplay-aid` of both cards (it now also holds the journal, the logs and, if any, core files); `node tools/diagnose.cjs` names the first failing step, the levels and the picture-quality steps q1 to q11.
+4. Only if the standard file `mst2-eu-ts.conf` brings no picture or shows picture errors: **on instruction** use the second file from `OPTIONAL_ALT_TS_CONF/` ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)).
+5. Only after a run with a picture in the cluster: take on the frame rate further (`mapsRefreshRate` through the identification, regular key frames; described only, not built: [`BILDQUALITAET.md`](BILDQUALITAET.md)).
+6. Further possibilities that we have found come only in later versions, step by step, and only if the levels hold in the radio.
+7. The earlier stage-by-stage test (enabling the libraries one at a time) is **removed**; it changed `runHMI.sh` in every stage and was therefore no longer conclusive. The levels of beta.18 are something else (they concern the behaviour of the hooks, not the installation).
 
 ## Errors in our own tools that the tests uncovered (fixed)
 

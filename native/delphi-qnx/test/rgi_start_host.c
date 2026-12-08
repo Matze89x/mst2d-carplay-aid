@@ -94,6 +94,11 @@ void test_main(void){
     check(sends==0,"ready=omitted (after a rejection): nothing sent");
 
     put(RGI_READY,"offered\n");put(RGI_SEEN,"0\n");
+    now+=500;rgi_start_step(&st,now,&ops);
+    check(sends==0,"offered, but no permit file (the hook has not allowed it): nothing sent");
+    put(RGI_PERMIT,"0");now+=500;rgi_start_step(&st,now,&ops);
+    check(sends==0,"permit file says 0 (a connection at a lower level): nothing sent");
+    put(RGI_PERMIT,"1");
     put(RGI_NOSEND,"x");now+=500;rgi_start_step(&st,now,&ops);
     check(sends==0,"nosend file present: nothing sent");
     drop(RGI_NOSEND);
@@ -118,6 +123,9 @@ void test_main(void){
     now+=28000;rgi_start_step(&st,now,&ops);
     check(sends==before+1,"after ten tries: every 30 s");
 
+    put(RGI_PERMIT,"0");before=sends;now+=60000;rgi_start_step(&st,now,&ops);now+=60000;rgi_start_step(&st,now,&ops);
+    check(sends==before,"the hook withdraws the permit (level went down): no more frames");
+    put(RGI_PERMIT,"1");
     put(RGI_SEEN,"1\n");before=sends;now+=60000;rgi_start_step(&st,now,&ops);now+=60000;rgi_start_step(&st,now,&ops);
     check(sends==before,"first 0x52xx seen: no more frames");
     put(RGI_SEEN,"0\n");now+=500;rgi_start_step(&st,now,&ops);

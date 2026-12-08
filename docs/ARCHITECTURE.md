@@ -56,6 +56,8 @@ Seit beta.11 schreiben die Teile Absturzmarken und beachten den Kill-Switch (`dc
 (zuerst), und ein Journal auf `/persistence`, das Starts ohne Bestätigung zählt und nach zu vielen alle Teile abschaltet. Reihenfolge in jedem Teil: eigener Prozess → Kill-Switch → Aus-Marke → Boot-Entscheidung →
 Absturzmarken. Die Entscheidung trifft der erste Teil im Start (Sperrdatei im RAM); die anderen lesen sie. Ausführlich mit Grenzen: [`SCHUTZ.md`](SCHUTZ.md).
 
+**Seit beta.18** kommt für die CarPlay-Haken eine **Stufenleiter** dazu (`dcc_ap.h`): das Werks-CarPlay geht immer zuerst. Jede Verbindung des Telefons ist ein Versuch; Stufe 0 beobachtet nur, höhere Stufen ändern die Antworten (Schema A, Sender, Karten-Optionen) und werden erst nach einer guten Verbindung (mindestens 15 s) für die **nächste** zugeschaltet; zwei Fehlversuche nehmen die Stufe zurück (0 → aus). Journal (`/persistence/mst2-eu-ap.dat`) und Protokoll (`/persistence/mst2-eu-ap.log`) liegen im dauerhaften Speicher; ohne brauchbares Journal werden die Haken gar nicht eingebaut. Ausführlich: [`SCHUTZ.md`](SCHUTZ.md).
+
 ## Geänderte Dateien
 
 Der Installer sichert und ersetzt:
@@ -65,7 +67,7 @@ Der Installer sichert und ersetzt:
 - `/extbin/apps/hmi/HMI/config/bundles.properties`
 - `/etc/procman_core.cfg` (vorgefertigt, seit beta.12 ebenfalls mit Länge und CRC32 des Originals)
 
-Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Seit beta.14 kommt das Journal `/persistence/mst2-eu-boot.dat` hinzu (15 Byte; ein altes Journal entfernt der Installer, das aktuelle der Deinstaller). Der Deinstaller stellt die vier Originale wieder her
+Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Seit beta.14 kommt das Journal `/persistence/mst2-eu-boot.dat` hinzu (15 Byte; ein altes Journal entfernt der Installer, das aktuelle der Deinstaller), seit beta.18 das Stufen-Journal `/persistence/mst2-eu-ap.dat` (19 Byte, ebenso) und das Protokoll `/persistence/mst2-eu-ap.log` (der Deinstaller entfernt es). Der Deinstaller stellt die vier Originale wieder her
 und entfernt die Nutzlast.
 
 ---
@@ -127,6 +129,8 @@ Since beta.11 the parts write crash marks and honour the kill switch (`dcc_guard
 `/persistence` that counts boots without confirmation and switches every part off after too many. Order in every part: own process → kill switch → off mark → boot decision → crash marks. The decision is made by the first
 part to start in a boot (lock file in RAM); the others read it. Details and limits: [`SCHUTZ.md`](SCHUTZ.md).
 
+**Since beta.18** the CarPlay hooks get a **ladder of levels** (`dcc_ap.h`): factory CarPlay always works first. Every connection of the phone is an attempt; level 0 only watches, higher levels change the answers (schema A, sender, map options) and are switched on for the **next** connection only after a good one (at least 15 s); two failed attempts take the level back (0 → off). The journal (`/persistence/mst2-eu-ap.dat`) and the log (`/persistence/mst2-eu-ap.log`) live in permanent storage; without a usable journal the hooks are not installed at all. Details: [`SCHUTZ.md`](SCHUTZ.md).
+
 ## Modified runtime files
 
 The installer backs up and replaces:
@@ -136,5 +140,5 @@ The installer backs up and replaces:
 - `/extbin/apps/hmi/HMI/config/bundles.properties`
 - `/etc/procman_core.cfg` (prepared; since beta.12 also with the length and CRC32 of the original)
 
-Payloads are installed under `/extbin/apps/mst2-eu-carplay-maps`. Since beta.14 there is also the journal `/persistence/mst2-eu-boot.dat` (15 bytes; the installer removes an old one, the uninstaller removes the current one). The
+Payloads are installed under `/extbin/apps/mst2-eu-carplay-maps`. Since beta.14 there is also the journal `/persistence/mst2-eu-boot.dat` (15 bytes; the installer removes an old one, the uninstaller removes the current one), since beta.18 the level journal `/persistence/mst2-eu-ap.dat` (19 bytes, likewise) and the log `/persistence/mst2-eu-ap.log` (the uninstaller removes it). The
 uninstaller restores the four originals and removes the payload.

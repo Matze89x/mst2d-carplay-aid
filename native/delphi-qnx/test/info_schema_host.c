@@ -98,7 +98,7 @@ static Obj *stock_info(int with_uuid,int displays){
 }
 static const DccClusterDisplay cluster={"UUID-C","Instrument Cluster","maps:/car/instrumentcluster/map",1010,376,244,91,25,0,58,1010,248,0,0};
 static const char *const suggest[3]={"maps:/car/instrumentcluster","maps:/car/instrumentcluster/map","maps:/car/instrumentcluster/instructioncard"};
-static const DccClusterDisplay cluster_c={"UUID-C","Instrument Cluster","maps:/car/instrumentcluster",1010,376,200,74,30,0,0,1010,376,suggest,3};
+static const DccClusterDisplay cluster_c={"UUID-C","Instrument Cluster","maps:/car/instrumentcluster",1010,376,200,74,25,0,0,1010,376,suggest,3};
 /* a stock /info for schema C: one display with the keys the schema removes, a root feature list and a name that must survive */
 static Obj *stock_info_c(int with_display){
     Obj *info=mk(K_DICT),*arr=mk(K_ARR),*d=mk(K_DICT),*s,*feat=mk(K_ARR);
@@ -179,7 +179,7 @@ void test_main(void){
         check(g(stock_disp,"edid")&&g(stock_disp,"widthPixels")->i==800&&same(g(stock_disp,"uuid")->s,"M"),"C: the stock display is not changed");
         check(!g(alt,"primaryInputDevice")&&!g(alt,"edid")&&!g(alt,"platformLayer")&&!g(alt,"avcc")&&!g(alt,"xOffset")&&!g(alt,"yOffset")&&!g(alt,"windowWidth")&&!g(alt,"windowHeight"),"C: the eight keys of the stock display are removed");
         check(g(alt,"name")&&same(g(alt,"name")->s,"n"),"C: other keys of the stock display are kept (clone)");
-        check(g(alt,"type")->i==111&&g(alt,"maxFPS")->i==30&&g(alt,"features")->i==0,"C: type 111, maxFPS 30, features 0");
+        check(g(alt,"type")->i==111&&g(alt,"maxFPS")->i==25&&g(alt,"features")->i==0,"C: type 111, maxFPS 25, features 0");
         check(g(alt,"widthPixels")->i==1010&&g(alt,"heightPixels")->i==376&&g(alt,"widthPhysical")->i==200&&g(alt,"heightPhysical")->i==74,"C: 1010 x 376, physical 200 x 74");
         check(same(g(alt,"uuid")->s,"UUID-C")&&same(g(alt,"initialURL")->s,"maps:/car/instrumentcluster")&&g(alt,"initialViewArea")->i==0,"C: uuid, initialURL, initialViewArea");
         check(g(alt,"altScreenSuggestUIURLs")&&g(alt,"altScreenSuggestUIURLs")->n==3&&arr_has(g(alt,"altScreenSuggestUIURLs"),"maps:/car/instrumentcluster")&&arr_has(g(alt,"altScreenSuggestUIURLs"),"maps:/car/instrumentcluster/map")&&arr_has(g(alt,"altScreenSuggestUIURLs"),"maps:/car/instrumentcluster/instructioncard"),"C: altScreenSuggestUIURLs = base, map, instructioncard");

@@ -34,6 +34,7 @@ SD_BACKUP_DIR=${SD_BACKUP_DIR:-}
 # Journal of the boot-loop breaker (beta.14, docs/SCHUTZ.md): on the persistence partition so that it survives a reset of the radio
 PERSIST_DIR=${PERSIST_DIR:-/persistence}
 JOURNAL=$PERSIST_DIR/mst2-eu-boot.dat
+AP_JOURNAL=$PERSIST_DIR/mst2-eu-ap.dat   # Stufen-Journal der CarPlay-Haken (beta.18) / level journal of the CarPlay hooks (beta.18)
 INSTALL_DIR=$APP_ROOT/mst2-eu-carplay-maps
 BACKUP_DIR=$APP_ROOT/mst2-eu-carplay-maps-backup
 MARKER=$INSTALL_DIR/.installed
@@ -322,6 +323,12 @@ echo "$TARGET_TRAIN beta" > "$MARKER" || rollback
 # Fresh journal: the next boot is the trial run (an old tripped journal must not stay)
 rm -f "${JOURNAL:?}"
 [ ! -e "$JOURNAL" ] || rollback
+# Frische Haken-Stufen (beta.18): die naechste CarPlay-Verbindung beginnt wieder bei Stufe 0 (ein altes Journal mit gesenkter Obergrenze darf nicht
+# stehen bleiben). Das Protokoll mst2-eu-ap.log bleibt: es belegt, was vorher geschah, und seine Groessengrenze haelt es klein.
+# Fresh hook levels (beta.18): the next CarPlay connection starts at level 0 again (an old journal with a lowered cap must not stay). The log
+# mst2-eu-ap.log stays: it is the evidence of what happened before, and its size limit keeps it small.
+rm -f "${AP_JOURNAL:?}"
+[ ! -e "$AP_JOURNAL" ] || rollback
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
 

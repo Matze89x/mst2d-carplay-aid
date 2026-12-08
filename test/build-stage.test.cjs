@@ -117,7 +117,7 @@ test('the CarPlay hook sends iAP2 0x5200 only after the ipod hook offered its co
   assert.match(src('build.sh'), /rgi_start\.o/);
 });
 
-test('the AirPlay hook describes the cluster display in schema A, B or C: the RAM file wins, else the order C, B, A moves on per connection', () => {
+test('the AirPlay hook describes the cluster display in schema A, B or C: the RAM file wins, else schema A (no rotation since beta.18)', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const src = (name) => fs.readFileSync(path.join(__dirname, '..', 'native', 'delphi-qnx', name), 'utf8');
@@ -140,11 +140,12 @@ test('the AirPlay hook describes the cluster display in schema A, B or C: the RA
   assert.match(src('include/dcc_info_schema.h'), /#define DCC_INFO_ALT_TYPE 111/);
   const hook = src('src/airplay_hook.c');
   assert.match(hook, /SCHEMA_FILE "\/dev\/shmem\/mst2-eu-rgi-infoschema"/);
-  assert.match(hook, /schema_order\[3\] = \{ 3u, 2u, 1u \}/, 'the order is C, B, A');
+  assert.match(hook, /return file \? file : 1u;/, 'without the RAM file the schema is A');
+  assert.doesNotMatch(hook, /schema_order|schema_cursor|schema_sticky/, 'no schema rotation any more');
   assert.match(hook, /if \(schema == 3u\) \{[\s\S]*dcc_info_schema_c[\s\S]*\} else if \(schema == 2u\) \{[\s\S]*dcc_info_schema_b[\s\S]*\} else \{[\s\S]*add_features[\s\S]*add_display/);
   assert.match(hook, /schema != 2u \|\| dict_get\(response, "eventPort"\)/);
-  assert.match(hook, /schema_cursor = \(schema_cursor \+ 1u\) % 3u/, 'a connection without stream 111 moves the order on');
-  assert.match(hook, /schema_sticky = schema;/, 'the schema after which the phone asked for stream 111 is kept');
+  assert.match(hook, /#define CLUSTER_MAX_FPS 25/, 'the display ceiling is 25 frames per second');
+  assert.doesNotMatch(hook, /"maxFPS", 30|CLUSTER_C_HEIGHT_MM, 30/, 'no 30 left');
   assert.match(src('build.sh'), /info_schema\.o/);
   assert.match(src('build.sh'), /altctl\.o/);
 });
@@ -164,6 +165,80 @@ test('the second display is closed down the way the stock TearDown can take it, 
   // suggestUI is answered with success only while the receiver of stream 111 runs
   assert.match(hook, /same_text\(name, "suggestUI"\)/);
   assert.match(hook, /e != 0 && receiver_started/);
+});
+
+test('the CarPlay hook acts only at levels 1 to 3 of the attempt journal: attempt begins before an answer changes, verdict after the stock TearDown (beta.18)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = (name) => fs.readFileSync(path.join(__dirname, '..', 'native', 'delphi-qnx', name), 'utf8');
+  const hook = src('src/airplay_hook.c');
+  const body = (text, signature) => {
+    const start = text.indexOf(signature);
+    assert.ok(start >= 0, `${signature} exists`);
+    let depth = 0, i = text.indexOf('{', start);
+    const begin = i;
+    for (; i < text.length; i += 1) {
+      if (text[i] === '{') depth += 1;
+      if (text[i] === '}') { depth -= 1; if (depth === 0) break; }
+    }
+    return text.slice(begin, i + 1);
+  };
+  // /info and SETUP: the connection begins first; level 0 / off sends the stock answer untouched
+  const info = body(hook, 'static CFDictionaryRef hooked_server_info_impl(');
+  assert.match(info, /ap_connection_begin\(\);\s*if \(!ap_acts\(\)\) \{[\s\S]*?return result;\s*\}/);
+  assert.ok(info.indexOf('ap_connection_begin()') < info.indexOf('dcc_info_schema_c'), 'the attempt begins before any answer is built');
+  assert.ok(info.indexOf('ap_connection_begin()') < info.indexOf('add_display('), 'the attempt begins before any answer is built (schema A)');
+  const setup = body(hook, 'static OSStatus hooked_setup_impl(');
+  assert.match(setup, /ap_connection_begin\(\);\s*if \(!ap_acts\(\)\) \{[\s\S]*?goto done;\s*\}/);
+  assert.ok(setup.indexOf('ap_connection_begin()') < setup.indexOf('add_features'), 'SETUP: the attempt begins before the answer is changed');
+  // the 0x5200 sender starts from level 2 on only; the permit file follows the level of every connection
+  for (const text of [info, setup]) assert.match(text, /if \(ap_sender_ok\(\)\) start_sender_once\(\);/);
+  assert.doesNotMatch(hook.replace(/if \(ap_sender_ok\(\)\) start_sender_once\(\);/g, ''), /\n\s+start_sender_once\(\);/, 'no other caller starts the sender');
+  assert.match(hook, /RGI_PERMIT "\/dev\/shmem\/mst2-eu-rgi-send"/);
+  assert.match(hook, /dcc_guard_put\(RGI_PERMIT, ap_sender_ok\(\) \? "1" : "0"\)/);
+  assert.match(src('src/rgi_start.c'), /rgi_file_starts\(RGI_PERMIT, "1"\)/);
+  // TearDown of the whole session: the stock function first, the verdict (with its fsync) after it
+  const down = body(hook, 'static void hooked_teardown_impl(');
+  assert.match(down, /stock_teardown\(session, request, reason, out_done\);\s*ap_connection_end\(\);/);
+  // the journal decides before the hooks are installed; off = no hook at all
+  const bind = body(hook, 'static int bind_and_install(void)');
+  assert.ok(bind.indexOf('ap_start()') > 0 && bind.indexOf('ap_start()') < bind.indexOf('install_hooks()'), 'the journal is read before the hooks go in');
+  assert.match(bind, /if \(!ap_start\(\)\) \{ st_res_code = run\.ok \? 8 : 9; return 4; \}/);
+  // no usable journal = no hooks at all: without the ladder nothing limits the damage of a bad level
+  assert.match(body(hook, 'static int ap_start(void)'), /if \(!run\.ok\) return 0;/);
+  // the watch thread starts with a connection (never in DT_INIT)
+  assert.match(body(hook, 'static void ap_connection_begin(void)'), /watch_start_once\(\);/);
+  // the journal and the log live on the persistence partition and are named like our other files
+  const ap = src('include/dcc_ap.h');
+  assert.match(ap, /#define DCC_AP_JOURNAL "\/persistence\/mst2-eu-ap\.dat"/);
+  assert.match(ap, /#define DCC_AP_LOG "\/persistence\/mst2-eu-ap\.log"/);
+  assert.match(ap, /#define DCC_AP_STABLE_MS 15000u/);
+  assert.match(ap, /#define DCC_AP_STRIKES_MAX 2u/);
+  // a fresh install starts at level 0 (the hooks only watch); an unusable journal keeps the hooks out
+  assert.match(ap, /#define DCC_AP_START_LEVEL '0'/);
+  assert.match(ap, /if \(!r->ok\) \{ \+\+r->store_fail; return 0; \}/);
+  // the host test of the decisions is part of the suite
+  assert.match(src('host_test.sh'), /test\/ap_host\.c/);
+});
+
+test('the public repository does not mention the private reference package', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const skip = new Set(['node_modules', '.git', 'build']);
+  const word = new RegExp('abw' + 'erk', 'i');
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (skip.has(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!/\.(md|c|h|cjs|js|json|sh|txt|properties|java|cfg|conf|yml|yaml|mf|ps1|vorlage)$/.test(entry.name)) continue;
+      if (word.test(fs.readFileSync(full, 'utf8')) || word.test(entry.name)) hits.push(path.relative(root, full));
+    }
+  };
+  walk(root);
+  assert.deepEqual(hits, [], 'the owner decided: nothing about that package in the public repository, only "further possibilities were found"');
 });
 
 test('no hook starts a thread in its DT_INIT function, and every part has the self-protection guard', () => {

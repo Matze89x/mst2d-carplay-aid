@@ -1,5 +1,6 @@
 #include "dcc_alt111_ingress.h"
 #include "dcc_altctl.h"
+#include "dcc_ap.h"
 #include "dcc_info_schema.h"
 #include "dcc_got_hook.h"
 #include "dcc_guard.h"
@@ -64,14 +65,12 @@ static const void *dict_key_callbacks;
 static const void *dict_value_callbacks;
 static const void *array_callbacks;
 
-/* /info schema (beta.17): C = the one of 1mikew/mst2-altscreen-carplay (a MIB2 STD radio with iOS 27.2), B = the one of perkthefox/mst2-cluster-nav,
- * A = the one inherited from the US fork (older iOS). Which one a connection gets:
- *  1. the RAM file SCHEMA_FILE, if its first character is a/b/c (written by the SD script in a bisect stage or by hand over Telnet; read at every
- *     /info and SETUP, so removing it switches back);
- *  2. else the schema after which the phone asked for the second-display stream (stream 111) in an earlier connection of this boot ("sticky");
- *  3. else the next one of the order C, B, A: a connection in which the phone did not ask for stream 111 moves on to the next schema at its end.
- * So one boot with a few reconnects (cable out, cable in) tries the three descriptions one after the other and the report says which one worked.
- * The RAM file wins over everything; nothing is stored beyond the boot. */
+/* /info schema: A = the one inherited from the US fork (clone of display 0 with eight keys removed, see add_display), B = the one of
+ * perkthefox/mst2-cluster-nav, C = the one of 1mikew/mst2-altscreen-carplay. beta.18: ONE schema per connection, and it is A.
+ * beta.17 tried C, B, A one after the other on a radio for the first time and the connection broke; which of the three did it was never found out.
+ * Further sources point to A, so it is the default; B and C stay for tests: the RAM file SCHEMA_FILE, if its first character is a/b/c (written by
+ * hand over Telnet; read at every /info and SETUP, so removing it switches back), wins. No schema rotates by itself any more: what happens after a
+ * failed connection is decided by the levels of dcc_ap.h (back to the stock answers, never to another description). */
 #define SCHEMA_FILE "/dev/shmem/mst2-eu-rgi-infoschema"
 #define URL_FILE "/dev/shmem/mst2-eu-rgi-url"
 #define CLUSTER_UUID "b7e6c5a0-2222-4000-8000-000000000002"
@@ -80,13 +79,12 @@ static const void *array_callbacks;
 #define URL_CARD "maps:/car/instrumentcluster/instructioncard"
 #define CLUSTER_C_WIDTH_MM 200
 #define CLUSTER_C_HEIGHT_MM 74
+#define CLUSTER_MAX_FPS 25   /* the ceiling offered to the phone for the second display (beta.18: 25 in every schema; before: 30 in A and C) */
 static const CFTypeRef *cf_true;
 static const CFTypeRef *cf_false;
 static DccCfApi cf_api;
 static const char *const suggest_urls[3] = { URL_BASE, URL_MAP, URL_CARD };
-static const uint32_t schema_order[3] = { 3u, 2u, 1u };
-static uint32_t schema_cursor, schema_sticky, schema_now;
-static uint32_t conn_info, conn_alt;        /* in the current connection: /info seen, stream 111 asked for */
+static uint32_t schema_now;
 static const char *alt_url_now = URL_BASE;
 
 static char first_char_of(const char *path)
@@ -109,9 +107,7 @@ static uint32_t schema_file(void)
 static uint32_t pick_schema(void)
 {
     uint32_t file = schema_file();
-    if (file) return file;
-    if (schema_sticky) return schema_sticky;
-    return schema_order[schema_cursor % 3u];
+    return file ? file : 1u;
 }
 
 /* The URL the display starts with and showUI names: C uses the base URL (the reference's default), A and B the map URL they always used.
@@ -123,6 +119,37 @@ static const char *url_for(uint32_t schema)
     if (c == 'm' || c == 'M') return URL_MAP;
     if (c == 'c' || c == 'C') return URL_CARD;
     return schema == 3u ? URL_BASE : URL_MAP;
+}
+
+/* Level 3 (beta.18): what the map behind the second display draws is chosen by parameters of its URL: showETA, showSpeedLimit, maneuverLayout
+ * (leftAligned / rightAligned; none = the phone's default). Their effect on the phone is UNVERIFIED. Three RAM files switch them (first character):
+ * OPTION_ETA and OPTION_SPEEDLIMIT: n, N, o, O, 0, f or F = off, anything else or no file = on; OPTION_LAYOUT: l = left, r = right, else none.
+ * Read at every /info, so a change applies to the next connection. */
+#define OPTION_ETA "/dev/shmem/mst2-eu-eta.mode"
+#define OPTION_SPEEDLIMIT "/dev/shmem/mst2-eu-speedlimit.mode"
+#define OPTION_LAYOUT "/dev/shmem/mst2-eu-layout.mode"
+static char url_buffer[2][200];
+static unsigned url_flip;
+
+static int option_on(const char *path)
+{
+    char c = first_char_of(path);
+    return !(c == 'n' || c == 'N' || c == 'o' || c == 'O' || c == '0' || c == 'f' || c == 'F');
+}
+
+static const char *url_with_options(const char *base)
+{
+    char *out = url_buffer[(url_flip++) & 1u];   /* two buffers: the controller thread may still read the one of the last connection */
+    unsigned n = 0;
+    int first = 1;
+    char layout = first_char_of(OPTION_LAYOUT);
+    n = dcc_stage_text(out, sizeof(url_buffer[0]), n, base);
+    if (option_on(OPTION_ETA)) { n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?showETA=yes" : "&showETA=yes"); first = 0; }
+    if (option_on(OPTION_SPEEDLIMIT)) { n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?showSpeedLimit=yes" : "&showSpeedLimit=yes"); first = 0; }
+    if (layout == 'l' || layout == 'L') n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?maneuverLayout=leftAligned" : "&maneuverLayout=leftAligned");
+    else if (layout == 'r' || layout == 'R') n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?maneuverLayout=rightAligned" : "&maneuverLayout=rightAligned");
+    out[n] = 0;
+    return out;
 }
 
 static volatile int enabled;
@@ -161,13 +188,20 @@ static uint32_t st_ctl_started, st_ctl_fail;
 static struct dcc_altctl ctl;   /* the controller of the second display (see below); its recovery counters are part of the diagnosis */
 static uint32_t st_show_sent, st_show_refused, st_show_ok, st_show_failed, st_show_status;
 static uint32_t st_key_sent, st_key_refused, st_key_ok, st_key_failed, st_key_status;
+/* beta.18: the levels and the attempt journal (dcc_ap.h). run.level is the level the running connection acts at: '0' the answers stay the stock ones,
+ * '1' schema A + second display, '2' + sender, '3' + map options, 'X' nothing (not set yet, or off). */
+#define RGI_PERMIT "/dev/shmem/mst2-eu-rgi-send"   /* "1" while the 0x5200 sender may send (rgi_start.c reads it) */
+static struct dcc_ap_run run = { .level = DCC_AP_LEVEL_OFF };
+static volatile int watch_started;
+static uint32_t ap_fallback_ms, st_ap_watch_fail;
+static uint32_t level_number(char level) { return level == DCC_AP_LEVEL_OFF ? 9u : (uint32_t)(level - '0'); }
 /* st_fail_code: 1 no master key captured, 2 ServerSocketOpen missing, 3 ingress begin failed (crypto functions or slot), 4 socket open failed,
  * 5 thread start failed. st_end: 1 accept failed, 2 phone closed the stream, 3 read error, 4 parser refused data. */
 
 static void stage_flush(void)
 {
     struct dcc_alt111_stats g;
-    struct dcc_stage_item items[160];
+    struct dcc_stage_item items[192];
     unsigned n = 0;
 #define ITEM(label, val) do { items[n].name = (label); items[n].value = (uint32_t)(val); ++n; } while (0)
     dcc_alt111_ingress_stats(&g);
@@ -206,9 +240,21 @@ static void stage_flush(void)
     ITEM("hook_got_step_platform", hg_step3); ITEM("hook_got_value_platform", hg_value3); ITEM("hook_got_errno_platform", hg_err3); ITEM("hook_got_kind_platform", hg_kind3);
     ITEM("send_command_ready", send_command ? 1u : 0u);
     ITEM("schema_now", schema_now);
-    ITEM("schema_sticky", schema_sticky);
-    ITEM("schema_cursor", schema_cursor);
     ITEM("schema_file", schema_file());
+    ITEM("cluster_max_fps", CLUSTER_MAX_FPS);
+    /* beta.18: the levels and the attempt journal (dcc_ap.h); the journal and the persistent log say the same after a reset */
+    ITEM("ap_level_next", level_number(run.st.level));
+    ITEM("ap_level_running", level_number(run.level));
+    ITEM("ap_cap", (uint32_t)(run.st.cap - '0'));
+    ITEM("ap_strikes", run.st.strikes);
+    ITEM("ap_starts", run.st.starts);
+    ITEM("ap_journal_ok", run.ok);
+    ITEM("ap_unfinished_found_at_start", run.unfinished);
+    ITEM("ap_connections_begun", run.begins);
+    ITEM("ap_attempts_good", run.good); ITEM("ap_attempts_bad", run.bad);
+    ITEM("ap_level_ups", run.up); ITEM("ap_level_downs", run.down);
+    ITEM("ap_store_failed", run.store_fail); ITEM("ap_watch_failed", st_ap_watch_fail);
+    ITEM("ap_last_connection_seconds", run.seconds);
     ITEM("info_schema_a", st_schema_info[1]); ITEM("info_schema_b", st_schema_info[2]); ITEM("info_schema_c", st_schema_info[3]);
     ITEM("alt_stream_schema_a", st_schema_alt[1]); ITEM("alt_stream_schema_b", st_schema_alt[2]); ITEM("alt_stream_schema_c", st_schema_alt[3]);
     ITEM("teardown_whole_session", st_td_full);
@@ -271,6 +317,125 @@ static void stage_flush(void)
     ITEM("recover_wait_max_ms", ctl.rec_wait_max);
 #undef ITEM
     dcc_stage_write("airplay", dcc_stage_ms(), items, n);
+}
+
+/* ---- beta.18: levels, attempt journal and persistent log (see dcc_ap.h; the decisions are tested on the host in test/ap_host.c) ---- */
+
+static uint32_t ap_now(void)
+{
+    uint32_t ms = dcc_stage_ms();
+    return ms ? ms : ap_fallback_ms;   /* no clock on this radio: the watch thread counts its seconds instead */
+}
+
+/* One event: into the RAM log (dcc_stage.h) and, when the journal works, into the persistent log. sync = 1 flushes the line to the partition. */
+static void air_event_ex(uint32_t ms, const char *text, int have_number, uint32_t number, int sync)
+{
+    dcc_stage_event("airplay", ms, text, have_number, number);
+    if (run.ok) dcc_ap_log(&run.st, ms, text, have_number, number, sync);
+}
+
+static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number)
+{
+    air_event_ex(ms, text, have_number, number, 0);
+}
+
+static int ap_acts(void)
+{
+    return dcc_ap_run_acts(&run);
+}
+
+static int ap_sender_ok(void)
+{
+    return dcc_ap_run_sender(&run);
+}
+
+/* one line of the numbers that tell what the connection did, for the persistent log */
+static void ap_summary(uint32_t now)
+{
+    struct dcc_alt111_stats g;
+    char text[128];
+    unsigned n = 0;
+    dcc_alt111_ingress_stats(&g);
+#define PUT(label, v) do { n = dcc_stage_text(text, sizeof(text), n, label); n = dcc_stage_number(text, sizeof(text), n, (uint32_t)(v)); } while (0)
+    n = dcc_stage_text(text, sizeof(text), n, "summary so far:");
+    PUT(" info=", st_info); PUT(" setup=", st_setup); PUT(" alt=", st_setup_alt); PUT(" recv=", st_recv_ok); PUT(" conn=", st_accept);
+    PUT(" frames=", g.published); PUT(" idr=", g.idr); PUT(" end=", st_end); PUT(" show=", st_show_ok); PUT(" key=", st_key_ok);
+    PUT(" got=", st_via_got); PUT(" patch=", st_via_patch);
+#undef PUT
+    text[n] = 0;
+    air_event_ex(now, text, 0, 0, 0);
+}
+
+/* The records for a judgement that dcc_ap_run_judge() / _begin() / _end() made. */
+static void ap_report(uint32_t now, unsigned flags)
+{
+    if (!flags) return;
+    if (flags & DCC_AP_STORE_FAILED) {
+        air_event_ex(now, "attempt: the journal could NOT be written, no more levels or records from now on", 0, 0, 0);
+        return;
+    }
+    air_event_ex(now, (flags & DCC_AP_GOOD) ? "attempt GOOD: the connection stayed up, seconds" : "attempt BAD: the phone ended the connection too soon, seconds", 1, run.seconds, 0);
+    ap_summary(now);
+    air_event_ex(now, (flags & DCC_AP_UP) ? "next connection: one level up, level (9 = off)" :
+                      (flags & DCC_AP_DOWN) ? "next connection: two bad attempts in a row, one level DOWN, level (9 = off)" : "next connection: the level stays, level (9 = off)",
+                 1, level_number(run.st.level), 1);
+}
+
+static void *watch_thread(void *unused)
+{
+    (void)unused;
+    for (;;) {
+        uint32_t now;
+        delay(1000);
+        ap_fallback_ms += 1000u;
+        now = ap_now();
+        ap_report(now, dcc_ap_run_judge(&run, now));
+    }
+    return NULL;
+}
+
+/* Started by the first connection (never in DT_INIT, see the tests): a connection that stays up must be confirmed even if no hook is called any more. */
+static void watch_start_once(void)
+{
+    pthread_t thread;
+    if (__sync_lock_test_and_set(&watch_started, 1)) return;
+    if (pthread_create(&thread, NULL, watch_thread, NULL) == 0) (void)pthread_detach(thread);
+    else ++st_ap_watch_fail;
+}
+
+/* The first /info or SETUP of a connection: the level of this connection is the one in the journal (a level that went up or down between two
+ * connections applies to the next one, never in the middle of one), and the journal says "open" BEFORE any answer is changed. */
+static void ap_connection_begin(void)
+{
+    uint32_t now = ap_now();
+    unsigned judged = 0;
+    if (!dcc_ap_run_begin(&run, now, &judged)) return;
+    ap_report(now, judged);
+    dcc_guard_put(RGI_PERMIT, ap_sender_ok() ? "1" : "0");
+    air_event_ex(now, "connection begins, level (0 pass-through, 1 schema A, 2 + sender, 3 + map options, 9 = off)", 1, level_number(run.level), 1);
+    watch_start_once();
+}
+
+/* TearDown of the whole session: the connection is over, the attempt can be judged. */
+static void ap_connection_end(void)
+{
+    uint32_t now = ap_now();
+    ap_report(now, dcc_ap_run_end(&run, now));
+}
+
+/* Once per process, before the hooks are installed: 1 = the hooks may be installed, 0 = they stay out: the journal says off, or there is no usable
+ * journal (run.ok is 0): without it nothing could limit the damage of a bad level, so the radio keeps its stock CarPlay. */
+static int ap_start(void)
+{
+    int read_result = -1, may_install;
+    unsigned bits = 0;
+    may_install = dcc_ap_run_start(&run, &read_result, &bits);
+    if (!run.ok) return 0;
+    dcc_ap_log(&run.st, 0, read_result == 1 ? "start: journal read" : read_result == 0 ? "start: journal damaged, begun afresh" : "start: no journal yet, begun afresh", 0, 0, 0);
+    if (bits & 1u) dcc_ap_log(&run.st, 0, "start: the last attempt never ended (crash, reset, or power off in the first seconds): one strike counted, strikes now", 1, run.st.strikes, 0);
+    if (bits & 2u) dcc_ap_log(&run.st, 0, "start: two strikes in a row: the level went one down", 0, 0, 0);
+    dcc_ap_log(&run.st, 0, "start: level of the next connection (0 pass-through, 1 schema A, 2 + sender, 3 + map options, 9 = off)", 1, level_number(run.st.level), 1);
+    return may_install;
 }
 
 static CFStringRef string_new(const char *text)
@@ -425,7 +590,7 @@ static void add_display(CFMutableDictionaryRef info, const char *url)
     dict_set_i64(display, "heightPixels", CLUSTER_HEIGHT);
     dict_set_i64(display, "widthPhysical", CLUSTER_WIDTH_MM);
     dict_set_i64(display, "heightPhysical", CLUSTER_HEIGHT_MM);
-    dict_set_i64(display, "maxFPS", 30);
+    dict_set_i64(display, "maxFPS", CLUSTER_MAX_FPS);
     dict_set_i64(display, "features", 0);
     dict_set(display, "initialVideoStreams", streams);
     dict_set(display, "viewAreas", views);
@@ -452,18 +617,25 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
         stock_server_info(session, properties, mac, error) : NULL;
     ++st_info;
     if (enabled && result && !dcc_guard_killed()) {
-        uint32_t schema = pick_schema();
-        const char *url = url_for(schema);
-        start_sender_once();
+        uint32_t schema;
+        const char *url;
+        ap_connection_begin();
+        if (!ap_acts()) {   /* level 0 or off: the stock answer goes out untouched */
+            if (st_info <= 3u) air_event(dcc_stage_ms(), "phone asked /info: stock answer sent unchanged, level (9 = off)", 1, level_number(run.level));
+            return result;
+        }
+        schema = pick_schema();
+        url = url_for(schema);
+        if (run.level == '3') url = url_with_options(url);
+        if (ap_sender_ok()) start_sender_once();
         schema_now = schema;
         alt_url_now = url;
-        conn_info = 1;
         ++st_schema_info[schema];
-        if (!st_info_added) dcc_stage_event("airplay", dcc_stage_ms(), "phone asked /info: our display was offered", 0, 0);
-        if (st_info <= 8u) dcc_stage_event("airplay", dcc_stage_ms(), "phone asked /info: schema offered (1 = A, 2 = B, 3 = C)", 1, schema);
+        if (!st_info_added) air_event(dcc_stage_ms(), "phone asked /info: our display was offered", 0, 0);
+        if (st_info <= 8u) air_event(dcc_stage_ms(), "phone asked /info: schema offered (1 = A, 2 = B, 3 = C)", 1, schema);
         if (schema == 3u) {
             DccClusterDisplay cluster = {
-                CLUSTER_UUID, "Instrument Cluster", url, CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_C_WIDTH_MM, CLUSTER_C_HEIGHT_MM, 30,
+                CLUSTER_UUID, "Instrument Cluster", url, CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_C_WIDTH_MM, CLUSTER_C_HEIGHT_MM, CLUSTER_MAX_FPS,
                 0, 0, CLUSTER_WIDTH, CLUSTER_HEIGHT, suggest_urls, 3
             };
             int added = 0;
@@ -473,11 +645,11 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
                 result = copy;
                 if (added) ++st_info_added;
             } else {
-                dcc_stage_event("airplay", dcc_stage_ms(), "schema C could not be built (no memory or a missing CoreFoundation call): stock /info answered", 0, 0);
+                air_event(dcc_stage_ms(), "schema C could not be built (no memory or a missing CoreFoundation call): stock /info answered", 0, 0);
             }
         } else if (schema == 2u) {
             DccClusterDisplay cluster = {
-                CLUSTER_UUID, "Instrument Cluster", url, CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_WIDTH_MM, CLUSTER_HEIGHT_MM, 25,
+                CLUSTER_UUID, "Instrument Cluster", url, CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_WIDTH_MM, CLUSTER_HEIGHT_MM, CLUSTER_MAX_FPS,
                 0, 58, CLUSTER_WIDTH, 248, 0, 0
             };
             if (dcc_info_schema_b(&cf_api, (CFMutableDictionaryRef)result, &cluster)) ++st_info_added;
@@ -563,11 +735,11 @@ static void *receiver_thread(void *unused)
     int fd;
     (void)unused;
     fd = accept(listen_fd, NULL, NULL);
-    if (fd < 0) { st_end = 1; dcc_stage_event("airplay", dcc_stage_ms(), "stream port: accept failed (closed before the phone connected)", 0, 0); goto done; }
+    if (fd < 0) { st_end = 1; air_event(dcc_stage_ms(), "stream port: accept failed (closed before the phone connected)", 0, 0); goto done; }
     client_fd = fd;
     recv_connected = 1;
     ++st_accept;
-    dcc_stage_event("airplay", dcc_stage_ms(), "phone connected to the stream port", 0, 0);
+    air_event(dcc_stage_ms(), "phone connected to the stream port", 0, 0);
     while (!receiver_stop) {
         ssize_t count = read(fd, input, sizeof(input));
         if (count <= 0) { st_end = count == 0 ? 2u : 3u; break; }
@@ -580,14 +752,14 @@ static void *receiver_thread(void *unused)
             seen_configs = g.configs;
             dcc_stage_event_hex("airplay", dcc_stage_ms(), "video config (avcC: version, profile, compat, level, SPS, PPS)", g.config_bytes, g.config_length, 96);
         }
-        if (g.published && !seen_frames) { seen_frames = 1; dcc_stage_event("airplay", dcc_stage_ms(), "first video frame published to the slot", 1, g.last_frame); }
-        if (g.idr && !seen_idr) { seen_idr = 1; dcc_stage_event("airplay", dcc_stage_ms(), "first key frame published to the slot", 1, g.last_frame); }
+        if (g.published && !seen_frames) { seen_frames = 1; air_event(dcc_stage_ms(), "first video frame published to the slot", 1, g.last_frame); }
+        if (g.idr && !seen_idr) { seen_idr = 1; air_event(dcc_stage_ms(), "first key frame published to the slot", 1, g.last_frame); }
         if ((st_reads & 63u) == 1u || (g.published && g.published <= 3u)) stage_flush();
     }
 done:
     if (fd >= 0 && client_fd == fd) { client_fd = -1; close(fd); }
     dcc_alt111_ingress_stop();
-    if (st_end > 1u) dcc_stage_event("airplay", dcc_stage_ms(), "stream ended, reason code", 1, st_end);
+    if (st_end > 1u) air_event(dcc_stage_ms(), "stream ended, reason code", 1, st_end);
     stage_flush();
     return NULL;
 }
@@ -663,13 +835,13 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
     if (action == DCC_ALTCTL_SHOW) {
         st_show_status = (uint32_t)status;
         if (status) ++st_show_failed; else ++st_show_ok;
-        if (st_show_ok + st_show_failed == 1u) dcc_stage_event("airplay", dcc_stage_ms(), "showUI answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        if (st_show_ok + st_show_failed == 1u) air_event(dcc_stage_ms(), "showUI answered, status (0 = the phone accepted)", 1, (uint32_t)status);
     } else if (action == DCC_ALTCTL_KEYFRAME) {
         st_key_status = (uint32_t)status;
         if (status) ++st_key_failed; else ++st_key_ok;
-        if (st_key_ok + st_key_failed == 1u) dcc_stage_event("airplay", dcc_stage_ms(), "forceKeyFrame answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        if (st_key_ok + st_key_failed == 1u) air_event(dcc_stage_ms(), "forceKeyFrame answered, status (0 = the phone accepted)", 1, (uint32_t)status);
     } else if (ctl.rec_ok + ctl.rec_failed == 1u) {   /* a recovery request: dcc_altctl_done() has counted it */
-        dcc_stage_event("airplay", dcc_stage_ms(), "recovery forceKeyFrame answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        air_event(dcc_stage_ms(), "recovery forceKeyFrame answered, status (0 = the phone accepted)", 1, (uint32_t)status);
     }
 }
 
@@ -699,13 +871,13 @@ static void *control_thread(void *unused)
             if (action == DCC_ALTCTL_SHOW) {
                 ++st_show_sent;
                 if (e) { ++st_show_refused; st_show_status = (uint32_t)e; }
-                if (st_show_sent == 1u) dcc_stage_event("airplay", dcc_stage_ms(), "showUI sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
+                if (st_show_sent == 1u) air_event(dcc_stage_ms(), "showUI sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
             } else if (action == DCC_ALTCTL_KEYFRAME) {
                 ++st_key_sent;
                 if (e) { ++st_key_refused; st_key_status = (uint32_t)e; }
-                if (st_key_sent == 1u) dcc_stage_event("airplay", dcc_stage_ms(), "forceKeyFrame sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
+                if (st_key_sent == 1u) air_event(dcc_stage_ms(), "forceKeyFrame sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
             } else if (ctl.rec_tries == 1u && ctl.rec_episodes <= 3u) {   /* the first request of each of the first three episodes (the log must not fill up) */
-                dcc_stage_event("airplay", dcc_stage_ms(), "recovery: a key frame was lost or dropped, forceKeyFrame sent, loss episodes so far", 1, g.need_events + g.loss_events);
+                air_event(dcc_stage_ms(), "recovery: a key frame was lost or dropped, forceKeyFrame sent, loss episodes so far", 1, g.need_events + g.loss_events);
             }
             stage_flush();
         }
@@ -762,7 +934,12 @@ static OSStatus hooked_setup_impl(AirPlayReceiverSessionRef session,
     ++st_setup;
     if (result || !enabled || !response) goto done;
     if (dcc_guard_killed()) { ++st_killed; goto done; }
-    start_sender_once();
+    ap_connection_begin();
+    if (!ap_acts()) {   /* level 0 or off: the stock answer goes out untouched */
+        if (st_setup <= 3u) air_event(dcc_stage_ms(), "SETUP: stock answer sent unchanged, level (9 = off)", 1, level_number(run.level));
+        goto done;
+    }
+    if (ap_sender_ok()) start_sender_once();
     schema = schema_now ? schema_now : 1u;
     /* Which capability list the response carries follows the schema of the connection: C replaces it in every response (the reference project
      * does), B names it only in the response that answers eventPort (as perkthefox's), A appends. */
@@ -772,19 +949,14 @@ static OSStatus hooked_setup_impl(AirPlayReceiverSessionRef session,
     if (!alt || dict_i64(alt, "streamConnectionID", &connection_id) ||
         connection_id <= 0) {
         if (st_setup == 1u || (st_setup <= 4u && !st_setup_alt))
-            dcc_stage_event("airplay", dcc_stage_ms(), "SETUP answered without a second-display stream (phone did not ask for it)", 1, st_setup);
+            air_event(dcc_stage_ms(), "SETUP answered without a second-display stream (phone did not ask for it)", 1, st_setup);
         goto done;
     }
     ++st_setup_alt;
     ++st_schema_alt[schema];
-    conn_alt = 1;
-    if (!schema_sticky && !schema_file()) {
-        schema_sticky = schema;
-        dcc_stage_event("airplay", dcc_stage_ms(), "the phone asked for stream 111: this schema is kept for this boot, schema (1 = A, 2 = B, 3 = C)", 1, schema);
-    }
     st_key_at_setup = (uint32_t)master_valid;
     st_conn_id = (uint32_t)connection_id;
-    dcc_stage_event("airplay", dcc_stage_ms(), master_valid ? "SETUP asks for the second-display stream (111), master key known" :
+    air_event(dcc_stage_ms(), master_valid ? "SETUP asks for the second-display stream (111), master key known" :
                                                      "SETUP asks for the second-display stream (111), master key NOT captured", 0, 0);
     stop_control();
     stop_receiver();
@@ -792,11 +964,11 @@ static OSStatus hooked_setup_impl(AirPlayReceiverSessionRef session,
     if (port > 0) {
         ++st_recv_ok;
         append_alt_response((CFMutableDictionaryRef)response, alt, port);
-        dcc_stage_event("airplay", dcc_stage_ms(), "stream receiver listening on port", 1, (uint32_t)port);
+        air_event(dcc_stage_ms(), "stream receiver listening on port", 1, (uint32_t)port);
         start_control(session);
     } else {
         ++st_recv_fail;
-        dcc_stage_event("airplay", dcc_stage_ms(), "stream receiver NOT started, reason code", 1, st_fail_code);
+        air_event(dcc_stage_ms(), "stream receiver NOT started, reason code", 1, st_fail_code);
     }
 done:
     stage_flush();
@@ -807,8 +979,8 @@ done:
 
 /* TearDown. The stock function does not know stream 111: a request that holds it alone is not passed on at all (and says "not done": the session
  * lives on), one that holds it among other streams is passed on without it (this is what the reference project does). A teardown of the whole
- * session (no request, or a request without streams) also ends the controller and the receiver, and - if the phone never asked for stream 111 in
- * this connection - moves the schema order on to the next description. */
+ * session (no request, or a request without streams) also ends the controller and the receiver, and it ends the connection for the attempt
+ * journal (dcc_ap.h): the stock TearDown runs first, the verdict on the connection (and its fsync) after it. */
 static void hooked_teardown_impl(AirPlayReceiverSessionRef session,
                             CFDictionaryRef request, OSStatus reason,
                             Boolean *out_done)
@@ -842,12 +1014,11 @@ static void hooked_teardown_impl(AirPlayReceiverSessionRef session,
         ++st_td_full;
         stop_control();
         stop_receiver();
-        if (conn_info && !conn_alt && !schema_sticky && !schema_file()) {
-            schema_cursor = (schema_cursor + 1u) % 3u;
-            dcc_stage_event("airplay", dcc_stage_ms(), "connection ended without a second-display stream: the next connection offers schema (1 = A, 2 = B, 3 = C)", 1, schema_order[schema_cursor]);
-        }
-        conn_info = conn_alt = 0;
+        air_event(dcc_stage_ms(), "TearDown of the whole session, status", 1, (uint32_t)reason);
         stage_flush();
+        if (stock_teardown) stock_teardown(session, request, reason, out_done);
+        ap_connection_end();
+        return;
     }
     if (stock_teardown) stock_teardown(session, request, reason, out_done);
 }
@@ -884,7 +1055,7 @@ static void note_command(const char *name, OSStatus status)
     n = dcc_stage_text(text, sizeof(text), n, name[0] ? name : "(unreadable)");
     n = dcc_stage_text(text, sizeof(text), n, ", stock status");
     text[n] = 0;
-    dcc_stage_event("airplay", dcc_stage_ms(), text, 1, (uint32_t)status);
+    air_event(dcc_stage_ms(), text, 1, (uint32_t)status);
 }
 
 static OSStatus hooked_platform_control_got(AirPlayReceiverSessionRef session, uint32_t flags, CFStringRef command, CFTypeRef qualifier,
@@ -958,7 +1129,7 @@ static void recheck_slots(void)
     if (!got_mask || !exact.base) return;
     for (i = 0; i < DCC_AIRPLAY_HOOK_COUNT; ++i)
         if ((got_mask & (1u << i)) && !dcc_got_hook_holds(exact.base, &targets[i], got_entry(i))) {
-            if (!st_slots_changed) dcc_stage_event("airplay", 0, "a GOT slot of ours was changed by someone else, written again, hook number", 1, i);
+            if (!st_slots_changed) air_event(0, "a GOT slot of ours was changed by someone else, written again, hook number", 1, i);
             ++st_slots_changed;
             (void)dcc_got_hook_restore(exact.base, &targets[i], got_entry(i));
         }
@@ -980,7 +1151,7 @@ OSStatus AES_CBCFrame_Init(void *context, const uint8_t *key,
         (uintptr_t)return_address >= (uintptr_t)exact.session_security_info &&
         (uintptr_t)return_address < (uintptr_t)exact.session_security_info + 0x200u) {
         memcpy(master_key, key, sizeof(master_key));
-        if (!master_valid) dcc_stage_event("airplay", 0, "session master key captured", 0, 0);
+        if (!master_valid) air_event(0, "session master key captured", 0, 0);
         master_valid = 1;
     }
     return result;
@@ -1058,7 +1229,7 @@ static void start_sender_once(void)
  * loaded a wrong literal: the word at library offset 0x17548 (a branch) instead of the one at 0x1754c (0x10c28). */
 static void install_event(const char *text, unsigned number)
 {
-    dcc_stage_event("airplay", 0, text, 1, number);
+    air_event(0, text, 1, number);
 }
 
 static int install_hooks(void)
@@ -1106,7 +1277,7 @@ static int install_hooks(void)
 }
 
 /* One try to bind the target and install the hooks. Returns 0 = installed, 1 = the symbols were not found, 2 = this is not the program
- * this part is made for (or the check differs for good), 3 = the hooks could not be installed.
+ * this part is made for (or the check differs for good), 3 = the hooks could not be installed, 4 = the attempt journal says off (beta.18).
  * Why this looks the way it does (beta.16): in the first radio test (beta.15) the check failed at start in the CarPlay program, although the
  * firmware copy of libAirPlay.so matches every address and instruction word and CarPlay links libAirPlay and libAirPlaySupport directly. The likeliest
  * cause is that dlsym(RTLD_DEFAULT) does not see the symbols of those libraries; dcc_airplay_find() therefore also asks the handle of the main
@@ -1131,6 +1302,7 @@ static int bind_and_install(void)
     }
     st_res_code = 0;
     if (!(guarded = dcc_guard_start("airplay"))) return 2;
+    if (!ap_start()) { st_res_code = run.ok ? 8 : 9; return 4; }   /* 8 = the attempt journal says off (two bad attempts at level 0), 9 = no usable journal: the hooks stay out */
     if (install_hooks()) return 3;
     enabled = 1;
     return 0;
@@ -1138,11 +1310,11 @@ static int bind_and_install(void)
 
 static void report_failure(const char *text)
 {
-    dcc_stage_event("airplay", 0, text, 1, st_res_code);
-    dcc_stage_event("airplay", 0, "init detail: binding index (or number of the missing CoreFoundation symbol)", 1, st_res_index);
-    dcc_stage_event("airplay", 0, "init detail: address difference", 1, st_res_delta);
-    dcc_stage_event("airplay", 0, "init detail: first instruction word found", 1, st_res_word0);
-    dcc_stage_event("airplay", 0, "init detail: second instruction word found", 1, st_res_word1);
+    air_event(0, text, 1, st_res_code);
+    air_event(0, "init detail: binding index (or number of the missing CoreFoundation symbol)", 1, st_res_index);
+    air_event(0, "init detail: address difference", 1, st_res_delta);
+    air_event(0, "init detail: first instruction word found", 1, st_res_word0);
+    air_event(0, "init detail: second instruction word found", 1, st_res_word1);
 }
 
 void dcc_airplay_hook_init(void)
@@ -1151,27 +1323,30 @@ void dcc_airplay_hook_init(void)
     enabled = 0;
     r = bind_and_install();
     if (r == 0) {
-        dcc_stage_event("airplay", 0, "init: CarPlay hooks installed (info, setup, teardown), found through lookup way", 1, st_res_via);
-        dcc_stage_event("airplay", 0, "init: hooks done through the GOT slot, bit mask (1 info, 2 setup, 4 teardown, 8 platform control)", 1, got_mask);
-        dcc_stage_event("airplay", 0, "init: SendCommand found and checked (1 = the controller can run), CFRetain found", 1, (send_command ? 1u : 0u) | (cf_retain ? 2u : 0u));
-        dcc_stage_event("airplay", 0, "init: hooks done through the code patch, bit mask", 1, patch_mask);
+        air_event(0, "init: CarPlay hooks installed (info, setup, teardown), found through lookup way", 1, st_res_via);
+        air_event(0, "init: hooks done through the GOT slot, bit mask (1 info, 2 setup, 4 teardown, 8 platform control)", 1, got_mask);
+        air_event(0, "init: SendCommand found and checked (1 = the controller can run), CFRetain found", 1, (send_command ? 1u : 0u) | (cf_retain ? 2u : 0u));
+        air_event(0, "init: hooks done through the code patch, bit mask", 1, patch_mask);
         stage_flush();
         return;
     }
     if (st_res_code == 7) {
-        dcc_stage_event("airplay", 0, "init: not the program this part is made for (child process): pass-through", 0, 0);
+        air_event(0, "init: not the program this part is made for (child process): pass-through", 0, 0);
         return;   /* do not overwrite the counters of the real process */
     }
     if (r == 1) report_failure("init: the symbols of the CarPlay libraries were not found, reason code");
     else if (r == 2) report_failure("init: the CarPlay program does not match the target or the guard said no, reason code");
+    else if (r == 4) air_event_ex(0, st_res_code == 9 ? "init: the attempt journal cannot be read and written: the CarPlay hooks are not installed, the radio runs stock CarPlay"
+                                                 : "init: the attempt journal says OFF (level 0 failed twice): the CarPlay hooks are not installed, the radio runs stock CarPlay", 0, 0, 1);
     else {
-        dcc_stage_event("airplay", 0, "init: the hooks could not be installed, hooks stay off. Bit mask done through the GOT slot", 1, got_mask);
-        dcc_stage_event("airplay", 0, "init: bit mask done through the code patch (the reasons are in the hook_got_* and hook_patch_* counters)", 1, patch_mask);
+        air_event(0, "init: the hooks could not be installed, hooks stay off. Bit mask done through the GOT slot", 1, got_mask);
+        air_event(0, "init: bit mask done through the code patch (the reasons are in the hook_got_* and hook_patch_* counters)", 1, patch_mask);
     }
     stage_flush();
 }
 
 void dcc_airplay_fini(void)
 {
+    if (enabled) air_event_ex(0, "fini: the CarPlay process ends (normal exit)", 0, 0, 1);
     if (guarded) dcc_guard_end("airplay");
 }

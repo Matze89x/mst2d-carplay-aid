@@ -175,11 +175,19 @@ for SH in $SHELLS; do
   echo "[11] Boot-Schleifen-Schutz: altes (ausgeloestes) Journal wird bei der Installation entfernt, bei der Deinstallation ebenfalls / old tripped journal is removed by install and uninstall"
   mock "$W/j"; snapshot "$W/j" > "$W/j.before"
   printf 'J1 T 04 B 0000\n' > "$W/j/persist/mst2-eu-boot.dat"
+  # beta.18: Stufen-Journal der CarPlay-Haken (alt: Haken aus, Obergrenze 1) und deren Protokoll / level journal of the CarPlay hooks (old: hooks off, cap 1) and their log
+  printf 'A1 X 1 0 0 07 0000\n' > "$W/j/persist/mst2-eu-ap.dat"
+  printf 's07 t=1 L1 alte Zeile\n' > "$W/j/persist/mst2-eu-ap.log"
   OUT=$(run "$SH" "$W/j" "$W/sd/j1"); echo "$OUT" | grep -q "erfolgreich" && ok "Installation trotz altem Journal" || bad "Installation mit altem Journal fehlgeschlagen"
   [ ! -e "$W/j/persist/mst2-eu-boot.dat" ] && ok "altes Journal entfernt (frischer Probelauf)" || bad "altes Journal blieb stehen"
+  [ ! -e "$W/j/persist/mst2-eu-ap.dat" ] && ok "altes Stufen-Journal entfernt (die Haken beginnen wieder bei Stufe 0)" || bad "altes Stufen-Journal blieb stehen"
+  [ -f "$W/j/persist/mst2-eu-ap.log" ] && ok "Protokoll der Haken bleibt bei der Installation (Beleg des Vorherigen)" || bad "Protokoll der Haken bei der Installation entfernt"
   printf 'J1 O 00 - 0000\n' > "$W/j/persist/mst2-eu-boot.dat"   # so sieht ein laufendes Radio spaeter aus / what a running radio looks like later
+  printf 'A1 1 3 0 0 01 0000\n' > "$W/j/persist/mst2-eu-ap.dat"
+  printf 's01 t=2 L1 neue Zeile\n' > "$W/j/persist/mst2-eu-ap.log.1"
   OUT=$(runun "$SH" "$W/j" "$W/sd/j2"); echo "$OUT" | grep -q "nichts von diesem Projekt" && ok "Deinstallation meldet: nichts zurueckgeblieben" || bad "Deinstallation mit Journal"
   [ ! -e "$W/j/persist/mst2-eu-boot.dat" ] && ok "Journal bei der Deinstallation entfernt" || bad "Journal nach der Deinstallation vorhanden"
+  [ ! -e "$W/j/persist/mst2-eu-ap.dat" ] && [ ! -e "$W/j/persist/mst2-eu-ap.log" ] && [ ! -e "$W/j/persist/mst2-eu-ap.log.1" ] && ok "Stufen-Journal und beide Protokolle der Haken bei der Deinstallation entfernt" || bad "Dateien der Haken nach der Deinstallation vorhanden"
   [ "$(snapshot "$W/j")" = "$(cat "$W/j.before")" ] && ok "Geraet samt Speicher exakt wie vorher" || bad "Geraet/Speicher NICHT wie vorher"
 
   echo "[12] Speicher fehlt -> Abbruch vor jeder Aenderung; mit schutz-optional.txt geht es mit Warnung weiter / storage missing -> abort; with schutz-optional.txt: warning, goes on"
