@@ -10,6 +10,8 @@ $sources=@(
   (Join-Path $root 'src\mst2\eu\cluster\Snapshot.java'),
   (Join-Path $root 'src\mst2\eu\cluster\LaneData.java'),
   (Join-Path $root 'src\mst2\eu\cluster\Maneuver.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\Guard.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\Stage.java'),
   (Join-Path $root 'test\mst2\eu\cluster\Check.java')
 )
 & (Join-Path $JdkBin 'javac.exe') -source 1.3 -target 1.3 -nowarn -encoding UTF-8 -d $out $sources

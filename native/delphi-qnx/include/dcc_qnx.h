@@ -46,6 +46,7 @@ void *mmap(void *, size_t, int, int, int, off_t);
 int mprotect(void *, size_t, int);
 int msync(void *, size_t, int);
 int munmap(void *, size_t);
+int *__get_errno_ptr(void);   /* QNX's errno is (*__get_errno_ptr()); libAirPlay, CarPlay and NavigationServer of the radio all import it */
 int rename(const char *,const char *);
 int fsync(int);
 int delay(unsigned);

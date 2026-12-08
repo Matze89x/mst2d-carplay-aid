@@ -117,21 +117,53 @@ test('the CarPlay hook sends iAP2 0x5200 only after the ipod hook offered its co
   assert.match(src('build.sh'), /rgi_start\.o/);
 });
 
-test('the AirPlay hook can describe the cluster display in schema B (perkthefox style), switched by a RAM file, default unchanged', () => {
+test('the AirPlay hook describes the cluster display in schema A, B or C: the RAM file wins, else the order C, B, A moves on per connection', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const src = (name) => fs.readFileSync(path.join(__dirname, '..', 'native', 'delphi-qnx', name), 'utf8');
   const schema = src('src/info_schema.c');
+  const bStart = schema.indexOf('int dcc_info_schema_b(');
+  const cStart = schema.indexOf('CFMutableDictionaryRef dcc_info_schema_c(');
+  assert.ok(bStart >= 0 && cStart > bStart, 'both schema functions exist, B before C');
+  const schemaB = schema.slice(bStart, cStart);
+  const schemaC = schema.slice(cStart);
   for (const key of ['displayPanels', 'extendedFeatures', 'initialVideoStreams', 'drawUIOutsideSafeArea', 'properties']) {
-    assert.match(schema, new RegExp(`"${key}"`), `schema B sets ${key}`);
+    assert.match(schemaB, new RegExp(`"${key}"`), `schema B sets ${key}`);
   }
-  assert.doesNotMatch(schema, /"type"/, 'the cluster display of schema B has no type key');
-  assert.match(schema, /array_count\(stock\) != 1/);
+  assert.doesNotMatch(schemaB, /"type"/, 'the cluster display of schema B has no type key');
+  assert.match(schemaB, /array_count\(stock\) != 1/);
+  // schema C = the /info of the reference project that works with iOS 27.2: its own list of suggested UI URLs, real boolean false flags, root features replaced
+  for (const key of ['altScreenSuggestUIURLs', 'drawUIOutsideSafeArea', 'viewAreaTransitionControl', 'enabledFeatures', 'initialViewArea', 'primaryInputDevice', 'platformLayer']) {
+    assert.match(schemaC, new RegExp(`"${key}"`), `schema C sets or removes ${key}`);
+  }
+  assert.match(schemaC, /"type", DCC_INFO_ALT_TYPE/);
+  assert.match(src('include/dcc_info_schema.h'), /#define DCC_INFO_ALT_TYPE 111/);
   const hook = src('src/airplay_hook.c');
   assert.match(hook, /SCHEMA_FILE "\/dev\/shmem\/mst2-eu-rgi-infoschema"/);
-  assert.match(hook, /if \(schema_b\(\)\) \{[\s\S]*dcc_info_schema_b[\s\S]*\} else \{[\s\S]*add_features[\s\S]*add_display/);
-  assert.match(hook, /!schema_b\(\) \|\| dict_get\(response, "eventPort"\)/);
+  assert.match(hook, /schema_order\[3\] = \{ 3u, 2u, 1u \}/, 'the order is C, B, A');
+  assert.match(hook, /if \(schema == 3u\) \{[\s\S]*dcc_info_schema_c[\s\S]*\} else if \(schema == 2u\) \{[\s\S]*dcc_info_schema_b[\s\S]*\} else \{[\s\S]*add_features[\s\S]*add_display/);
+  assert.match(hook, /schema != 2u \|\| dict_get\(response, "eventPort"\)/);
+  assert.match(hook, /schema_cursor = \(schema_cursor \+ 1u\) % 3u/, 'a connection without stream 111 moves the order on');
+  assert.match(hook, /schema_sticky = schema;/, 'the schema after which the phone asked for stream 111 is kept');
   assert.match(src('build.sh'), /info_schema\.o/);
+  assert.match(src('build.sh'), /altctl\.o/);
+});
+
+test('the second display is closed down the way the stock TearDown can take it, and the phone is asked to draw on it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const hook = fs.readFileSync(path.join(__dirname, '..', 'native', 'delphi-qnx', 'src/airplay_hook.c'), 'utf8');
+  // stock TearDown does not know stream 111: alone it is not passed on (not done), among others it is stripped
+  assert.match(hook, /if \(!others\) \{[\s\S]*\*out_done = 0;[\s\S]*return;/);
+  assert.match(hook, /clone_without_alt\(request\)/);
+  // the controller sends showUI and forceKeyFrame through SendCommand, holds a reference of the session, and is stopped before the stock TearDown
+  assert.match(hook, /"showUI"/);
+  assert.match(hook, /"forceKeyFrame"/);
+  assert.match(hook, /cf_retain\(\(CFTypeRef\)session\)/);
+  assert.match(hook, /stop_control\(\);\s*stop_receiver\(\);/);
+  // suggestUI is answered with success only while the receiver of stream 111 runs
+  assert.match(hook, /same_text\(name, "suggestUI"\)/);
+  assert.match(hook, /e != 0 && receiver_started/);
 });
 
 test('no hook starts a thread in its DT_INIT function, and every part has the self-protection guard', () => {

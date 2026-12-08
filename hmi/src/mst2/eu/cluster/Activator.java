@@ -7,6 +7,7 @@ public final class Activator implements BundleActivator {
     private StateReader reader;
     public void start(BundleContext context) {
         try {
+            Stage.set(Stage.STARTED,1);Stage.event("HMI bundle started");Stage.write();
             reader=new StateReader();
             Thread thread=new Thread(reader,"mst2-eu-rgi-hmi");
             thread.setDaemon(true);thread.start();

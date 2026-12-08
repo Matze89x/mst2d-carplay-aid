@@ -19,9 +19,11 @@ final class KombiMapOwner {
     static synchronized void update(boolean phoneVideo) {
         long now=System.currentTimeMillis();
         if(phoneVideo&&(!owned||now-sent>=REFRESH_MS)){
-            owned=true;sent=now;dispatch(INVISIBLE);
+            if(!owned)Stage.event("stock map renderer hidden: phone video is live");
+            owned=true;sent=now;Stage.inc(Stage.MAP_HIDE_SENT);dispatch(INVISIBLE);
         } else if(!phoneVideo&&owned){
-            owned=false;sent=now;dispatch(VISIBLE);
+            Stage.event("stock map renderer shown again: no phone video");
+            owned=false;sent=now;Stage.inc(Stage.MAP_SHOW_SENT);dispatch(VISIBLE);
         }
     }
 
@@ -33,11 +35,11 @@ final class KombiMapOwner {
                         ServiceManager.eventMain.getEventDispatcher().sendSafe(
                             ServiceManager.mGenericEventFactory.newEvent(event));
                     } catch(Throwable error){
-                        System.out.println("[mst2-eu-rgi] map ownership event failed: "+error);
+                        Stage.inc(Stage.MAP_DISPATCH_ERRORS);System.out.println("[mst2-eu-rgi] map ownership event failed: "+error);
                     }
                 }});
         } catch(Throwable error){
-            System.out.println("[mst2-eu-rgi] map ownership ASL unavailable: "+error);
+            Stage.inc(Stage.MAP_DISPATCH_ERRORS);System.out.println("[mst2-eu-rgi] map ownership ASL unavailable: "+error);
         }
     }
 }

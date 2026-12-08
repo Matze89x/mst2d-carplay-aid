@@ -5,7 +5,7 @@
 > **Dieses Repository ist ausschließlich für den EU-Markt und das Gerät `MST2_EU_VW_P0879D` bestimmt.**
 > Es ist **nicht** für Nordamerika (US/NAR) und nicht für andere Geräte gedacht. Für das US-Gerät `MST2_US_VW_P0867D` bitte das
 > Original-Repository verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
-> **Am Fahrzeug geprüft: Installation, Start, Deinstallation. Offener Fehler: Radio fällt beim iPhone-Anschluss aus; CarPlay/Kartenvideo unbestätigt** (siehe unten und [`TESTEN.md`](TESTEN.md)).
+> **Am Fahrzeug geprüft: Installation, Start, Boot-Schutz, Zähler, Mitschnitt des Werksstroms, Deinstallation; das Radio blieb in den Tests mit beta.15 und beta.16 auch mit iPhone stabil. Offen: ein Bild vom iPhone ist im Kombi noch nie erschienen** (der CarPlay-Haken wurde in beiden Tests nicht eingebaut; beta.17 ändert den Einbau und ist nur am Rechner geprüft; siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) und [`TESTEN.md`](TESTEN.md)).
 
 Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1.0-beta.1, MIT-Lizenz), das auf
 `cartellone99/delphi-carplay-cluster-bridge` (MIT) aufbaut. Die Lizenz- und Herkunftshinweise bleiben in `LICENSE` und
@@ -25,7 +25,7 @@ Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1
 - **Vorgesehene Hardware:** Radio **3Q0 035 864** (ohne Index-Buchstabe oder A, B, C; Delphi-MST2, Softwarestand `MST2_EU_VW_P0879D`) und Kombi
   **AID 1: 5NA 920 791** (ohne Index-Buchstabe oder A, B); Angabe und Annahme des Projekteigners, nicht geprüft. Das Original nennt nur Zug und Variante, keine Teilenummern. Neu in der
   Zielbeschreibung (`hardware`), im README, in `TESTEN.md` und in der Installer-Meldung; der Installer kann Teilenummern nicht prüfen.
-- **Kartenfenster:** 1010×376 Pixel (nach Angabe des Projekteigners die Kartenfläche seines Kombis; Sicherheitsfläche 1010×248 ab y = 58) und die Größenangabe 244×91 mm **unverändert aus dem Original**.
+- **Kartenfenster:** 1010×376 Pixel (nach Angabe des Projekteigners die Kartenfläche des dortigen Kombis; Sicherheitsfläche 1010×248 ab y = 58) und die Größenangabe 244×91 mm **unverändert aus dem Original**.
   **Offener Punkt:** 244×91 mm entsprechen rechnerisch einem 10,25-Zoll-Panel (AID 2); ein 12,3-Zoll-Panel wäre etwa 293×110 mm. Ob die
   Werte zu einem AID 1 passen, ist am Fahrzeug nicht geprüft; sie wurden bewusst nicht ohne Test geändert.
 
@@ -40,8 +40,9 @@ Hooks stimmen mit der EU-Firmware überein.
 
 ## 3. Programmcode
 
-- **`native/` (RGI-Kern, Video, QNX-Hooks):** Die Logik ist **unverändert**. Geändert wurden nur Bezeichner und Meldungen
-  (siehe Tabelle in Abschnitt 8). Die Hook-Adressen sind dieselben, weil die betroffenen Bibliotheken bytegleich sind.
+- **`native/` (RGI-Kern, Video, QNX-Hooks):** Die Logik ist **nicht mehr unverändert**. Bezeichner und Meldungen wurden geändert (Tabelle in Abschnitt 8); die Hook-Adressen aus dem Original gelten, weil die betroffenen Bibliotheken bytegleich sind.
+  Dazu kommt eigener Code (Einzelheiten je Version im [`CHANGELOG.md`](../CHANGELOG.md)): getakteter Videostrom wie beim Werk (Profile W/U, Einstellungsdatei), Videoteil mit Sitzung, Wiedereinstieg und Rückgabe an das Werk, Prüfung des CarPlay-Ziels und der Einbau der CarPlay-Haken in zwei Schichten (GOT-Eintrag, Code-Patch),
+  drei Beschreibungen der zweiten Anzeige, Karten-Anforderung (`showUI`/`forceKeyFrame`), Schutz vor Bildfehlern (Bildspeicher Version 2, Verlustmeldung, Schlüsselbild-Anforderung), Zähler für die Diagnose, Boot-Schleifen-Schutz mit Journal und der Mitschnitt des Werksstroms.
 - **`hmi/` (Java-Bündel):** Verhalten **unverändert**, nur das Paket heißt jetzt `mst2.eu.cluster`. Es lässt sich gegen das
   `MIBHMI` des EU-Geräts übersetzen; alle sieben aufgerufenen Stock-Klassen und die Ereignisnummern für die Sichtbarkeit der
   Karte (`1074841845`, `1074841846`) sind dort vorhanden.
@@ -92,9 +93,8 @@ Hooks stimmen mit der EU-Firmware überein.
 
 ## 6. Tests
 
-24 Tests statt 19 im Original (Host-Tests, `npm test`), dazu die unveränderten CMake-Tests (RGI 4, Video 7), die ARM-Prüfung
-und der Installer-Probelauf. Neu: Tests für den allgemeinen Paketbau, `stage.conf`, die EU-Zielbeschreibung, den Erhalt
-fremder Zuweisungen im Boot-Klassenpfad sowie die SD-Prüfung und das vollständige Entfernen.
+Stand beta.17: 98 Tests (`npm test`; das Original hat 19), dazu die CMake-Tests des RGI-Kerns (unverändert) und 10 Prüfprogramme des Videoteils (im Original 7), Host-Tests der nativen Teile (Haken 112 Prüfungen, Steuerung 68, Videoteil im `NavigationServer` 71 und 7 ohne Uhr, Beschreibungen 49, Ziel-Prüfung 18 und weitere),
+die ARM-Prüfung und der Installer-Probelauf. Neu gegenüber dem Original: Tests für den allgemeinen Paketbau, `stage.conf`, die EU-Zielbeschreibung, den Erhalt fremder Zuweisungen im Boot-Klassenpfad, die SD-Prüfung und das vollständige Entfernen, die CRC-Neutralität, die Diagnose (`tools/diagnose.cjs`) und die H.264-Leseroutine (`tools/h264probe.cjs`).
 
 ## 7. Dokumentation
 
@@ -126,9 +126,8 @@ Verhalten des HMI-Bündels, `LICENSE` und `NOTICE`.
 Geprüft (ohne Fahrzeug): Host- und Protokolltests, ARM-Bau und -Prüfung, Übersetzung des HMI-Bündels gegen das EU-`MIBHMI`,
 Firmware-Abgleich (siehe oben), Installer-Probelauf auf einem Nachbau (Prüfmodus, Installation, doppelte Sicherung, nicht
 beschreibbare SD-Karte, Rückrollen, Deinstallation, Erhalt der Community-Variante).
-**Am Fahrzeug geprüft (ein Tester, 2026-11-03):** Installation mit Sicherungen auf Radio und SD-Karte; das Radio startet danach normal.
-**Nicht geprüft:** CarPlay-Verbindung, Führung im Kombi, Kartenvideo, Rückfall auf die Werkskarte, Deinstallation am echten Gerät,
-Zündungswechsel, Langfahrten. Auch das Original ist nach Angabe seines Autors am Fahrzeug nicht erprobt.
+**Am Fahrzeug geprüft** (Tester seit 2026-11-03, zuletzt ein Fernprüfer mit beta.16 am 2026-12-08; Einzelheiten in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): Installation mit Sicherungen auf Radio und SD-Karte, Start, Boot-Schutz mit Journal, Zähler-Dateien, Mitschnitt des Werksstroms, Deinstallation mit Nachkontrolle; das Radio blieb in den letzten zwei Tests auch mit iPhone stabil.
+**Nicht geprüft:** ein Bild vom iPhone im Kombi (in beiden letzten Tests wurde der CarPlay-Haken nicht eingebaut), Führung im Kombi (Text und Pfeile), Rückfall auf die Werkskarte nach einer Sitzung, Zündungswechsel, Langfahrten und alles, was in beta.17 neu ist. Auch das Original ist nach Angabe seines Autors am Fahrzeug nicht erprobt.
 **Freiwillige Tester sind willkommen** – bitte [`TESTEN.md`](TESTEN.md) lesen.
 
 ---
@@ -140,7 +139,7 @@ Zündungswechsel, Langfahrten. Auch das Original ist nach Angabe seines Autors a
 > **This repository is intended exclusively for the EU market and the unit `MST2_EU_VW_P0879D`.**
 > It is **not** for North America (US/NAR) and not for any other unit. For the US unit `MST2_US_VW_P0867D` please use the
 > original repository: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
-> **Verified in a vehicle: installation, boot, uninstall. Open bug: the radio drops out when an iPhone is connected; CarPlay/map video unconfirmed** (see below and [`TESTEN.md`](TESTEN.md)).
+> **Verified in a vehicle: installation, boot, boot protection, counters, capture of the factory stream, uninstall; with beta.15 and beta.16 the radio stayed stable with an iPhone as well. Open: a picture from the iPhone has never yet appeared in the cluster** (the CarPlay hook was not installed in either test; beta.17 changes the installation and is checked on a computer only; see [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) and [`TESTEN.md`](TESTEN.md)).
 
 The starting point is the original `tehfalcon-vw/mst2-nar-carplay-maps` (version 0.1.0-beta.1, MIT license), which builds on
 `cartellone99/delphi-carplay-cluster-bridge` (MIT). License and attribution notices remain in `LICENSE` and `NOTICE`. The
@@ -160,7 +159,7 @@ earlier development stays unchanged in the git history.
 - **Intended hardware:** radio **3Q0 035 864** (no index letter, or A, B, C; Delphi MST2, software stage `MST2_EU_VW_P0879D`) and cluster
   **AID 1: 5NA 920 791** (no index letter, or A, B); statement and assumption of the project owner, not verified. The original names only train and variant, no part numbers. New in the target
   description (`hardware`), in the README, in `TESTEN.md` and in the installer message; the installer cannot check part numbers.
-- **Map window:** 1010×376 pixels (according to the project owner the map area of his cluster; safe area 1010×248 from y = 58) and the size information 244×91 mm **unchanged from the original**.
+- **Map window:** 1010×376 pixels (according to the project owner the map area of the cluster there; safe area 1010×248 from y = 58) and the size information 244×91 mm **unchanged from the original**.
   **Open point:** 244×91 mm is, by calculation, a 10.25 inch panel (AID 2); a 12.3 inch panel would be about 293×110 mm. Whether the
   values fit an AID 1 is not verified in a vehicle; they were deliberately not changed without a test.
 
@@ -174,8 +173,9 @@ All 18 fixed addresses and function prologues of the hooks match the EU firmware
 
 ## 3. Program code
 
-- **`native/` (RGI core, video, QNX hooks):** logic is **unchanged**. Only identifiers and messages were changed (table in
-  section 8). The hook addresses are the same because the affected libraries are byte-identical.
+- **`native/` (RGI core, video, QNX hooks):** the logic is **no longer unchanged**. Identifiers and messages were changed (table in section 8); the hook addresses of the original apply because the affected libraries are byte-identical.
+  On top comes our own code (details per version in [`CHANGELOG.md`](../CHANGELOG.md)): a paced video stream like the factory's (profiles W/U, settings file), a video part with session, recovery and hand-back to the factory, the check of the CarPlay target and the installation of the CarPlay hooks in two layers (GOT slot, code patch),
+  three descriptions of the second display, the map request (`showUI`/`forceKeyFrame`), protection against picture errors (picture memory version 2, loss report, key-frame request), counters for the diagnosis, the boot-loop protection with a journal and the capture of the factory stream.
 - **`hmi/` (Java bundle):** behavior **unchanged**, only the package is now `mst2.eu.cluster`. It compiles against the
   `MIBHMI` of the EU unit; all seven stock classes it calls and the event numbers for map visibility (`1074841845`,
   `1074841846`) exist there.
@@ -232,9 +232,8 @@ All 18 fixed addresses and function prologues of the hooks match the EU firmware
 
 ## 6. Tests
 
-24 tests instead of 19 in the original (host tests, `npm test`), plus the unchanged CMake tests (RGI 4, video 7), the ARM
-verification and the installer rehearsal. New: tests for the generic package build, `stage.conf`, the EU target description,
-preservation of foreign boot class path assignments, the SD check and complete removal.
+State of beta.17: 98 tests (`npm test`; the original has 19), plus the CMake tests of the RGI core (unchanged) and 10 test programs of the video part (7 in the original), host tests of the native parts (hook 112 checks, controller 68, video part inside the `NavigationServer` 71 and 7 without a clock, descriptions 49, target check 18 and more),
+the ARM verification and the installer rehearsal. New compared with the original: tests for the generic package build, `stage.conf`, the EU target description, preservation of foreign boot class path assignments, the SD check and complete removal, the CRC neutrality, the diagnosis (`tools/diagnose.cjs`) and the H.264 reader (`tools/h264probe.cjs`).
 
 ## 7. Documentation
 
@@ -258,7 +257,6 @@ of the HMI bundle, `LICENSE` and `NOTICE`.
 Verified (without a vehicle): host and protocol tests, ARM build and verification, compiling the HMI bundle against the EU
 `MIBHMI`, firmware comparison (see above), installer rehearsal on a mock tree (check mode, install, double backup, non-writable
 SD card, rollback, uninstall, preservation of the community variant).
-**Verified in a vehicle (one tester, 2026-11-03):** installation with backups on the radio and the SD card; the radio starts normally afterwards.
-**Not verified:** CarPlay connection, guidance in the cluster, map video, fallback to the factory map, uninstall on a real unit,
-ignition cycles, long drives. The original, too, is untested in a vehicle according to its author.
+**Verified in a vehicle** (testers since 2026-11-03, most recently a remote tester with beta.16 on 2026-12-08; details in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): installation with backups on the radio and the SD card, start, boot protection with a journal, counter files, capture of the factory stream, uninstall with a final check; in the last two tests the radio stayed stable with an iPhone as well.
+**Not verified:** a picture from the iPhone in the cluster (the CarPlay hook was not installed in either of the last two tests), guidance in the cluster (text and arrows), fallback to the factory map after a session, ignition cycles, long drives and everything that is new in beta.17. The original, too, is untested in a vehicle according to its author.
 **Volunteer testers are welcome** – please read [`TESTEN.md`](TESTEN.md).

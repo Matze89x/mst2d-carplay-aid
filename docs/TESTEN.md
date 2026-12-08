@@ -37,6 +37,8 @@ Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests 
 4. Nur wenn das Radio stabil blieb, testen (nur im Stand): Gerät startet normal? Radio/Medien weiterhin in Ordnung? iPhone anschließen, CarPlay starten,
    Navigation starten: erscheinen Pfeile, Distanz, Straße, Ankunftszeit und Spuren im Kombi? Ändert sich die Kartenansicht
    im Kombi? Navigation beenden und iPhone trennen: kommt die Werkskarte zurück? Wiederverbinden und einen Zündungswechsel wiederholen.
+   **Test E (ab beta.15, nur wenn B und C stabil blieben):** zuerst die **eigene Navigation des Radios** mit Ziel und Kartenansicht im Kombi starten, dann das iPhone anschließen, in Apple Karten eine Route starten und das Kombi 5 Minuten beobachten (Werkskarte, Karte vom iPhone, schwarz, eingefroren oder Neustart?). Hintergrund: [`VIDEOPROFIL.md`](VIDEOPROFIL.md).
+   **Test F (ab beta.17, nur wenn ein Bild vom iPhone im Kombi erscheint):** Bildqualität bei längerer Fahrt. Mit laufender Karte **mindestens 30 Minuten fahren** (geht das nicht, im Stand laufen lassen und das im Bericht vermerken) und auf Blöcke, Streifen, Einfrieren, Grünstich, Ruckeln oder ein Bild achten, das hinter dem Telefon herhinkt. Dazu **mindestens 3 Anschluss-Zyklen** (iPhone abziehen und wieder anstecken; jeder Anschluss wechselt die Beschreibung der zweiten Anzeige C → B → A). Fehler **fotografieren oder filmen** und die Minute des Laufs notieren. Hintergrund: [`BILDQUALITAET.md`](BILDQUALITAET.md).
 5. Deinstallieren: `ksh uninstall.sh` – entfernt alles vom Gerät; die Sicherungen auf der SD-Karte bleiben.
 
 ## Was wir wissen möchten (bitte genau)
@@ -50,6 +52,8 @@ die komplette Ausgabe. Kurz beschreiben, was du gemacht hast und was passiert is
 - iPhone-Modell, iOS-Version, Karten-App.
 - Ergebnis für: Start, Führung im Kombi, Karte, Trennen, Wiederverbinden, Zündungswechsel.
 - Ob die Deinstallation alles zurückgesetzt hat.
+- Ab beta.15: die **ganzen** Lauf-Ordner zurückschicken; die Zähler (`hook_mst2-eu-stage-*.txt`) und das Ereignisprotokoll lesen wir mit `node tools/diagnose.cjs` aus ([`DIAGNOSE.md`](DIAGNOSE.md)). Bitte kurz festhalten, was das Kombi zeigte (Karte? schwarz? unverändert?), denn das sieht nur ein Mensch.
+- Ab beta.17: bei Bildfehlern die Minute des Laufs, ein Foto oder Video und ob der Fehler von allein wieder verschwand (nach wenigen Sekunden, typisch für ein neues Schlüsselbild) oder blieb; in welchem Anschluss-Zyklus (1., 2., 3.) er auftrat. Ob die Karte nach dem Trennen des iPhones wieder die Werkskarte zeigte.
 - Ab beta.14: ob der Installer wegen `/persistence` abbrach; ob das Projekt sich nach einem Start selbst abgeschaltet hat (in `hook_mst2-eu-rgi.log` Zeilen `guard boot: …`, dazu `journal_boot.txt` im Lauf-Ordner).
 - Logs (siehe oben) **ohne persönliche Daten** (zum Beispiel `sloginfo > /pfad/zur/karte/mst2-eu-carplay-maps.log`).
 
@@ -97,6 +101,8 @@ We welcome **volunteer testers with exactly this unit**. Without tests in a vehi
 4. Only if the radio stayed stable, test (parked only): does the unit start normally? Are radio/media still fine? Connect an iPhone, start CarPlay, start
    navigation: do arrows, distance, street, arrival time and lanes appear in the cluster? Does the cluster map change? End
    navigation and disconnect the iPhone: does the factory map return? Repeat reconnect and one ignition cycle.
+   **Test E (from beta.15, only if B and C stayed stable):** first start the **radio's own navigation** with a destination and the map view in the cluster, then connect the iPhone, start a route in Apple Maps and watch the cluster for 5 minutes (factory map, map from the iPhone, black, frozen or restart?). Background: [`VIDEOPROFIL.md`](VIDEOPROFIL.md).
+   **Test F (from beta.17, only if a picture from the iPhone appears in the cluster):** picture quality on longer drives. Drive **at least 30 minutes** with the map running (if that is not possible, let it run while parked and say so in the report) and watch for blocks, stripes, freezing, a green tint, stutter or a picture that lags behind the phone. Also **at least 3 connect cycles** (unplug the iPhone and plug it in again; every connect changes the description of the second display C → B → A). **Photograph or film** errors and note the minute of the run. Background: [`BILDQUALITAET.md`](BILDQUALITAET.md).
 5. Uninstall: `ksh uninstall.sh` – removes everything from the unit; the backups on the SD card stay.
 
 ## What we would like to know (please be precise)
@@ -110,6 +116,8 @@ Briefly describe what you did and what happened. Without logs we cannot find the
 - iPhone model, iOS version, map app.
 - Result for: boot, guidance in the cluster, map, disconnect, reconnect, ignition cycle.
 - Whether uninstall restored everything.
+- From beta.15: send back the **whole** run folders; we read the counters (`hook_mst2-eu-stage-*.txt`) and the event log with `node tools/diagnose.cjs` ([`DIAGNOSE.md`](DIAGNOSE.md)). Please note briefly what the cluster showed (map? black? unchanged?), because only a person sees that.
+- From beta.17: for picture errors, the minute of the run, a photo or video and whether the error went away by itself (after a few seconds, typical for a new key frame) or stayed; in which connect cycle (1st, 2nd, 3rd) it occurred. Whether the factory map came back after the iPhone was disconnected.
 - From beta.14: whether the installer aborted because of `/persistence`; whether the project switched itself off after a boot (lines `guard boot: …` in `hook_mst2-eu-rgi.log`, plus `journal_boot.txt` in the run folder).
 - Logs (see above) **without personal data** (for example `sloginfo > /path/to/card/mst2-eu-carplay-maps.log`).
 

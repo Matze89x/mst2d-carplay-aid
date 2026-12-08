@@ -35,13 +35,13 @@ iPhone-AirPlay-Stream 111
 ```
 
 Der Empfänger meldet ein Zusatzdisplay mit 1010×376 Pixeln (244×91 mm, aus dem Original übernommen; das Kombi des Ziels ist ein AID 1 mit 12,3 Zoll und 1440×540 Pixeln – Passung am Fahrzeug nicht geprüft, siehe README). Der Transport nutzt H.264 mit PID `0x11`, PMT-PID `0x1000`,
-aus der Quelle abgeleitete PTS, PCR und Schreibvorgänge zu je 64 Paketen. Die Ausgabe des originalen NavigationServers
+aus der Quelle abgeleitete PTS, PCR und Schreibvorgänge zu je 64 Paketen (**Profil U**, bis beta.14). **Seit beta.15** ist die Voreinstellung das **Profil W**: ein getakteter Strom mit konstanter Rate (Block zu 34 Paketen alle 13 ms, eigene Takt-PID `0x1000`, PMT-PID `0x10`, Video-PID `0x11`, PAT/PMT im ersten Block, PTS/DTS aus der Ankunft; `native/video/src/dcc_tsf.c`), das der Arbeitsfaden im Videoteil (`src/video_gate.c`) nach der Uhr des Radios schreibt; die Zahlen lassen sich mit `mst2-eu-ts.conf` ändern ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)). Die Ausgabe des originalen NavigationServers
 wird erst unterdrückt, wenn der erste vollständige eigene Block gelungen ist. Bei Stopp, Fehler, fehlendem IDR oder
 veraltetem Strom geht die Zuständigkeit sofort an den Werkspfad zurück.
 
 **Seit beta.13** schreibt derselbe Videoteil (nur lesend, auch wenn er die Werksdaten nicht unterdrückt) die Struktur des Werksstroms mit
-(`src/factory_capture.c`, Datei `/dev/shmem/mst2-eu-factory-ts.log`); die eigene PID-Wahl, der Takt und die Blockgröße sollen danach an diesen Mitschnitt angepasst werden.
-Siehe [`MITSCHNITT.md`](MITSCHNITT.md).
+(`src/factory_capture.c`, Datei `/dev/shmem/mst2-eu-factory-ts.log`); die eigene PID-Wahl, der Takt und die Blockgröße werden an diesen Mitschnitt angepasst (beta.15; `tools/diagnose.cjs` leitet die Zahlen daraus ab).
+Siehe [`MITSCHNITT.md`](MITSCHNITT.md). **Seit beta.15** zählt jeder Teil seine Schritte (`include/dcc_stage.h`, Java: `Stage.java`; [`DIAGNOSE.md`](DIAGNOSE.md)).
 
 ## Zielsperre
 
@@ -106,13 +106,13 @@ iPhone AirPlay stream 111
 
 The receiver advertises a 1010×376 auxiliary display (244×91 mm, taken over from the original; the target's cluster is an AID 1 with 12.3 inch and 1440×540 pixels – fit not verified in a vehicle, see README). The transport candidate
 uses H.264 PID `0x11`, PMT PID `0x1000`, source-derived PTS, PCR, and 64-packet
-writes. Stock NavigationServer output is suppressed only after the first full
+writes (**profile U**, until beta.14). **Since beta.15** the default is **profile W**: a paced stream with a constant rate (a block of 34 packets every 13 ms, own clock PID `0x1000`, PMT PID `0x10`, video PID `0x11`, PAT/PMT in the first block, PTS/DTS from the arrival; `native/video/src/dcc_tsf.c`) that the worker thread of the video part (`src/video_gate.c`) writes by the radio clock; the numbers can be changed with `mst2-eu-ts.conf` ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)). Stock NavigationServer output is suppressed only after the first full
 custom block succeeds. A stop, error, missing IDR, or stale stream immediately
 returns ownership to the factory path.
 
 **Since beta.13** the same video part records the structure of the factory stream (read-only, even while it does not suppress the factory data;
-`src/factory_capture.c`, file `/dev/shmem/mst2-eu-factory-ts.log`); our PID choice, clock and block size are to be adapted to that capture afterwards.
-See [`MITSCHNITT.md`](MITSCHNITT.md).
+`src/factory_capture.c`, file `/dev/shmem/mst2-eu-factory-ts.log`); our PID choice, clock and block size are adapted to that capture (beta.15; `tools/diagnose.cjs` derives the numbers from it).
+See [`MITSCHNITT.md`](MITSCHNITT.md). **Since beta.15** every part counts its steps (`include/dcc_stage.h`, Java: `Stage.java`; [`DIAGNOSE.md`](DIAGNOSE.md)).
 
 ## Target locking
 

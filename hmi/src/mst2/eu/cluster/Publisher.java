@@ -10,8 +10,8 @@ final class Publisher {
     private static final int ROUTE_STATE=732,MANEUVER_LIST=751,UNIT_AUTO=255;
     static void clear(){Snapshot empty=new Snapshot();send(empty);}
     static void send(final Snapshot state){
-        try{services().getASLThreadSwitch().enqueue(new Runnable(){public void run(){try{write(state);}catch(Throwable error){System.out.println("[mst2-eu-rgi] publish failed: "+error);}}});}
-        catch(Throwable error){System.out.println("[mst2-eu-rgi] ASL unavailable: "+error);}
+        try{services().getASLThreadSwitch().enqueue(new Runnable(){public void run(){try{write(state);Stage.inc(Stage.PUBLISH_OK);}catch(Throwable error){Stage.inc(Stage.PUBLISH_ERRORS);System.out.println("[mst2-eu-rgi] publish failed: "+error);}}});}
+        catch(Throwable error){Stage.inc(Stage.PUBLISH_ERRORS);System.out.println("[mst2-eu-rgi] ASL unavailable: "+error);}
     }
     private static Services services(){return ASLFrameworkFactory.getASLFrameworkAPI().getServices();}
     private static void write(Snapshot s){Services svc=services();ASLNavBAPAPI api=ASLNavBAPFactory.getNavBAPApi();Maneuver mapped=Maneuver.from(s);GenericCollector item=new GenericCollector();

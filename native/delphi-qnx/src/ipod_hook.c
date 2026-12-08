@@ -1,6 +1,7 @@
 #include "dcc_qnx.h"
 #include "dcc_identify.h"
 #include "dcc_guard.h"
+#include "dcc_stage.h"
 
 #define DRIVER "/extbin/apps/lib/ipod-drvr-iap2.so"
 #define READY "/dev/shmem/mst2-eu-rgi-ready"
@@ -83,12 +84,14 @@ static int add_route_component(void *device,void *packet){
         fd=open(READY,O_WRONLY|O_CREAT|O_TRUNC,0666);
         if(fd>=0){write(fd,"omitted\n",8);close(fd);}
         note("kill switch file present, RGI component omitted\n");
+        dcc_stage_event("ipod",dcc_stage_ms(),"identification: route guidance component omitted (kill switch)",0,0);
         return result;
     }
     if(rejected!=0u){
         fd=open(READY,O_WRONLY|O_CREAT|O_TRUNC,0666);
         if(fd>=0){write(fd,"omitted\n",8);close(fd);}
         note_count("iPhone rejected the identification, RGI component omitted; rejections so far: ",rejected);
+        dcc_stage_event("ipod",dcc_stage_ms(),"identification: component omitted, the phone rejected an identification before, rejections",1,rejected);
         return result;
     }
     if(!relay_started){
@@ -108,6 +111,7 @@ static int add_route_component(void *device,void *packet){
     fd=open(READY,O_WRONLY|O_CREAT|O_TRUNC,0666);
     if(fd>=0){write(fd,"offered\n",8);close(fd);}
     note("EU RGI component offered (rejections so far: 0)\n");
+    dcc_stage_event("ipod",dcc_stage_ms(),"identification: route guidance component offered to the phone",0,0);
     dcc_guard_end("ipod");     /* the risky start-up window ended without a crash */
     return result;
 }

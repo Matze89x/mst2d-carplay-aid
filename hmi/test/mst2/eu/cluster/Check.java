@@ -16,6 +16,12 @@ public final class Check {
         ok(Guard.parse("J1 X 02 - 7882\n")==null,"unknown phase rejected");
         ok(Guard.parse("J1 P 0x - 7882\n")==null,"not a number rejected");
         ok(Guard.parse("J1 P 02 - 7882")==null&&Guard.parse(null)==null,"short or missing rejected");
+        Stage.set(Stage.STARTED,1);Stage.inc(Stage.TICKS);Stage.inc(Stage.TICKS);Stage.inc(Stage.MAP_HIDE_SENT);Stage.inc(99);Stage.set(-1,5);
+        String stage=Stage.render(1234);
+        ok(stage.startsWith("# mst2-eu stage v1 hmi t=1234\nbundle_started=1\nreader_rounds=2\n"),"stage file head");
+        ok(stage.indexOf("\nmap_hide_sent=1\n")>0&&stage.endsWith("boot_confirmed=0\n"),"stage file counters");
+        ok(Stage.NAMES.length==Stage.BOOT_CONFIRMED+1&&Stage.get(Stage.TICKS)==2&&Stage.get(99)==0,"stage index range");
+        ok(Stage.line(7,"x y").equals("t=7 hmi x y\n"),"stage event line");
         System.out.println("HMI MODEL TESTS PASSED");
     }
 }

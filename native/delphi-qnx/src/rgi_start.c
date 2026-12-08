@@ -20,6 +20,7 @@
 #include "dcc_qnx.h"
 #include "dcc_resolve.h"
 #include "dcc_guard.h"
+#include "dcc_stage.h"
 
 #define RGI_READY "/dev/shmem/mst2-eu-rgi-ready"
 #define RGI_SEEN "/dev/shmem/mst2-eu-rgi-seen"
@@ -109,11 +110,14 @@ static int rgi_start_step(RgiStartState *state, unsigned long now_ms, const RgiS
     state->attempts++;
     client = ops->connect_client(RGI_DEVICE, 0);
     if (!client) {
+        if (state->attempts == 1 || state->attempts == 10) dcc_stage_event("rgisend", dcc_stage_ms(), "0x5200: iap2_connect failed, attempt", 1, state->attempts);
         if (state->attempts <= 3 || state->attempts == 10) rgi_note("0x5200: iap2_connect failed, will retry\n");
         return 0;
     }
     result = ops->raw_send(client, rgi_start_frame, (unsigned)sizeof(rgi_start_frame));
     (void)ops->disconnect_client(client);
+    if (state->attempts == 1 || state->attempts == 10 || state->attempts == 30)
+        dcc_stage_event("rgisend", dcc_stage_ms(), result < 0 ? "0x5200 start request: raw send failed, attempt" : "0x5200 start request sent to the phone, attempt", 1, state->attempts);
     if (state->attempts <= 3 || state->attempts == 10)
         rgi_note(result < 0 ? "0x5200: raw send failed, will retry\n" : "0x5200 sent through the stock iAP2 client\n");
     return result >= 0;

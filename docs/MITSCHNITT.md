@@ -62,7 +62,7 @@ hinter dem letzten ganzen Paket. `B`-Zeilen: `PAT`, `PMT`, `SPS`, `PPS`, `FIRST`
 
 ## Was wir damit tun
 
-Aus der Datei lesen wir ab, wie der Strom des Werks aufgebaut ist, und bauen unseren danach (beta.14, geplant): auf welcher PID die Tabelle PMT liegt, welche PID den Takt trägt,
+Aus der Datei lesen wir ab, wie der Strom des Werks aufgebaut ist, und bauen unseren danach (**beta.15, umgesetzt**: Profil W, [`VIDEOPROFIL.md`](VIDEOPROFIL.md); `tools/diagnose.cjs` leitet die Zahlen aus dieser Datei ab): auf welcher PID die Tabelle PMT liegt, welche PID den Takt trägt,
 wie weit der Takt dem Bildzeitpunkt vorausläuft, wie groß die Blöcke sind, wie oft Leerpakete stehen, welche Bildgröße SPS nennt. Erst danach ist unser Strom
 mehr als eine Annahme. Auch dann ist offen, ob das Kombi ihn annimmt.
 
@@ -127,7 +127,7 @@ read and all `t` are 0.
 
 ## What we do with it
 
-From the file we read how the factory stream is built and build ours accordingly (beta.14, planned): the PID of the PMT, which PID carries the clock, how far the clock leads the
+From the file we read how the factory stream is built and build ours accordingly (**beta.15, implemented**: profile W, [`VIDEOPROFIL.md`](VIDEOPROFIL.md); `tools/diagnose.cjs` derives the numbers from this file): the PID of the PMT, which PID carries the clock, how far the clock leads the
 picture time, how big the blocks are, how often null packets appear, which picture size SPS states. Only then is our stream more than an assumption. Even then it is open
 whether the cluster accepts it.
 

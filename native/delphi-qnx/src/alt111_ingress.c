@@ -31,6 +31,23 @@ static uint32_t source_origin_frac, source_origin_sec;
 static uint32_t source_last_frac, source_last_sec;
 static int source_have;
 static int cipher_valid;
+static struct dcc_alt111_stats stats;
+/* The counters of the session start again with every begin(); what they counted is kept here, so the numbers run over the whole process. */
+static struct {
+    uint32_t loss_events, oversize_frames, empty_configs, same_configs, max_seen_frame, slices[5], slices_unknown;
+} carry;
+
+static void fold_session(void)
+{
+    unsigned i;
+    carry.loss_events += session.loss_events;
+    carry.oversize_frames += session.oversize_frames;
+    carry.empty_configs += session.empty_configs;
+    carry.same_configs += session.same_configs;
+    if (session.max_seen_frame > carry.max_seen_frame) carry.max_seen_frame = session.max_seen_frame;
+    for (i = 0; i < 5u; ++i) carry.slices[i] += session.slices[i];
+    carry.slices_unknown += session.slices_unknown;
+}
 
 static uint32_t le32(const uint8_t *p)
 {
@@ -84,11 +101,67 @@ static int on_packet(const struct dcc_screen_header *header, uint8_t *bytes,
                      size_t length, void *opaque)
 {
     int result;
+    uint32_t before, config_noise;
     (void)opaque;
     if (header->opcode == DCC_SCREEN_VIDEO_FRAME) packet_pts90k = frame_pts(header);
+    before = (uint32_t)session.accepted_frames;
+    config_noise = session.empty_configs + session.same_configs;
     result = dcc_screen_session_packet(&session, header, bytes, length,
                                        packet_now_ms, packet_pts90k);
+    ++stats.packets;
+    if (result < 0) { stats.last_fail_opcode = header->opcode; stats.last_fail_size = (uint32_t)length; }
+    switch (header->opcode) {
+    case DCC_SCREEN_VIDEO_CONFIG:
+        if (result < 0) ++stats.config_errors;
+        else if (session.empty_configs + session.same_configs != config_noise) {
+            /* a configuration without a body, or the one in force again: the session counted it, nothing is new (and the log is not filled with repeats) */
+        } else {
+            size_t i, n = length < sizeof(stats.config_bytes) ? length : sizeof(stats.config_bytes);
+            ++stats.configs;
+            if (length >= 4u) { stats.cfg_profile = bytes[1]; stats.cfg_level = bytes[3]; }
+            for (i = 0; i < n; ++i) stats.config_bytes[i] = bytes[i];
+            stats.config_length = (uint32_t)n;
+        }
+        break;
+    case DCC_SCREEN_VIDEO_FRAME:
+        ++stats.frames;
+        if (result < 0) ++stats.frame_errors;
+        else if (result == 0) ++stats.dropped;
+        else if ((uint32_t)session.accepted_frames != before) {
+            ++stats.published;
+            if (slot && (slot->flags & DCC_VIDEO_FLAG_IDR)) ++stats.idr;
+            stats.last_frame = slot ? slot->length : 0u;
+            if (stats.last_frame > stats.max_frame) stats.max_frame = stats.last_frame;
+        }
+        break;
+    case DCC_SCREEN_KEEPALIVE:
+    case DCC_SCREEN_FORCE_KEYFRAME:
+    case DCC_SCREEN_KEEPALIVE_BODY:
+        ++stats.keepalives;
+        break;
+    default:
+        if (result < 0) ++stats.other_errors;
+        break;
+    }
     return result < 0 ? -1 : 0;
+}
+
+void dcc_alt111_ingress_stats(struct dcc_alt111_stats *out)
+{
+    if (!out) return;
+    *out = stats;
+    out->need_events = slot ? dcc_video_slot_need_events(slot) : 0u;
+    out->need_reasons = slot ? dcc_video_slot_need_reasons(slot) : 0u;
+    out->loss_events = carry.loss_events + session.loss_events;
+    out->oversize_frames = carry.oversize_frames + session.oversize_frames;
+    out->empty_configs = carry.empty_configs + session.empty_configs;
+    out->same_configs = carry.same_configs + session.same_configs;
+    out->max_seen_frame = carry.max_seen_frame > session.max_seen_frame ? carry.max_seen_frame : session.max_seen_frame;
+    out->slices_p = carry.slices[0] + session.slices[0];
+    out->slices_b = carry.slices[1] + session.slices[1];
+    out->slices_i = carry.slices[2] + session.slices[2];
+    out->slices_other = carry.slices[3] + session.slices[3] + carry.slices[4] + session.slices[4];
+    out->slices_unknown = carry.slices_unknown + session.slices_unknown;
 }
 
 static int map_slot(void)
@@ -138,6 +211,8 @@ int dcc_alt111_ingress_begin(const uint8_t master_key[16],
     memset(key, 0, sizeof(key));
     memset(iv, 0, sizeof(iv));
     cipher_valid = 1;
+    ++stats.begins;
+    fold_session();
     dcc_screen_session_init(&session, slot, annexb, sizeof(annexb),
                             decrypt_frame, NULL, 2000u);
     dcc_screen_parser_init(&parser, body, sizeof(body), on_packet, NULL);
@@ -154,7 +229,9 @@ int dcc_alt111_ingress_feed(const uint8_t *bytes, size_t length,
     packet_now_ms = now_ms;
     if (!next_pts90k) next_pts90k = first_pts90k ? first_pts90k : 9000u;
     packet_pts90k = next_pts90k;
-    if (dcc_screen_parser_feed(&parser, bytes, length)) return -1;
+    ++stats.feeds;
+    stats.fed_bytes += (uint32_t)length;
+    if (dcc_screen_parser_feed(&parser, bytes, length)) { ++stats.feed_errors; return -1; }
     return 0;
 }
 

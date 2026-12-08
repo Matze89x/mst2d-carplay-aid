@@ -38,13 +38,15 @@ unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lsee
 test -z "$unexpected"
 unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
 test -z "$unexpected"
-unexpected=$(imports "$AIRPLAY_RUNTIME" | grep -Ev '^(close|dlsym|ftruncate|memcpy|memset|mmap|mprotect|msync|munmap|open)$' || true)
+unexpected=$(imports "$AIRPLAY_RUNTIME" | grep -Ev '^(__get_errno_ptr|close|dlopen|dlsym|ftruncate|memcpy|memset|mmap|mprotect|msync|munmap|open)$' || true)
 test -z "$unexpected"
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_airplay_hook_resolve$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_runtime_hook_install$'
+readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_runtime_hook_install_ex$'
+readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_got_hook_install$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_begin$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_feed$'
-unexpected=$(imports "$AIRPLAY" | grep -Ev '^(accept|close|delay|dlopen|dlsym|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|shutdown|strlen|write)$' || true)
+unexpected=$(imports "$AIRPLAY" | grep -Ev '^(__get_errno_ptr|accept|close|delay|dlopen|dlsym|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|shutdown|strlen|write)$' || true)
 test -z "$unexpected"
 readelf -d "$AIRPLAY" | grep -q '(INIT)'
 readelf --dyn-syms --wide "$AIRPLAY" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +AES_CBCFrame_Init$'

@@ -37,12 +37,12 @@ static CFMutableDictionaryRef new_dict(const DccCfApi *cf)
 
 static CFMutableDictionaryRef clone(const DccCfApi *cf, CFDictionaryRef source)
 {
-    const void *keys[64], *values[64];
+    const void *keys[128], *values[128];
     CFMutableDictionaryRef result;
     CFIndex count, i;
     if (!source) return NULL;
     count = cf->dict_count(source);
-    if (count < 0 || count > 64) return NULL;
+    if (count < 0 || count > 128) return NULL;
     result = new_dict(cf);
     if (!result) return NULL;
     cf->dict_pairs(source, keys, values);
@@ -56,6 +56,24 @@ static void set_area(const DccCfApi *cf, CFMutableDictionaryRef area, int x, int
     set_i64(cf, area, "originYPixels", y);
     set_i64(cf, area, "widthPixels", w);
     set_i64(cf, area, "heightPixels", h);
+}
+
+static void remove_key(const DccCfApi *cf, CFMutableDictionaryRef dict, const char *name)
+{
+    CFStringRef key = str(cf, name);
+    if (key) { cf->dict_remove(dict, key); cf->release(key); }
+}
+
+static CFMutableArrayRef string_array(const DccCfApi *cf, const char *const *items, int count)
+{
+    CFMutableArrayRef array = cf->array_new(NULL, 0, cf->array_callbacks);
+    int i;
+    if (!array) return NULL;
+    for (i = 0; i < count; ++i) {
+        CFStringRef text = str(cf, items[i]);
+        if (text) { cf->array_append(array, text); cf->release(text); }
+    }
+    return array;
 }
 
 /* [ { originXPixels 0, originYPixels 0, uuid, zIndex 0 } ] */
@@ -160,4 +178,64 @@ done:
     if (cluster_uuid) cf->release(cluster_uuid);
     if (main_display) cf->release(main_display);
     return changed;
+}
+
+CFMutableDictionaryRef dcc_info_schema_c(const DccCfApi *cf, CFDictionaryRef base, const DccClusterDisplay *c, int *display_added)
+{
+    static const char *const features[2] = { "altScreen", "viewAreas" };
+    static const char *const removed[8] = { "primaryInputDevice", "edid", "platformLayer", "avcc", "xOffset", "yOffset", "windowWidth", "windowHeight" };
+    CFMutableDictionaryRef info, alt = NULL, view = NULL, safe = NULL;
+    CFMutableArrayRef list, urls = NULL, views = NULL, displays = NULL;
+    CFArrayRef stock;
+    unsigned i;
+    if (display_added) *display_added = 0;
+    if (!cf || !base || !c || !c->uuid || !c->url || !cf->dict_remove || !cf->array_copy) return NULL;
+    info = clone(cf, base);
+    if (!info) return NULL;
+    list = string_array(cf, features, 2);
+    if (list) { set(cf, info, "enabledFeatures", list); cf->release(list); }
+    stock = (CFArrayRef)get(cf, base, "displays");
+    if (!stock || cf->array_count(stock) < 1) return info;
+
+    alt = clone(cf, (CFDictionaryRef)cf->array_get(stock, 0));
+    displays = cf->array_copy(NULL, 0, stock);
+    view = new_dict(cf);
+    safe = new_dict(cf);
+    views = cf->array_new(NULL, 0, cf->array_callbacks);
+    if (!alt || !displays || !view || !safe || !views) goto done;
+
+    for (i = 0; i < 8u; ++i) remove_key(cf, alt, removed[i]);
+    set_i64(cf, alt, "type", DCC_INFO_ALT_TYPE);
+    set_i64(cf, alt, "maxFPS", c->max_fps);
+    set_i64(cf, alt, "features", 0);
+    set_i64(cf, alt, "widthPixels", c->width);
+    set_i64(cf, alt, "heightPixels", c->height);
+    set_i64(cf, alt, "widthPhysical", c->width_mm);
+    set_i64(cf, alt, "heightPhysical", c->height_mm);
+    set_string(cf, alt, "uuid", c->uuid);
+    set_string(cf, alt, "initialURL", c->url);
+    if (c->urls && c->url_count > 0) {
+        urls = string_array(cf, c->urls, c->url_count);
+        if (urls) { set(cf, alt, "altScreenSuggestUIURLs", urls); cf->release(urls); }
+    }
+    set_area(cf, view, 0, 0, c->width, c->height);
+    set_area(cf, safe, c->safe_x, c->safe_y, c->safe_w, c->safe_h);
+    if (cf->false_value && *cf->false_value) {
+        set(cf, view, "drawUIOutsideSafeArea", *cf->false_value);
+        set(cf, view, "viewAreaTransitionControl", *cf->false_value);
+    }
+    set(cf, view, "safeArea", safe);
+    cf->array_append(views, view);
+    set(cf, alt, "viewAreas", views);
+    set_i64(cf, alt, "initialViewArea", 0);
+    cf->array_append(displays, alt);
+    set(cf, info, "displays", displays);
+    if (display_added) *display_added = 1;
+done:
+    if (views) cf->release(views);
+    if (safe) cf->release(safe);
+    if (view) cf->release(view);
+    if (displays) cf->release(displays);
+    if (alt) cf->release(alt);
+    return info;
 }

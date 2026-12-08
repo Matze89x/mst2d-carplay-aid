@@ -22,5 +22,7 @@ int dcc_video_lifecycle_frame(struct dcc_video_lifecycle *life,
                               int is_idr, uint64_t now_ms);
 int dcc_video_lifecycle_poll(struct dcc_video_lifecycle *life, uint64_t now_ms);
 void dcc_video_lifecycle_stop(struct dcc_video_lifecycle *life);
+/* Continuity was lost on this side (an access unit was dropped): dependent frames are refused until the next key frame. No effect while inactive. */
+void dcc_video_lifecycle_lost(struct dcc_video_lifecycle *life);
 
 #endif
