@@ -48,6 +48,10 @@ veraltetem Strom geht die Zuständigkeit sofort an den Werkspfad zurück.
 (`src/factory_capture.c`, Datei `/dev/shmem/mst2-eu-factory-ts.log`); die eigene PID-Wahl, der Takt und die Blockgröße werden an diesen Mitschnitt angepasst (beta.15; `tools/diagnose.cjs` leitet die Zahlen daraus ab).
 Siehe [`MITSCHNITT.md`](MITSCHNITT.md). **Seit beta.15** zählt jeder Teil seine Schritte (`include/dcc_stage.h`, Java: `Stage.java`; [`DIAGNOSE.md`](DIAGNOSE.md)).
 
+### Telefonbild über den Werks-Encoder (ab beta.28)
+
+Statt den Strom des Telefons durchzureichen, entpackt der Videoteil (`NavigationServer`) das Telefonbild mit einem H.264-Decoder auf der CPU (`feed/`, FFmpeg, nur Decoder, nicht im Repository), schneidet es mittig auf 800×480 zu und schreibt es als NV12 in den **Eingabepuffer des Werks-Encoders** (Einsprung in `VE_Encode`, geprüft an den ersten acht Befehlswörtern; `src/ve_feed.c`). Encoder, Takt und Transportstrom bleiben die des Werks. Ist kein frisches Telefonbild da (älter als 2 s), der Puffer unpassend oder der Einsprung nicht gesetzt, bleibt die Werkskarte unberührt. Eine Phasensteuerung nach Telefon-Anschlüssen (`dcc_phase.h`) wechselt zum Vergleich zwischen Werks-Encoder und bisherigem Träger-Weg. Gemessen: Puffer 576 000 Byte, Zeilenlänge 800.
+
 ## Zielsperre
 
 Der Paketbauer prüft die Originalfirmware und jede geänderte Komponente gegen die Zielbeschreibung in `targets/`
@@ -125,6 +129,10 @@ returns ownership to the factory path.
 **Since beta.13** the same video part records the structure of the factory stream (read-only, even while it does not suppress the factory data;
 `src/factory_capture.c`, file `/dev/shmem/mst2-eu-factory-ts.log`); our PID choice, clock and block size are adapted to that capture (beta.15; `tools/diagnose.cjs` derives the numbers from it).
 See [`MITSCHNITT.md`](MITSCHNITT.md). **Since beta.15** every part counts its steps (`include/dcc_stage.h`, Java: `Stage.java`; [`DIAGNOSE.md`](DIAGNOSE.md)).
+
+### Phone picture through the factory encoder (from beta.28)
+
+Instead of passing the phone's stream through, the video part (`NavigationServer`) decodes the phone picture with an H.264 decoder on the CPU (`feed/`, FFmpeg, decoder only, not in the repository), crops it centred to 800×480 and writes it as NV12 into the **factory encoder's input buffer** (hook on `VE_Encode`, checked against its first eight instruction words; `src/ve_feed.c`). Encoder, timing and transport stream stay the factory's. Without a fresh phone picture (older than 2 s), with an unsuitable buffer or without the hook, the factory map is left untouched. A phase sequencer by phone connections (`dcc_phase.h`) switches between the factory encoder and the earlier carrier way for comparison. Measured: buffer 576,000 bytes, row length 800.
 
 ## Target locking
 

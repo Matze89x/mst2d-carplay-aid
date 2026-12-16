@@ -18,13 +18,29 @@
 > nur an den Dateien der Firmware. **Von einem Tester gemeldet** (Installation und Start in Ordnung): ein Radio mit MU 0879 (`H29.319.115_STD2Nav_EU`) und einem 12,3"-AID (Teilenummern des Testers hier nicht genannt).
 
 > [!CAUTION]
-> **Unfertige Beta – derzeit nur für Tests auf dem Tisch geeignet.** Fünf Fahrzeugtests: Beta 4 und Beta 6 (zwei verschiedene Fahrzeuge) sowie beta.15, beta.16 und beta.17 (Fernprüfer). Installation und Deinstallation liefen jedes Mal sauber. **Mit Beta 4 und 6** ging das Radio kurz nach dem Anschluss eines iPhones (bei Beta 6 nach etwa 1,5 Minuten) aus bzw. startete neu und zeigte danach den blauen „EMERGENCY UPDATE"-Bildschirm (nach einem Neustart war das Radio jeweils wieder normal). **Mit beta.15 bis beta.17** blieb das Radio auch mit iPhone stabil (die Ursache der früheren Ausfälle ist nicht belegt). **CarPlay und die Karte im Kombi haben bisher nicht funktioniert:** in beta.15 und beta.16 wurde der CarPlay-Haken nicht eingebaut, in beta.17 saß er zum ersten Mal, danach brach die CarPlay-Verbindung ab (Ursache nicht belegt, die Zähler jenes Laufs gingen verloren). Beta.18 schaltet die Haken in Stufen zu („Werks-CarPlay zuerst") und hält die Beweise dauerhaft fest; es ist **nur am Rechner geprüft** und in keinem Radio gelaufen (siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). Das Projekt verändert Startdateien des Infotainment-Geräts und kann eine
+> **Unfertige Beta – derzeit nur für Tests auf dem Tisch geeignet.** (Neuester Stand und erster Fahrzeugerfolg: Abschnitt „Wo wir stehen".) Fünf frühere Fahrzeugtests: Beta 4 und Beta 6 (zwei verschiedene Fahrzeuge) sowie beta.15, beta.16 und beta.17 (Fernprüfer). Installation und Deinstallation liefen jedes Mal sauber. **Mit Beta 4 und 6** ging das Radio kurz nach dem Anschluss eines iPhones (bei Beta 6 nach etwa 1,5 Minuten) aus bzw. startete neu und zeigte danach den blauen „EMERGENCY UPDATE"-Bildschirm (nach einem Neustart war das Radio jeweils wieder normal). **Mit beta.15 bis beta.17** blieb das Radio auch mit iPhone stabil (die Ursache der früheren Ausfälle ist nicht belegt). **CarPlay und die Karte im Kombi haben bisher nicht funktioniert:** in beta.15 und beta.16 wurde der CarPlay-Haken nicht eingebaut, in beta.17 saß er zum ersten Mal, danach brach die CarPlay-Verbindung ab (Ursache nicht belegt, die Zähler jenes Laufs gingen verloren). Beta.18 schaltet die Haken in Stufen zu („Werks-CarPlay zuerst") und hält die Beweise dauerhaft fest; es ist **nur am Rechner geprüft** und in keinem Radio gelaufen (siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). Das Projekt verändert Startdateien des Infotainment-Geräts und kann eine
 > Boot-Schleife auslösen. Nur mit stabiler Stromversorgung, funktionierendem Root-Zugang (serielle Konsole oder Telnet),
 > geprüften Sicherungen und einem Wiederherstellungsweg ausprobieren. Nutzung auf eigene Gefahr, nur für den privaten Gebrauch.
 > **Wenn etwas schiefgeht, brauchen wir unbedingt die Protokolle (Logs)!** Bitte nichts löschen und nichts aufräumen: den kompletten
 > Protokollordner der SD-Karte (`sd_lauf…_<Kennung>`) bzw. die Ausgabe des Installers sichern und mit einer kurzen Beschreibung melden
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
+
+## Wo wir stehen (Stand 2026-12-16, beta.28)
+
+**Erster Erfolg im Fahrzeug:** Mit beta.28 erscheint zum ersten Mal ein **Telefonbild im Kombi** dieses Radios (Waze mit Abbiegepfeil, Entfernung und Ankunftszeit; Fotos und Protokolle des Projekteigners). Es ist aber noch **wackelig**: zwischendurch „Kartendarstellung wird gestartet…", einmal ein Aufhängen, einmal ein Neustart des Radios. Die Beta bleibt unfertig.
+
+**Was wir seit beta.18 erfahren haben** (Einzelheiten: [`CHANGELOG.md`](CHANGELOG.md), [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)):
+- **Der Werksweg ist der Träger.** Das Kombi verlangt einen Strom im Werksformat (H.264 Baseline, 800×480, MPEG-TS in MOST-Blöcken); das Telefon liefert 1010×376 mit anderem Profil. Der Strom des Telefons unverändert durchzureichen (bis beta.26) brachte kein Bild.
+- **Neuer Weg ab beta.28:** Das Telefonbild wird im `NavigationServer` mit einem H.264-Decoder auf der CPU entpackt und **in den Eingabepuffer des Werks-Encoders geschrieben**. Encoder, Takt und Transportstrom bleiben die des Werks; ohne frisches Bild bleibt die Werkskarte unverändert (Rückfall). Der Eingabepuffer ist gemessen: 576 000 Byte, Zeilenlänge 800 (NV12, 800×480).
+- **Wechseltest nach Anschlüssen** (zum Vergleichen der Wege): 1. Anschluss des Telefons = Werks-Encoder, 2. = bisheriger Träger-Weg, ab dem 3. = Werks-Encoder. In der ersten Fahrt wurde nur ein Anschluss gezählt; der Vergleich steht noch aus.
+- **Bekannte Fehler und offene Punkte:**
+  - beta.28 setzte das Bild mit Balken oben und unten ein; das Kombi-Fenster zeigt aber die ganzen 800×480. **Im Quelltext behoben** (mittiger Zuschnitt), noch nicht gebaut und nicht im Fahrzeug.
+  - Der Ausgabestrom ist mit etwa 7 bis 12 Mbit/s und rund 10 Bildern/s deutlich größer als der des Werks (etwa 3 Mbit/s); ob das das Aufhängen erklärt, ist nicht belegt.
+  - Bei veralteten Bildern (älter als 2 s) blitzt kurz die Werkskarte auf.
+  - **Die nativen Werks-Pfeile kommen noch nicht an:** der Pfeil im Bild ist Teil des Telefonbildes. Die Anweisungen des Telefons werden nicht an die Werksanzeige weitergegeben.
+- **Als Nächstes (beta.29, geplant):** Zuschnitt bauen, Frist für alte Bilder verlängern, Strom begrenzen, Zähler pro Sekunde; danach den Wechseltest wiederholen und die nativen Pfeile angehen.
+- **Hinweis zum Decoder:** Er ist FFmpeg (nur H.264, LGPL-2.1+) und **nicht im Repository**; `native/delphi-qnx/feed/README.md` beschreibt den Bau. Vor jeder Weitergabe gebauter Karten sind die LGPL-Pflichten (Quell-/Objektbereitstellung) zu erfüllen.
 
 ## Worum geht es
 
@@ -52,7 +68,7 @@ Es gibt **genau ein** Ziel. Der Installer akzeptiert nur ein Gerät, dessen Date
 
 | Zug (Train) | MU | Variante | Kombi | Kartenfenster (Video) | Stand |
 |---|---|---|---|---|---|
-| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **nur AID 1:** 12,3″, 1440×540 | 1010×376 (siehe unten) | gebaut und im Container geprobt, am Fahrzeug **nicht** erprobt |
+| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **nur AID 1:** 12,3″, 1440×540 | 1010×376 (siehe unten) | gebaut und im Container geprobt; erstes Telefonbild im Kombi in der Fahrt mit beta.28, noch instabil |
 
 Nicht geeignet: **Kombi der 2. Generation (AID 2)**, das **Zwischenmodell 3G0 920 790 E (ab 2020)**, alle anderen Züge (auch andere EU-Züge), US-/NAR-Geräte, Geräte ohne Navigation, TechniSat/Preh-Geräte (Zug endet auf `T`).
 
@@ -98,7 +114,8 @@ Am Fahrzeug geprüft (Beta 4 und Beta 6, zwei Fahrzeuge): Installation mit Siche
 
 ```text
 iPhone (RGI-Nachrichten) -> iAP2-Treiber -> RGI-Dekoder -> Zustandsdatei -> HMI-Bündel -> NavBAP -> Kombi
-iPhone (AirPlay-Stream 111) -> AirPlay-Hook -> H.264 -> MPEG-TS -> isoTX -> MOST -> Kombi-Karte
+iPhone (AirPlay-Stream 111) -> AirPlay-Hook -> H.264 -> MPEG-TS -> isoTX -> MOST -> Kombi-Karte   (bis beta.27)
+iPhone (AirPlay-Stream 111) -> AirPlay-Hook -> Decoder -> Werks-Encoder (Eingabepuffer) -> Werks-Transportstrom -> MOST -> Kombi   (ab beta.28)
 ```
 
 Einzelheiten stehen in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Geändert werden nur diese Dateien (werden vorher
@@ -253,6 +270,22 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
+## Where we stand (as of 2026-12-16, beta.28)
+
+**First success in a vehicle:** with beta.28 a **phone picture appears in the cluster** of this radio for the first time (Waze with turn arrow, distance and arrival time; photos and logs from the project owner). It is still **shaky**, though: "map view is starting…" in between, one freeze, one radio restart. The beta remains unfinished.
+
+**What we have learned since beta.18** (details: [`CHANGELOG.md`](CHANGELOG.md), [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)):
+- **The factory path is the carrier.** The cluster wants a stream in the factory format (H.264 Baseline, 800×480, MPEG-TS in MOST blocks); the phone delivers 1010×376 with another profile. Passing the phone's stream through unchanged (up to beta.26) gave no picture.
+- **New way from beta.28:** the phone picture is decoded in the `NavigationServer` with an H.264 decoder on the CPU and **written into the factory encoder's input buffer**. Encoder, timing and transport stream stay the factory's; without a fresh picture the factory map is left untouched (fallback). The input buffer is measured: 576,000 bytes, row length 800 (NV12, 800×480).
+- **Switch test by connections** (to compare the ways): 1st phone connection = factory encoder, 2nd = the earlier carrier way, from the 3rd on = factory encoder. In the first drive only one connection was counted; the comparison is still to be done.
+- **Known faults and open points:**
+  - beta.28 put the picture in with bars above and below, but the cluster window shows the full 800×480. **Fixed in the source** (centred crop), not built yet and not in a vehicle.
+  - The output stream is at about 7 to 12 Mbit/s and about 10 pictures/s, much larger than the factory's (about 3 Mbit/s); whether that explains the freeze is not proven.
+  - With stale pictures (older than 2 s) the factory map flashes up briefly.
+  - **The native factory arrows do not arrive yet:** the arrow in the picture is part of the phone picture. The phone's instructions are not passed on to the factory display.
+- **Next (beta.29, planned):** build the crop, lengthen the time limit for old pictures, limit the stream, per-second counters; then repeat the switch test and take on the native arrows.
+- **Note on the decoder:** it is FFmpeg (H.264 only, LGPL-2.1+) and **not in the repository**; `native/delphi-qnx/feed/README.md` describes the build. Before any redistribution of built cards the LGPL obligations (source/object provision) must be met.
+
 ## What it is
 
 CarPlay turn guidance (arrows, street, distance, arrival time, lanes) and a secondary map video for the digital cockpit
@@ -279,7 +312,7 @@ There is **exactly one** target. The installer accepts only a unit whose files m
 
 | Train | MU | Variant | Cluster | Map window (video) | Status |
 |---|---|---|---|---|---|
-| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **AID 1 only:** 12.3″, 1440×540 | 1010×376 (see below) | built and rehearsed in a container, **not** tested in a vehicle |
+| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **AID 1 only:** 12.3″, 1440×540 | 1010×376 (see below) | built and rehearsed in a container; first phone picture in the cluster in the beta.28 drive, still unstable |
 
 Not suitable: **second-generation cluster (AID 2)**, the **intermediate model 3G0 920 790 E (from 2020)**, all other trains (including other EU trains), US/NAR units, units without navigation, TechniSat/Preh units (train ends in `T`).
 
@@ -324,7 +357,8 @@ Verified in a vehicle (beta 4 and beta 6, two vehicles): installation with backu
 
 ```text
 iPhone (RGI messages)       -> iAP2 driver -> RGI decoder -> state file -> HMI bundle -> NavBAP -> cluster
-iPhone (AirPlay stream 111) -> AirPlay hook -> H.264 -> MPEG-TS -> isoTX -> MOST -> cluster map
+iPhone (AirPlay stream 111) -> AirPlay hook -> H.264 -> MPEG-TS -> isoTX -> MOST -> cluster map   (up to beta.27)
+iPhone (AirPlay stream 111) -> AirPlay hook -> decoder -> factory encoder (input buffer) -> factory transport stream -> MOST -> cluster   (from beta.28)
 ```
 
 Details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Only these files are modified (backed up first):
