@@ -121,14 +121,21 @@ for SH in $SHELLS; do
   [ "$(snapshot "$W/b")" = "$(cat "$W/b.before")" ] && ok "nichts geaendert" || bad "Geraet trotz Ablehnung veraendert"
   [ ! -e "$W/sd/b3" ] && ok "keine SD-Sicherung angelegt" || bad "SD-Sicherung bei Ablehnung angelegt"
 
-  echo "[6] fehlende Nutzlast: Rueckrollen stellt Originale her, beide Sicherungen bleiben / missing payload: rollback restores, backups stay"
+  echo "[6] fehlende Nutzlast wird VOR jeder Aenderung abgelehnt (beta.25); scheitert das Kopieren trotzdem, stellt das Rueckrollen die Originale her und beide Sicherungen bleiben / missing payload is refused BEFORE any change (beta.25); if copying fails anyway the rollback restores the originals and both backups stay"
   mock "$W/c"; snapshot "$W/c" > "$W/c.before"
   cp -R "$STAGE" "$W/stage-broken"; rm -f "$W/stage-broken/payload/libmst2_eu_airplay.so"
   OUT=$(lim APP_ROOT="$W/c/apps" ETC_DIR="$W/c/etc" PERSIST_DIR="$W/c/persist" SD_BACKUP_DIR="$W/sd/b4" "$SH" "$W/stage-broken/install.sh" 2>&1); echo "$OUT" | tail -3
+  echo "$OUT" | grep -q "Datei fehlt im Paket" && ok "fehlende Nutzlast abgelehnt" || bad "fehlende Nutzlast nicht abgelehnt"
+  [ "$(snapshot "$W/c")" = "$(cat "$W/c.before")" ] && [ ! -e "$W/sd/b4" ] && ok "dabei nichts geaendert und keine Sicherung angelegt" || bad "trotz Ablehnung Geraet oder SD-Karte veraendert"
+  # Rueckrollen: an der Stelle der Bibliothek steht ein Ordner, das Kopieren scheitert also nach den Sicherungen / rollback: a folder stands where the library goes, so copying fails after the backups
+  mock "$W/c2"; snapshot "$W/c2" > "$W/c2.before"; mkdir -p "$W/c2/apps/mst2-eu-carplay-maps/libmst2_eu_airplay.so"
+  OUT=$(run "$SH" "$W/c2" "$W/sd/b4b"); echo "$OUT" | tail -3
   echo "$OUT" | grep -q "wiederhergestellt" && ok "Rueckrollen gemeldet" || bad "kein Rueckrollen"
-  [ -f "$W/c/apps/mst2-eu-carplay-maps-backup/iap2.cfg" ] && [ -f "$W/sd/b4/iap2.cfg" ] && ok "beide Sicherungen bleiben nach dem Rueckrollen erhalten" || bad "Sicherungen weg"
-  rm -rf "$W/c/apps/mst2-eu-carplay-maps-backup" "$W/c/apps/mst2-eu-carplay-maps"
-  [ "$(snapshot "$W/c")" = "$(cat "$W/c.before")" ] && ok "Originale nach Rueckrollen identisch" || bad "Originale nach Rueckrollen NICHT identisch"
+  [ -f "$W/c2/apps/mst2-eu-carplay-maps-backup/iap2.cfg" ] && [ -f "$W/sd/b4b/iap2.cfg" ] && ok "beide Sicherungen bleiben nach dem Rueckrollen erhalten" || bad "Sicherungen weg"
+  # (mv legt <Ziel>.new in den absichtlich hingestellten Ordner; nur ausserhalb dieses Hindernisses darf nichts liegen bleiben / mv puts <target>.new inside the deliberately placed folder; outside that obstacle nothing may remain)
+  [ -z "$(find "$W/c2" -name '*.new' -not -path '*/libmst2_eu_airplay.so/*')" ] && ok "keine <Ziel>.new-Reste nach dem Rueckrollen" || bad "<Ziel>.new-Reste: $(find "$W/c2" -name '*.new')"
+  rm -rf "$W/c2/apps/mst2-eu-carplay-maps-backup" "$W/c2/apps/mst2-eu-carplay-maps"
+  [ "$(snapshot "$W/c2")" = "$(cat "$W/c2.before")" ] && ok "Originale nach Rueckrollen identisch" || bad "Originale nach Rueckrollen NICHT identisch"
 
   echo "[7] SD-Sicherungsordner existiert schon -> Abbruch vor jeder Aenderung / SD backup dir already exists -> abort"
   mock "$W/e"; snapshot "$W/e" > "$W/e.before"; mkdir -p "$W/sd/b5"

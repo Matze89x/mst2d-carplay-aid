@@ -23,6 +23,8 @@ typedef struct {
 /* On failure, output is unchanged. Unknown TLVs are preserved as views. */
 DccResult dcc_decode(const uint8_t *, size_t, DccMessage *);
 const DccField *dcc_find(const DccMessage *, uint16_t parent, uint16_t id, size_t occurrence);
+/* 1 when the id is part of the profile of the message (id 0 is the component in every message). Other root ids are kept as opaque views. */
+int dcc_field_known(uint16_t message, uint16_t id);
 DccResult dcc_unsigned(const DccMessage *, const DccField *, uint64_t *);
 DccResult dcc_signed16(const DccMessage *, const DccField *, int16_t *);
 /* Returned text is UTF-8 bytes, not guaranteed NUL-terminated. No truncation. */

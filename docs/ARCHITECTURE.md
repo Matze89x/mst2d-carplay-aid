@@ -7,18 +7,23 @@ Die Beta ergänzt die Originalsoftware des Ziels (`MST2_EU_VW_P0879D`) um zwei u
 ## Routenführung
 
 ```text
-iPhone-RGI-Nachrichten
-  -> originaler mm-ipod-Transport
-  -> begrenzter RGI-Dekoder mit Sitzungsspeicher
-  -> gemeinsame Zustandsdatei
-  -> spät geladenes HMI-Bündel im ASL-Thread
-  -> originale NavBAP- und ClusterServices-Schnittstellen
+Sender (Startanfrage 0x5200, im CarPlay-Prozess) -> iPhone
+iPhone-RGI-Nachrichten (0x5201, 0x5202, 0x5204)
+  -> originaler mm-ipod-Transport (Protokoll /dev/shmem/iap2.log)
+  -> begrenzter RGI-Dekoder mit Sitzungsspeicher (Relais in mm-ipod, mit Haltezeiten)
+  -> gemeinsame Zustandsdatei (/dev/shmem/mst2-eu-rgi.state)
+  -> spät geladenes HMI-Bündel (ArrowChain -> Snapshot/Maneuver -> Publisher im ASL-Thread)
+  -> originale ASLNavBAPAPI- und ClusterServices-Schnittstellen
   -> Führung im Virtual Cockpit
 ```
 
 Die iAP2-Vorladebibliothek meldet nur die Nachrichtengruppe `0x52` an, nachdem sie bestätigt hat, dass die exakten
-Tabellen des Ziels unverändert sind. Unbekannte Nachrichten bleiben beim Original. Fehlerhafte oder veraltete Eingaben
-löschen den eigenen Zustand, ohne den originalen Verteiler zu ersetzen.
+Tabellen des Ziels unverändert sind. Unbekannte Nachrichten bleiben beim Original. Fehlerhafte Eingaben ändern den
+Zustand nicht, ohne den originalen Verteiler zu ersetzen. **Stille des iPhones versteckt nur** (nach 45 s; die Route und ihr
+Zwischenspeicher bleiben und kommen mit der nächsten Meldung wieder), sie löscht nie; gelöscht wird bei einer neuen Sitzung, nach 30 s Zustand 0
+oder bei einer erkennbar neuen Route. Ab beta.25 hat der Pfeilteil des HMI-Bündels einen eigenen Fang (fünf Fehler in 60 s schalten nur ihn ab),
+einen Schalter in `/dev/shmem/mst2-eu-feat-arrows` und schreibt nur Zahlen in zwei Spuren. Der Bildweg und der Boot-Schutz sind davon nicht berührt.
+Einzelheiten, Zeiten, Zähler und der Fahrtest: [`PFEILE.md`](PFEILE.md); Schalter: [`SCHALTER.md`](SCHALTER.md).
 
 ## Zweite Kartenansicht als Video
 
@@ -79,18 +84,23 @@ The beta adds two independent CarPlay paths to the stock software of the target 
 ## Route guidance
 
 ```text
-iPhone RGI messages
-  -> stock mm-ipod transport
-  -> bounded RGI decoder and session cache
-  -> shared state file
-  -> late-load HMI bundle on the ASL thread
-  -> stock NavBAP and ClusterServices APIs
+sender (start request 0x5200, in the CarPlay process) -> iPhone
+iPhone RGI messages (0x5201, 0x5202, 0x5204)
+  -> stock mm-ipod transport (log /dev/shmem/iap2.log)
+  -> bounded RGI decoder and session cache (relay in mm-ipod, with hold times)
+  -> shared state file (/dev/shmem/mst2-eu-rgi.state)
+  -> late-load HMI bundle (ArrowChain -> Snapshot/Maneuver -> Publisher on the ASL thread)
+  -> stock ASLNavBAPAPI and ClusterServices APIs
   -> Virtual Cockpit guidance
 ```
 
 The iAP2 preload registers only message group `0x52` after confirming the exact
-tables of the target are unchanged. Unknown messages remain stock-owned. Malformed or
-stale input clears the custom state without replacing the stock dispatcher.
+tables of the target are unchanged. Unknown messages remain stock-owned. Malformed input
+does not change the state, without replacing the stock dispatcher. **Silence of the iPhone only hides** (after 45 s; the route and its
+cache stay and return with the next message), it never deletes; deleting happens on a new session, after 30 s of state 0
+or on a recognisably new route. From beta.25 the arrow part of the HMI bundle has a catch of its own (five errors in 60 s switch off only it),
+a switch in `/dev/shmem/mst2-eu-feat-arrows`, and writes only numbers into two traces. The picture path and the boot protection are not touched by it.
+Details, times, counters and the drive test: [`PFEILE.md`](PFEILE.md); switches: [`SCHALTER.md`](SCHALTER.md).
 
 ## Secondary map video
 

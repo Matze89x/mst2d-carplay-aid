@@ -34,6 +34,23 @@ int main(void)
     if (!dcc_video_lifecycle_frame(&life, 1, 3020) || life.state != DCC_VIDEO_ACTIVE) return 19;   /* the next key frame ends it */
     if (!dcc_video_lifecycle_frame(&life, 0, 3060)) return 20;
     dcc_video_lifecycle_lost(NULL);
+    /* beta.25: a keepalive packet is a sign of life for a picture that stands still (the phone sends no frames then) */
+    dcc_video_lifecycle_init(&life, 2000);
+    dcc_video_lifecycle_alive(&life, 50);                                   /* inactive: nothing happens */
+    if (life.state != DCC_VIDEO_INACTIVE || life.last_frame_ms != 0) return 21;
+    dcc_video_lifecycle_config(&life);
+    dcc_video_lifecycle_alive(&life, 60);                                   /* waiting for a key frame: nothing happens (no frame, nothing to keep alive) */
+    if (life.state != DCC_VIDEO_WAIT_IDR || life.last_frame_ms != 0) return 22;
+    if (!dcc_video_lifecycle_frame(&life, 1, 1000) || life.state != DCC_VIDEO_ACTIVE) return 23;
+    dcc_video_lifecycle_alive(&life, 2500);                                 /* the last frame is 1500 ms old, the keepalive counts as a sign of life */
+    if (life.last_frame_ms != 2500 || life.state != DCC_VIDEO_ACTIVE) return 24;
+    if (dcc_video_lifecycle_poll(&life, 4500)) return 25;                   /* 2000 ms after the keepalive: not stale yet (3500 after the frame would be) */
+    dcc_video_lifecycle_alive(&life, 2000);                                 /* a time that runs back is ignored */
+    if (life.last_frame_ms != 2500) return 26;
+    if (!dcc_video_lifecycle_poll(&life, 4501) || life.state != DCC_VIDEO_WAIT_IDR) return 27;   /* and without more signs of life the stream does go stale */
+    dcc_video_lifecycle_alive(&life, 9000);
+    if (life.state != DCC_VIDEO_WAIT_IDR || life.last_frame_ms != 0) return 28;                    /* a keepalive never revives a stale stream: only a key frame does */
+    dcc_video_lifecycle_alive(NULL, 1);
     puts("video lifecycle and stock-fallback checks passed");
     return 0;
 }

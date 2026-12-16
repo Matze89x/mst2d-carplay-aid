@@ -73,16 +73,13 @@ static inline unsigned dcc_stage_number(char *out, unsigned cap, unsigned at, ui
     return at + dcc_stage_u32(out + at, v);
 }
 
-/* Rewrites the counter file of one part. The first line names the part and the time of this write. */
-static inline void dcc_stage_write(const char *part, uint32_t ms, const struct dcc_stage_item *items, unsigned count)
+/* Writes a counter file at an explicit path: the first line names the part and the time of this write, then one name=value per line. The file
+ * is rewritten as a whole (truncated first), so a reader never sees a mix of two writes longer than one write() call. */
+static inline void dcc_stage_write_to(const char *file, const char *part, uint32_t ms, const struct dcc_stage_item *items, unsigned count)
 {
-    char path[64], text[6144];
+    char text[8192];   /* beta.25: the airplay file has about 215 counters (about 5 KB with small values, 6.4 KB with all of them at 10 digits): 6144 could cut the newest ones */
     unsigned n = 0, i;
     int fd;
-    n = dcc_stage_text(path, sizeof(path), 0, DCC_STAGE_DIR);
-    n = dcc_stage_text(path, sizeof(path), n, part);
-    n = dcc_stage_text(path, sizeof(path), n, ".txt");
-    path[n] = 0;
     n = dcc_stage_text(text, sizeof(text), 0, "# mst2-eu stage v1 ");
     n = dcc_stage_text(text, sizeof(text), n, part);
     n = dcc_stage_text(text, sizeof(text), n, " t=");
@@ -95,10 +92,22 @@ static inline void dcc_stage_write(const char *part, uint32_t ms, const struct d
         n = dcc_stage_number(text, sizeof(text), n, items[i].value);
         text[n++] = '\n';
     }
-    fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    fd = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd < 0) return;
     (void)write(fd, text, n);
     close(fd);
+}
+
+/* Rewrites the counter file of one part (/dev/shmem/mst2-eu-stage-<part>.txt). */
+static inline void dcc_stage_write(const char *part, uint32_t ms, const struct dcc_stage_item *items, unsigned count)
+{
+    char path[64];
+    unsigned n;
+    n = dcc_stage_text(path, sizeof(path), 0, DCC_STAGE_DIR);
+    n = dcc_stage_text(path, sizeof(path), n, part);
+    n = dcc_stage_text(path, sizeof(path), n, ".txt");
+    path[n] = 0;
+    dcc_stage_write_to(path, part, ms, items, count);
 }
 
 /* Appends one event line. have_number = 0: only the text. Stops (silently) once the file has DCC_STAGE_EVENT_LIMIT bytes, so the early

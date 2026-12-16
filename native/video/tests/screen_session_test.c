@@ -40,6 +40,32 @@ static int config_packet(struct dcc_screen_session *session, const uint8_t *plai
     return dcc_screen_session_packet(session, &h, size ? body : NULL, size, now, 0);
 }
 
+/* beta.25: a listener that records what the session shows it (the history of access units must see the frame's flags, never the counter) */
+struct tap_rec { unsigned units, stops; uint32_t last_unit_flags, last_stop_flags, bad_flags; };
+static void tap_fn(void *opaque, int event, const uint8_t *au, size_t length, uint64_t pts90k, uint32_t flags, uint32_t slot_seq)
+{
+    struct tap_rec *t = (struct tap_rec *)opaque;
+    (void)au; (void)length; (void)pts90k; (void)slot_seq;
+    if (flags & ~DCC_VIDEO_FLAG_MASK) ++t->bad_flags;
+    if (event == DCC_SCREEN_TAP_UNIT) { ++t->units; t->last_unit_flags = flags; } else { ++t->stops; t->last_stop_flags = flags; }
+}
+
+/* the newest frame in the slot, whatever was read before */
+static int read_now(const struct dcc_video_slot *slot, uint8_t *back, size_t capacity, size_t *length, uint64_t *pts, uint32_t *flags)
+{
+    uint32_t sequence = 0;
+    return dcc_video_slot_read(slot, &sequence, back, capacity, length, pts, flags);
+}
+
+static int keepalive_packet(struct dcc_screen_session *session, uint8_t opcode, uint64_t now)
+{
+    struct dcc_screen_header h;
+    uint8_t body[8] = {1,2,3,4,5,6,7,8};
+    int with_body = opcode == DCC_SCREEN_KEEPALIVE_BODY;
+    header(&h, opcode, with_body ? sizeof(body) : 0u);
+    return dcc_screen_session_packet(session, &h, with_body ? body : NULL, with_body ? sizeof(body) : 0u, now, 0);
+}
+
 int main(void)
 {
     static const uint8_t config[] = {
@@ -176,6 +202,98 @@ int main(void)
         if (frame_packet(&s3, p_plain, sizeof(p_plain), 20, 100) != 0 || frame_packet(&s3, p_plain, sizeof(p_plain), 60, 200) != 0) return 54;
         if (s3.loss_events != 0u || s3.key_wanted || s3.was_active) return 55;
         if (frame_packet(&s3, idr_plain, sizeof(idr_plain), 80, 300) != 1 || !s3.was_active || s3.loss_events != 0u) return 56;
+    }
+    {   /* ---- beta.25: keepalive packets are the sign of life of a picture that stands still: counted into the upper half of the slot's flag word ---- */
+        static const uint8_t config_changed[] = {1,0x42,0,0x1f,0xff,0xe1,0,4,0x67,0x42,0,0x20, 1,0,4,0x68,0xce,6,0xe2};
+        struct dcc_video_slot slot4, slot5;
+        struct dcc_screen_session s4, s5, s6;
+        struct decrypt_state crypto4, crypto5;
+        struct tap_rec tap;
+        uint8_t annexb4[128], back4[128], annexb5[128];
+        uint32_t fl4, k, expect;
+        uint64_t pts4 = 0;
+        size_t len4 = 0;
+        memset(&crypto4, 0, sizeof(crypto4)); memset(&crypto5, 0, sizeof(crypto5)); memset(&tap, 0, sizeof(tap));
+        dcc_video_slot_init(&slot4);
+        dcc_screen_session_init(&s4, &slot4, annexb4, sizeof(annexb4), decrypt, &crypto4, 2000);
+        s4.tap = tap_fn; s4.tap_opaque = &tap;
+        if (s4.keepalive_count != 0u || s4.keepalive_seen != 0u || s4.keepalive_flag_writes != 0u) return 60;
+        /* the first keepalive, before any picture: 1, in the upper half; the frame flags and the sequence are not touched, nothing is published */
+        if (keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE, 10) != 0) return 61;
+        if (s4.keepalive_count != 1u || s4.keepalive_seen != 1u || s4.keepalive_flag_writes != 1u || dcc_video_slot_keepalive(&slot4) != 1u) return 62;
+        if ((slot4.flags & DCC_VIDEO_FLAG_MASK) != 0u || slot4.sequence != 2u || slot4.length != 0u) return 63;
+        /* the second kind of keepalive packet (with a body) counts as well, and its body is not decrypted */
+        if (keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE_BODY, 11) != 0 || s4.keepalive_seen != 2u || dcc_video_slot_keepalive(&slot4) != 2u || crypto4.calls != 0u) return 64;
+        /* the other control packets are not signs of life: FORCE_KEYFRAME and IGNORE change nothing */
+        if (keepalive_packet(&s4, DCC_SCREEN_FORCE_KEYFRAME, 12) != 0 || keepalive_packet(&s4, DCC_SCREEN_IGNORE, 13) != 0) return 65;
+        if (s4.keepalive_seen != 2u || s4.keepalive_count != 2u || s4.keepalive_flag_writes != 2u || dcc_video_slot_keepalive(&slot4) != 2u) return 66;
+        /* a stream starts; its pictures carry the counter and keep it */
+        if (config_packet(&s4, config, sizeof(config), 20) != 0) return 67;
+        if (dcc_video_slot_keepalive(&slot4) != 2u) return 68;                              /* the stop marker of a new configuration keeps the counter too */
+        if (read_now(&slot4, back4, sizeof(back4), &len4, &pts4, &fl4) != 1 || fl4 != DCC_VIDEO_FLAG_STOP || len4 != 0u) return 69;
+        if (tap.stops != 1u || tap.last_stop_flags != DCC_VIDEO_FLAG_STOP) return 70;
+        if (frame_packet(&s4, idr_plain, sizeof(idr_plain), 30, 900) != 1) return 71;
+        if (read_now(&slot4, back4, sizeof(back4), &len4, &pts4, &fl4) != 1 || fl4 != (DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR) || pts4 != 900u) return 72;   /* masked on the way out */
+        if (dcc_video_slot_keepalive(&slot4) != 2u || (slot4.flags >> 16) != 2u || (slot4.flags & DCC_VIDEO_FLAG_MASK) != (DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR)) return 73;   /* the publish kept the counter */
+        if (tap.units != 1u || tap.last_unit_flags != (DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR)) return 74;   /* the listener sees the frame's own flags */
+        /* keepalives while the picture stands: the frame in the slot is the same frame (sequence, length, data), only the upper half moves */
+        {   uint32_t seq_frame = slot4.sequence, len_frame = slot4.length;
+            if (keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE, 1000) != 0 || keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE, 1500) != 0 || keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE_BODY, 1900) != 0) return 75;
+            if (dcc_video_slot_keepalive(&slot4) != 5u || s4.keepalive_count != 5u || s4.keepalive_seen != 5u || s4.keepalive_flag_writes != 5u) return 76;
+            if (slot4.sequence != seq_frame || slot4.length != len_frame || (slot4.flags & DCC_VIDEO_FLAG_MASK) != (DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR)) return 77;
+        }
+        /* the next picture publishes with the current counter */
+        if (frame_packet(&s4, p_plain, sizeof(p_plain), 1950, 1800) != 1) return 78;
+        if (dcc_video_slot_keepalive(&slot4) != 5u || (slot4.flags & DCC_VIDEO_FLAG_MASK) != DCC_VIDEO_FLAG_ACTIVE) return 79;
+        if (tap.last_unit_flags != DCC_VIDEO_FLAG_ACTIVE || tap.bad_flags != 0u) return 80;
+        /* a picture that stands still is not stale: the last frame is older than 2 s, the last keepalive is not */
+        if (keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE, 3900) != 0) return 81;
+        if (dcc_screen_session_poll(&s4, 5900) != 0 || s4.lifecycle.state != DCC_VIDEO_ACTIVE) return 82;           /* 2000 ms after the keepalive: still alive */
+        if (dcc_screen_session_poll(&s4, 5901) != 1 || s4.lifecycle.state != DCC_VIDEO_WAIT_IDR) return 83;         /* silence for more than 2 s: stale, a stop marker goes out */
+        if (read_now(&slot4, back4, sizeof(back4), &len4, &pts4, &fl4) != 1 || fl4 != DCC_VIDEO_FLAG_STOP || len4 != 0u) return 84;   /* a stop marker with counter bits is a valid stop marker */
+        if (dcc_video_slot_keepalive(&slot4) != 6u || tap.last_stop_flags != DCC_VIDEO_FLAG_STOP || tap.bad_flags != 0u) return 85;
+        /* a keepalive never revives a stream that went stale: only a key frame does; the counter goes on */
+        if (keepalive_packet(&s4, DCC_SCREEN_KEEPALIVE, 6000) != 0 || s4.lifecycle.state != DCC_VIDEO_WAIT_IDR || dcc_video_slot_keepalive(&slot4) != 7u) return 86;
+        if (frame_packet(&s4, p_plain, sizeof(p_plain), 6010, 1900) != 0) return 87;
+        if (frame_packet(&s4, idr_plain, sizeof(idr_plain), 6020, 2000) != 1 || dcc_video_slot_keepalive(&slot4) != 7u) return 88;
+        /* a changed configuration while the stream runs publishes a stop marker with the counter in it */
+        if (config_packet(&s4, config_changed, sizeof(config_changed), 6030) != 0) return 89;
+        if (read_now(&slot4, back4, sizeof(back4), &len4, &pts4, &fl4) != 1 || fl4 != DCC_VIDEO_FLAG_STOP || dcc_video_slot_keepalive(&slot4) != 7u) return 90;
+        dcc_screen_session_stop(&s4);
+        if (dcc_video_slot_keepalive(&slot4) != 7u || tap.bad_flags != 0u) return 91;
+
+        /* the counter runs over: ... 65534, 65535, 1, 2 ... and is never 0 again once it was seen. A new session on the same slot goes on from the slot's value. */
+        dcc_video_slot_init(&slot5);
+        if (dcc_video_slot_set_keepalive(&slot5, 65534u)) return 92;
+        dcc_screen_session_init(&s5, &slot5, annexb5, sizeof(annexb5), decrypt, &crypto5, 2000);
+        if (s5.keepalive_count != 65534u) return 93;
+        if (keepalive_packet(&s5, DCC_SCREEN_KEEPALIVE, 1) != 0 || dcc_video_slot_keepalive(&slot5) != 65535u) return 94;
+        if (keepalive_packet(&s5, DCC_SCREEN_KEEPALIVE, 2) != 0 || dcc_video_slot_keepalive(&slot5) != 1u) return 95;          /* 65535 -> 1, not 0 */
+        if (keepalive_packet(&s5, DCC_SCREEN_KEEPALIVE, 3) != 0 || dcc_video_slot_keepalive(&slot5) != 2u) return 96;
+        /* a frame at the wrap keeps the small number, not an old one */
+        if (config_packet(&s5, config, sizeof(config), 4) != 0 || frame_packet(&s5, idr_plain, sizeof(idr_plain), 5, 10) != 1) return 97;
+        if (dcc_video_slot_keepalive(&slot5) != 2u || (slot5.flags & DCC_VIDEO_FLAG_MASK) != (DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR)) return 98;
+        /* 140000 keepalives: two more laps, every value exactly one more than the one before (and 1 after 65535), never 0 */
+        expect = 2u;
+        for (k = 0; k < 140000u; ++k) {
+            uint32_t got;
+            expect = expect >= 65535u ? 1u : expect + 1u;
+            if (keepalive_packet(&s5, (k & 1u) ? DCC_SCREEN_KEEPALIVE : DCC_SCREEN_KEEPALIVE_BODY, 6 + k) != 0) return 99;
+            got = dcc_video_slot_keepalive(&slot5);
+            if (got != expect || got == 0u) { fprintf(stderr, "keepalive %u: slot holds %u, expected %u\n", k, got, expect); return 100; }
+        }
+        if (s5.keepalive_seen != 140003u || s5.keepalive_flag_writes != 140003u) return 101;
+        if (frame_packet(&s5, p_plain, sizeof(p_plain), 200000, 20) != 1 || dcc_video_slot_keepalive(&slot5) != expect) return 102;
+        if (read_now(&slot5, back4, sizeof(back4), &len4, &pts4, &fl4) != 1 || fl4 != DCC_VIDEO_FLAG_ACTIVE) return 103;
+
+        /* without a slot: counted as seen, nothing written, nothing crashes */
+        dcc_screen_session_init(&s6, NULL, annexb5, sizeof(annexb5), decrypt, &crypto5, 2000);
+        if (keepalive_packet(&s6, DCC_SCREEN_KEEPALIVE, 1) != 0 || s6.keepalive_seen != 1u || s6.keepalive_flag_writes != 0u) return 104;
+        /* a slot that is not a slot (wrong magic): the packet is still valid, the store is refused and not counted as written */
+        slot4.magic ^= 1u;
+        dcc_screen_session_init(&s6, &slot4, annexb5, sizeof(annexb5), decrypt, &crypto5, 2000);
+        if (s6.keepalive_count != 0u || keepalive_packet(&s6, DCC_SCREEN_KEEPALIVE, 1) != 0 || s6.keepalive_seen != 1u || s6.keepalive_flag_writes != 0u) return 105;
+        slot4.magic ^= 1u;
     }
     puts("Screen protocol to Annex-B shared-slot pipeline checks passed");
     return 0;

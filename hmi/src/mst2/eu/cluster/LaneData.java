@@ -17,6 +17,12 @@ final class LaneData implements INavLaneGuidanceDataNavBap {
     private static boolean has(int[] values,int from,int to,int code){for(int i=from;i<to;i++)if(code(values[i])==code)return true;return false;}
     private static boolean contains(byte[] values,int count,int code){for(int i=0;i<count;i++)if((values[i]&255)==code)return true;return false;}
     private static int code(int degrees){if(degrees<-180||degrees>180)return 255;int sectors=(Math.abs(degrees)*16+180)/360;return(((degrees<0?sectors:-sectors)*16)&255);}
+    /** true: the same lane as far as the cluster can see (direction, guidance, side streets); used to write an unchanged lane block only once. */
+    boolean same(LaneData o){
+        if(o==null||direction!=o.direction||guidance!=o.guidance||sides.length!=o.sides.length)return false;
+        for(int i=0;i<sides.length;i++)if(sides[i]!=o.sides[i])return false;
+        return true;
+    }
     public short getLaneDirection(){return direction;}public byte getGuidanceInfo(){return guidance;}
     public byte getLaneDescription(){return 15;}public byte getLaneMarkingLeft(){return 0;}public byte getLaneMarkingRight(){return 0;}
     public short getLaneType(){return 0;}public byte[] getLaneSideStreets(){return sides;}

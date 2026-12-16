@@ -1,4 +1,5 @@
 #include "dcc_qnx.h"
+#include "dcc_airplay_night.h"
 #include "dcc_got_hook.h"
 #include "dcc_runtime_hook.h"
 
@@ -121,4 +122,43 @@ int dcc_airplay_sendcommand_ok(const struct dcc_airplay_hook_target *target, con
     if (!target || !target->base || !function) return 0;
     if ((uintptr_t)function != target->base + DCC_AIRPLAY_SENDCOMMAND_OFFSET) return 0;
     return words[0] == 0xe92d4ff0u && words[1] == 0xe1a08002u;   /* push {r4-fp,lr} ; mov r8,r2 */
+}
+
+/* The fifth hook, AirPlayReceiverSessionSetNightMode (beta.25, see dcc_airplay_night.h). The stock function is checked like the others (symbol at its exact
+ * address, first two words); the program's image is found through an exported function of bin/CarPlay with checked first words. Everything else (the three
+ * words of the PLT stub, the slot they decode to, the content of the slot) is checked by dcc_got_hook_install() just before the one word is written. */
+int dcc_airplay_night_resolve(const struct dcc_airplay_hook_target *target, struct dcc_night_hook_target *out, struct dcc_night_resolve_info *info)
+{
+    static const char anchor_name[] = "_Z22Callback_SessionFailedP28AirPlayReceiverServerPrivateiPv";
+    struct dcc_night_resolve_info local;
+    void *function, *anchor;
+    const uint32_t *words;
+    if (!info) info = &local;
+    memset(info, 0, sizeof(*info));
+    if (!out) { info->code = 1; return -1; }
+    memset(out, 0, sizeof(*out));
+    if (!target || !target->base) { info->code = 1; return -1; }
+    function = dcc_airplay_find("libAirPlay.so", "AirPlayReceiverSessionSetNightMode", NULL);
+    if (!function) { info->code = 2; return -1; }
+    if ((uintptr_t)function != target->base + DCC_AIRPLAY_NIGHT_OFFSET) {
+        info->code = 3; info->delta = (uint32_t)((uintptr_t)function - (target->base + DCC_AIRPLAY_NIGHT_OFFSET));
+        return -1;
+    }
+    words = (const uint32_t *)function;
+    info->word0 = words[0]; info->word1 = words[1];
+    if (words[0] != 0xe92d4ff0u || words[1] != 0xe24dd01cu) { info->code = 4; return -1; }   /* push {r4-fp,lr} ; sub sp,sp,#28 */
+    anchor = dcc_airplay_find((const char *)0, anchor_name, NULL);
+    if (!anchor || (uintptr_t)anchor < DCC_CARPLAY_ANCHOR_OFFSET) { info->code = 5; return -1; }
+    words = (const uint32_t *)anchor;
+    info->word0 = words[0]; info->word1 = words[1];
+    if (words[0] != 0xe92d4010u || words[1] != 0xe24dd020u) { info->code = 6; return -1; }   /* push {r4,lr} ; sub sp,sp,#32 */
+    out->image = (uintptr_t)anchor - DCC_CARPLAY_ANCHOR_OFFSET;
+    out->stock = function;
+    out->got.function = (uint32_t)((uintptr_t)function - out->image);   /* the difference of the two bases: image + function is the stock address, modulo 2^32 */
+    out->got.stub = 0x00007adcu;                                         /* AirPlayReceiverSessionSetNightMode@plt in bin/CarPlay */
+    out->got.stub_words[0] = 0xe28fc600u;                                /* add ip, pc, #0 */
+    out->got.stub_words[1] = 0xe28cca95u;                                /* add ip, ip, #0x95000 */
+    out->got.stub_words[2] = 0xe5bcfedcu;                                /* ldr pc, [ip, #0xedc]! */
+    out->got.slot = 0x0009d9c0u;                                         /* 0x7adc + 8 + 0x95000 + 0xedc; R_ARM_JUMP_SLOT at 0x19d9c0 */
+    return 0;
 }

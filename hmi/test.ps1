@@ -12,9 +12,23 @@ $sources=@(
   (Join-Path $root 'src\mst2\eu\cluster\Maneuver.java'),
   (Join-Path $root 'src\mst2\eu\cluster\Guard.java'),
   (Join-Path $root 'src\mst2\eu\cluster\Stage.java'),
-  (Join-Path $root 'test\mst2\eu\cluster\Check.java')
+  (Join-Path $root 'src\mst2\eu\cluster\ClusterRules.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\StreamRecoveryLogic.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\CarrierState.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\MapSwitchRules.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\VideoLease.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\InstructionsFile.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\HmiTrace.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\ArrowChain.java'),
+  (Join-Path $root 'test\mst2\eu\cluster\Check.java'),
+  (Join-Path $root 'test\mst2\eu\cluster\ClusterCheck.java'),
+  (Join-Path $root 'test\mst2\eu\cluster\ChainCheck.java')
 )
 & (Join-Path $JdkBin 'javac.exe') -source 1.3 -target 1.3 -nowarn -encoding UTF-8 -d $out $sources
 if($LASTEXITCODE){throw 'javac failed'}
 & (Join-Path $JdkBin 'java.exe') -cp $out mst2.eu.cluster.Check
 if($LASTEXITCODE){throw 'HMI model checks failed'}
+& (Join-Path $JdkBin 'java.exe') -cp $out mst2.eu.cluster.ClusterCheck
+if($LASTEXITCODE){throw 'HMI cluster model checks failed'}
+& (Join-Path $JdkBin 'java.exe') "-Djava.io.tmpdir=$out" -cp $out mst2.eu.cluster.ChainCheck
+if($LASTEXITCODE){throw 'HMI arrow chain checks failed'}

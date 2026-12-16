@@ -1,11 +1,19 @@
 #include "dcc_screen_session.h"
 #include <string.h>
 
+/* the counter bits that go into the upper half of every flag word this session publishes (a publish must not wipe the sign of life) */
+static uint32_t counter_bits(const struct dcc_screen_session *session)
+{
+    return (session->keepalive_count & DCC_VIDEO_KEEPALIVE_MAX) << DCC_VIDEO_KEEPALIVE_SHIFT;
+}
+
 static void publish_stop(struct dcc_screen_session *session)
 {
-    if (session && session->slot)
+    if (session && session->slot) {
         (void)dcc_video_slot_publish(session->slot, NULL, 0, 0,
-                                     DCC_VIDEO_FLAG_STOP);
+                                     DCC_VIDEO_FLAG_STOP | counter_bits(session));
+        if (session->tap) session->tap(session->tap_opaque, DCC_SCREEN_TAP_STOP, NULL, 0, 0, DCC_VIDEO_FLAG_STOP, session->slot->sequence);
+    }
 }
 
 void dcc_screen_session_init(struct dcc_screen_session *session,
@@ -24,6 +32,7 @@ void dcc_screen_session_init(struct dcc_screen_session *session,
     session->annexb_capacity = annexb_capacity;
     session->decrypt = decrypt;
     session->decrypt_opaque = decrypt_opaque;
+    session->keepalive_count = dcc_video_slot_keepalive(slot);   /* the counter of an earlier session goes on (0 for a fresh slot or none) */
 }
 
 /* A key frame has become necessary (continuity is gone on this side). Counted once per episode; the episode ends with the next published key frame. */
@@ -101,7 +110,8 @@ int dcc_screen_session_packet(struct dcc_screen_session *session,
         flags = DCC_VIDEO_FLAG_ACTIVE | (is_idr ? DCC_VIDEO_FLAG_IDR : 0u);
         if (!session->slot ||
             dcc_video_slot_publish(session->slot, session->annexb, output_size,
-                                   pts90k, flags)) return -1;
+                                   pts90k, flags | counter_bits(session))) return -1;   /* the current sign of life stays in the flag word; the listener below sees the frame's flags only */
+        if (session->tap) session->tap(session->tap_opaque, DCC_SCREEN_TAP_UNIT, session->annexb, output_size, pts90k, flags, session->slot->sequence);
         ++session->accepted_frames;
         if (is_idr) { session->was_active = 1; session->key_wanted = 0; }
         {
@@ -111,9 +121,16 @@ int dcc_screen_session_packet(struct dcc_screen_session *session,
         }
         return 1;
     case DCC_SCREEN_KEEPALIVE:
+    case DCC_SCREEN_KEEPALIVE_BODY:
+        /* beta.25: a keepalive says "the phone is here, the picture has not changed". It never changes what is published: the counter goes into the upper half of
+         * the flag word (one 32-bit store), and a picture that stands still is not "stale" (the lifecycle counts the packet as a sign of life). */
+        ++session->keepalive_seen;
+        session->keepalive_count = dcc_video_keepalive_next(session->keepalive_count);
+        if (session->slot && dcc_video_slot_set_keepalive(session->slot, session->keepalive_count) == 0) ++session->keepalive_flag_writes;
+        dcc_video_lifecycle_alive(&session->lifecycle, now_ms);
+        return 0;
     case DCC_SCREEN_FORCE_KEYFRAME:
     case DCC_SCREEN_IGNORE:
-    case DCC_SCREEN_KEEPALIVE_BODY:
         return 0;
     default:
         return -1;

@@ -72,6 +72,56 @@ int main(void)
     CHECK(dcc_video_slot_publish(&slot,delta,sizeof(delta),6,DCC_VIDEO_FLAG_ACTIVE) == -1, "and the writer refuses it as well");
     slot.version = DCC_VIDEO_SLOT_VERSION;
 
+    /* ---- beta.25: the upper 16 bits of the flag word are a keepalive counter (the sign of life of a picture that stands still) ---- */
+    dcc_video_slot_init(&slot);
+    CHECK(DCC_VIDEO_FLAG_MASK == 0xffffu && DCC_VIDEO_KEEPALIVE_SHIFT == 16u && DCC_VIDEO_KEEPALIVE_MAX == 0xffffu, "the flag word: frame flags below, counter above");
+    CHECK(offsetof(struct dcc_video_slot, flags) == 12u, "the flag word sits at offset 12: an aligned 32-bit word of the slot header");
+    CHECK(dcc_video_slot_keepalive(&slot) == 0u, "a fresh slot has no keepalive");
+    CHECK(dcc_video_keepalive_next(0u) == 1u && dcc_video_keepalive_next(1u) == 2u && dcc_video_keepalive_next(65534u) == 65535u, "the counter counts up from 1 and is never 0 after the first packet");
+    CHECK(dcc_video_keepalive_next(65535u) == 1u, "65535 is followed by 1, not by 0");
+    CHECK(dcc_video_keepalive_next(0x10000u) == 1u && dcc_video_keepalive_next(0x1ffffu) == 1u && dcc_video_keepalive_next(0xffff0001u) == 2u, "bits above 16 are ignored");
+    {   uint32_t c = 0u, k, zero = 0u;
+        for (k = 0; k < 140000u; ++k) { c = dcc_video_keepalive_next(c); if (!c || c > 65535u) ++zero; }
+        CHECK(zero == 0u && c == ((140000u - 1u) % 65535u) + 1u, "140000 keepalives: never 0, never above 65535, two wraps");
+    }
+    /* a frame, then keepalives: the lower half and everything else stays as the frame left it */
+    CHECK(dcc_video_slot_publish(&slot,first,sizeof(first),77,DCC_VIDEO_FLAG_ACTIVE|DCC_VIDEO_FLAG_IDR) == 0, "a frame before the keepalives");
+    seq_before = slot.sequence;
+    CHECK(dcc_video_slot_set_keepalive(&slot, 5u) == 0 && dcc_video_slot_keepalive(&slot) == 5u, "5 stored and read back");
+    CHECK((slot.flags & DCC_VIDEO_FLAG_MASK) == (DCC_VIDEO_FLAG_ACTIVE|DCC_VIDEO_FLAG_IDR) && (slot.flags >> 16) == 5u, "lower half unchanged, upper half 5");
+    CHECK(slot.sequence == seq_before && slot.length == sizeof(first) && slot.pts90k_low == 77u && memcmp(slot.data, first, sizeof(first)) == 0, "sequence, length, pts and data are not touched by a keepalive store");
+    CHECK(dcc_video_slot_set_keepalive(&slot, 0x12345u) == 0 && dcc_video_slot_keepalive(&slot) == 0x2345u && (slot.flags & DCC_VIDEO_FLAG_MASK) == (DCC_VIDEO_FLAG_ACTIVE|DCC_VIDEO_FLAG_IDR), "the count is masked to 16 bits, the lower half stays");
+    CHECK(dcc_video_slot_set_keepalive(&slot, 65535u) == 0 && dcc_video_slot_keepalive(&slot) == 65535u, "65535 fits");
+    /* the reader: the counter is not in its flags, the frame is the same frame, the sequence says nothing new happened */
+    sequence = 0;
+    CHECK(dcc_video_slot_read(&slot,&sequence,output,sizeof(output),&length,&pts,&flags) == 1 && flags == (DCC_VIDEO_FLAG_ACTIVE|DCC_VIDEO_FLAG_IDR) && pts == 77u && length == sizeof(first), "read: the flags come back without the counter bits");
+    CHECK(dcc_video_slot_set_keepalive(&slot, 1u) == 0 && dcc_video_slot_read(&slot,&sequence,output,sizeof(output),&length,&pts,&flags) == 0, "a keepalive is not a new frame: the reader has nothing new");
+    /* a publish keeps what it is given: with the counter bits they are in the word, without them the counter is gone (the receiver always ORs its counter in) */
+    CHECK(dcc_video_slot_publish(&slot,delta,sizeof(delta),78,DCC_VIDEO_FLAG_ACTIVE | (9u << 16)) == 0 && dcc_video_slot_keepalive(&slot) == 9u, "a publish with counter bits stores them");
+    CHECK(dcc_video_slot_read(&slot,&sequence,output,sizeof(output),&length,&pts,&flags) == 1 && flags == DCC_VIDEO_FLAG_ACTIVE && pts == 78u, "and the reader gets the frame flags only");
+    CHECK(dcc_video_slot_publish(&slot,delta,sizeof(delta),79,DCC_VIDEO_FLAG_ACTIVE) == 0 && dcc_video_slot_keepalive(&slot) == 0u, "a publish without counter bits clears them (the receiver passes its counter with every publish)");
+    /* the stop marker with counter bits is a stop marker; an empty frame with counter bits is still not */
+    CHECK(dcc_video_slot_publish(&slot,NULL,0,0,DCC_VIDEO_FLAG_STOP | (123u << 16)) == 0, "a stop marker with counter bits is accepted by the writer (mask 0xFFFF)");
+    CHECK(dcc_video_slot_read(&slot,&sequence,output,sizeof(output),&length,&pts,&flags) == 1 && length == 0 && flags == DCC_VIDEO_FLAG_STOP && dcc_video_slot_keepalive(&slot) == 123u, "read back as a plain stop marker, the counter is available separately");
+    CHECK(dcc_video_slot_publish(&slot,NULL,0,0,DCC_VIDEO_FLAG_ACTIVE | (123u << 16)) == -1, "an empty ACTIVE frame with counter bits is still refused");
+    CHECK(dcc_video_slot_publish(&slot,NULL,0,0,(DCC_VIDEO_FLAG_STOP | DCC_VIDEO_FLAG_ACTIVE) | (1u << 16)) == -1, "a stop marker is exactly STOP in the lower half");
+    CHECK(dcc_video_slot_publish(&slot,NULL,0,0,0u | (1u << 16)) == -1, "nothing in the lower half and no data: refused");
+    /* the reader's check "length 0 and not a stop marker" looks at the masked flags too */
+    CHECK(dcc_video_slot_publish(&slot,delta,sizeof(delta),80,DCC_VIDEO_FLAG_ACTIVE) == 0, "a frame");
+    slot.length = 0u; slot.flags = DCC_VIDEO_FLAG_ACTIVE | (7u << 16);
+    CHECK(dcc_video_slot_read(&slot,&sequence,output,sizeof(output),&length,&pts,&flags) == -1, "length 0, ACTIVE with counter bits, sequence standing still: -1");
+    slot.flags = DCC_VIDEO_FLAG_STOP | (7u << 16);
+    slot.sequence += 2u;
+    CHECK(dcc_video_slot_read(&slot,&sequence,output,sizeof(output),&length,&pts,&flags) == 1 && flags == DCC_VIDEO_FLAG_STOP, "length 0, STOP with counter bits: a valid stop marker");
+    /* bad slots: no store, no value */
+    CHECK(dcc_video_slot_set_keepalive(NULL, 3u) == -1 && dcc_video_slot_keepalive(NULL) == 0u, "no slot: -1 and 0");
+    slot.magic ^= 1u;
+    CHECK(dcc_video_slot_set_keepalive(&slot, 3u) == -1 && dcc_video_slot_keepalive(&slot) == 0u, "a wrong magic: no store, no value");
+    slot.magic ^= 1u;
+    slot.version = 1u;
+    CHECK(dcc_video_slot_set_keepalive(&slot, 3u) == -1 && dcc_video_slot_keepalive(&slot) == 0u, "an old version: no store, no value");
+    slot.version = DCC_VIDEO_SLOT_VERSION;
+
     /* the way back: need events count the requests, the reasons are a mask, and null is harmless */
     dcc_video_slot_init(&slot);
     CHECK(dcc_video_slot_need_events(&slot) == 0u && dcc_video_slot_need_reasons(&slot) == 0u, "no request in a fresh slot");

@@ -17,5 +17,17 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/Maneuver.java" \
   "$HERE/src/mst2/eu/cluster/Guard.java" \
   "$HERE/src/mst2/eu/cluster/Stage.java" \
-  "$HERE/test/mst2/eu/cluster/Check.java"
+  "$HERE/src/mst2/eu/cluster/ClusterRules.java" \
+  "$HERE/src/mst2/eu/cluster/StreamRecoveryLogic.java" \
+  "$HERE/src/mst2/eu/cluster/CarrierState.java" \
+  "$HERE/src/mst2/eu/cluster/MapSwitchRules.java" \
+  "$HERE/src/mst2/eu/cluster/VideoLease.java" \
+  "$HERE/src/mst2/eu/cluster/InstructionsFile.java" \
+  "$HERE/src/mst2/eu/cluster/HmiTrace.java" \
+  "$HERE/src/mst2/eu/cluster/ArrowChain.java" \
+  "$HERE/test/mst2/eu/cluster/Check.java" \
+  "$HERE/test/mst2/eu/cluster/ClusterCheck.java" \
+  "$HERE/test/mst2/eu/cluster/ChainCheck.java"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.Check
+"$JAVA" -cp "$OUT" mst2.eu.cluster.ClusterCheck
+"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.ChainCheck

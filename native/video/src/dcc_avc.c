@@ -19,6 +19,9 @@ static int append_parameter(struct dcc_avc *avc, const uint8_t *data, size_t len
     return 0;
 }
 
+static int loose_trailing;
+void dcc_avc_loose(int on) { loose_trailing = on ? 1 : 0; }
+
 int dcc_avc_configure(struct dcc_avc *avc, const uint8_t *data, size_t length)
 {
     size_t offset = 6;
@@ -48,10 +51,11 @@ int dcc_avc_configure(struct dcc_avc *avc, const uint8_t *data, size_t length)
     }
     /* High profiles (100, 110, 122, 144) may end with the four extension bytes chroma_format, bit depths and the SPS-extension count
      * (x264/ffmpeg write them; found with a real High 3.1 stream). Anything else after the PPS is refused as before. */
-    if (offset != length) {
+    if (offset != length && !loose_trailing) {
         int high = data[1] == 100 || data[1] == 110 || data[1] == 122 || data[1] == 144;
-        if (!high || length - offset != 4u || (data[offset] & 0xfcu) != 0xfcu || (data[offset + 1u] & 0xf8u) != 0xf8u ||
-            (data[offset + 2u] & 0xf8u) != 0xf8u || data[offset + 3u] != 0u) return -1;
+        /* beta.24: the iPhone's own avcC (measured in the car, Apple's encoder, High 3.1) ends with the four bytes 02 00 00 00 instead of the x264 form fd f8 f8 00: any four bytes
+         * are accepted when the last one, the number of SPS extensions, is 0. Refusing them cut the video at every configuration (once per key frame). */
+        if (!high || length - offset != 4u || data[offset + 3u] != 0u) return -1;
     }
     *avc = next;
     return 0;

@@ -2,6 +2,7 @@
 #define DCC_GUARD_H
 
 #include "dcc_qnx.h"
+#include "dcc_stage.h"   /* beta.26: the line "PROTECTION TRIPPED" goes to the shared event log as well (dcc_stage_event) */
 
 /* Self-protection of the hooks (the idea is taken from perkthefox/mst2-cluster-nav: whatever goes wrong, the mod takes itself out and the
  * unit runs stock). The marks below live in RAM (/dev/shmem), so they protect against a part that keeps dying within one boot; they do NOT
@@ -9,12 +10,16 @@
  * persistence partition. The uninstall card remains the way out in every case.
  *
  *  - Kill switch: a file named mst2-eu-disable in /dev/shmem, /sdc0 or /sdc1 (the SD card) makes every part pass through. Checked at the
- *    start of a part and at every decision point (never needs a restart for the parts that look again).
+ *    start of a part and at every decision point (never needs a restart for the parts that look again). Since beta.25 also the file
+ *    /persistence/mst2-eu-off (the working Delphi system has the same one): it survives a reset of the unit, so it is the switch for a mod that
+ *    has to stay off without any card in the unit; only looked for (open + close), never created by us, and the uninstaller removes it.
  *  - Own process only (beta.14): a child process inherits LD_PRELOAD from its parent, so the library is loaded there too. Each part asks whether
  *    the program it runs in is the one it was made for (it exports a symbol that no other program of the firmware defines); in any other process
  *    it does nothing and leaves every mark alone.
  *  - Boot-loop breaker (beta.14, dcc_boot.h): a journal on /persistence counts boots that did not stay up and switches every part off
- *    before it acts when too many follow each other; the first boot after an install is a trial run.
+ *    before it acts when too many follow each other; the first boot after an install is a trial run. Since beta.25 a tripped breaker is ONE
+ *    visible line per process, "PROTECTION TRIPPED: ...", in the guard log and the event log (the ladder of the CarPlay hooks writes the same
+ *    words when it reaches level X, dcc_ap.h), and a confirmation that did not work is repeated, at most 12 times, before "boot confirm gave up".
  *  - Crash marks: each part writes "1" to /dev/shmem/mst2-eu-busy-<part> when it starts working and "0" when it ends cleanly (DT_FINI, or
  *    for mm-ipod the end of the first identification). A "1" found at the next start means the previous start died at work: that is a
  *    strike (/dev/shmem/mst2-eu-strikes-<part>, one digit). Three strikes in one boot create /dev/shmem/mst2-eu-off-<part>, and the part
@@ -85,7 +90,7 @@ static inline void dcc_guard_note(const char *part, const char *text)
 static inline int dcc_guard_killed(void)
 {
     return dcc_guard_exists("/dev/shmem/mst2-eu-disable") || dcc_guard_exists("/sdc0/mst2-eu-disable") ||
-           dcc_guard_exists("/sdc1/mst2-eu-disable");
+           dcc_guard_exists("/sdc1/mst2-eu-disable") || dcc_guard_exists("/persistence/mst2-eu-off");
 }
 
 #include "dcc_boot.h"
@@ -130,7 +135,10 @@ static inline int dcc_guard_start(const char *part)
         return 0;
     }
     if (dcc_guard_killed()) {
-        dcc_guard_note(part, "kill switch file present, part off");
+        if (dcc_boot_kill_is_ours()) {   /* beta.25: the breaker made this file: say PROTECTION TRIPPED once for this process, and the part's own note says why it is off */
+            dcc_boot_tripped_seen();
+            dcc_guard_note(part, "boot-loop breaker: part off for this boot");
+        } else dcc_guard_note(part, "kill switch file present, part off");
         return 0;
     }
     dcc_guard_cat(off, sizeof(off), "/dev/shmem/mst2-eu-off-", part);

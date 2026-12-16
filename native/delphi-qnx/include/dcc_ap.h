@@ -29,6 +29,9 @@
  *
  * An attempt is one phone connection: it begins with the first /info or SETUP of the connection (the journal says "open" BEFORE the answer is
  * changed, fsync and read-back) and ends with the TearDown of the whole session.
+ * beta.26: the hooks (/info, SETUP, TearDown) run in the stack thread of the phone's connection and no longer wait for the flash: they write and read back the
+ * journal and the log lines as before, and the fsync follows at once from a thread of its own (struct dcc_ap_run: defer / sync_due, dcc_ap_run_flush()). The
+ * order and the levels are unchanged; only the flush to the partition is behind the answer by the time a thread needs to start.
  *   good   the connection stayed up DCC_AP_STABLE_MS (or ended after that): strikes cleared, the level goes one up if it is below the cap
  *   bad    the phone ended the connection sooner than that: one strike
  *   open   a process that starts and finds "open" in the journal: the last attempt never ended (crash, reset, power off in the first seconds): one strike
@@ -39,6 +42,10 @@
  * Appended, never read by the mod, moved to the same name + ".1" at the start of a process once it is bigger than DCC_AP_LOG_LIMIT, and no line is
  * written once the file has DCC_AP_LOG_HARD bytes (the early lines are the interesting ones). Key lines are flushed with fsync so that they survive a
  * reset of the radio.
+ *
+ * beta.25, visibility: when the ladder stands at 'X' (the protection has tripped for the CarPlay hooks) the log says so in ONE line, "PROTECTION TRIPPED:
+ * CarPlay hooks off ...": once when the level goes down to 'X', and once per process start while it stays there. That line may use a small reserve
+ * (DCC_AP_LOG_RESERVE) beyond DCC_AP_LOG_HARD, so a full log cannot swallow it. The thresholds and the ladder are unchanged.
  *
  * No usable journal at the start of a process (it can be neither read nor written): the hooks are not installed at all. The ladder is what limits the
  * damage of a bad level; without it the radio keeps its stock CarPlay. A journal that fails in the middle of a run leaves the running connection at
@@ -58,8 +65,11 @@
 #define DCC_AP_STABLE_MS 15000u
 #define DCC_AP_LOG_LIMIT 6000
 #define DCC_AP_LOG_HARD 12000
+#define DCC_AP_LOG_RESERVE 400   /* only the PROTECTION TRIPPED line may go beyond DCC_AP_LOG_HARD, by this much */
 #define DCC_AP_LEVEL_OFF 'X'
-#define DCC_AP_START_LEVEL '0'
+#ifndef DCC_AP_START_LEVEL   /* the host test of the rung mechanics defines '0' */
+#define DCC_AP_START_LEVEL '3'   /* beta.22: a fresh install starts at the top level at once (no more rungs 0..2); two bad attempts in a row still take it down */
+#endif
 #define DCC_AP_TOP_LEVEL '3'
 
 struct dcc_ap_state {
@@ -136,8 +146,9 @@ static inline int dcc_ap_load(struct dcc_ap_state *s)
     return dcc_ap_parse(buf, (unsigned)n, s);
 }
 
-/* 1 = written, flushed and read back identically */
-static inline int dcc_ap_store(const struct dcc_ap_state *s)
+/* 1 = written, (flushed when sync = 1) and read back identically. sync = 0 (beta.26) is for the callers that must not wait for the partition (the hooks in the
+ * stack thread of the phone's connection): the record is written and read back as before, the flush follows at once from another thread (dcc_ap_run_flush). */
+static inline int dcc_ap_store_ex(const struct dcc_ap_state *s, int sync)
 {
     char text[DCC_AP_RECORD + 1];
     struct dcc_ap_state back;
@@ -146,11 +157,29 @@ static inline int dcc_ap_store(const struct dcc_ap_state *s)
     fd = open(DCC_AP_JOURNAL, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return 0;
     ok = write(fd, text, DCC_AP_RECORD) == (ssize_t)DCC_AP_RECORD;
-    if (ok && fsync(fd) != 0) ok = 0;
+    if (ok && sync && fsync(fd) != 0) ok = 0;
     if (close(fd) != 0) ok = 0;
     if (!ok) return 0;
     return dcc_ap_load(&back) == 1 && back.level == s->level && back.cap == s->cap && back.strikes == s->strikes &&
            back.open == s->open && back.starts == s->starts;
+}
+
+/* 1 = written, flushed and read back identically */
+static inline int dcc_ap_store(const struct dcc_ap_state *s)
+{
+    return dcc_ap_store_ex(s, 1);
+}
+
+/* Flushes an existing file to the partition (fsync on a write-only descriptor; nothing is created, truncated or changed). 1 = flushed, 0 = no such file or the
+ * flush failed. */
+static inline int dcc_ap_sync_file(const char *path)
+{
+    int fd = open(path, O_WRONLY);
+    int ok;
+    if (fd < 0) return 0;
+    ok = fsync(fd) == 0;
+    if (close(fd) != 0) ok = 0;
+    return ok;
 }
 
 /* DCC_AP_STRIKES_MAX strikes: one level down ('0' goes to 'X'), the cap follows, the strikes start again. 1 = the level went down. */
@@ -224,8 +253,8 @@ static inline void dcc_ap_log_rotate(void)
     }
 }
 
-/* Appends one line. sync = 1: flushed to the partition (fsync) before returning. */
-static inline void dcc_ap_log(const struct dcc_ap_state *s, uint32_t ms, const char *text, int have_number, uint32_t number, int sync)
+/* Appends one line while the file is shorter than limit bytes. sync = 1: flushed to the partition (fsync) before returning. */
+static inline void dcc_ap_log_to(const struct dcc_ap_state *s, uint32_t ms, const char *text, int have_number, uint32_t number, int sync, int limit)
 {
     char line[200];
     unsigned n = 0;
@@ -244,11 +273,36 @@ static inline void dcc_ap_log(const struct dcc_ap_state *s, uint32_t ms, const c
     fd = open(DCC_AP_LOG, O_WRONLY | O_CREAT, 0644);
     if (fd < 0) return;
     end = lseek(fd, 0, SEEK_END);
-    if (end >= 0 && end < DCC_AP_LOG_HARD) {
+    if (end >= 0 && end < limit) {
         (void)write(fd, line, n);
         if (sync) (void)fsync(fd);
     }
     close(fd);
+}
+
+/* Appends one line. sync = 1: flushed to the partition (fsync) before returning. */
+static inline void dcc_ap_log(const struct dcc_ap_state *s, uint32_t ms, const char *text, int have_number, uint32_t number, int sync)
+{
+    dcc_ap_log_to(s, ms, text, have_number, number, sync, DCC_AP_LOG_HARD);
+}
+
+/* The line of a tripped ladder (see the texts below): allowed a small reserve beyond the hard limit. A following line with sync = 1 flushes it too
+ * (same file), so a caller that writes one right after does not need sync here. */
+static inline void dcc_ap_log_trip(const struct dcc_ap_state *s, uint32_t ms, const char *text, int sync)
+{
+    dcc_ap_log_to(s, ms, text, 0, 0, sync, DCC_AP_LOG_HARD + DCC_AP_LOG_RESERVE);
+}
+
+/* beta.25: the texts of the PROTECTION TRIPPED line of the ladder. */
+#define DCC_AP_TRIP_DOWN "PROTECTION TRIPPED: CarPlay hooks off from the next connection on (ladder level X): two bad attempts in a row, reinstall or rearm file ends it"
+#define DCC_AP_TRIP_START_OPEN "PROTECTION TRIPPED: CarPlay hooks off (ladder level X): the last attempt never ended and was the second strike, reinstall or rearm file ends it"
+#define DCC_AP_TRIP_START_STORED "PROTECTION TRIPPED: CarPlay hooks stay off (ladder level X from an earlier connection), reinstall or rearm file ends it"
+
+/* After dcc_ap_run_start(): NULL when the ladder does not stand at 'X', else the text of the one line this process writes. bits = what dcc_ap_start() said. */
+static inline const char *dcc_ap_trip_start_text(unsigned bits, const struct dcc_ap_state *s)
+{
+    if (s->level != DCC_AP_LEVEL_OFF) return NULL;
+    return (bits & 2u) ? DCC_AP_TRIP_START_OPEN : DCC_AP_TRIP_START_STORED;
 }
 
 /* ---- what one process knows about its connections (the part that runs in the hooks) ---- */
@@ -264,6 +318,12 @@ struct dcc_ap_run {
     volatile int lock;        /* one thread judges at a time */
     uint32_t start_ms, end_ms;
     uint32_t good, bad, up, down, store_fail, begins, seconds, unfinished;
+    /* beta.26: the hooks run in the stack thread of the phone's connection and must not wait for the flash. defer = 1: the journal is written and read back at once
+     * but not flushed (no fsync); sync_due says a flush is owed, and the caller does it from another thread right after (dcc_ap_run_flush). The order is
+     * unchanged: the journal says "open" (in the file, visible to every later start of the process) BEFORE the answer is changed; what is delayed is only the
+     * flush to the partition, by the time a thread needs to start. A reset of the radio inside that moment can lose the mark; a crash of the process cannot. */
+    volatile int defer;
+    volatile int sync_due;
 };
 
 #define DCC_AP_GOOD 1u            /* flags of a judgement */
@@ -271,6 +331,13 @@ struct dcc_ap_run {
 #define DCC_AP_UP 4u              /* the level for the next connection went up / down */
 #define DCC_AP_DOWN 8u
 #define DCC_AP_STORE_FAILED 16u   /* the journal could not be written: from now on no records and no levels */
+
+/* After a judgement (DCC_AP_* flags): 1 = this judgement took the level down to 'X', the caller writes DCC_AP_TRIP_DOWN, once. A judgement that
+ * does not lower the level, or lowers it to 1..3, is not a trip. */
+static inline int dcc_ap_tripped_by(unsigned flags, const struct dcc_ap_state *s)
+{
+    return (flags & DCC_AP_DOWN) != 0 && s->level == DCC_AP_LEVEL_OFF;
+}
 
 static inline void dcc_ap_run_init(struct dcc_ap_run *r)
 {
@@ -298,6 +365,27 @@ static inline int dcc_ap_run_start(struct dcc_ap_run *r, int *read_result, unsig
     return r->st.level != DCC_AP_LEVEL_OFF;
 }
 
+/* The journal of the running process: with the flush now (defer = 0) or owed (defer = 1). 1 = written and read back. */
+static inline int dcc_ap_run_store(struct dcc_ap_run *r)
+{
+    int ok = dcc_ap_store_ex(&r->st, r->defer ? 0 : 1);
+    if (ok && r->defer) r->sync_due = 1;
+    return ok;
+}
+
+/* The flush that dcc_ap_run_store() owes (defer = 1). 0 = nothing was owed, 1 = flushed, -1 = the flush failed: the journal is treated like one that cannot
+ * be written (r->ok = 0: no more levels or records, the running connection stays as it is). Called from a thread that may wait. */
+static inline int dcc_ap_run_flush(struct dcc_ap_run *r)
+{
+    if (!r->sync_due) return 0;
+    r->sync_due = 0;
+    __sync_synchronize();
+    if (dcc_ap_sync_file(DCC_AP_JOURNAL)) return 1;
+    ++r->store_fail;
+    r->ok = 0;
+    return -1;
+}
+
 /* Judges the running attempt with the lock already taken. */
 static inline unsigned dcc_ap_run_judge_locked(struct dcc_ap_run *r, uint32_t now)
 {
@@ -311,7 +399,7 @@ static inline unsigned dcc_ap_run_judge_locked(struct dcc_ap_run *r, uint32_t no
             if (verdict) { flags |= DCC_AP_GOOD; ++r->good; if (dcc_ap_good(&r->st)) { flags |= DCC_AP_UP; ++r->up; } }
             else { flags |= DCC_AP_BAD; ++r->bad; if (dcc_ap_bad(&r->st)) { flags |= DCC_AP_DOWN; ++r->down; } }
             r->open = 0;
-            if (!dcc_ap_store(&r->st)) { flags |= DCC_AP_STORE_FAILED; ++r->store_fail; r->ok = 0; }
+            if (!dcc_ap_run_store(r)) { flags |= DCC_AP_STORE_FAILED; ++r->store_fail; r->ok = 0; }
         }
     }
     return flags;
@@ -357,7 +445,7 @@ static inline int dcc_ap_run_begin(struct dcc_ap_run *r, uint32_t now, unsigned 
     r->level = r->ok ? r->st.level : '0';
     if (r->ok && r->level != DCC_AP_LEVEL_OFF) {
         dcc_ap_begin(&r->st);
-        if (dcc_ap_store(&r->st)) { __sync_synchronize(); r->open = 1; }
+        if (dcc_ap_run_store(r)) { __sync_synchronize(); r->open = 1; }
         else { r->st.open = 0; r->ok = 0; ++r->store_fail; r->level = '0'; }
     }
     r->ready = 1;

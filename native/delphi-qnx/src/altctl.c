@@ -53,7 +53,14 @@ int dcc_altctl_step(struct dcc_altctl *c, uint32_t now, const struct dcc_altctl_
     if (!c || !p) return DCC_ALTCTL_NONE;
     recovery_track(c, now, p);
     if (c->pending) {
-        if (since(now, c->last_sent) < DCC_ALTCTL_PENDING_MS) return DCC_ALTCTL_NONE;
+        if (since(now, c->last_sent) < DCC_ALTCTL_PENDING_MS) {
+            /* a recovery request is due but another command is still in flight: counted once per due time (the diagnosis shows how often it had to wait) */
+            if (c->rec_open && c->rec_tries < DCC_ALTCTL_REC_MAX_TRIES && reached(now, c->rec_due) && c->rec_deferred_for != c->rec_due) {
+                c->rec_deferred_for = c->rec_due;
+                ++c->rec_deferred;
+            }
+            return DCC_ALTCTL_NONE;
+        }
         c->pending = 0;   /* the completion never came: go on */
     }
     if (!c->show_sent) {
@@ -70,8 +77,8 @@ int dcc_altctl_step(struct dcc_altctl *c, uint32_t now, const struct dcc_altctl_
             return DCC_ALTCTL_RECOVER;
         }
     }
-    if (!p->frames && c->show_sent < DCC_ALTCTL_SHOW_MAX && since(now, c->last_show) >= DCC_ALTCTL_SHOW_RETRY_MS)
-        return DCC_ALTCTL_SHOW;
+    if (!p->frames && c->show_last_failed && c->show_sent < DCC_ALTCTL_SHOW_MAX && since(now, c->last_show) >= DCC_ALTCTL_SHOW_RETRY_MS)
+        return DCC_ALTCTL_SHOW;   /* beta.26: a repeat only after an error, at most DCC_ALTCTL_SHOW_MAX in all */
     return DCC_ALTCTL_NONE;
 }
 
@@ -82,16 +89,15 @@ void dcc_altctl_sent(struct dcc_altctl *c, int action, uint32_t now, int32_t res
     if (action == DCC_ALTCTL_SHOW) {
         ++c->show_sent;
         c->last_show = now;
-        if (result) { ++c->show_refused; c->show_status = (uint32_t)result; return; }
+        if (result) { ++c->show_refused; c->show_status = (uint32_t)result; c->show_last_failed = 1; return; }
     } else if (action == DCC_ALTCTL_KEYFRAME) {
         ++c->key_sent;
         c->last_key = now;
         if (result) { ++c->key_refused; c->key_status = (uint32_t)result; return; }
     } else if (action == DCC_ALTCTL_RECOVER) {
-        uint32_t backoff = DCC_ALTCTL_REC_FIRST_MS << (c->rec_tries > 3u ? 3u : c->rec_tries);   /* 1, 2, 4, 8 s */
+        uint32_t backoff = dcc_altctl_rec_wait_ms(c->rec_tries);   /* 0.25, 0.5, 1, 2, 4, 8 s, then 8 s */
         ++c->rec_requests;
         ++c->rec_tries;
-        if (backoff > DCC_ALTCTL_REC_BACKOFF_MAX_MS) backoff = DCC_ALTCTL_REC_BACKOFF_MAX_MS;
         c->rec_due = now + backoff;
         if (result) { ++c->rec_refused; c->rec_status = (uint32_t)result; return; }
     } else {
@@ -105,6 +111,7 @@ void dcc_altctl_done(struct dcc_altctl *c, int action, int32_t status)
     if (!c) return;
     if (action == DCC_ALTCTL_SHOW) {
         c->show_status = (uint32_t)status;
+        c->show_last_failed = status ? 1u : 0u;
         if (status) ++c->show_failed; else ++c->show_ok;
     } else if (action == DCC_ALTCTL_KEYFRAME) {
         c->key_status = (uint32_t)status;

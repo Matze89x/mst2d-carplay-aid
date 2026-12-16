@@ -21,7 +21,16 @@
  * DCC_BOOT_RUNS_OK. A tripped breaker creates the RAM kill file, so parts already running stand down at their next decision and the HMI bundle
  * does nothing. The other parts read the decision from /dev/shmem/mst2-eu-boot-state.
  * No usable journal (partition not writable): the parts run as before beta.14 (RAM marks and the SD kill switch only) and the RAM file
- * mst2-eu-boot-nojournal says so. The installer refuses to install in that case unless the card carries schutz-optional.txt. */
+ * mst2-eu-boot-nojournal says so. The installer refuses to install in that case unless the card carries schutz-optional.txt.
+ *
+ * beta.25, confirmation: the confirmation of a boot is no longer tried only once. One failed write (full or busy partition, a fsync that
+ * fails) used to leave this boot unconfirmed for good, and a few such boots in a row tripped the breaker although nothing was wrong with the
+ * parts. Now a failed attempt is repeated (DCC_BOOT_RETRY_MS at the earliest after the last one, DCC_BOOT_RETRY_MAX attempts per process), in
+ * the tick of the caller, never in a loop that waits. After the last attempt the process says "boot confirm gave up" once. The decision "may I
+ * try now" and the bookkeeping are plain functions (struct dcc_boot_retry) so that the host test can run them with a fake clock.
+ * beta.25, visibility: a tripped breaker is written as ONE line "PROTECTION TRIPPED: <reason>" per process (log /dev/shmem/mst2-eu-rgi.log
+ * and event log /dev/shmem/mst2-eu-stage-events.log; the SD logger copies both), so that nobody has to piece it together from the notes of the
+ * parts. The thresholds, the journal format and the order of the processes are unchanged. */
 
 #ifndef DCC_BOOT_JOURNAL
 #define DCC_BOOT_JOURNAL "/persistence/mst2-eu-boot.dat"
@@ -38,6 +47,9 @@
 #define DCC_BOOT_STABLE_MS 120000u
 #define DCC_BOOT_WAIT_MS 1500
 #define DCC_BOOT_RECORD 15u
+#define DCC_BOOT_RETRY_MS 10000u    /* a confirmation that failed is tried again after this long at the earliest (measured from the end of the failed attempt) */
+#define DCC_BOOT_RETRY_MAX 12u      /* attempts per process, the first one included; then it gives up and says so */
+#define DCC_BOOT_TRIP_TEXT "PROTECTION TRIPPED: "   /* the line the diagnosis looks for */
 
 struct dcc_boot_record {
     char phase;       /* 'P', 'O' or 'T' */
@@ -47,6 +59,7 @@ struct dcc_boot_record {
 
 static int dcc_boot_cached = -1;   /* per process: this boot's decision (-1 = not asked yet) */
 static int dcc_boot_confirmed;
+static int dcc_boot_dirty;         /* per process: a confirmation of this process was written but did not go through (fsync or read-back failed): the file may hold the record in the cache only */
 
 static inline unsigned dcc_boot_check(const char *text, unsigned length)
 {
@@ -118,6 +131,36 @@ static inline int dcc_boot_write(const struct dcc_boot_record *r)
     return dcc_boot_read(&back) == 1 && back.phase == r->phase && back.boots == r->boots && back.reason == r->reason;
 }
 
+/* beta.25: the one visible line of a tripped breaker: "PROTECTION TRIPPED: <before><number><after>" into the guard log and into the event
+ * log (time 0: this runs in the start code, where the clock is not asked). The line is kept below the 160 bytes of dcc_guard_note(). */
+static int dcc_boot_trip_said;   /* per process: its one PROTECTION TRIPPED line is written */
+
+static inline void dcc_boot_tripped(const char *before, int have_number, unsigned number, const char *after)
+{
+    char text[136];
+    unsigned n = dcc_stage_text(text, sizeof(text), 0, DCC_BOOT_TRIP_TEXT);
+    dcc_boot_trip_said = 1;
+    n = dcc_stage_text(text, sizeof(text), n, before);
+    if (have_number) n = dcc_stage_number(text, sizeof(text), n, number);
+    n = dcc_stage_text(text, sizeof(text), n, after);
+    text[n] = 0;
+    dcc_guard_note("boot", text);
+    dcc_stage_event("boot", 0, text, 0, 0);
+}
+
+/* A process that does not decide but finds the breaker tripped (the kill file the deciding process made, or the state file): its one line. */
+static inline void dcc_boot_tripped_seen(void)
+{
+    if (dcc_boot_trip_said) return;
+    dcc_boot_tripped("the boot-loop breaker holds every part off in this boot (decided by the first process, journal phase T)", 0, 0, "");
+}
+
+/* 1 = the RAM kill file is the one of the breaker (its text starts with "boot-loop"), not a switch somebody put there */
+static inline int dcc_boot_kill_is_ours(void)
+{
+    return dcc_guard_first(DCC_BOOT_KILL) == 'b';
+}
+
 /* The deciding process only. 1 = parts may run. */
 static inline int dcc_boot_decide(void)
 {
@@ -125,7 +168,7 @@ static inline int dcc_boot_decide(void)
     int rc = dcc_boot_read(&r);
     unsigned limit;
     if (rc == 1 && r.phase == 'T') {
-        dcc_guard_note("boot", "breaker tripped earlier: every part stays off");
+        dcc_boot_tripped("journal phase T (earlier boot, boots counted: ", 1, r.boots, "): every part stays off, reinstall or rearm file ends it");
         dcc_guard_put(DCC_BOOT_KILL, "boot-loop breaker tripped\n");
         return 0;
     }
@@ -137,8 +180,8 @@ static inline int dcc_boot_decide(void)
     r.boots++;
     if (r.boots > limit) {
         r.phase = 'T'; r.reason = 'B';
-        (void)dcc_boot_write(&r);
-        dcc_guard_note("boot", "too many boots in a row that did not stay up: breaker tripped, every part off");
+        if (dcc_boot_write(&r)) dcc_boot_tripped("boot ", 1, r.boots, " in a row did not stay up: every part off now, journal phase T (reinstall or rearm file ends it)");
+        else dcc_boot_tripped("boot ", 1, r.boots, " in a row did not stay up: every part off for THIS boot (journal not written)");
         dcc_guard_put(DCC_BOOT_KILL, "boot-loop breaker tripped\n");
         return 0;
     }
@@ -166,22 +209,115 @@ static inline int dcc_boot_allowed(void)
     }
     for (waited = 0; waited < DCC_BOOT_WAIT_MS; waited += 10) {
         c = (char)dcc_guard_first(DCC_BOOT_STATE);
-        if (c == '1' || c == '0') { dcc_boot_cached = (c == '1'); return dcc_boot_cached; }
+        if (c == '1' || c == '0') {
+            dcc_boot_cached = (c == '1');
+            if (!dcc_boot_cached) dcc_boot_tripped_seen();
+            return dcc_boot_cached;
+        }
         delay(10);
     }
     dcc_boot_cached = 0;   /* the deciding process did not finish: stay out of the way */
     return 0;
 }
 
-/* The radio has stayed up: confirm this install. Only after an allowed boot, only an existing valid journal, idempotent. */
-static inline void dcc_boot_confirm(void)
+/* Results of dcc_boot_confirm(). Only the negative ones are worth another attempt. */
+#define DCC_BOOT_CONFIRM_DONE 1        /* confirmed (now, or it was already) */
+#define DCC_BOOT_CONFIRM_NOTHING 0     /* nothing to confirm in this process, and there will be nothing later either: no allowed boot, no usable journal, journal tripped */
+#define DCC_BOOT_CONFIRM_NOWRITE (-1)  /* the journal could not be written (or not read back) */
+#define DCC_BOOT_CONFIRM_NOREAD (-2)   /* the journal could not be read, or what is in it is not a valid record (the other confirmer may be writing it just now) */
+
+/* The radio has stayed up: confirm this install. Only after an allowed boot, only an existing valid journal, idempotent. Never creates a journal,
+ * never touches a tripped one (phase T is only left by a reinstall or the rearm file, never by a boot that stayed up). */
+static inline int dcc_boot_confirm(void)
 {
     struct dcc_boot_record r;
-    if (dcc_boot_confirmed || dcc_boot_cached != 1 || dcc_guard_exists(DCC_BOOT_NOJOURNAL)) return;
-    if (dcc_boot_read(&r) != 1 || r.phase == 'T') return;
-    if (r.phase == 'O' && r.boots == 0) { dcc_boot_confirmed = 1; return; }
+    int rc;
+    if (dcc_boot_confirmed) return DCC_BOOT_CONFIRM_DONE;
+    if (dcc_boot_cached != 1 || dcc_guard_exists(DCC_BOOT_NOJOURNAL)) return DCC_BOOT_CONFIRM_NOTHING;
+    rc = dcc_boot_read(&r);   /* every attempt looks first: a tripped journal is never touched and a journal that is gone (reinstall, uninstall) is never created, also after a failed write of our own */
+    if (rc == 1 && r.phase == 'T') return DCC_BOOT_CONFIRM_NOTHING;
+    if (rc < 0) return DCC_BOOT_CONFIRM_NOREAD;
+    if (!dcc_boot_dirty) {   /* after a write of our own that did not go through the record may already read "confirmed" from the cache (or be cut): it still has to be flushed, so write again */
+        if (rc != 1) return DCC_BOOT_CONFIRM_NOREAD;
+        if (r.phase == 'O' && r.boots == 0) { dcc_boot_confirmed = 1; return DCC_BOOT_CONFIRM_DONE; }
+    }
     r.phase = 'O'; r.boots = 0; r.reason = '-';
-    if (dcc_boot_write(&r)) { dcc_boot_confirmed = 1; dcc_guard_note("boot", "boot confirmed (stayed up)"); }
+    if (!dcc_boot_write(&r)) { dcc_boot_dirty = 1; return DCC_BOOT_CONFIRM_NOWRITE; }
+    dcc_boot_dirty = 0;
+    dcc_boot_confirmed = 1;
+    dcc_guard_note("boot", "boot confirmed (stayed up)");
+    return DCC_BOOT_CONFIRM_DONE;
+}
+
+/* ---- beta.25: the confirmation is repeated until it works (bounded) ----
+ * One of these per process, zero-initialised = active, nothing tried yet. The caller looks at it in a tick it already has and calls
+ * dcc_boot_retry_step(); nothing here waits, loops or sleeps. A failed attempt is a single dcc_boot_confirm() (one read, one write with fsync). */
+#define DCC_BOOT_RETRY_ACTIVE 0        /* still to confirm */
+#define DCC_BOOT_RETRY_CONFIRMED 1
+#define DCC_BOOT_RETRY_NOTHING 2       /* there was nothing to confirm here: not tried again */
+#define DCC_BOOT_RETRY_GAVE_UP 3       /* DCC_BOOT_RETRY_MAX attempts failed */
+
+struct dcc_boot_retry {
+    unsigned tries;      /* attempts made so far */
+    uint32_t last_ms;    /* the clock at the end of the last attempt */
+    int state;           /* DCC_BOOT_RETRY_* */
+    int failure;         /* what the last failed attempt could not do (DCC_BOOT_CONFIRM_NOWRITE / _NOREAD), 0 = none yet */
+};
+
+static inline void dcc_boot_retry_init(struct dcc_boot_retry *s)
+{
+    s->tries = 0; s->last_ms = 0; s->state = DCC_BOOT_RETRY_ACTIVE; s->failure = 0;
+}
+
+/* 1 = an attempt may be made now: the boot has been up DCC_BOOT_STABLE_MS, none is pending, the first one at once, a repeat only DCC_BOOT_RETRY_MS
+ * after the end of the last one, never more than DCC_BOOT_RETRY_MAX. now = the radio's monotonic milliseconds. */
+static inline int dcc_boot_retry_due(const struct dcc_boot_retry *s, uint32_t now)
+{
+    if (s->state != DCC_BOOT_RETRY_ACTIVE || s->tries >= DCC_BOOT_RETRY_MAX) return 0;
+    if (s->tries == 0) return now >= DCC_BOOT_STABLE_MS;   /* the 120 s only decide the first attempt; a repeat is judged by the pause alone (also right across a wrap of the clock) */
+    return (uint32_t)(now - s->last_ms) >= DCC_BOOT_RETRY_MS;
+}
+
+/* The result of an attempt that ended at time now. Returns 1 exactly once: when this was the last attempt and it failed (the state is GAVE_UP). */
+static inline int dcc_boot_retry_note(struct dcc_boot_retry *s, int result, uint32_t now)
+{
+    if (s->state != DCC_BOOT_RETRY_ACTIVE) return 0;
+    ++s->tries;
+    s->last_ms = now;
+    if (result == DCC_BOOT_CONFIRM_DONE) { s->state = DCC_BOOT_RETRY_CONFIRMED; return 0; }
+    if (result == DCC_BOOT_CONFIRM_NOTHING) { s->state = DCC_BOOT_RETRY_NOTHING; return 0; }
+    s->failure = result;
+    if (s->tries >= DCC_BOOT_RETRY_MAX) { s->state = DCC_BOOT_RETRY_GAVE_UP; return 1; }
+    return 0;
+}
+
+/* the one line that says the confirmation was given up (guard log and event log) */
+static inline void dcc_boot_retry_gave_up(const struct dcc_boot_retry *s, uint32_t now)
+{
+    char text[136];
+    unsigned n = dcc_stage_text(text, sizeof(text), 0, "boot confirm gave up after ");
+    n = dcc_stage_number(text, sizeof(text), n, s->tries);
+    n = dcc_stage_text(text, sizeof(text), n, s->failure == DCC_BOOT_CONFIRM_NOREAD ? " attempts (journal not readable)" : " attempts (journal not written)");
+    n = dcc_stage_text(text, sizeof(text), n, ", this boot stays unconfirmed, the next boot counts one more");
+    text[n] = 0;
+    dcc_guard_note("boot", text);
+    dcc_stage_event("boot", now, text, 0, 0);
+}
+
+/* One look from the tick of a thread that has a clock. clock = the clock again (the attempt, a fsync, took its time and the pause counts from its
+ * end), or NULL. Returns 0 = nothing was due, 1 = an attempt was made (see s->state). */
+static inline int dcc_boot_retry_step(struct dcc_boot_retry *s, uint32_t now, uint32_t (*clock)(void))
+{
+    int result;
+    uint32_t after;
+    if (!dcc_boot_retry_due(s, now)) return 0;
+    result = dcc_boot_confirm();
+    after = clock ? clock() : 0u;
+    if (after && (uint32_t)(after - now) < 0x80000000u) now = after;   /* a clock that fails (0) must not make the next attempt due at once */
+    if (dcc_boot_retry_note(s, result, now)) dcc_boot_retry_gave_up(s, now);
+    else if (result < 0 && s->tries == 1u) dcc_guard_note("boot", "boot confirm failed, trying again every 10 s (at most 12 attempts)");
+    else if (result == DCC_BOOT_CONFIRM_DONE && s->tries > 1u) dcc_guard_note("boot", "boot confirm worked after an earlier failed attempt");
+    return 1;
 }
 
 #endif

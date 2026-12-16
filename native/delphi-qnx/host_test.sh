@@ -9,6 +9,10 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-prote
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
   -I"$HERE/include" -I"$HERE/../rgi/include" -o "$OUT.start" "$HERE/test/rgi_start_host.c"
 "$OUT.start"
+# the route guidance relay (src/relay.c compiled in): state file, markers, counters, sessions, time limits, clock wrap, fake file system and clock
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
+  -I"$HERE/include" -I"$HERE/../rgi/include" -o "$OUT.relay" "$HERE/test/relay_host.c" "$HERE/../rgi/src/dcc_hold.c" "$HERE/../rgi/src/dcc_route.c" "$HERE/../rgi/src/dcc_log.c" "$HERE/../rgi/src/dcc_rgi.c"
+"$OUT.relay"
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
   -I"$HERE/include" -I"$HERE/../rgi/include" -o "$OUT.schema" "$HERE/test/info_schema_host.c"
 "$OUT.schema"
@@ -20,7 +24,7 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-prote
 "$OUT.boot"
 # the attempt journal, the persistent log and the connection logic of the CarPlay hooks (beta.18): levels, strikes, promotion, rotation
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
-  -I"$HERE/include" -o "$OUT.ap" "$HERE/test/ap_host.c"
+  -DDCC_AP_START_LEVEL="'0'" -I"$HERE/include" -o "$OUT.ap" "$HERE/test/ap_host.c"
 "$OUT.ap"
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
   -I"$HERE/include" -o "$OUT.fcap" "$HERE/test/fcap_host.c" "$HERE/src/factory_capture.c"
@@ -29,19 +33,54 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-prote
 ${CLANG:-clang} -std=gnu99 -O2 -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.fuzz" "$HERE/test/fcap_fuzz.c" "$HERE/src/factory_capture.c"
 "$OUT.fuzz"
 # the video part inside the NavigationServer (src/video_gate.c compiled in): worker, profile W/U, settings file, stops, overflow, kill switch, no clock
-GATE_SRC="$HERE/src/factory_capture.c $HERE/../video/src/dcc_tsf.c $HERE/../video/src/dcc_ts.c $HERE/../video/src/dcc_video_slot.c"
+GATE_SRC="$HERE/src/factory_capture.c $HERE/../video/src/dcc_tsf.c $HERE/../video/src/dcc_ts.c $HERE/../video/src/dcc_video_slot.c $HERE/../video/src/dcc_video_gop.c $HERE/../video/src/dcc_carrier.c $HERE/../video/src/dcc_sps.c"
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
   -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate" "$HERE/test/gate_host.c" $GATE_SRC
 "$OUT.gate"
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -DNO_CLOCK \
   -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_noclock" "$HERE/test/gate_host.c" $GATE_SRC
 "$OUT.gate_noclock"
+# the carrier inside the video part (default stream path): the factory stream with the phone picture carried in it, switch file, failing device, kill switch
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
+  -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_carrier" "$HERE/test/gate_carrier_host.c" $GATE_SRC
+"$OUT.gate_carrier"
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
+  -DTESTPIC -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_testpic" "$HERE/test/gate_carrier_host.c" $GATE_SRC
+"$OUT.gate_testpic"
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -DNO_CLOCK \
+  -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_carrier_noclock" "$HERE/test/gate_carrier_host.c" $GATE_SRC
+"$OUT.gate_carrier_noclock"
 # the check of the CarPlay target and the reason it records (beta.16): hosted libc, fake dlsym over a buffer
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -I"$HERE/../rgi/include" -I"$HERE/../video/include" -o "$OUT.airplay" "$HERE/test/airplay_target_host.c"
 "$OUT.airplay"
 # the two hook layers of beta.17 (GOT slot and W^X code patch) against a fake memory; with LIBAIRPLAY_SO set also against the real library file
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.hook" "$HERE/test/hook_host.c"
 "$OUT.hook" ${LIBAIRPLAY_SO:+"$LIBAIRPLAY_SO"}
+# the fifth hook (beta.25, SetNightMode in the slot of the CarPlay program): the check, the GOT hook with the program's image as base, the value logic;
+# with CARPLAY_BIN and LIBAIRPLAY_SO set also against the real files
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -I"$HERE/../rgi/include" -I"$HERE/../video/include" -o "$OUT.airplay_night" "$HERE/test/airplay_night_host.c"
+"$OUT.airplay_night" ${CARPLAY_BIN:+${LIBAIRPLAY_SO:+"$CARPLAY_BIN" "$LIBAIRPLAY_SO"}}
 # the controller of the second display (showUI / forceKeyFrame, beta.17): the decisions with a fake clock
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.altctl" "$HERE/test/altctl_host.c"
 "$OUT.altctl"
+# day/night of the second display (setNightMode): when it is sent, retries, limits, switch
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.night" "$HERE/test/night_host.c"
+"$OUT.night"
+# the rate limiter of the stream receiver: the bucket arithmetic and the budget file
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.ratelimit" "$HERE/test/ratelimit_host.c"
+"$OUT.ratelimit"
+# the option files and the URL of the second display, the change watch, the offered frame rate
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.mapurl" "$HERE/test/mapurl_host.c"
+"$OUT.mapurl"
+# the verdict on the stream ID of SETUP: a 64-bit salt (top bit set is fine), 0 or unreadable is unusable, "not asked" is told apart (beta.25)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.setup_id" "$HERE/test/setup_id_host.c"
+"$OUT.setup_id"
+# the output health file the HMI reads ("sat" = saturated) and the sync request file the HMI writes (beta.25): verdicts, formats, timing
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.health" "$HERE/test/health_host.c"
+"$OUT.health"
+# the display numbers offered to the phone: the standard (reference values), the earlier numbers by file, every refusal (beta.26)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.display" "$HERE/test/display_host.c"
+"$OUT.display"
+# the numbers of the phone's stream from its sequence parameter set: profile, flags, level, size after cropping, reference pictures (beta.26)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.phone_sps" "$HERE/test/phone_sps_host.c"
+"$OUT.phone_sps"

@@ -47,7 +47,7 @@ static DccResult shape(uint16_t msg, uint16_t parent, uint16_t id, const uint8_t
     if(text && !text_valid(v,n))return DCC_FIELD;
     return DCC_OK;
 }
-static int known(uint16_t msg, uint16_t id) {
+int dcc_field_known(uint16_t msg, uint16_t id) {
     return id==0 || (msg==0x5201&&id<=20) || (msg==0x5202&&id<=13)
         || (msg==0x5204&&id<=3) || (msg==0x5200&&id<=3);
 }
@@ -59,8 +59,9 @@ static DccResult sequence(DccMessage *m, size_t begin, size_t end, uint16_t pare
         size=be16(m->bytes+begin);id=be16(m->bytes+begin+2);
         if(size<4 || size>end-begin)return DCC_TLV;
         if(m->count==DCC_MAX_FIELDS)return DCC_LIMIT;
-        if(parent==DCC_ROOT && known(m->id,id) && id<32) {
-            int repeated=(m->id==0x5204&&id==2)||(m->id==0x5202&&id==10);
+        if(parent==DCC_ROOT && dcc_field_known(m->id,id) && id<32) {
+            /* id 0 (component) repeats when the phone addresses several components: every one is read, see dcc_route.c */
+            int repeated=id==0||(m->id==0x5204&&id==2)||(m->id==0x5202&&id==10);
             if(!repeated && (seen&(1u<<id)))return DCC_DUPLICATE;
             seen|=1u<<id;
         }

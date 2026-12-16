@@ -1,0 +1,26 @@
+#ifndef DCC_VEFEED_H
+#define DCC_VEFEED_H
+
+#include <stdint.h>
+#include "dcc_nv12.h"
+
+/* The phone picture goes into the input buffer of the factory map encoder (VE_Encode inside NavigationServer). The factory keeps everything else:
+ * the encoder settings (Baseline, level 3.1, the window the cluster is coded for), the timing, the transport stream and the way to the cluster.
+ * Whenever there is no usable phone picture the factory map stays untouched. */
+struct dcc_vefeed_stats {
+    uint32_t install_step;   /* 0 = hook installed, otherwise the step that failed (see dcc_runtime_hook.h; 100 = the code at the address is not the known one) */
+    uint32_t install_err;
+    uint32_t calls;          /* calls of VE_Encode seen */
+    uint32_t put;            /* phone pictures put into the buffer */
+    uint32_t pass_off, pass_no_picture, pass_old, pass_geometry;
+    uint32_t first_bytes;    /* size of the first input buffer seen (bytes) */
+    uint32_t first_stride;   /* row length derived from it (0 = did not fit) */
+    uint32_t published;
+};
+
+int dcc_vefeed_install(uint32_t (*clock_ms)(void));
+void dcc_vefeed_enable(int on);
+void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms);
+const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void);
+
+#endif

@@ -8,6 +8,13 @@
 
 typedef int (*dcc_screen_decrypt_fn)(uint8_t *bytes, size_t length, void *opaque);
 
+/* beta.25: an optional listener on what reaches the slot (the history of access units, dcc_video_gop.h): called right after a unit was published
+ * (DCC_SCREEN_TAP_UNIT: au/length/pts90k/flags, slot_seq = the slot's sequence after the publish) and right after a stop marker was published
+ * (DCC_SCREEN_TAP_STOP: stop, new configuration, decrypt error). It must not fail the stream: its result does not exist. */
+#define DCC_SCREEN_TAP_UNIT 1
+#define DCC_SCREEN_TAP_STOP 2
+typedef void (*dcc_screen_tap_fn)(void *opaque, int event, const uint8_t *au, size_t length, uint64_t pts90k, uint32_t flags, uint32_t slot_seq);
+
 struct dcc_screen_session {
     struct dcc_avc avc;
     struct dcc_video_lifecycle lifecycle;
@@ -16,6 +23,8 @@ struct dcc_screen_session {
     size_t annexb_capacity;
     dcc_screen_decrypt_fn decrypt;
     void *decrypt_opaque;
+    dcc_screen_tap_fn tap;      /* optional, set by the owner after dcc_screen_session_init() */
+    void *tap_opaque;
     uint64_t accepted_frames;
     uint32_t oversize_frames;   /* valid access units that did not fit the slot: dropped, the chain waits for the next key frame */
     uint32_t loss_events;       /* episodes in which a key frame became necessary on this side (oversize frame, changed configuration, delta frames that
@@ -27,6 +36,11 @@ struct dcc_screen_session {
     uint32_t max_seen_frame;    /* largest access unit seen as Annex B, published or not (bytes) */
     uint32_t slices[5];         /* first slice type of every published frame: P, B, I, SP, SI */
     uint32_t slices_unknown;    /* published frames whose slice header could not be read */
+    /* beta.25: the phone sends no new picture while the map does not change, only keepalive packets. The session counts them into the upper 16 bits of the slot's
+     * flag word (dcc_video_slot.h): the sign of life that tells the HMI and the video part "the phone is still there, the picture simply stands". */
+    uint32_t keepalive_count;   /* the counter as written last (0 = no keepalive yet, else 1..65535, then 1 again); starts from what the slot holds, so it runs on over a new session */
+    uint32_t keepalive_seen;    /* keepalive packets of this session (KEEPALIVE and KEEPALIVE_BODY) */
+    uint32_t keepalive_flag_writes;   /* of those, the ones whose counter reached the slot */
 };
 
 void dcc_screen_session_init(struct dcc_screen_session *session,

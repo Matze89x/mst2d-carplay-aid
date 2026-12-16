@@ -38,6 +38,15 @@ int main(void)
         memcpy(bad,high,sizeof(high)); bad[1] = 0x42;                              /* extension bytes on a non-High profile: refused */
         if (!dcc_avc_configure(&h,bad,sizeof(high))) return 10;
     }
+    {   /* the avcC the iPhone sent in the car (beta.23, High 3.1, 41 bytes): the four bytes after the PPS are 02 00 00 00 */
+        static const uint8_t iphone[] = {0x01,0x64,0x00,0x1e,0xff,0xe1,0x00,0x16,0x27,0x64,0x00,0x1e,0xac,0x13,0x14,0x50,0x10,0x03,0x1e,0x22,0x59,0xb8,0x08,0x68,0x30,0x36,0x82,0x21,0x19,0x60,0x01,0x00,0x04,0x28,0xee,0x3c,0xb0,0x02,0x00,0x00,0x00};
+        struct dcc_avc h;
+        uint8_t bad[sizeof(iphone)];
+        dcc_avc_init(&h);
+        if (dcc_avc_configure(&h,iphone,sizeof(iphone)) || h.length_bytes != 4u) return 11;
+        memcpy(bad,iphone,sizeof(iphone)); bad[sizeof(iphone)-1u] = 1u;            /* a SPS-extension count: refused */
+        if (!dcc_avc_configure(&h,bad,sizeof(iphone))) return 12;
+    }
     {   /* beta.17: the same configuration again is recognised, a different one is not */
         static const uint8_t other_pps[] = {1,0x42,0,0x1f,0xff,0xe1, 0,4,0x67,0x42,0,0x1f, 1, 0,4,0x68,0xce,6,0xe3};
         static const uint8_t other_sps[] = {1,0x42,0,0x1f,0xff,0xe1, 0,4,0x67,0x42,0,0x20, 1, 0,4,0x68,0xce,6,0xe2};

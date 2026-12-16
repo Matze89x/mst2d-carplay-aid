@@ -14,6 +14,12 @@
 # runHMI.navignore.sh, by variant). Removing the jar is no longer possible: the changed file has the same length and CRC32 as the original
 # (CRC contract) and cannot be reversed by deleting a line. Every source is checked first (size from stage.conf); if a file has no
 # valid source the script aborts BEFORE any change.
+# Seit beta.25 / since beta.25: Die Originale werden erst als <Ziel>.new im selben Ordner geschrieben, geprueft und dann mit mv an die Stelle gesetzt (ohne mv oder
+# bei einem Fehler: direkt kopiert); Optionsdateien des Besitzers im eigenen Ordner (cards.mode, eta.mode, speedlimit.mode, layout.mode, carplay.cluster) und alles
+# andere, was dort liegt, werden mit entfernt (vorher best effort auf die Karte kopiert), damit "nichts bleibt zurueck" stimmt. / The stock files are first written as
+# <target>.new in the same folder, verified and then moved into place with mv (without mv or on an error: copied directly); the owner's option files in the own folder
+# (cards.mode, eta.mode, speedlimit.mode, layout.mode, carplay.cluster) and anything else lying there are removed too (copied to the card first, best effort), so that
+# "nothing is left behind" is true.
 # Jede Meldung steht zuerst auf Deutsch, darunter auf Englisch. / Every message is German first, English below.
 
 set -u
@@ -42,6 +48,10 @@ MMI_BACKUP_DIR=$APP_ROOT/mst2-eu-carplay-maps-backup
 BACKUP_DIR=${BACKUP_DIR_OVERRIDE:-$MMI_BACKUP_DIR}
 SD_BACKUP_DIR=${SD_BACKUP_DIR:-}
 BACKUP_FILES="iap2.cfg runHMI.sh bundles.properties procman_core.cfg"
+# Optionsdateien des Besitzers im eigenen Ordner (Namen wie in dcc_mapurl.h / airplay_hook.c) / the owner's option files in the own folder (names as in dcc_mapurl.h / airplay_hook.c)
+OPTION_FILES="cards.mode eta.mode speedlimit.mode layout.mode carplay.cluster"
+LIVE_FILES="$APP_ROOT/cfg/iap2.cfg $APP_ROOT/hmi/HMI/runHMI.sh $APP_ROOT/hmi/HMI/config/bundles.properties $ETC_DIR/procman_core.cfg"
+PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so libmst2_eu_airplay.so mst2-eu-rgi-hmi.jar"
 STOCK_DIR=${STOCK_DIR:-$SELF_DIR/stock}
 UNINSTALL_MODE=${UNINSTALL_MODE:-delete}        # delete | rename
 UNINSTALL_SUFFIX=${UNINSTALL_SUFFIX:-$$}
@@ -55,9 +65,30 @@ fail() {
 }
 
 restore() {  # restore QUELLE ZIEL RECHTE
+    # beta.25: erst als <Ziel>.new schreiben, pruefen, mit mv an die Stelle setzen; klappt das nicht (oder fehlt mv), direkt kopieren wie bisher
+    # beta.25: write <target>.new first, verify, move it into place with mv; if that fails (or mv is missing), copy directly as before
+    if [ "$H_mv" = "1" ]; then
+        rm -f "${2:?}.new"
+        if cp "$1" "$2.new" && chmod "$3" "$2.new" && t_same "$1" "$2.new" && t_mv "$2.new" "$2" && t_same "$1" "$2"; then
+            return 0
+        fi
+        rm -f "${2:?}.new"
+        echo "Hinweis: $2 ging nicht ueber <Ziel>.new und mv; es wird direkt kopiert."
+        echo "  Note: $2 did not go via <target>.new and mv; copying it directly."
+    fi
     cp "$1" "$2" || fail "$2 nicht wiederherstellbar" "could not restore $2"
     chmod "$3" "$2" || fail "Rechte von $2 nicht setzbar" "could not restore permissions for $2"
     t_same "$1" "$2" || fail "Pruefung von $2 fehlgeschlagen" "verification failed for $2"
+}
+
+# Reste von <Ziel>.new entfernen / remove leftovers of <target>.new
+remove_new_leftovers() {
+    for _lf in $LIVE_FILES; do
+        rm -f "${_lf:?}.new"
+    done
+    for _lf in $PAYLOAD_FILES; do
+        rm -f "${INSTALL_DIR:?}/${_lf:?}.new"
+    done
 }
 
 [ -f "$SELF_DIR/tools.sh" ] || fail "tools.sh fehlt in $SELF_DIR" "tools.sh is missing in $SELF_DIR"
@@ -187,6 +218,18 @@ else
     echo "  There is no backup on the unit; the originals came from the own copy."
 fi
 
+# 2b. Alles im eigenen Ordner, was nicht zur Nutzlast gehoert (Optionsdateien des Besitzers), vor dem Entfernen auf die Karte kopieren (best effort, kein Abbruch)
+# 2b. copy everything in the own folder that is not payload (the owner's option files) to the card before removing it (best effort, never aborts)
+if [ "$UNINSTALL_MODE" != "rename" ] && [ -n "$SD_BACKUP_DIR" ] && [ -d "$INSTALL_DIR" ]; then
+    for f in "$INSTALL_DIR"/* "$INSTALL_DIR"/.[!.]*; do
+        [ -f "$f" ] || continue
+        case ${f##*/} in
+            libmst2_eu_*.so|mst2-eu-rgi-hmi.jar|.installed|*.new) continue ;;
+        esac
+        mkdir -p "$SD_BACKUP_DIR/eigener-ordner" 2>/dev/null && cp "$f" "$SD_BACKUP_DIR/eigener-ordner/${f##*/}" 2>/dev/null && echo "Kopie auf der Karte: ${f##*/} -> $SD_BACKUP_DIR/eigener-ordner" || echo "Hinweis: ${f##*/} konnte nicht auf die Karte kopiert werden."
+    done
+fi
+
 # 3. ALLES von diesem Projekt vom Geraet entfernen (delete) oder umbenennen (rename) / remove (delete) or rename (rename) EVERYTHING of this project
 rename_away() {  # Ordner umbenennen, nichts loeschen / rename a folder, delete nothing
     [ -e "$1" ] || return 0
@@ -203,6 +246,17 @@ else
     rm -f "${INSTALL_DIR:?}/libmst2_eu_ipod.so" "${INSTALL_DIR:?}/libmst2_eu_launch.so"
     rm -f "${INSTALL_DIR:?}/libmst2_eu_video_gate.so" "${INSTALL_DIR:?}/libmst2_eu_airplay.so"
     rm -f "${INSTALL_DIR:?}/mst2-eu-rgi-hmi.jar" "${INSTALL_DIR:?}/.installed"
+    for f in $OPTION_FILES; do
+        rm -f "${INSTALL_DIR:?}/${f:?}"
+    done
+    # Der eigene Ordner gehoert nur diesem Projekt: Dateien, die dort sonst noch liegen, gehen mit (Ordner nicht) / the own folder belongs to this project only:
+    # any other files lying there go too (folders do not)
+    for f in "$INSTALL_DIR"/* "$INSTALL_DIR"/.[!.]*; do
+        [ -f "$f" ] || continue
+        rm -f "$f"
+        echo "Weitere Datei im eigenen Ordner entfernt: ${f##*/}"
+        echo "  Another file in the own folder removed: ${f##*/}"
+    done
     t_rmdir "$INSTALL_DIR"
     for f in $BACKUP_FILES runHMI.variant; do
         rm -f "${MMI_BACKUP_DIR:?}/${f:?}"
@@ -210,11 +264,14 @@ else
     t_rmdir "$MMI_BACKUP_DIR"
 fi
 rm -f "${JOURNAL:?}"
-for f in "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD"; do
+for f in "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off"; do   # mst2-eu-off: der persistente Aus-Schalter (beta.25) / the persistent kill file (beta.25)
     rm -f "${f:?}"
 done
+remove_new_leftovers
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
+# Das Entfernen der Journale in /persistence soll auch ankommen (Fehler werden verschluckt) / the removal of the journals in /persistence should arrive too (errors are swallowed)
+t_have MountPathSync && [ -d "$PERSIST_DIR" ] && MountPathSync "$PERSIST_DIR" >/dev/null 2>&1
 
 # 4. Kontrolle: nichts darf zurueckbleiben / check: nothing may remain
 LEFT=0
@@ -230,7 +287,7 @@ if [ -e "$MMI_BACKUP_DIR" ]; then
     echo "  ERROR: leftovers remain on the unit: $MMI_BACKUP_DIR"
     t_lsall "$MMI_BACKUP_DIR"
 fi
-for f in "$JOURNAL" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD"; do
+for f in "$JOURNAL" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off"; do
     if [ -e "$f" ]; then
         LEFT=1
         echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $f"

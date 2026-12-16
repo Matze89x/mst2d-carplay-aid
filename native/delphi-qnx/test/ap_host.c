@@ -84,6 +84,7 @@ static int log_has(const char *n,const char *text){
     for(long i=0;i+tl<=f->size;i++){long k=0;while(k<tl&&f->data[i+k]==text[k])k++;if(k==tl)return 1;}
     return 0;
 }
+static int is_text(const char *a,const char *b){return a&&same(a,b);}
 static int st(const struct dcc_ap_state *s,char level,char cap,unsigned strikes,unsigned open,unsigned starts){
     return s->level==level&&s->cap==cap&&s->strikes==strikes&&s->open==open&&s->starts==starts;
 }
@@ -422,6 +423,145 @@ void test_main(void){
         reset_all();dcc_ap_run_init(&R);(void)dcc_ap_run_start(&R,&rc,&bits);
         (void)dcc_ap_run_begin(&R,4294960000u,&judged);
         check(dcc_ap_run_judge(&R,4294960000u+14000u)==0&&dcc_ap_run_judge(&R,(uint32_t)(4294960000u+16000u))==(DCC_AP_GOOD|DCC_AP_UP),"run: the clock wraps in the middle of a connection: still 16 s");
+    }
+
+    /* ---- beta.25: the ladder reaching 'X' is one visible line (PROTECTION TRIPPED), once per event ---- */
+    {
+        struct dcc_ap_run R;
+        int rc,trips;unsigned bits,judged,fl;
+        out("-- protection tripped (level X is visible)\n");
+
+        /* the pure decisions */
+        dcc_ap_fresh(&s);
+        {char lv;int allnull=1;
+         for(lv='0';lv<='3';lv++){s.level=lv;if(dcc_ap_trip_start_text(0,&s)||dcc_ap_trip_start_text(3,&s))allnull=0;}
+         check(allnull,"trip text: no line at any level 0 to 3, whatever the start bits say");}
+        s.level='X';s.cap='0';
+        check(is_text(dcc_ap_trip_start_text(0,&s),DCC_AP_TRIP_START_STORED)&&is_text(dcc_ap_trip_start_text(1,&s),DCC_AP_TRIP_START_STORED),"trip text at the start: level X from an earlier connection (also with one strike counted now)");
+        check(is_text(dcc_ap_trip_start_text(3,&s),DCC_AP_TRIP_START_OPEN)&&is_text(dcc_ap_trip_start_text(2,&s),DCC_AP_TRIP_START_OPEN),"trip text at the start: the strike of THIS start took the level down to X");
+        check(dcc_ap_tripped_by(DCC_AP_BAD|DCC_AP_DOWN,&s)&&dcc_ap_tripped_by(DCC_AP_DOWN,&s),"tripped_by: a judgement that lowered the level to X");
+        check(!dcc_ap_tripped_by(DCC_AP_BAD,&s)&&!dcc_ap_tripped_by(DCC_AP_GOOD,&s)&&!dcc_ap_tripped_by(0,&s)&&!dcc_ap_tripped_by(DCC_AP_UP,&s),"tripped_by: a judgement that did not lower anything is not a trip, also while the level is X");
+        s.level='2';
+        check(!dcc_ap_tripped_by(DCC_AP_BAD|DCC_AP_DOWN,&s),"tripped_by: lowering to level 2 is not a trip");
+        s.level='0';
+        check(!dcc_ap_tripped_by(DCC_AP_BAD|DCC_AP_DOWN,&s),"tripped_by: lowering to level 0 is not a trip either (only X switches the hooks off)");
+
+        /* the texts are recognisable and fit one line of the log with the longest prefix */
+        {static const char *const text[3]={DCC_AP_TRIP_DOWN,DCC_AP_TRIP_START_OPEN,DCC_AP_TRIP_START_STORED};
+         int k,okt=1,okl=1;
+         s.level='X';s.starts=99;
+         for(k=0;k<3;k++){
+             struct ffile *f;
+             reset_all();
+             {const char *w="PROTECTION TRIPPED: ";int q;for(q=0;w[q];q++)if(text[k][q]!=w[q])okt=0;}
+             dcc_ap_log_trip(&s,4294967295u,text[k],1);
+             f=file_of(DCC_AP_LOG);
+             if(!f||!log_has(DCC_AP_LOG,text[k])||f->data[f->size-1]!='\n'||count_lines(DCC_AP_LOG)!=1)okl=0;
+         }
+         check(okt,"trip texts start with PROTECTION TRIPPED: (what tools/diagnose.cjs looks for)");
+         check(okl,"trip texts: whole text in one log line even with the longest prefix (s99, 10-digit time, level X)");}
+
+        /* the reserve beyond the hard limit: a full log still takes the trip line, but only a few of them */
+        reset_all();dcc_ap_fresh(&s);s.level='X';
+        for(i=0;i<400;i++)dcc_ap_log(&s,i,"fill the file with events of an earlier run, one line after another",1,i,0);
+        {long full=file_of(DCC_AP_LOG)->size;int before=count_lines(DCC_AP_LOG),k;
+         check(full>=DCC_AP_LOG_HARD,"reserve: the log is full for normal lines");
+         dcc_ap_log(&s,9,"one more normal line",0,0,0);
+         check(count_lines(DCC_AP_LOG)==before,"reserve: a normal line is refused");
+         dcc_ap_log_trip(&s,9,DCC_AP_TRIP_DOWN,0);
+         check(count_lines(DCC_AP_LOG)==before+1&&log_has(DCC_AP_LOG,"PROTECTION TRIPPED: CarPlay hooks off from the next"),"reserve: the trip line is still written");
+         for(k=0;k<20;k++)dcc_ap_log_trip(&s,9,DCC_AP_TRIP_DOWN,0);
+         check(file_of(DCC_AP_LOG)->size<DCC_AP_LOG_HARD+DCC_AP_LOG_RESERVE+200,"reserve: the file stays bounded, however many trip lines come");}
+        reset_all();dcc_ap_fresh(&s);s.level='X';
+        {int before=fsync_calls;dcc_ap_log_trip(&s,1,"x",1);check(fsync_calls==before+1&&count_lines(DCC_AP_LOG)==1,"trip line: sync = 1 flushes");
+         before=fsync_calls;dcc_ap_log_trip(&s,1,"x",0);check(fsync_calls==before&&count_lines(DCC_AP_LOG)==2,"trip line: sync = 0 does not flush on its own (the next line with sync = 1 flushes the file)");}
+        reset_all();persistence_writable=0;dcc_ap_fresh(&s);
+        dcc_ap_log_trip(&s,1,DCC_AP_TRIP_DOWN,1);
+        check(!file_of(DCC_AP_LOG),"trip line: an unwritable partition returns quietly");
+
+        /* the whole way, as the hook sees it: two bad connections at level 0 trip exactly once, every later start says it once */
+        reset_all();dcc_ap_run_init(&R);(void)dcc_ap_run_start(&R,&rc,&bits);
+        trips=0;
+        (void)dcc_ap_run_begin(&R,1000,&judged);
+        fl=dcc_ap_run_end(&R,6000);
+        if(dcc_ap_tripped_by(fl,&R.st))trips++;
+        check(fl==DCC_AP_BAD&&trips==0,"way to X: the first bad connection at level 0 is no trip");
+        (void)dcc_ap_run_begin(&R,10000,&judged);
+        fl=dcc_ap_run_end(&R,15000);
+        if(dcc_ap_tripped_by(fl,&R.st))trips++;
+        check(fl==(DCC_AP_BAD|DCC_AP_DOWN)&&R.st.level=='X'&&trips==1,"way to X: the second one takes it to X: exactly one trip");
+        fl=dcc_ap_run_end(&R,16000);
+        if(dcc_ap_tripped_by(fl,&R.st))trips++;
+        fl=dcc_ap_run_judge(&R,17000);
+        if(dcc_ap_tripped_by(fl,&R.st))trips++;
+        check(trips==1,"way to X: a second TearDown or a watch tick afterwards does not trip again (nothing is judged twice)");
+        dcc_ap_run_init(&R);
+        check(dcc_ap_run_start(&R,&rc,&bits)==0&&is_text(dcc_ap_trip_start_text(bits,&R.st),DCC_AP_TRIP_START_STORED),"way to X: the next start finds X in the journal and says so (once per process)");
+        /* the start that counts the second strike itself */
+        reset_all();dcc_ap_run_init(&R);(void)dcc_ap_run_start(&R,&rc,&bits);
+        (void)dcc_ap_run_begin(&R,1000,&judged);dcc_ap_run_init(&R);(void)dcc_ap_run_start(&R,&rc,&bits);
+        check(dcc_ap_trip_start_text(bits,&R.st)==NULL,"way to X: one unfinished attempt: no trip yet");
+        (void)dcc_ap_run_begin(&R,1000,&judged);dcc_ap_run_init(&R);
+        check(dcc_ap_run_start(&R,&rc,&bits)==0&&is_text(dcc_ap_trip_start_text(bits,&R.st),DCC_AP_TRIP_START_OPEN),"way to X: the second unfinished attempt trips at the start, the text names it");
+    }
+
+    /* beta.26: the hooks do not wait for the flash. With defer = 1 the journal is written and read back in the hook as before (the "open" mark is in the file, so a new
+     * process finds it), the fsync is owed and done by dcc_ap_run_flush() from another thread; with defer = 0 everything is as it was. */
+    {
+        struct dcc_ap_run D;
+        unsigned judged2=0,bits2=0,fl2;
+        int rc2=0,before;
+        struct dcc_ap_state j;
+        reset_all();dcc_ap_run_init(&D);
+        check(D.defer==0&&D.sync_due==0,"deferred flush: off after init (the process start and the host tests above run as before)");
+        (void)dcc_ap_run_start(&D,&rc2,&bits2);
+        before=fsync_calls;
+        (void)dcc_ap_run_begin(&D,1000,&judged2);
+        check(fsync_calls>before&&D.sync_due==0&&D.open,"defer = 0: begin flushes at once, nothing owed (unchanged)");
+        (void)dcc_ap_run_end(&D,2000);
+
+        reset_all();dcc_ap_run_init(&D);(void)dcc_ap_run_start(&D,&rc2,&bits2);D.defer=1;
+        before=fsync_calls;
+        check(dcc_ap_run_begin(&D,1000,&judged2)==1&&D.open&&D.ok,"defer = 1: the connection begins");
+        check(fsync_calls==before,"defer = 1: begin does NOT call fsync (the stack thread does not wait for the flash)");
+        check(D.sync_due==1,"defer = 1: the flush is owed");
+        check(dcc_ap_load(&j)==1&&j.open==1&&j.level==D.st.level,"defer = 1: the journal in the file already says open (a crash of the process cannot lose it)");
+        check(dcc_ap_run_flush(&D)==1&&fsync_calls==before+1&&D.sync_due==0,"flush: one fsync of the journal, nothing owed afterwards");
+        check(dcc_ap_run_flush(&D)==0&&fsync_calls==before+1,"flush: nothing owed = nothing done");
+        /* a new process after a crash in the first seconds finds the open attempt although no flush ran */
+        {struct dcc_ap_run N;dcc_ap_run_init(&N);(void)dcc_ap_run_start(&N,&rc2,&bits2);
+         check((bits2&1u)&&N.unfinished==1&&N.st.strikes==1,"defer = 1: a process that starts after a crash finds the open attempt and counts the strike (the ladder works as before)");}
+        /* the verdict */
+        reset_all();dcc_ap_run_init(&D);(void)dcc_ap_run_start(&D,&rc2,&bits2);D.defer=1;
+        (void)dcc_ap_run_begin(&D,1000,&judged2);(void)dcc_ap_run_flush(&D);
+        before=fsync_calls;
+        fl2=dcc_ap_run_end(&D,20000);
+        check((fl2&DCC_AP_GOOD)&&fsync_calls==before&&D.sync_due==1,"defer = 1: the verdict (good) is stored without fsync, the flush is owed");
+        check(dcc_ap_load(&j)==1&&j.open==0&&j.strikes==0,"defer = 1: the journal in the file holds the verdict");
+        check(dcc_ap_run_flush(&D)==1&&fsync_calls==before+1,"flush after the verdict");
+        reset_all();dcc_ap_run_init(&D);(void)dcc_ap_run_start(&D,&rc2,&bits2);D.defer=1;
+        (void)dcc_ap_run_begin(&D,1000,&judged2);(void)dcc_ap_run_flush(&D);
+        fl2=dcc_ap_run_end(&D,3000);
+        check((fl2&DCC_AP_BAD)&&D.st.strikes==1&&D.sync_due==1,"defer = 1: a bad verdict counts its strike the same way");
+        /* a failing flush is the same as a journal that cannot be written: no more levels or records */
+        fsync_fails=1;
+        check(dcc_ap_run_flush(&D)==-1&&D.ok==0&&D.store_fail==1&&D.sync_due==0,"failing flush: the journal is treated as unusable (ok = 0), counted, not owed again");
+        fsync_fails=0;
+        /* the write itself fails: as before, level 0 for this connection, nothing owed */
+        reset_all();dcc_ap_run_init(&D);(void)dcc_ap_run_start(&D,&rc2,&bits2);D.defer=1;persistence_writable=0;
+        (void)dcc_ap_run_begin(&D,1000,&judged2);
+        check(D.ok==0&&D.level=='0'&&D.sync_due==0&&!D.open,"defer = 1 and an unwritable partition: this connection runs at level 0, no record, nothing owed (as before)");
+        persistence_writable=1;
+        /* the plain functions */
+        reset_all();dcc_ap_fresh(&s);
+        before=fsync_calls;
+        check(dcc_ap_store_ex(&s,0)==1&&fsync_calls==before&&dcc_ap_load(&t)==1,"store_ex(sync = 0): written and read back, no fsync");
+        check(dcc_ap_store_ex(&s,1)==1&&fsync_calls==before+1,"store_ex(sync = 1) = dcc_ap_store: with fsync");
+        {long size=file_of(DCC_AP_JOURNAL)->size;
+         check(dcc_ap_sync_file(DCC_AP_JOURNAL)==1&&fsync_calls==before+2&&file_of(DCC_AP_JOURNAL)->size==size&&dcc_ap_load(&t)==1,"sync_file: one fsync, the content is untouched");}
+        check(dcc_ap_sync_file("/persistence/no-such-file")==0&&!file_of("/persistence/no-such-file"),"sync_file: a missing file is not created");
+        fsync_fails=1;check(dcc_ap_sync_file(DCC_AP_JOURNAL)==0,"sync_file: a failing fsync is reported");fsync_fails=0;
+        persistence_writable=0;check(dcc_ap_sync_file(DCC_AP_JOURNAL)==0,"sync_file: an unwritable partition is reported");persistence_writable=1;
     }
 
     out_num(failures);out(failures?" FAILED\n":" failures: ALL OK\n");

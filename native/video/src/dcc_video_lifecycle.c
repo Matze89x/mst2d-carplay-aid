@@ -49,3 +49,9 @@ void dcc_video_lifecycle_lost(struct dcc_video_lifecycle *life)
     life->state = DCC_VIDEO_WAIT_IDR;
     life->last_frame_ms = 0;
 }
+
+void dcc_video_lifecycle_alive(struct dcc_video_lifecycle *life, uint64_t now_ms)
+{
+    if (!life || life->state != DCC_VIDEO_ACTIVE || now_ms < life->last_frame_ms) return;
+    life->last_frame_ms = now_ms;
+}

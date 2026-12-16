@@ -1,0 +1,160 @@
+#ifndef DCC_DISPLAY_H
+#define DCC_DISPLAY_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* The numbers of the display entry the radio writes into its /info answer for the cluster (beta.26): the size in pixels, the physical size in millimetres, the
+ * safe area, and the frame rate offered to the phone. The phone chooses the profile, level, picture size and number of reference pictures of its stream from them,
+ * so they decide whether the stream is one the cluster can show.
+ *
+ * Standard (no file), the reference values: 1010 x 376 pixels, 244 x 91 mm, safe area 365/46/280/280, 20 frames/s.
+ * The numbers offered until beta.25 (safe area 0/58/1010/248) stay possible with a file (dcc_display_earlier()).
+ *
+ * The file mst2-eu-display.conf, looked for in this order, the FIRST one that exists decides (even when it is refused: then the standard applies):
+ *   DCC_DISPLAY_FILE_RAM      /dev/shmem/mst2-eu-display.conf             (for trying over Telnet, gone after switch-off)
+ *   DCC_DISPLAY_FILE_SD1/_SD0 /sdc1|0/mst2d-carplay-aid/mst2-eu-display.conf   (the same folder as mst2-eu-ts.conf)
+ *   DCC_DISPLAY_FILE_KEEP     /extbin/apps/mst2-eu-carplay-maps/display.conf    (stays in the radio)
+ * read at every /info request (the start of a connection).
+ *
+ * Format, like mst2-eu-ts.conf: one "key=value" per line, "#" starts a comment, blanks around key and value are ignored, keys are lower case, values are
+ * plain decimal numbers:
+ *   width, height     pixels, 160 to 2048 each
+ *   mm_w, mm_h        millimetres, 20 to 1000 each; left out = from the pixels at the density above (193 x 116 mm for 800 x 480)
+ *   safe_x, safe_y, safe_w, safe_h    the safe area inside the display; all four or none (none = the standard one; the whole display if width or height are given)
+ *   fps               1 to 20
+ * The WHOLE file is refused when any line is wrong (an unknown key, a repeated key, a value that is not a plain number or outside its range, a safe area that
+ * leaves the display, more than DCC_DISPLAY_MAX_BYTES bytes): the standard stays, the status and the line are logged. Never applied half.
+ * No libc: a loop over the bytes only; no division by a variable. */
+
+#define DCC_DISPLAY_MAX_BYTES 1024u
+
+#define DCC_DISPLAY_FILE_RAM "/dev/shmem/mst2-eu-display.conf"
+#define DCC_DISPLAY_FILE_SD1 "/sdc1/mst2d-carplay-aid/mst2-eu-display.conf"
+#define DCC_DISPLAY_FILE_SD0 "/sdc0/mst2d-carplay-aid/mst2-eu-display.conf"
+#define DCC_DISPLAY_FILE_KEEP "/extbin/apps/mst2-eu-carplay-maps/display.conf"
+
+#define DCC_DISPLAY_OK 0
+#define DCC_DISPLAY_BAD_VALUE 1     /* a known key with a value that is not a plain number or is outside its range */
+#define DCC_DISPLAY_BAD_LINE 2      /* a line without "=" or a key that is too long */
+#define DCC_DISPLAY_UNKNOWN_KEY 3
+#define DCC_DISPLAY_DUPLICATE 4     /* the same key twice */
+#define DCC_DISPLAY_BAD_SAFE 5      /* only some of the four safe_* keys, or the safe area is not inside the display */
+#define DCC_DISPLAY_TOO_BIG 6
+
+struct dcc_display {
+    uint32_t width, height;         /* pixels */
+    uint32_t mm_w, mm_h;            /* millimetres */
+    uint32_t safe_x, safe_y, safe_w, safe_h;
+    uint32_t fps;                   /* the ceiling offered to the phone (1..20) */
+};
+
+struct dcc_display_result {
+    int status;                     /* DCC_DISPLAY_* */
+    unsigned error_line;            /* 1-based line of the first error, 0 when none (or the error is not tied to a line) */
+    unsigned keys;                  /* keys applied */
+};
+
+static inline void dcc_display_default(struct dcc_display *d)
+{
+    d->width = 1010u; d->height = 376u;
+    d->mm_w = 244u; d->mm_h = 91u;
+    d->safe_x = 365u; d->safe_y = 46u; d->safe_w = 280u; d->safe_h = 280u;
+    d->fps = 20u;
+}
+
+/* The numbers offered until beta.25 (what a file can set to get them back). */
+static inline void dcc_display_earlier(struct dcc_display *d)
+{
+    d->width = 1010u; d->height = 376u;
+    d->mm_w = 244u; d->mm_h = 91u;
+    d->safe_x = 0u; d->safe_y = 58u; d->safe_w = 1010u; d->safe_h = 248u;
+    d->fps = 20u;
+}
+
+/* millimetres for a number of pixels at the density 1010 pixels : 244 mm, rounded (the divisor is a constant: no helper function is needed) */
+static inline uint32_t dcc_display_mm_for(uint32_t pixels)
+{
+    return (pixels * 244u + 505u) / 1010u;
+}
+
+static inline int dcc_display_is(const char *a, size_t an, const char *b)
+{
+    size_t i;
+    for (i = 0; i < an; ++i) if (!b[i] || a[i] != b[i]) return 0;
+    return b[an] == 0;
+}
+
+/* a plain decimal number of one to five digits, nothing else */
+static inline int dcc_display_number(const char *v, size_t n, uint32_t *out)
+{
+    uint32_t value = 0;
+    size_t i;
+    if (n < 1u || n > 5u) return 0;
+    for (i = 0; i < n; ++i) {
+        if (v[i] < '0' || v[i] > '9') return 0;
+        value = value * 10u + (uint32_t)(v[i] - '0');
+    }
+    *out = value;
+    return 1;
+}
+
+/* Parses text into *d (which must hold the standard on entry). On any error *d is left as it was. */
+static inline void dcc_display_parse(const char *text, size_t length, struct dcc_display *d, struct dcc_display_result *result)
+{
+    static const char *const names[9] = { "width", "height", "mm_w", "mm_h", "safe_x", "safe_y", "safe_w", "safe_h", "fps" };
+    uint32_t value[9];
+    unsigned have = 0, k;
+    size_t pos = 0;
+    unsigned line = 0;
+    struct dcc_display c;
+    result->status = DCC_DISPLAY_OK; result->error_line = 0; result->keys = 0;
+    if (length > DCC_DISPLAY_MAX_BYTES) { result->status = DCC_DISPLAY_TOO_BIG; return; }
+    for (k = 0; k < 9u; ++k) value[k] = 0;
+    while (pos < length) {
+        size_t start = pos, end, k0, k1, v0, v1, eq;
+        uint32_t n = 0;
+        int found = -1;
+        ++line;
+        while (pos < length && text[pos] != '\n') ++pos;
+        end = pos;
+        if (pos < length) ++pos;
+        while (start < end && (text[start] == ' ' || text[start] == '\t' || text[start] == '\r')) ++start;
+        while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t' || text[end - 1] == '\r')) --end;
+        if (start == end || text[start] == '#') continue;
+        for (eq = start; eq < end && text[eq] != '='; ++eq) {}
+        if (eq == end || eq == start) { result->status = DCC_DISPLAY_BAD_LINE; result->error_line = line; return; }
+        k0 = start; k1 = eq;
+        while (k1 > k0 && (text[k1 - 1] == ' ' || text[k1 - 1] == '\t')) --k1;
+        v0 = eq + 1; v1 = end;
+        while (v0 < v1 && (text[v0] == ' ' || text[v0] == '\t')) ++v0;
+        if (k1 - k0 > 12u) { result->status = DCC_DISPLAY_BAD_LINE; result->error_line = line; return; }
+        for (k = 0; k < 9u; ++k) if (dcc_display_is(text + k0, k1 - k0, names[k])) found = (int)k;
+        if (found < 0) { result->status = DCC_DISPLAY_UNKNOWN_KEY; result->error_line = line; return; }
+        if (have & (1u << found)) { result->status = DCC_DISPLAY_DUPLICATE; result->error_line = line; return; }
+        if (!dcc_display_number(text + v0, v1 - v0, &n)) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; }
+        if (found <= 1) { if (n < 160u || n > 2048u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        else if (found <= 3) { if (n < 20u || n > 1000u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        else if (found <= 7) { if (n > 2048u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        else { if (n < 1u || n > 20u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        value[found] = n;
+        have |= 1u << found;
+        ++result->keys;
+    }
+    dcc_display_default(&c);
+    if (have & 1u) c.width = value[0];
+    if (have & 2u) c.height = value[1];
+    c.mm_w = (have & 4u) ? value[2] : ((have & 1u) ? dcc_display_mm_for(c.width) : c.mm_w);
+    c.mm_h = (have & 8u) ? value[3] : ((have & 2u) ? dcc_display_mm_for(c.height) : c.mm_h);
+    if (have & 0xf0u) {
+        if ((have & 0xf0u) != 0xf0u) { result->status = DCC_DISPLAY_BAD_SAFE; return; }
+        c.safe_x = value[4]; c.safe_y = value[5]; c.safe_w = value[6]; c.safe_h = value[7];
+    } else if (have & 3u) {
+        c.safe_x = 0u; c.safe_y = 0u; c.safe_w = c.width; c.safe_h = c.height;
+    }
+    if (have & 0x100u) c.fps = value[8];
+    if (c.safe_w < 1u || c.safe_h < 1u || c.safe_x + c.safe_w > c.width || c.safe_y + c.safe_h > c.height) { result->status = DCC_DISPLAY_BAD_SAFE; return; }
+    *d = c;
+}
+
+#endif

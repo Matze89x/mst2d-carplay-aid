@@ -14,6 +14,15 @@
 # Ist die SD-Karte nicht beschreibbar, wird VOR jeder Aenderung abgebrochen.
 # Every file that is modified or overwritten is backed up BEFORE installation 1. on the unit and 2. additionally on
 # the SD card. If the SD card is not writable, the installer aborts BEFORE any change.
+#
+# Seit beta.25 / since beta.25: (1) Jede Datei wird erst unter dem Namen <Ziel>.new im selben Ordner fertig geschrieben und geprueft und dann mit mv
+# an ihre Stelle gesetzt (ein Abbruch mitten im Kopieren laesst die alte Datei ganz; ohne mv oder bei einem Fehler von mv: wie bisher direkt kopieren).
+# (2) Vor jeder Aenderung werden Groesse (und SHA-256, wenn das Radio sha256sum hat) ALLER mitgelieferten Dateien gegen stage.conf geprueft, nicht nur
+# die der vorbereiteten runHMI.sh und procman_core.cfg. (3) Ein Ordner mst2-eu-carplay-maps, den es schon gibt (z. B. mit Optionsdateien des Besitzers),
+# bleibt mit seinem Inhalt stehen. / (1) Every file is first written completely as <target>.new in the same folder and verified, then moved into place
+# with mv (an abort in the middle of copying leaves the old file whole; without mv, or if mv fails: copied directly as before). (2) Before any change the
+# size (and SHA-256 when the radio has sha256sum) of ALL shipped files is checked against stage.conf, not only of the prepared runHMI.sh and procman_core.cfg.
+# (3) A folder mst2-eu-carplay-maps that already exists (e.g. with the owner's option files) stays with its content.
 
 set -u
 
@@ -46,6 +55,11 @@ CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
 SD_CREATED=0
 BACKUP_FILES="iap2.cfg runHMI.sh bundles.properties procman_core.cfg"
+# Die vier Dateien des Radios, die ersetzt werden, und die Nutzlast im eigenen Ordner / the four radio files that get replaced, and the payload in the own folder
+LIVE_FILES="$APP_ROOT/cfg/iap2.cfg $APP_ROOT/hmi/HMI/runHMI.sh $APP_ROOT/hmi/HMI/config/bundles.properties $ETC_DIR/procman_core.cfg"
+PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so libmst2_eu_airplay.so mst2-eu-rgi-hmi.jar"
+COPY_ATOMIC=0     # Dateien, die ueber <Ziel>.new und mv an ihre Stelle kamen / files put in place via <target>.new and mv
+COPY_DIRECT=0     # Dateien, die direkt kopiert wurden (kein mv oder Fehlschlag dieses Wegs) / files copied directly (no mv, or that way failed)
 
 fail() {
     echo "FEHLER: $1"
@@ -76,14 +90,53 @@ expect_pair() {
     fi
 }
 
+# package_pair DATEI STAGE-VARIABLE NAME: eine mitgelieferte Datei gegen stage.conf pruefen (Groesse immer, SHA-256 wenn sha256sum da ist)
+# package_pair FILE STAGE-VARIABLE NAME: check a shipped file against stage.conf (size always, SHA-256 when sha256sum is available)
+package_pair() {
+    [ -f "$1" ] || fail "Datei fehlt im Paket: $1 - es wurde nichts geaendert" "missing file in the package: $1 - nothing was changed"
+    eval "PP_WANT=\${$2:-}"
+    [ -n "$PP_WANT" ] || fail "stage.conf kennt $2 nicht: das Paket passt nicht zusammen - es wurde nichts geaendert" "stage.conf does not know $2: the package does not fit together - nothing was changed"
+    PP_SIZE=$(bytes "$1")
+    [ "$PP_SIZE" = "${PP_WANT%% *}" ] || fail "$3: Groesse im Paket stimmt nicht ($PP_SIZE, erwartet ${PP_WANT%% *}); die Karte wurde unvollstaendig oder fehlerhaft kopiert - es wurde nichts geaendert" "$3: size in the package is wrong ($PP_SIZE, expected ${PP_WANT%% *}); the card was copied incompletely or with errors - nothing was changed"
+    if [ "$H_sha256sum" = "1" ]; then
+        [ "$(t_sha "$1")" = "${PP_WANT##* }" ] || fail "$3: SHA-256 im Paket stimmt nicht; die Karte wurde fehlerhaft kopiert - es wurde nichts geaendert" "$3: SHA-256 in the package is wrong; the card was copied with errors - nothing was changed"
+    fi
+}
+
+# Eine Datei sicher an ihre Stelle bringen (beta.25): zuerst unter <Ziel>.new im selben Ordner schreiben, Rechte setzen, gegen die Quelle pruefen, dann mit mv
+# an die Stelle setzen (Umbenennen im selben Ordner) und noch einmal pruefen. Klappt das nicht (oder fehlt mv), wird wie bisher direkt kopiert.
+# Put a file in place safely (beta.25): write <target>.new in the same folder first, set the permissions, verify against the source, then move it into place
+# with mv (a rename within one folder) and verify again. If that fails (or mv is missing), copy directly as before.
 copy_checked() {
     SOURCE=$1
     DESTINATION=$2
     MODE=$3
+    if [ "$H_mv" = "1" ]; then
+        TMP_DEST=$DESTINATION.new
+        rm -f "${TMP_DEST:?}"
+        if cp "$SOURCE" "$TMP_DEST" && chmod "$MODE" "$TMP_DEST" && t_same "$SOURCE" "$TMP_DEST" && t_mv "$TMP_DEST" "$DESTINATION" && t_same "$SOURCE" "$DESTINATION"; then
+            COPY_ATOMIC=$((COPY_ATOMIC + 1))
+            return 0
+        fi
+        rm -f "${TMP_DEST:?}"
+        echo "Hinweis: $DESTINATION ging nicht ueber <Ziel>.new und mv; es wird direkt kopiert."
+        echo "  Note: $DESTINATION did not go via <target>.new and mv; copying it directly."
+    fi
+    COPY_DIRECT=$((COPY_DIRECT + 1))
     cp "$SOURCE" "$DESTINATION" || return 1
     chmod "$MODE" "$DESTINATION" || return 1
     t_same "$SOURCE" "$DESTINATION" || return 1
     return 0
+}
+
+# Reste von <Ziel>.new entfernen (nach einem Abbruch oder vor der Installation) / remove leftovers of <target>.new (after an abort or before the install)
+remove_new_leftovers() {
+    for _lf in $LIVE_FILES; do
+        rm -f "${_lf:?}.new"
+    done
+    for _lf in $PAYLOAD_FILES; do
+        rm -f "${INSTALL_DIR:?}/${_lf:?}.new"
+    done
 }
 
 # Ist das Ziel auf der SD-Karte beschreibbar? Prueft den naechsten vorhandenen Ordner (legt NICHTS an).
@@ -130,6 +183,9 @@ rollback() {
     rm -f "${INSTALL_DIR:?}/libmst2_eu_ipod.so" "${INSTALL_DIR:?}/libmst2_eu_launch.so"
     rm -f "${INSTALL_DIR:?}/libmst2_eu_video_gate.so" "${INSTALL_DIR:?}/libmst2_eu_airplay.so"
     rm -f "${INSTALL_DIR:?}/mst2-eu-rgi-hmi.jar" "${MARKER:?}"
+    remove_new_leftovers
+    # der eigene Ordner geht nur weg, wenn er leer ist (Optionsdateien des Besitzers bleiben) / the own folder goes only when empty (the owner's option files stay)
+    t_rmdir "$INSTALL_DIR"
     t_sync
     echo "Originaldateien wiederhergestellt. NICHT neu starten, bevor die Fehler oben verstanden sind."
     echo "  Stock files restored. Do not reboot until the errors above are understood."
@@ -162,6 +218,8 @@ fi
 
 echo "MST2 CarPlay Maps - Installer (Beta)"
 echo "Ziel / Target: $TARGET_TRAIN (MU $TARGET_MU), Kennung / id: $TARGET_ID"
+echo "Paketversion / package version: ${STAGE_VERSION:-unbekannt / unknown}"
+echo "Startpfad / start path: ${STARTPATH:-kette}"
 echo "Sicherung auf der SD-Karte / SD backup: $SD_BACKUP_DIR"
 echo "Vorgesehene Hardware / intended hardware: Radio 3Q0 035 864 (ohne Index/A/B/C), Kombi AID 1 5NA 920 791 (ohne Index/A/B) / radio 3Q0 035 864 (no index/A/B/C), cluster AID 1 5NA 920 791 (no index/A/B)"
 echo "Kombi / cluster: nur AID 1 (12,3 Zoll, 1440x540), NICHT AID 2 (10,25 Zoll, 1280x480); der Installer kann das nicht pruefen. / only AID 1 (12.3 inch, 1440x540), NOT AID 2 (10.25 inch, 1280x480); the installer cannot check this."
@@ -218,6 +276,15 @@ esac
 eval "HMI_PREPARED_EXPECT=\$EXPECT_PATCHED_HMI_$HMI_VARIANT"
 expect_pair "$HMI_PREPARED" "$HMI_PREPARED_EXPECT" "vorbereitete runHMI.sh / prepared runHMI.sh ($HMI_VARIANT)"
 expect_pair "$SELF_DIR/patched/etc/procman_core.cfg" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
+# Alle uebrigen mitgelieferten Dateien (beta.25): Groesse bzw. SHA-256 laut stage.conf, damit eine halb kopierte oder beschaedigte Karte VOR jeder Aenderung auffaellt
+# All other shipped files (beta.25): size or SHA-256 per stage.conf, so that a half-copied or damaged card is noticed BEFORE any change
+package_pair "$SELF_DIR/payload/libmst2_eu_ipod.so" EXPECT_PAYLOAD_IPOD "libmst2_eu_ipod.so"
+package_pair "$SELF_DIR/payload/libmst2_eu_launch.so" EXPECT_PAYLOAD_LAUNCH "libmst2_eu_launch.so"
+package_pair "$SELF_DIR/payload/libmst2_eu_video_gate.so" EXPECT_PAYLOAD_GATE "libmst2_eu_video_gate.so"
+package_pair "$SELF_DIR/payload/libmst2_eu_airplay.so" EXPECT_PAYLOAD_AIRPLAY "libmst2_eu_airplay.so"
+package_pair "$SELF_DIR/payload/mst2-eu-rgi-hmi.jar" EXPECT_PAYLOAD_JAR "mst2-eu-rgi-hmi.jar"
+package_pair "$SELF_DIR/patched/cfg/iap2.cfg" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
+package_pair "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
 [ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
 # CRC-Vertrag: gleiche Laenge wie die Datei auf dem Radio / CRC contract: same length as the file on the radio
 [ "$(t_size "$HMI_PREPARED")" = "$(t_size "$HMI_LIVE")" ] || fail "vorbereitete runHMI.sh hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared runHMI.sh does not have the length of the file on the radio (CRC contract)"
@@ -307,7 +374,16 @@ done
 echo "Sicherungen angelegt und geprueft: $BACKUP_DIR und $SD_BACKUP_DIR"
 echo "  Backups created and verified: $BACKUP_DIR and $SD_BACKUP_DIR"
 
-mkdir "$INSTALL_DIR" || rollback
+# Den eigenen Ordner gibt es evtl. schon (z. B. mit Optionsdateien des Besitzers): er bleibt mit seinem Inhalt stehen, die Nutzlast kommt darueber
+# The own folder may exist already (e.g. with the owner's option files): it stays with its content, the payload goes over it
+if [ -d "$INSTALL_DIR" ]; then
+    echo "Hinweis: Der Ordner $INSTALL_DIR existiert schon (ohne Markierung); sein Inhalt bleibt stehen:"
+    echo "  Note: the folder $INSTALL_DIR exists already (without marker); its content stays:"
+    t_lsall "$INSTALL_DIR"
+else
+    mkdir "$INSTALL_DIR" || rollback
+fi
+remove_new_leftovers
 copy_checked "$SELF_DIR/payload/libmst2_eu_ipod.so" "$INSTALL_DIR/libmst2_eu_ipod.so" 755 || rollback
 copy_checked "$SELF_DIR/payload/libmst2_eu_launch.so" "$INSTALL_DIR/libmst2_eu_launch.so" 755 || rollback
 copy_checked "$SELF_DIR/payload/libmst2_eu_video_gate.so" "$INSTALL_DIR/libmst2_eu_video_gate.so" 755 || rollback
@@ -318,20 +394,24 @@ copy_checked "$HMI_PREPARED" "$HMI_LIVE" 755 || rollback
 copy_checked "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" "$APP_ROOT/hmi/HMI/config/bundles.properties" 644 || rollback
 copy_checked "$SELF_DIR/patched/etc/procman_core.cfg" "$ETC_DIR/procman_core.cfg" 644 || rollback
 
-echo "$TARGET_TRAIN beta" > "$MARKER" || rollback
+echo "$TARGET_TRAIN ${STAGE_VERSION:-beta}" > "$MARKER" || rollback
 # Frisches Journal: der naechste Start ist der Probelauf (ein altes, ausgeloestes Journal darf nicht stehen bleiben)
 # Fresh journal: the next boot is the trial run (an old tripped journal must not stay)
 rm -f "${JOURNAL:?}"
 [ ! -e "$JOURNAL" ] || rollback
-# Frische Haken-Stufen (beta.18): die naechste CarPlay-Verbindung beginnt wieder bei Stufe 0 (ein altes Journal mit gesenkter Obergrenze darf nicht
-# stehen bleiben). Das Protokoll mst2-eu-ap.log bleibt: es belegt, was vorher geschah, und seine Groessengrenze haelt es klein.
-# Fresh hook levels (beta.18): the next CarPlay connection starts at level 0 again (an old journal with a lowered cap must not stay). The log
+# Frische Haken-Stufen (beta.18): die naechste CarPlay-Verbindung beginnt wieder bei der Startstufe (seit beta.22 die oberste, DCC_AP_START_LEVEL; ein altes
+# Journal mit gesenkter Obergrenze darf nicht stehen bleiben). Das Protokoll mst2-eu-ap.log bleibt: es belegt, was vorher geschah, und seine Groessengrenze haelt es klein.
+# Fresh hook levels (beta.18): the next CarPlay connection starts at the start level again (since beta.22 the top one, DCC_AP_START_LEVEL; an old journal with a lowered cap must not stay). The log
 # mst2-eu-ap.log stays: it is the evidence of what happened before, and its size limit keeps it small.
 rm -f "${AP_JOURNAL:?}"
 [ ! -e "$AP_JOURNAL" ] || rollback
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
+# Das Entfernen der Journale in /persistence soll auch ankommen, wenn das Radio gleich danach stromlos wird (Fehler werden verschluckt)
+# the removal of the journals in /persistence should also arrive when the radio loses power right afterwards (errors are swallowed)
+t_have MountPathSync && [ -d "$PERSIST_DIR" ] && MountPathSync "$PERSIST_DIR" >/dev/null 2>&1
 
+echo "Dateien: $COPY_ATOMIC ueber <Ziel>.new und mv ersetzt, $COPY_DIRECT direkt kopiert. / files: $COPY_ATOMIC replaced via <target>.new and mv, $COPY_DIRECT copied directly."
 echo
 echo "Wenn etwas schiefgeht: Logs und Sicherungen aufheben und melden! / If anything goes wrong: keep and report the logs and backups!"
 echo "Installation erfolgreich abgeschlossen."

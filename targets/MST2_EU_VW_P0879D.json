@@ -202,8 +202,8 @@
     }
   },
   "featureFlags": {
-    "isSTARTUP_NAV_VARIANT_AVAILABLE": 367,
-    "isNAV_MapSwitch": 139
+    "isSTARTUP_NAV_VARIANT_AVAILABLE": 368,
+    "isNAV_MapSwitch": 140
   },
   "provisionalInteropProfile": {
     "status": "cross-platform candidate; physical Delphi validation required",
@@ -226,6 +226,11 @@
       "packetsPerWrite": 64,
       "bytesPerWrite": 12032
     }
+  },
+  "stage": {
+    "startPath": "bildtest",
+    "startPaths": ["bildtest", "kette"],
+    "note": "bildtest (default): MediaHandler line of procman_core.cfg as in the original, iap2.cfg = original with [nowplaying] enable=yes, no [ident] section; only the navigation server and CarPlay get their library. kette: as up to beta.25 (launch library on MediaHandler, [ident] section)."
   },
   "knownVariants": {
     "hmi/HMI/runHMI.sh": [

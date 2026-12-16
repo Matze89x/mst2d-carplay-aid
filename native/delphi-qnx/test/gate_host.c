@@ -41,10 +41,13 @@ static const char *find(const char *hay,long n,const char *needle){
     for(i=0;i+m<=n;i++){for(k=0;k<m;k++)if(hay[i+k]!=needle[k])break;if(k==m)return hay+i;}
     return 0;}
 
+static int fail_journal_open;   /* beta.25: 1 = the boot journal cannot be opened for writing (a full or busy partition) */
+static unsigned journal_writes;  /* how often the journal was opened for writing */
 static int fk_open(const char *path,int flags,...){
     int f=-1,i;
     if(eq(path,"/dev/transport_server/spawn/isoTX"))return FD_ISO;
     if(eq(path,"/dev/shmem/mst2_eu_alt111"))return FD_SLOT;
+    if(eq(path,DCC_BOOT_JOURNAL)&&(flags&(O_WRONLY|O_TRUNC))){journal_writes++;if(fail_journal_open)return -1;}
     for(i=0;i<NFILES;i++)if(files[i].used&&eq(files[i].name,path))f=i;
     if(f>=0&&(flags&O_CREAT)&&(flags&O_EXCL))return -1;
     if(f<0){
@@ -391,6 +394,50 @@ static void scenario(void){
         if(t<1500)break;   /* everything has left */
         check(cc_errors==0,"the continuity counters of all video packets that reached isoTX stayed gapless, also over the overflow");
         check(pes_errors==pes_before,"the access unit in flight was finished: no PES packet was cut in half");
+        go();break;
+    /* ---- beta.25: the worker confirms the boot in the journal, and repeats it when the write fails (src/video_gate.c boot_service, dcc_boot.h) ---- */
+    case 34:   /* the journal as the start of this boot left it: a trial boot, not confirmed; nothing is tried in the first 120 s */
+        check(fake_ms<110000u&&counter("boot_confirm_tries")==0&&counter("boot_confirm_state")==0&&boot_retry.tries==0,"boot confirmation: not tried in the first 120 s");
+        check(file_named(DCC_BOOT_JOURNAL)&&find(file_named(DCC_BOOT_JOURNAL)->data,file_named(DCC_BOOT_JOURNAL)->size,"J1 P 01 - ")!=0,"boot confirmation: the journal says trial boot 1, unconfirmed");
+        fail_journal_open=1;journal_writes=0;go();break;
+    case 35:
+        if(fake_ms<119900u)break;
+        check(boot_retry.tries==0&&journal_writes==0,"boot confirmation: still nothing just before 120 s");
+        go();break;
+    case 36:
+        if(fake_ms<120600u)break;
+        check(boot_retry.tries==1&&boot_retry.state==DCC_BOOT_RETRY_ACTIVE&&journal_writes==1&&counter("boot_confirm_tries")==1,"boot confirmation: the first attempt at 120 s fails (journal cannot be written), it stays active");
+        check(file_named(DCC_BOOT_JOURNAL)&&find(file_named(DCC_BOOT_JOURNAL)->data,file_named(DCC_BOOT_JOURNAL)->size,"J1 P 01 - ")!=0,"boot confirmation: the journal is untouched (unconfirmed)");
+        go();break;
+    case 37:
+        if(fake_ms<129500u)break;
+        check(boot_retry.tries==1&&journal_writes==1,"boot confirmation: no second attempt in the 10 s after the first");
+        go();break;
+    case 38:
+        if(fake_ms<130600u)break;
+        check(boot_retry.tries==2&&journal_writes==2&&boot_retry.state==DCC_BOOT_RETRY_ACTIVE,"boot confirmation: the second attempt 10 s after the first, fails again");
+        fail_journal_open=0;go();break;   /* the partition works again */
+    case 39:
+        if(fake_ms<140600u)break;
+        check(boot_retry.tries==3&&boot_retry.state==DCC_BOOT_RETRY_CONFIRMED&&dcc_boot_confirmed&&counter("boot_confirm_state")==1,"boot confirmation: the third attempt works: confirmed");
+        check(file_named(DCC_BOOT_JOURNAL)&&find(file_named(DCC_BOOT_JOURNAL)->data,file_named(DCC_BOOT_JOURNAL)->size,"J1 O 00 - 5483\n")!=0,"boot confirmation: the journal says O/00 (the vector 'J1 O 00 - 5483')");
+        check(file_named("/dev/shmem/mst2-eu-rgi.log")&&find(file_named("/dev/shmem/mst2-eu-rgi.log")->data,file_named("/dev/shmem/mst2-eu-rgi.log")->size,"boot confirmed (stayed up)")!=0,"boot confirmation: the guard log says 'boot confirmed'");
+        base_iso=journal_writes;go();break;
+    case 40:
+        if(fake_ms<260000u)break;
+        check(boot_retry.tries==3&&journal_writes==base_iso,"boot confirmation: once confirmed, the worker never touches the journal again");
+        /* a process that cannot confirm: 12 attempts, one line, then nothing */
+        dcc_boot_retry_init(&boot_retry);dcc_boot_confirmed=0;dcc_boot_dirty=0;
+        put_file(DCC_BOOT_JOURNAL,"J1 P 01 - 0423\n");
+        fail_journal_open=1;journal_writes=0;go();break;
+    case 41:
+        if(fake_ms<400000u)break;
+        check(boot_retry.tries==12&&boot_retry.state==DCC_BOOT_RETRY_GAVE_UP&&journal_writes==12&&counter("boot_confirm_tries")==12&&counter("boot_confirm_state")==3,"boot confirmation: 12 attempts, then it gives up (counted in the diagnosis file)");
+        check(file_named("/dev/shmem/mst2-eu-rgi.log")&&find(file_named("/dev/shmem/mst2-eu-rgi.log")->data,file_named("/dev/shmem/mst2-eu-rgi.log")->size,"boot confirm gave up after 12 attempts (journal not written)")!=0,"boot confirmation: the line 'boot confirm gave up' is in the guard log");
+        fail_journal_open=0;go();break;
+    case 42:
+        if(fake_ms<500000u)break;
+        check(journal_writes==12&&boot_retry.tries==12,"boot confirmation: no further attempt, also not when the partition works again");
         finish();break;
     default: finish();
     }
@@ -413,6 +460,7 @@ static void scenario(void){
     case 2:
         if(t<2600)break;
         check(!custom_active&&counter("stop_no_frames_2s")==1,"without a clock the stale count still hands the map back");
+        check(boot_retry.tries==0&&boot_retry.state==DCC_BOOT_RETRY_ACTIVE&&counter("boot_confirm_tries")==0,"no clock: the worker tries no confirmation of the boot (the HMI bundle is the way)");
         finish();break;
     default: finish();
     }
@@ -428,6 +476,7 @@ int delay(unsigned ms){
 void test_main(void){
     int fd;
     out("video gate (host test with a fake file system, isoTX, clock and slot)\n");
+    put_file("/dev/shmem/mst2-eu-carrier.off","1");   /* these scenarios are the own stream (profiles W/U); the carrier has gate_carrier_host */
     dcc_video_gate_init();
     check(guarded==1,"the guard lets the part start");
     dcc_video_slot_init(&fake_slot);

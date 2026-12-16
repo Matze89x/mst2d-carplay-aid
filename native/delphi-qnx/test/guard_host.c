@@ -83,8 +83,8 @@ void test_main(void){
     check(dcc_guard_start("airplay")==1,"one strike after a clean end is still allowed");
 
     /* kill switch files */
-    {   static const char *paths[3]={"/dev/shmem/mst2-eu-disable","/sdc0/mst2-eu-disable","/sdc1/mst2-eu-disable"};
-        for(i=0;i<3;i++){
+    {   static const char *paths[4]={"/dev/shmem/mst2-eu-disable","/sdc0/mst2-eu-disable","/sdc1/mst2-eu-disable","/persistence/mst2-eu-off"};
+        for(i=0;i<4;i++){
             reset();
             check(!dcc_guard_killed(),"kill switch absent");
             { int fd=open(paths[i],O_WRONLY|O_CREAT,0666);if(fd>=0)close(fd); }

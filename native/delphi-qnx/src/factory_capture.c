@@ -69,6 +69,11 @@ static int sum_init, have_write, win2_done, first_stream_done;
 static uint16_t pmt_pid = 0xffffu;
 static uint16_t cc_pid[8];
 static uint8_t cc_last[8], cc_seen[8];
+/* A packet that was split over several writes (the factory writes a 4-byte header and 184 bytes of payload one after the other). */
+static uint8_t asm_buf[188];
+static uint32_t asm_len;
+static int asm_ok, asm_slot = -1;
+static volatile int asm_lost;
 
 static void fence(void) { __atomic_thread_fence(__ATOMIC_SEQ_CST); }
 
@@ -325,11 +330,14 @@ static void grant(uint32_t n)
 
 void dcc_fcap_set_clock(int ok) { clock_ok = ok != 0; }
 
+static void asm_reset(void) { asm_len = 0; asm_ok = 0; asm_slot = -1; asm_lost = 0; }
+
 void dcc_fcap_open(uint32_t ms, int slot, int iso, const char *path)
 {
     struct ev *e;
-    if (busy) { ++skipped; return; }
+    if (busy) { ++skipped; asm_lost = 1; return; }
     busy = 1;
+    asm_reset();
     if (opens_logged < OPENS_MAX) {
         e = reserve_ev(K_OPEN, ms);
         ++opens_logged;
@@ -350,8 +358,9 @@ void dcc_fcap_open(uint32_t ms, int slot, int iso, const char *path)
 void dcc_fcap_close(uint32_t ms, int slot)
 {
     struct ev *e;
-    if (busy) { ++skipped; return; }
+    if (busy) { ++skipped; asm_lost = 1; return; }
     busy = 1;
+    asm_reset();
     if (opens_logged < OPENS_MAX) {
         e = reserve_ev(K_CLOSE, ms);
         ++opens_logged;
@@ -363,8 +372,9 @@ void dcc_fcap_close(uint32_t ms, int slot)
 int dcc_fcap_begin(uint32_t ms, int slot, int segments)
 {
     unsigned i;
-    if (busy) { ++skipped; return 0; }
+    if (busy) { ++skipped; asm_lost = 1; return 0; }
     busy = 1;
+    if (asm_lost || asm_slot != slot) { asm_reset(); asm_slot = slot; }   /* a write was not seen, or another descriptor: no carried bytes */
     if (!t0_set) { t0 = ms; t0_set = 1; }
     cur.ms = ms; cur.slot = slot;
     cur.len = cur.npk = cur.nulls = cur.ccerr = cur.badsync = cur.left = cur.nosync = cur.analysed = cur.trunc = cur.hother = 0;
@@ -384,30 +394,70 @@ int dcc_fcap_begin(uint32_t ms, int slot, int segments)
     return 1;
 }
 
+/* One whole packet; at most MAX_PK per write are looked at, the rest is counted. */
+static void feed_packet(const uint8_t *p)
+{
+    if (cur.npk >= MAX_PK) { ++cur.trunc; return; }
+    process_packet(p);
+}
+
 void dcc_fcap_segment(const void *data, size_t length)
 {
     const uint8_t *d = (const uint8_t *)data;
-    size_t off, n, i;
+    size_t off = 0, pos, i;
     if (!active) return;
     cur.len += (uint32_t)length;
     if (!d || length == 0) return;
     if (tot.writes < 2 && cur.analysed == 0) add_blob(B_FIRST, cur.ms, 0, d, length < 96u ? length : 96u);
-    off = find_sync(d, length);
-    if (off == NOSYNC) {
-        ++cur.nosync;
-        add_blob(B_RAW, cur.ms, 0, d, length < 64u ? length : 64u);
-        return;
+    if (asm_len) {                                   /* finish the packet the previous piece started */
+        size_t take = 188u - asm_len;
+        if (take > length) take = length;
+        for (i = 0; i < take; ++i) asm_buf[asm_len + i] = d[i];
+        asm_len += (uint32_t)take;
+        off = take;
+        if (asm_len < 188u) { cur.left = asm_len; return; }
+        asm_len = 0;
+        if (asm_buf[0] == 0x47) {
+            if (cur.analysed == 0) cur.sync0 = 0;
+            ++cur.analysed;
+            feed_packet(asm_buf);
+        } else { ++cur.badsync; ++tot.badsync; asm_ok = 0; }
     }
-    if (cur.analysed == 0) cur.sync0 = (int32_t)off;
+    if (off >= length) { cur.left = 0; return; }
+    if (asm_ok && d[off] == 0x47) {
+        pos = off;
+        if (cur.analysed == 0) cur.sync0 = (int32_t)off;
+    } else {
+        size_t s;
+        if (asm_ok) { ++cur.badsync; ++tot.badsync; asm_ok = 0; }
+        s = find_sync(d + off, length - off);
+        if (s == NOSYNC) {
+            ++cur.nosync;
+            add_blob(B_RAW, cur.ms, 0, d + off, length - off < 64u ? length - off : 64u);
+            cur.left = 0;
+            return;
+        }
+        pos = off + s;
+        if (cur.analysed == 0) cur.sync0 = (int32_t)pos;
+    }
+    asm_ok = 1;
     ++cur.analysed;
-    n = (length - off) / 188u;
-    cur.left += (uint32_t)((length - off) % 188u);
-    if (n > MAX_PK) { cur.trunc += (uint32_t)(n - MAX_PK); n = MAX_PK; }
-    for (i = 0; i < n; ++i) {
-        const uint8_t *p = d + off + i * 188u;
-        if (p[0] != 0x47) { ++cur.badsync; ++tot.badsync; break; }
-        process_packet(p);
+    while (length - pos >= 188u) {
+        if (cur.npk >= MAX_PK) {                     /* the rest of this write is counted, not looked at */
+            size_t more = (length - pos) / 188u;
+            cur.trunc += (uint32_t)more;
+            pos += more * 188u;
+            break;
+        }
+        if (d[pos] != 0x47) { ++cur.badsync; ++tot.badsync; asm_ok = 0; break; }
+        process_packet(d + pos);
+        pos += 188u;
     }
+    if (asm_ok && pos < length) {
+        asm_len = (uint32_t)(length - pos);
+        for (i = 0; i < asm_len; ++i) asm_buf[i] = d[pos + i];
+    }
+    cur.left = asm_len;
 }
 
 void dcc_fcap_end(void)
@@ -465,6 +515,7 @@ void dcc_fcap_reset(void)
     sum_ms = sums_printed = opens_logged = burst_left = stream_start = last_write_ms = skipped = 0;
     sum_init = have_write = win2_done = first_stream_done = 0;
     pmt_pid = 0xffffu;
+    asm_reset();
 }
 
 /* ---------- consumer side (worker thread) ---------- */

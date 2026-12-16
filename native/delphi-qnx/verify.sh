@@ -37,6 +37,12 @@ test -z "$unexpected"
 unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|open|read|strlen|write)$' || true)
 test -z "$unexpected"
 unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
+if test -n "$unexpected" && readelf --syms --wide "$VIDEO" | grep -Eq '[0-9]+ +dcc_vefeed_install$'; then
+  # with the factory-encoder feed the decoder (FFmpeg, decoder only) brings its C library and math calls: they are all looked up in the radio's own
+  # libc.so.3 and libm.so.2 (both loaded in the NavigationServer); no data symbol is imported
+  unexpected=$(imports "$VIDEO" | grep -Ev '^(_LDclass|_Sin|__get_errno_ptr|abort|acos|asin|atan|atan2|bsearch|ceil|clock|clock_gettime|close|cos|cosh|delay|dlopen|dlsym|exp|exp2|fabs|fclose|fcntl|fdopen|floor|fmod|fprintf|fputs|fread|free|frexp|fsync|getenv|gettimeofday|gmtime_r|hypot|isatty|llrint|localtime_r|log|lseek|memchr|memcmp|memcpy|memmove|memset|mkstemp|mktime|mmap|mprotect|msync|munmap|nanosleep|open|open64|posix_memalign|pow|pthread_create|pthread_detach|read|realloc|round|scalbn|setvbuf|sin|sinh|snprintf|sqrt|sscanf|strchr|strcmp|strcpy|strcspn|strerror_r|strftime|strlen|strncmp|strrchr|strspn|strstr|strtod|strtol|strtoll|strtoul|strtoull|tan|tanh|trunc|vsnprintf|write|writev)$' || true)
+  test -z "$(readelf --dyn-syms --wide "$VIDEO" | awk '$4=="OBJECT" && $7=="UND"{print $8}')"
+fi
 test -z "$unexpected"
 unexpected=$(imports "$AIRPLAY_RUNTIME" | grep -Ev '^(__get_errno_ptr|close|dlopen|dlsym|ftruncate|memcpy|memset|mmap|mprotect|msync|munmap|open)$' || true)
 test -z "$unexpected"

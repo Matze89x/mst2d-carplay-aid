@@ -1,12 +1,19 @@
+#include "dcc_airplay_night.h"
 #include "dcc_alt111_ingress.h"
 #include "dcc_altctl.h"
 #include "dcc_ap.h"
+#include "dcc_display.h"
 #include "dcc_info_schema.h"
 #include "dcc_got_hook.h"
 #include "dcc_guard.h"
+#include "dcc_mapurl.h"
+#include "dcc_night.h"
+#include "dcc_phone_sps.h"
 #include "dcc_qnx.h"
+#include "dcc_ratelimit.h"
 #include "dcc_resolve.h"
 #include "dcc_runtime_hook.h"
+#include "dcc_setup_id.h"
 #include "dcc_stage.h"
 
 typedef void *AirPlayReceiverSessionRef;
@@ -14,14 +21,14 @@ typedef void *AirPlayReceiverSessionRef;
 #define CF_UTF8 0x08000100u
 #define STREAM_ALT 111
 #define AF_INET_VALUE 2
+#define AF_INET6_VALUE 24   /* QNX 6.5 <sys/socket.h> */
+#define SESSION_PEER_FAMILY_OFFSET 73   /* sa_family of the session's peer address; the stock code reads this byte before every ServerSocketOpen (measured in libAirPlay.so of P0879D) */
+#define EAGAIN_VALUE 11
+#define EINTR_VALUE 4
 #define SOCK_STREAM_VALUE 1
 #define IPPROTO_TCP_VALUE 6
 #define ALT_PORT 7001
-#define ALT_BUFFER 524288
-#define CLUSTER_WIDTH 1010
-#define CLUSTER_HEIGHT 376
-#define CLUSTER_WIDTH_MM 244
-#define CLUSTER_HEIGHT_MM 91
+#define ALT_BUFFER 65536   /* beta.22: the stock-like 64 KiB of the working Delphi system (before: 512 KiB) */
 
 typedef CFDictionaryRef (*server_info_fn)(AirPlayReceiverSessionRef, CFArrayRef,
                                           uint8_t *, OSStatus *);
@@ -34,6 +41,7 @@ typedef OSStatus (*server_socket_fn)(int, int, int, int, int *, int, int *);
 typedef OSStatus (*platform_control_fn)(AirPlayReceiverSessionRef, uint32_t, CFStringRef, CFTypeRef, CFDictionaryRef, CFDictionaryRef *);
 typedef void (*command_done_fn)(OSStatus, CFDictionaryRef, void *);
 typedef OSStatus (*send_command_fn)(AirPlayReceiverSessionRef, CFDictionaryRef, command_done_fn, void *);
+typedef OSStatus (*night_mode_fn)(AirPlayReceiverSessionRef, uint32_t, command_done_fn, void *);   /* AirPlayReceiverSessionSetNightMode(session, Boolean night, completion, context) */
 
 static struct dcc_airplay_hook_target exact;
 static server_info_fn stock_server_info;
@@ -43,6 +51,7 @@ static cbc_init_fn stock_cbc_init;
 static server_socket_fn server_socket_open;
 static platform_control_fn stock_platform_control;
 static send_command_fn send_command;
+static night_mode_fn stock_night_mode;
 
 static CFStringRef (*cf_string)(void *, const char *, uint32_t);
 static void (*cf_release)(CFTypeRef);
@@ -77,9 +86,12 @@ static const void *array_callbacks;
 #define URL_BASE "maps:/car/instrumentcluster"
 #define URL_MAP "maps:/car/instrumentcluster/map"
 #define URL_CARD "maps:/car/instrumentcluster/instructioncard"
-#define CLUSTER_C_WIDTH_MM 200
-#define CLUSTER_C_HEIGHT_MM 74
-#define CLUSTER_MAX_FPS 25   /* the ceiling offered to the phone for the second display (beta.18: 25 in every schema; before: 30 in A and C) */
+/* The numbers of the display offered to the phone (pixels, millimetres, safe area, frame rate) are not fixed in the code any more (beta.26): disp holds them, the
+ * standard (dcc_display.h) unless the file mst2-eu-display.conf says otherwise; it is read at every /info (display_load). The ceiling of the frame rate
+ * is derived as the working Delphi system does: a value from 1 to 19 stays, anything else becomes 20 (dcc_alt111_offer_fps); the same number goes to
+ * dcc_alt111_ingress_set_fps(). Before: 25 (beta.18), 30 (A and C before that). */
+static struct dcc_display disp = { 1010u, 376u, 244u, 91u, 365u, 46u, 280u, 280u, 20u };   /* = dcc_display_default(); the init and every /info set it again */
+#define CLUSTER_MAX_FPS dcc_alt111_offer_fps((int)disp.fps)
 static const CFTypeRef *cf_true;
 static const CFTypeRef *cf_false;
 static DccCfApi cf_api;
@@ -121,34 +133,200 @@ static const char *url_for(uint32_t schema)
     return schema == 3u ? URL_BASE : URL_MAP;
 }
 
-/* Level 3 (beta.18): what the map behind the second display draws is chosen by parameters of its URL: showETA, showSpeedLimit, maneuverLayout
- * (leftAligned / rightAligned; none = the phone's default). Their effect on the phone is UNVERIFIED. Three RAM files switch them (first character):
- * OPTION_ETA and OPTION_SPEEDLIMIT: n, N, o, O, 0, f or F = off, anything else or no file = on; OPTION_LAYOUT: l = left, r = right, else none.
- * Read at every /info, so a change applies to the next connection. */
-#define OPTION_ETA "/dev/shmem/mst2-eu-eta.mode"
-#define OPTION_SPEEDLIMIT "/dev/shmem/mst2-eu-speedlimit.mode"
-#define OPTION_LAYOUT "/dev/shmem/mst2-eu-layout.mode"
+/* Level 3: what the second display shows is chosen by parameters of its URL (see dcc_mapurl.h): map or instruction cards, showETA, showSpeedLimit,
+ * maneuverLayout. Their effect on the phone is measured only in other vehicles. The values come from option files, one per option, read from a RAM file
+ * (/dev/shmem/mst2-eu-<name>) first and from a persistent copy (/extbin/apps/mst2-eu-carplay-maps/<name>) second: cards.mode, eta.mode, speedlimit.mode,
+ * layout.mode (the older names keep working); carplay.cluster starting with "off" = the second display is not offered at all. Read at every /info and every
+ * DCC_MAPURL_POLL_MS while a session runs: a change builds the URL again and sends it to the phone with requestUI. The RAM file DCC_MAPURL_SWITCH (first
+ * character 0) stops all of it: the URL is then the plain one of URL_FILE / url_for(). The card view is the default (the reference behaviour); cards.mode = m
+ * gives the map. The card view can lower the phone's frame rate a lot (measured by other projects). */
 static char url_buffer[2][200];
+static char url_live[200];          /* written by the controller thread only */
 static unsigned url_flip;
+static struct dcc_urlwatch urlwatch;
+static uint32_t st_mode_cards, st_mode_eta, st_mode_speed, st_mode_layout, st_mode_word, st_mode_built, st_mode_off_info, st_mode_off_setup, st_mode_polls;
+static uint32_t st_mode_switch_off;
 
-static int option_on(const char *path)
+/* beta.25: what the HMI is told about the URL the second display was offered: the RAM file DCC_MAPURL_INSTRUCTIONS_FILE holds "native" for the map form
+ * (.../map) and "carplay" for everything else. Written when the answer to /info is built (always: a new connection is a new situation, the file may be gone)
+ * and when the option files change the URL (only when the word changed). A failed write is counted and nothing else happens. */
+static int instr_state = -1;           /* -1 nothing written yet, 0 "carplay", 1 "native" */
+static uint32_t st_instr_writes, st_instr_errors, st_instr_native;
+static void instructions_write(const char *url, int force)
 {
-    char c = first_char_of(path);
-    return !(c == 'n' || c == 'N' || c == 'o' || c == 'O' || c == '0' || c == 'f' || c == 'F');
+    const char *word = dcc_mapurl_instructions_word(url);
+    int state = dcc_mapurl_is_map(url) ? 1 : 0;
+    size_t n = strlen(word);
+    int fd;
+    if (!force && state == instr_state) return;
+    instr_state = state;
+    st_instr_native = (uint32_t)state;
+    fd = open(DCC_MAPURL_INSTRUCTIONS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0) { ++st_instr_errors; return; }
+    if (write(fd, word, n) != (ssize_t)n) ++st_instr_errors; else ++st_instr_writes;
+    close(fd);
 }
 
-static const char *url_with_options(const char *base)
+/* the content (up to cap bytes) of a file; -1 = no such file, 0 = empty */
+static int read_text(const char *path, char *buf, unsigned cap)
 {
-    char *out = url_buffer[(url_flip++) & 1u];   /* two buffers: the controller thread may still read the one of the last connection */
+    int fd = open(path, O_RDONLY);
+    ssize_t n;
+    if (fd < 0) return -1;
+    n = read(fd, buf, cap);
+    close(fd);
+    return n < 0 ? 0 : (int)n;
+}
+
+/* one option: the RAM file first (even if its content is not understood), else the persistent copy; -1 = neither exists */
+static int read_option(const char *name, char *buf, unsigned cap)
+{
+    char path[96];
+    unsigned n = dcc_stage_text(path, sizeof(path), 0, DCC_MAPURL_RAM);
+    int got;
+    n = dcc_stage_text(path, sizeof(path), n, name);
+    path[n] = 0;
+    got = read_text(path, buf, cap);
+    if (got >= 0) return got;
+    n = dcc_stage_text(path, sizeof(path), 0, DCC_MAPURL_DIR);
+    n = dcc_stage_text(path, sizeof(path), n, name);
+    path[n] = 0;
+    return read_text(path, buf, cap);
+}
+
+static void read_modes(struct dcc_mapmode *m)
+{
+    char t[8];
+    int n;
+    dcc_mapurl_default(m);
+    n = read_option("cards.mode", t, sizeof(t));
+    if (n > 0) { char c = dcc_mapurl_parse_cards(t, (unsigned)n); if (c) m->cards = c; }
+    n = read_option("eta.mode", t, sizeof(t));
+    if (n > 0) { int f = dcc_mapurl_parse_flag(t, (unsigned)n); if (f >= 0) m->eta = (uint32_t)f; }
+    n = read_option("speedlimit.mode", t, sizeof(t));
+    if (n > 0) { int f = dcc_mapurl_parse_flag(t, (unsigned)n); if (f >= 0) m->speed = (uint32_t)f; }
+    n = read_option("layout.mode", t, sizeof(t));
+    if (n > 0) { char c = dcc_mapurl_parse_layout(t, (unsigned)n); if (c) m->layout = c; }
+}
+
+static void note_modes(const struct dcc_mapmode *m)
+{
+    st_mode_cards = m->cards == 'c' ? 1u : 0u;
+    st_mode_eta = m->eta;
+    st_mode_speed = m->speed;
+    st_mode_layout = m->layout == 'l' ? 1u : m->layout == 'r' ? 2u : 0u;
+    st_mode_word = dcc_mapurl_word(m);
+}
+
+/* 1 = carplay.cluster says off: the second display is not offered */
+static int cluster_off(void)
+{
+    char t[8];
+    int n = read_option("carplay.cluster", t, sizeof(t));
+    return n > 0 && dcc_mapurl_cluster_off(t, (unsigned)n);
+}
+
+/* a RAM switch file: no file = on; a file = on unless its first character is 0 (the same rule as the night switch) */
+static int switch_on(const char *path)
+{
+    char c = 0;
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return dcc_night_switch(0, 0);
+    if (read(fd, &c, 1) != 1) c = 0;
+    close(fd);
+    return dcc_night_switch(1, c);
+}
+
+static int url_overridden(void)
+{
+    char c = first_char_of(URL_FILE);
+    return c == 'b' || c == 'B' || c == 'm' || c == 'M' || c == 'c' || c == 'C';
+}
+
+/* beta.26: the numbers of the display offered to the phone (dcc_display.h). The file mst2-eu-display.conf is looked for in four places, the first one that exists
+ * decides (even when it is refused: then the standard applies, never a half-read file); it is read at every /info, so a change takes effect with the next
+ * connection. State words of st_disp_state: 0 no file (the standard), 1 file applied, 100 + status the file was refused (dcc_display.h DCC_DISPLAY_*). */
+static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number);
+static uint32_t st_disp_loads, st_disp_source, st_disp_state, st_disp_line, st_disp_keys, st_disp_last_state, st_disp_last_source, st_disp_last_sig;
+
+static int display_read(char *text, unsigned capacity, uint32_t *source)
+{
+    static const char *const paths[4] = { DCC_DISPLAY_FILE_RAM, DCC_DISPLAY_FILE_SD1, DCC_DISPLAY_FILE_SD0, DCC_DISPLAY_FILE_KEEP };
+    unsigned i;
+    for (i = 0; i < 4u; ++i) {
+        int n = read_text(paths[i], text, capacity);
+        if (n >= 0) { *source = i + 1u; return n; }
+    }
+    return -1;
+}
+
+/* a number that changes when any of the offered numbers does (to log a change once, not every connection) */
+static uint32_t display_signature(void)
+{
+    return disp.width * 7u + disp.height * 13u + disp.mm_w * 31u + disp.mm_h * 61u + disp.safe_x * 101u + disp.safe_y * 211u + disp.safe_w * 307u + disp.safe_h * 401u + disp.fps * 503u;
+}
+
+/* Loads the numbers; returns 1 when they are worth a log line (one of the first three connections, or something changed since the last one). */
+static int display_load(void)
+{
+    static char text[DCC_DISPLAY_MAX_BYTES + 8];
+    struct dcc_display_result r;
+    uint32_t source = 0;
+    int n, news;
+    ++st_disp_loads;
+    dcc_display_default(&disp);
+    st_disp_state = 0; st_disp_line = 0; st_disp_keys = 0; st_disp_source = 0;
+    n = display_read(text, sizeof(text), &source);
+    if (n >= 0) {
+        st_disp_source = source;
+        dcc_display_parse(text, (size_t)n, &disp, &r);   /* on any error disp keeps the standard */
+        if (r.status != DCC_DISPLAY_OK) {
+            st_disp_state = 100u + (uint32_t)r.status;
+            st_disp_line = r.error_line;
+        } else {
+            st_disp_state = 1u;
+            st_disp_keys = r.keys;
+        }
+    }
+    news = st_disp_loads <= 3u || st_disp_state != st_disp_last_state || st_disp_source != st_disp_last_source || display_signature() != st_disp_last_sig;
+    if (news) {
+        if (st_disp_state >= 100u) {
+            air_event(dcc_stage_ms(), "display file mst2-eu-display.conf REFUSED (the standard numbers are used), status", 1, st_disp_state - 100u);
+            if (st_disp_line) air_event(dcc_stage_ms(), "display file: first error in line", 1, st_disp_line);
+        } else if (st_disp_state == 1u) {
+            air_event(dcc_stage_ms(), "display file mst2-eu-display.conf applied, keys", 1, st_disp_keys);
+        }
+    }
+    st_disp_last_state = st_disp_state;
+    st_disp_last_source = st_disp_source;
+    st_disp_last_sig = display_signature();
+    return news;
+}
+
+/* one line of the numbers offered to the phone: pixels, millimetres, safe area, frame rate */
+static void display_note(void)
+{
+    char text[128];
     unsigned n = 0;
-    int first = 1;
-    char layout = first_char_of(OPTION_LAYOUT);
-    n = dcc_stage_text(out, sizeof(url_buffer[0]), n, base);
-    if (option_on(OPTION_ETA)) { n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?showETA=yes" : "&showETA=yes"); first = 0; }
-    if (option_on(OPTION_SPEEDLIMIT)) { n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?showSpeedLimit=yes" : "&showSpeedLimit=yes"); first = 0; }
-    if (layout == 'l' || layout == 'L') n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?maneuverLayout=leftAligned" : "&maneuverLayout=leftAligned");
-    else if (layout == 'r' || layout == 'R') n = dcc_stage_text(out, sizeof(url_buffer[0]), n, first ? "?maneuverLayout=rightAligned" : "&maneuverLayout=rightAligned");
-    out[n] = 0;
+#define PUT(label, v) do { n = dcc_stage_text(text, sizeof(text), n, label); n = dcc_stage_number(text, sizeof(text), n, (uint32_t)(v)); } while (0)
+    n = dcc_stage_text(text, sizeof(text), n, "display offered:");
+    PUT(" px=", disp.width); PUT("x", disp.height); PUT(" mm=", disp.mm_w); PUT("x", disp.mm_h);
+    PUT(" safe=", disp.safe_x); PUT(",", disp.safe_y); PUT(",", disp.safe_w); PUT(",", disp.safe_h); PUT(" fps=", CLUSTER_MAX_FPS);
+#undef PUT
+    text[n] = 0;
+    air_event(dcc_stage_ms(), text, 0, 0);
+}
+
+/* the URL for the option files into the next of the two buffers; NULL = it could not be built */
+static const char *url_from_modes(uint32_t *word)
+{
+    struct dcc_mapmode m;
+    char *out = url_buffer[(url_flip++) & 1u];   /* two buffers: the controller thread may still read the one of the last connection */
+    read_modes(&m);
+    note_modes(&m);
+    ++st_mode_built;
+    if (!dcc_mapurl_build(&m, out, sizeof(url_buffer[0]))) return NULL;
+    if (word) *word = dcc_mapurl_word(&m);
     return out;
 }
 
@@ -167,6 +345,7 @@ static uint64_t receive_ms;
 static volatile uint32_t recv_connected;   /* the phone has connected to the stream port of the current receiver */
 
 /* Diagnosis counters (beta.15, see dcc_stage.h): what this part saw, step by step. Written to /dev/shmem/mst2-eu-stage-airplay.txt. */
+static uint32_t st_setup_alt_bad_id;   /* beta.25: SETUP held stream 111 but its streamConnectionID was missing, unreadable or 0 */
 static uint32_t st_info, st_info_added, st_setup, st_setup_alt, st_recv_ok, st_recv_fail, st_fail_code, st_accept, st_reads, st_end;
 static uint32_t st_key_at_setup, st_conn_id, st_killed;
 /* beta.16: how the hooks were installed. st_attempts = tries to bind the target, st_res_via = how the first symbol was found (see struct dcc_airplay_resolve_info),
@@ -188,12 +367,29 @@ static uint32_t st_ctl_started, st_ctl_fail;
 static struct dcc_altctl ctl;   /* the controller of the second display (see below); its recovery counters are part of the diagnosis */
 static uint32_t st_show_sent, st_show_refused, st_show_ok, st_show_failed, st_show_status;
 static uint32_t st_key_sent, st_key_refused, st_key_ok, st_key_failed, st_key_status;
+/* Night mode of the second display (dcc_night.h), the rate limiter of the receiver (dcc_ratelimit.h), and the commands the controller sends besides those of
+ * dcc_altctl.h (setNightMode, requestUI for a changed URL): one at a time, each given up after DCC_ALTCTL_PENDING_MS. */
+static struct dcc_night night;
+static uint32_t st_night_nocf, st_night_unreadable, st_night_norm, st_night_switch_off, st_night_events;
+/* beta.25: the fifth hook, AirPlayReceiverSessionSetNightMode (dcc_airplay_night.h), GOT layer only, in the slot of the CarPlay program. Bit 4 of the mask. */
+static struct dcc_night_hook_target night_target;
+static struct dcc_night_resolve_info night_res;
+static uint32_t hg_step_n, hg_value_n, hg_err_n, hg_kind_n;
+static uint32_t st_night_hook_calls, st_night_hook_off, st_night_hook_events, st_night_hook_changes, st_night_hook_last;
+static struct dcc_rate rate;
+static volatile uint32_t extra_busy;
+static uint32_t extra_sent_at;
 /* beta.18: the levels and the attempt journal (dcc_ap.h). run.level is the level the running connection acts at: '0' the answers stay the stock ones,
  * '1' schema A + second display, '2' + sender, '3' + map options, 'X' nothing (not set yet, or off). */
 #define RGI_PERMIT "/dev/shmem/mst2-eu-rgi-send"   /* "1" while the 0x5200 sender may send (rgi_start.c reads it) */
 static struct dcc_ap_run run = { .level = DCC_AP_LEVEL_OFF };
 static volatile int watch_started;
-static uint32_t ap_fallback_ms, st_ap_watch_fail;
+static uint32_t ap_fallback_ms, st_ap_watch_fail, st_fail_detail, st_family, st_accept_waits, st_read_waits;
+/* beta.26: the stream of the phone as its first picture showed it (dcc_phone_sps.h), the requestUI the receiver thread sends itself, and the flushes of the journal
+ * and the log that are done by a thread of their own (see "deferred flush" below) */
+static uint32_t st_ph_logged, st_ph_profile, st_ph_flags, st_ph_level, st_ph_width, st_ph_height, st_ph_refs, st_ph_unreadable, st_ph_noconfig;
+static uint32_t st_show_direct, st_show_direct_late, st_show_direct_skipped;
+static uint32_t st_flush_threads, st_flush_inline, st_flush_failed, st_flush_runs;
 static uint32_t level_number(char level) { return level == DCC_AP_LEVEL_OFF ? 9u : (uint32_t)(level - '0'); }
 /* st_fail_code: 1 no master key captured, 2 ServerSocketOpen missing, 3 ingress begin failed (crypto functions or slot), 4 socket open failed,
  * 5 thread start failed. st_end: 1 accept failed, 2 phone closed the stream, 3 read error, 4 parser refused data. */
@@ -201,19 +397,27 @@ static uint32_t level_number(char level) { return level == DCC_AP_LEVEL_OFF ? 9u
 static void stage_flush(void)
 {
     struct dcc_alt111_stats g;
-    struct dcc_stage_item items[192];
+    struct dcc_stage_item items[256];
     unsigned n = 0;
-#define ITEM(label, val) do { items[n].name = (label); items[n].value = (uint32_t)(val); ++n; } while (0)
+#define ITEM(label, val) do { if (n < sizeof(items) / sizeof(items[0])) { items[n].name = (label); items[n].value = (uint32_t)(val); ++n; } } while (0)   /* bounded since beta.25 */
     dcc_alt111_ingress_stats(&g);
     ITEM("hook_enabled", enabled);
     ITEM("info_calls", st_info);
     ITEM("info_with_display", st_info_added);
     ITEM("setup_calls", st_setup);
     ITEM("setup_with_alt_stream", st_setup_alt);
+    ITEM("instructions_native", st_instr_native);   /* beta.25: 1 = the offered URL is the map form, the file /dev/shmem/mst2-eu-instructions says "native" */
+    ITEM("instructions_writes", st_instr_writes);
+    ITEM("instructions_errors", st_instr_errors);
+    ITEM("setup_alt_bad_id", st_setup_alt_bad_id);   /* beta.25: stream 111 present, its ID unusable (0 or unreadable) */
     ITEM("master_key_at_setup", st_key_at_setup);
     ITEM("stream_connection_id_low", st_conn_id);
     ITEM("receiver_started", st_recv_ok);
     ITEM("receiver_failed", st_recv_fail);
+    ITEM("receiver_family", st_family);   /* beta.19/21: socket family of the stream port (2 IPv4, 24 IPv6) */
+    ITEM("receiver_fail_detail", st_fail_detail);   /* beta.19: bit mask of the exact reason when the code is 3 (see alt111_ingress.c) */
+    ITEM("receiver_accept_waits", st_accept_waits);   /* beta.21: accept() calls that found no phone yet (the stream port is not blocking) */
+    ITEM("receiver_read_waits", st_read_waits);
     ITEM("receiver_fail_code", st_fail_code);
     ITEM("killed_during_setup", st_killed);
     ITEM("hook_attempts", st_attempts);
@@ -238,10 +442,26 @@ static void stage_flush(void)
     ITEM("hook_patch_flags_info", hp_flags[0]); ITEM("hook_patch_flags_setup", hp_flags[1]); ITEM("hook_patch_flags_teardown", hp_flags[2]);
     ITEM("hook_patch_syncerr_info", hp_sync[0]); ITEM("hook_patch_syncerr_setup", hp_sync[1]); ITEM("hook_patch_syncerr_teardown", hp_sync[2]);
     ITEM("hook_got_step_platform", hg_step3); ITEM("hook_got_value_platform", hg_value3); ITEM("hook_got_errno_platform", hg_err3); ITEM("hook_got_kind_platform", hg_kind3);
+    ITEM("hook_got_step_night", hg_step_n); ITEM("hook_got_value_night", hg_value_n); ITEM("hook_got_errno_night", hg_err_n); ITEM("hook_got_kind_night", hg_kind_n);
+    ITEM("hook_night_resolve_code", night_res.code); ITEM("hook_night_resolve_delta", night_res.delta);
+    ITEM("hook_night_resolve_word0", night_res.word0); ITEM("hook_night_resolve_word1", night_res.word1);
     ITEM("send_command_ready", send_command ? 1u : 0u);
     ITEM("schema_now", schema_now);
     ITEM("schema_file", schema_file());
     ITEM("cluster_max_fps", CLUSTER_MAX_FPS);
+    /* beta.26: the display numbers offered to the phone, and where they came from (display_file_source: 0 none, 1 RAM, 2 /sdc1, 3 /sdc0, 4 the persistent copy;
+     * display_file_state: 0 no file, 1 applied, 100 + status = refused) */
+    ITEM("display_width", disp.width); ITEM("display_height", disp.height); ITEM("display_mm_w", disp.mm_w); ITEM("display_mm_h", disp.mm_h);
+    ITEM("display_safe_x", disp.safe_x); ITEM("display_safe_y", disp.safe_y); ITEM("display_safe_w", disp.safe_w); ITEM("display_safe_h", disp.safe_h);
+    ITEM("display_file_source", st_disp_source); ITEM("display_file_state", st_disp_state); ITEM("display_file_line", st_disp_line);
+    ITEM("display_file_keys", st_disp_keys); ITEM("display_loads", st_disp_loads);
+    /* beta.26: the numbers of the phone's stream from its first picture of the latest session (0 = not read yet; unreadable = the SPS could not be read) */
+    ITEM("phone_sps_logged", st_ph_logged); ITEM("phone_sps_profile", st_ph_profile); ITEM("phone_sps_constraint_flags", st_ph_flags);
+    ITEM("phone_sps_level", st_ph_level); ITEM("phone_sps_width", st_ph_width); ITEM("phone_sps_height", st_ph_height);
+    ITEM("phone_sps_ref_frames", st_ph_refs); ITEM("phone_sps_unreadable", st_ph_unreadable); ITEM("phone_sps_no_config", st_ph_noconfig);
+    ITEM("showui_by_receiver", st_show_direct); ITEM("showui_by_receiver_late", st_show_direct_late); ITEM("showui_by_receiver_skipped", st_show_direct_skipped);
+    ITEM("journal_flush_threads", st_flush_threads); ITEM("journal_flush_inline", st_flush_inline); ITEM("journal_flush_runs", st_flush_runs); ITEM("journal_flush_failed", st_flush_failed);
+    ITEM("ingress_assumed_fps", dcc_alt111_ingress_fps());   /* the same number: step of the picture timeline without time stamps */
     /* beta.18: the levels and the attempt journal (dcc_ap.h); the journal and the persistent log say the same after a reset */
     ITEM("ap_level_next", level_number(run.st.level));
     ITEM("ap_level_running", level_number(run.level));
@@ -271,6 +491,28 @@ static void stage_flush(void)
     ITEM("showui_completed_failed", st_show_failed); ITEM("showui_last_status", st_show_status);
     ITEM("keyframe_sent", st_key_sent); ITEM("keyframe_refused", st_key_refused); ITEM("keyframe_completed_ok", st_key_ok);
     ITEM("keyframe_completed_failed", st_key_failed); ITEM("keyframe_last_status", st_key_status);
+    /* night mode of the second display: the value of the radio's /info, and the setNightMode commands (dcc_night.h) */
+    ITEM("night_switch_off_seen", st_night_switch_off);
+    ITEM("night_known", night.known); ITEM("night_value", night.value);
+    ITEM("night_info_seen", night.seen); ITEM("night_info_written_back", st_night_norm);
+    ITEM("night_info_unreadable", st_night_unreadable); ITEM("night_no_boolean_constants", st_night_nocf);
+    ITEM("night_changes", night.changes);
+    ITEM("hook_night_calls", st_night_hook_calls); ITEM("hook_night_last_value", st_night_hook_last); ITEM("hook_night_changes", st_night_hook_changes);
+    ITEM("hook_night_switch_off_seen", st_night_hook_off);
+    ITEM("night_sent", night.sent); ITEM("night_refused", night.refused); ITEM("night_completed_ok", night.ok);
+    ITEM("night_completed_failed", night.failed); ITEM("night_last_status", night.status); ITEM("night_given_up", night.gave_up);
+    /* map options of the display (dcc_mapurl.h): the files, the state word, the URL changes while connected */
+    ITEM("mode_cards_view", st_mode_cards); ITEM("mode_eta", st_mode_eta); ITEM("mode_speed_limit", st_mode_speed); ITEM("mode_layout", st_mode_layout);
+    ITEM("mode_state_word", st_mode_word); ITEM("mode_urls_built", st_mode_built);
+    ITEM("mode_switch_off_seen", st_mode_switch_off); ITEM("mode_polls", st_mode_polls);
+    ITEM("mode_cluster_off_info", st_mode_off_info); ITEM("mode_cluster_off_setup", st_mode_off_setup);
+    ITEM("mode_url_watch_valid", urlwatch.valid); ITEM("mode_url_changes", urlwatch.changes);
+    ITEM("mode_url_sent", urlwatch.sent); ITEM("mode_url_refused", urlwatch.refused); ITEM("mode_url_completed_ok", urlwatch.ok);
+    ITEM("mode_url_completed_failed", urlwatch.failed); ITEM("mode_url_last_status", urlwatch.status);
+    /* rate limiter of the receiver (the same four numbers are in /dev/shmem/mst2-eu-rate.state) */
+    ITEM("rate_budget_kbps", rate.budget_kbps); ITEM("rate_waits", rate.waits); ITEM("rate_waited_ms", rate.waited_ms);
+    ITEM("rate_read_kb", rate.read_kb); ITEM("rate_streams", rate.begins);
+    ITEM("recover_step_first_ms", dcc_altctl_rec_wait_ms(0)); ITEM("recover_step_last_ms", dcc_altctl_rec_wait_ms(DCC_ALTCTL_REC_STEPS));
     ITEM("phone_connected_to_stream_port", st_accept);
     ITEM("socket_reads", st_reads);
     ITEM("receiver_end_reason", st_end);
@@ -289,6 +531,8 @@ static void stage_flush(void)
     ITEM("frame_errors", g.frame_errors);
     ITEM("other_errors", g.other_errors);
     ITEM("keepalives", g.keepalives);
+    ITEM("keepalive_seen", g.keepalive_seen);                 /* beta.25: keepalive packets of the phone (a picture that stands still sends only these) ... */
+    ITEM("keepalive_flag_writes", g.keepalive_flag_writes);   /* ... and the ones whose counter was written into the upper 16 bits of the slot's flags (the sign of life for the HMI) */
     ITEM("largest_frame_bytes", g.max_frame);
     ITEM("last_frame_bytes", g.last_frame);
     /* beta.17: what the phone really sends */
@@ -298,12 +542,27 @@ static void stage_flush(void)
     ITEM("oversize_frames_dropped", g.oversize_frames);
     ITEM("video_configs_empty", g.empty_configs);
     ITEM("video_configs_repeated", g.same_configs);
+    ITEM("config_decrypted_ok", g.config_decrypted);   /* beta.23: configurations accepted only after applying the cipher */
+    ITEM("config_loose_ok", g.config_loose);
+    ITEM("config_refused_both", g.config_refused);
     ITEM("last_refused_packet_opcode", g.last_fail_opcode);
     ITEM("last_refused_packet_bytes", g.last_fail_size);
     /* beta.17: the way back (recovery after a loss) */
     ITEM("key_requests_from_gate", g.need_events);
     ITEM("key_request_reasons_from_gate", g.need_reasons);
     ITEM("loss_episodes_this_side", g.loss_events);
+    /* beta.25: the history of the access units (dcc_video_gop.h), written here, read by the video part */
+    ITEM("gop_mapped", g.gop_mapped);
+    ITEM("gop_map_fail", g.gop_map_fail);
+    ITEM("gop_off", g.gop_off);
+    ITEM("gop_appended", g.gop_appended);
+    ITEM("gop_restarts", g.gop_restarts);
+    ITEM("gop_resets", g.gop_resets);
+    ITEM("gop_broken", g.gop_broken);
+    ITEM("gop_skipped", g.gop_skipped);
+    ITEM("gop_errors", g.gop_errors);
+    ITEM("gop_entries_max", g.gop_entries_max);
+    ITEM("gop_bytes_max", g.gop_bytes_max);
     ITEM("recover_episodes", ctl.rec_episodes);
     ITEM("recover_requests_sent", ctl.rec_requests);
     ITEM("recover_requests_refused", ctl.rec_refused);
@@ -327,17 +586,86 @@ static uint32_t ap_now(void)
     return ms ? ms : ap_fallback_ms;   /* no clock on this radio: the watch thread counts its seconds instead */
 }
 
-/* One event: into the RAM log (dcc_stage.h) and, when the journal works, into the persistent log. sync = 1 flushes the line to the partition. */
+/* ---- beta.26: deferred flush. The hooks (/info, SETUP, TearDown) run in the stack thread of the phone's connection; an fsync on the persistence partition there
+ * can take a long time and the stack waits for it. Once the hooks are installed (run.defer = 1) the journal and the log lines are written and read back in the
+ * hook as before, but the flush to the partition is done by a thread of its own that is started at once (flush_kick) and ends when nothing is owed. The order of
+ * the journal is unchanged ("open" is in the file before the answer changes); what a reset of the radio could lose is only the flush of the last moment, and a
+ * crash of the process loses nothing. Without a thread (pthread_create fails) the flush is done right in the hook, as before beta.26. ---- */
+static volatile int flush_running;
+static volatile int log_sync_due;
+
+static void flush_all(void)
+{
+    ++st_flush_runs;
+    if (dcc_ap_run_flush(&run) < 0) {
+        ++st_flush_failed;
+        dcc_stage_event("airplay", dcc_stage_ms(), "journal flush failed: no more levels or records from now on", 0, 0);
+    }
+    if (log_sync_due) {
+        log_sync_due = 0;
+        __sync_synchronize();
+        (void)dcc_ap_sync_file(DCC_AP_LOG);
+    }
+}
+
+static int flush_owed(void)
+{
+    return run.sync_due || log_sync_due;
+}
+
+static void *flush_thread(void *unused)
+{
+    (void)unused;
+    for (;;) {
+        while (flush_owed()) flush_all();
+        __sync_lock_release(&flush_running);
+        __sync_synchronize();
+        if (!flush_owed()) break;                                   /* nothing arrived while the flag was being released */
+        if (__sync_lock_test_and_set(&flush_running, 1)) break;      /* another thread took it over */
+    }
+    return NULL;
+}
+
+static void flush_kick(void)
+{
+    pthread_t thread;
+    __sync_synchronize();
+    if (!run.defer || !flush_owed()) return;
+    if (__sync_lock_test_and_set(&flush_running, 1)) return;   /* the running thread looks again after it released the flag */
+    if (pthread_create(&thread, NULL, flush_thread, NULL) == 0) { (void)pthread_detach(thread); ++st_flush_threads; return; }
+    __sync_lock_release(&flush_running);
+    ++st_flush_inline;
+    flush_all();   /* no thread: the flush happens here, as it did before beta.26 */
+}
+
+/* One event: into the RAM log (dcc_stage.h) and, when the journal works, into the persistent log. sync = 1 flushes the line to the partition (since beta.26 by the
+ * flush thread once the hooks run, see above). */
 static void air_event_ex(uint32_t ms, const char *text, int have_number, uint32_t number, int sync)
 {
     dcc_stage_event("airplay", ms, text, have_number, number);
-    if (run.ok) dcc_ap_log(&run.st, ms, text, have_number, number, sync);
+    if (!run.ok) return;
+    if (sync && run.defer) {
+        dcc_ap_log(&run.st, ms, text, have_number, number, 0);
+        log_sync_due = 1;
+        flush_kick();
+        return;
+    }
+    dcc_ap_log(&run.st, ms, text, have_number, number, sync);
 }
 
 static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number)
 {
     air_event_ex(ms, text, have_number, number, 0);
 }
+
+/* beta.25: the ladder stands at 'X': ONE line "PROTECTION TRIPPED: CarPlay hooks off ..." into the event log and (when the journal works) the persistent log,
+ * which may use the small reserve beyond the hard limit. The caller writes a line with sync = 1 right after it, which flushes this one as well. */
+static void air_trip(uint32_t ms, const char *text)
+{
+    dcc_stage_event("airplay", ms, text, 0, 0);
+    if (run.ok) dcc_ap_log_trip(&run.st, ms, text, 0);
+}
+static const char *ap_trip_why;   /* set once by ap_start(): why the ladder stands at 'X' at the start of this process (NULL = it does not) */
 
 static int ap_acts(void)
 {
@@ -376,6 +704,7 @@ static void ap_report(uint32_t now, unsigned flags)
     }
     air_event_ex(now, (flags & DCC_AP_GOOD) ? "attempt GOOD: the connection stayed up, seconds" : "attempt BAD: the phone ended the connection too soon, seconds", 1, run.seconds, 0);
     ap_summary(now);
+    if (dcc_ap_tripped_by(flags, &run.st)) air_trip(now, DCC_AP_TRIP_DOWN);   /* once: only the judgement that lowers the level to 'X' says DOWN */
     air_event_ex(now, (flags & DCC_AP_UP) ? "next connection: one level up, level (9 = off)" :
                       (flags & DCC_AP_DOWN) ? "next connection: two bad attempts in a row, one level DOWN, level (9 = off)" : "next connection: the level stays, level (9 = off)",
                  1, level_number(run.st.level), 1);
@@ -390,6 +719,7 @@ static void *watch_thread(void *unused)
         ap_fallback_ms += 1000u;
         now = ap_now();
         ap_report(now, dcc_ap_run_judge(&run, now));
+        flush_kick();   /* a judgement stored the journal: its flush is owed */
     }
     return NULL;
 }
@@ -410,6 +740,7 @@ static void ap_connection_begin(void)
     uint32_t now = ap_now();
     unsigned judged = 0;
     if (!dcc_ap_run_begin(&run, now, &judged)) return;
+    flush_kick();   /* beta.26: the journal says "open" in the file; its flush starts now in another thread and the hook goes on */
     ap_report(now, judged);
     dcc_guard_put(RGI_PERMIT, ap_sender_ok() ? "1" : "0");
     air_event_ex(now, "connection begins, level (0 pass-through, 1 schema A, 2 + sender, 3 + map options, 9 = off)", 1, level_number(run.level), 1);
@@ -420,7 +751,9 @@ static void ap_connection_begin(void)
 static void ap_connection_end(void)
 {
     uint32_t now = ap_now();
-    ap_report(now, dcc_ap_run_end(&run, now));
+    unsigned judged = dcc_ap_run_end(&run, now);
+    flush_kick();
+    ap_report(now, judged);
 }
 
 /* Once per process, before the hooks are installed: 1 = the hooks may be installed, 0 = they stay out: the journal says off, or there is no usable
@@ -434,6 +767,8 @@ static int ap_start(void)
     dcc_ap_log(&run.st, 0, read_result == 1 ? "start: journal read" : read_result == 0 ? "start: journal damaged, begun afresh" : "start: no journal yet, begun afresh", 0, 0, 0);
     if (bits & 1u) dcc_ap_log(&run.st, 0, "start: the last attempt never ended (crash, reset, or power off in the first seconds): one strike counted, strikes now", 1, run.st.strikes, 0);
     if (bits & 2u) dcc_ap_log(&run.st, 0, "start: two strikes in a row: the level went one down", 0, 0, 0);
+    ap_trip_why = dcc_ap_trip_start_text(bits, &run.st);
+    if (ap_trip_why) dcc_ap_log_trip(&run.st, 0, ap_trip_why, 0);   /* the line right below flushes it */
     dcc_ap_log(&run.st, 0, "start: level of the next connection (0 pass-through, 1 schema A, 2 + sender, 3 + map options, 9 = off)", 1, level_number(run.st.level), 1);
     return may_install;
 }
@@ -573,8 +908,12 @@ static void add_display(CFMutableDictionaryRef info, const char *url)
     safe = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
     stream = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
     if (!uuid || !views || !streams || !view || !safe || !stream) goto done;
-    set_area(view, 0, 0, CLUSTER_WIDTH, CLUSTER_HEIGHT);
-    set_area(safe, 0, 58, CLUSTER_WIDTH, 248);
+    set_area(view, 0, 0, (int)disp.width, (int)disp.height);
+    set_area(safe, (int)disp.safe_x, (int)disp.safe_y, (int)disp.safe_w, (int)disp.safe_h);
+    if (cf_true) {   /* beta.22: the working Delphi system sets drawUIOutsideSafeArea = true on BOTH the view area and the safe area (until beta.21 only schema B did) */
+        dict_set(view, "drawUIOutsideSafeArea", *cf_true);
+        dict_set(safe, "drawUIOutsideSafeArea", *cf_true);
+    }
     dict_set(view, "safeArea", safe);
     cf_array_append(views, view);
     dict_set_i64(stream, "originXPixels", 0);
@@ -586,10 +925,10 @@ static void add_display(CFMutableDictionaryRef info, const char *url)
     dict_set(display, "uid", uuid);
     dict_set_string(display, "name", "Instrument Cluster");
     dict_set_i64(display, "type", STREAM_ALT);
-    dict_set_i64(display, "widthPixels", CLUSTER_WIDTH);
-    dict_set_i64(display, "heightPixels", CLUSTER_HEIGHT);
-    dict_set_i64(display, "widthPhysical", CLUSTER_WIDTH_MM);
-    dict_set_i64(display, "heightPhysical", CLUSTER_HEIGHT_MM);
+    dict_set_i64(display, "widthPixels", disp.width);
+    dict_set_i64(display, "heightPixels", disp.height);
+    dict_set_i64(display, "widthPhysical", disp.mm_w);
+    dict_set_i64(display, "heightPhysical", disp.mm_h);
     dict_set_i64(display, "maxFPS", CLUSTER_MAX_FPS);
     dict_set_i64(display, "features", 0);
     dict_set(display, "initialVideoStreams", streams);
@@ -609,6 +948,28 @@ done:
     if (displays) cf_release(displays);
 }
 
+/* The radio's day/night state: the top-level boolean nightMode of the stock /info answer is read, remembered (dcc_night.h) and written back as the plain
+ * boolean constant (the value does not change). A changed value is what makes the controller send setNightMode for the second display. Off with the
+ * RAM switch DCC_NIGHT_FILE. */
+static void night_info(CFMutableDictionaryRef info)
+{
+    CFTypeRef value;
+    uint32_t night_now;
+    int changed;
+    if (!info) return;
+    if (!switch_on(DCC_NIGHT_FILE)) { ++st_night_switch_off; return; }
+    if (!cf_true || !cf_false || !*cf_true || !*cf_false) { ++st_night_nocf; return; }
+    value = dict_get(info, "nightMode");
+    if (value == *cf_true) night_now = 1u;
+    else if (value == *cf_false) night_now = 0u;
+    else { ++st_night_unreadable; return; }
+    changed = dcc_night_observe(&night, night_now);
+    dict_set(info, "nightMode", night_now ? *cf_true : *cf_false);
+    ++st_night_norm;
+    if (night.seen == 1u) air_event(dcc_stage_ms(), "night mode: the radio's /info says (1 = night)", 1, night_now);
+    else if (changed && st_night_events < 6u) { ++st_night_events; air_event(dcc_stage_ms(), "night mode: the value in /info changed, now (1 = night)", 1, night_now); }
+}
+
 static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session,
                                            CFArrayRef properties, uint8_t *mac,
                                            OSStatus *error)
@@ -619,24 +980,46 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
     if (enabled && result && !dcc_guard_killed()) {
         uint32_t schema;
         const char *url;
+        int disp_news;
         ap_connection_begin();
         if (!ap_acts()) {   /* level 0 or off: the stock answer goes out untouched */
             if (st_info <= 3u) air_event(dcc_stage_ms(), "phone asked /info: stock answer sent unchanged, level (9 = off)", 1, level_number(run.level));
             return result;
         }
+        if (cluster_off()) {   /* carplay.cluster says off: the second display is not offered, the stock /info goes out as it is */
+            if (!st_mode_off_info) air_event(dcc_stage_ms(), "carplay.cluster says off: /info answered as the radio made it (no second display)", 0, 0);
+            ++st_mode_off_info;
+            return result;
+        }
+        disp_news = display_load();   /* beta.26: the numbers of the display (the standard of dcc_display.h unless mst2-eu-display.conf says otherwise) */
         schema = pick_schema();
         url = url_for(schema);
-        if (run.level == '3') url = url_with_options(url);
+        urlwatch.valid = 0;
+        if (run.level == '3' && !url_overridden()) {
+            if (!switch_on(DCC_MAPURL_SWITCH)) {
+                ++st_mode_switch_off;
+            } else {
+                uint32_t word = 0;
+                const char *built = url_from_modes(&word);
+                if (built) {
+                    url = built;
+                    dcc_urlwatch_applied(&urlwatch, word);
+                    if (st_mode_built <= 6u) air_event(dcc_stage_ms(), "display URL built from the option files, state word", 1, word);
+                }
+            }
+        }
         if (ap_sender_ok()) start_sender_once();
         schema_now = schema;
         alt_url_now = url;
+        instructions_write(url, 1);
         ++st_schema_info[schema];
         if (!st_info_added) air_event(dcc_stage_ms(), "phone asked /info: our display was offered", 0, 0);
+        if (disp_news) display_note();
         if (st_info <= 8u) air_event(dcc_stage_ms(), "phone asked /info: schema offered (1 = A, 2 = B, 3 = C)", 1, schema);
         if (schema == 3u) {
             DccClusterDisplay cluster = {
-                CLUSTER_UUID, "Instrument Cluster", url, CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_C_WIDTH_MM, CLUSTER_C_HEIGHT_MM, CLUSTER_MAX_FPS,
-                0, 0, CLUSTER_WIDTH, CLUSTER_HEIGHT, suggest_urls, 3
+                CLUSTER_UUID, "Instrument Cluster", url, (int)disp.width, (int)disp.height, (int)disp.mm_w, (int)disp.mm_h, CLUSTER_MAX_FPS,
+                (int)disp.safe_x, (int)disp.safe_y, (int)disp.safe_w, (int)disp.safe_h, suggest_urls, 3
             };
             int added = 0;
             CFMutableDictionaryRef copy = dcc_info_schema_c(&cf_api, result, &cluster, &added);
@@ -649,8 +1032,8 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
             }
         } else if (schema == 2u) {
             DccClusterDisplay cluster = {
-                CLUSTER_UUID, "Instrument Cluster", url, CLUSTER_WIDTH, CLUSTER_HEIGHT, CLUSTER_WIDTH_MM, CLUSTER_HEIGHT_MM, CLUSTER_MAX_FPS,
-                0, 58, CLUSTER_WIDTH, 248, 0, 0
+                CLUSTER_UUID, "Instrument Cluster", url, (int)disp.width, (int)disp.height, (int)disp.mm_w, (int)disp.mm_h, CLUSTER_MAX_FPS,
+                (int)disp.safe_x, (int)disp.safe_y, (int)disp.safe_w, (int)disp.safe_h, 0, 0
             };
             if (dcc_info_schema_b(&cf_api, (CFMutableDictionaryRef)result, &cluster)) ++st_info_added;
         } else {
@@ -658,6 +1041,7 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
             add_display((CFMutableDictionaryRef)result, url);
             ++st_info_added;
         }
+        night_info((CFMutableDictionaryRef)result);
     }
     return result;
 }
@@ -727,24 +1111,87 @@ static void append_alt_response(CFMutableDictionaryRef response,
     if (streams) cf_release(streams);
 }
 
+/* The budget of the rate limiter: the file DCC_RATE_BUDGET_FILE (kbit/s; 0 or "off" = no limit), else the default. */
+static uint32_t rate_budget_wanted(void)
+{
+    char t[16];
+    int n = read_text(DCC_RATE_BUDGET_FILE, t, sizeof(t));
+    return n < 0 ? DCC_RATE_DEFAULT_KBPS : dcc_rate_budget_from_text(t, (unsigned)n);
+}
+
+/* The numbers of the limiter (and since beta.25 the two of the key frame requests) in a file of their own, in the format of the other stage files (the SD logger copies it). */
+static void rate_state_write(uint32_t ms)
+{
+    struct dcc_stage_item items[6];
+    items[0].name = "budget_kbps"; items[0].value = rate.budget_kbps;
+    items[1].name = "waits"; items[1].value = rate.waits;
+    items[2].name = "waited_ms"; items[2].value = rate.waited_ms;
+    items[3].name = "read_kb"; items[3].value = rate.read_kb;
+    items[4].name = "kf_sent"; items[4].value = st_key_sent + ctl.rec_requests;   /* forceKeyFrame requests handed to the SDK: the first ones and the recovery ones */
+    items[5].name = "kf_deferred"; items[5].value = ctl.rec_deferred;             /* recovery requests that were due but had to wait for another command */
+    dcc_stage_write_to(DCC_RATE_STATE_FILE, "rate", ms, items, 6u);
+}
+
+static void show_by_receiver(void);   /* beta.26: the one requestUI, sent from the receiver thread right after accept() (controller section below) */
+static void phone_stream_note(const struct dcc_alt111_stats *g);
+
 static void *receiver_thread(void *unused)
 {
     uint8_t input[16384];
     struct dcc_alt111_stats g;
-    uint32_t seen_configs = 0, seen_frames = 0, seen_idr = 0;
-    int fd;
+    uint32_t seen_configs = 0, seen_frames = 0, seen_idr = 0, rate_refresh_at = 0, base_frames = 0;
+    int fd, phone_noted = 0;
     (void)unused;
-    fd = accept(listen_fd, NULL, NULL);
+    dcc_alt111_ingress_stats(&g);
+    base_frames = g.frames;   /* the counters run over every generation: the first picture of THIS session is the first one past this number */
+    /* beta.21: ServerSocketOpen returns a NON-blocking socket (the stock code sets it so), and a single accept() on it fails at once with EAGAIN: in beta.19 the
+     * receiver thread ended a moment after it started, in every connection, before the phone could connect. The stock code polls (select, 25 ms); this loop does
+     * the same with delay(). Only a real error or the stop flag ends it. */
+    for (;;) {
+        int listener = listen_fd;
+        if (receiver_stop || listener < 0) { fd = -1; break; }
+        fd = accept(listener, NULL, NULL);
+        if (fd >= 0) break;
+        if (*__get_errno_ptr() != EAGAIN_VALUE && *__get_errno_ptr() != EINTR_VALUE) break;
+        ++st_accept_waits;
+        delay(25);
+    }
     if (fd < 0) { st_end = 1; air_event(dcc_stage_ms(), "stream port: accept failed (closed before the phone connected)", 0, 0); goto done; }
     client_fd = fd;
-    recv_connected = 1;
     ++st_accept;
     air_event(dcc_stage_ms(), "phone connected to the stream port", 0, 0);
+    show_by_receiver();   /* beta.26: requestUI right here, once (the stock code does it in this place); the controller sends none of its own after it */
+    recv_connected = 1;
+    {   /* the rate limiter starts with the stream: a full bucket, the budget of the file (no clock on this radio = no limit) */
+        uint32_t ms = dcc_stage_ms();
+        dcc_rate_begin(&rate, rate_budget_wanted(), ms);
+        rate_refresh_at = ms + DCC_RATE_REFRESH_MS;
+        air_event(ms, "rate limiter: budget kbit/s (0 = off)", 1, rate.budget_kbps);
+        rate_state_write(ms);
+    }
     while (!receiver_stop) {
-        ssize_t count = read(fd, input, sizeof(input));
+        ssize_t count;
+        uint32_t ms = dcc_stage_ms(), pause;
+        if (ms && ms - rate_refresh_at < 0x80000000u) {   /* every DCC_RATE_REFRESH_MS: look at the budget file, write the state file */
+            dcc_rate_set_budget(&rate, rate_budget_wanted());
+            rate_state_write(ms);
+            rate_refresh_at = ms + DCC_RATE_REFRESH_MS;
+        }
+        pause = dcc_rate_gate(&rate, ms);
+        if (pause) { delay(pause); continue; }   /* the budget is used up: the port is not read, the TCP window fills, the phone slows down */
+        count = read(fd, input, sizeof(input));
+        if (count < 0 && (*__get_errno_ptr() == EAGAIN_VALUE || *__get_errno_ptr() == EINTR_VALUE)) {   /* an accepted socket may inherit the non-blocking mode */
+            ++st_read_waits;
+            delay(10);
+            continue;
+        }
         if (count <= 0) { st_end = count == 0 ? 2u : 3u; break; }
         ++st_reads;
-        receive_ms += 5u;
+        dcc_rate_took(&rate, (uint32_t)count);
+        {   /* beta.25: the receive time is the real clock when there is one (the working Delphi system does the same), else the old fixed 5 ms per read */
+            uint32_t real_ms = dcc_stage_ms();
+            receive_ms = real_ms ? (uint64_t)real_ms : receive_ms + 5u;
+        }
         if (dcc_alt111_ingress_feed(input, (size_t)count,
                                     receive_ms, 0)) { st_end = 4; break; }
         dcc_alt111_ingress_stats(&g);
@@ -752,29 +1199,51 @@ static void *receiver_thread(void *unused)
             seen_configs = g.configs;
             dcc_stage_event_hex("airplay", dcc_stage_ms(), "video config (avcC: version, profile, compat, level, SPS, PPS)", g.config_bytes, g.config_length, 96);
         }
+        if (!phone_noted && g.frames != base_frames) { phone_noted = 1; phone_stream_note(&g); }   /* beta.26: what the phone's stream is, once per session */
         if (g.published && !seen_frames) { seen_frames = 1; air_event(dcc_stage_ms(), "first video frame published to the slot", 1, g.last_frame); }
         if (g.idr && !seen_idr) { seen_idr = 1; air_event(dcc_stage_ms(), "first key frame published to the slot", 1, g.last_frame); }
         if ((st_reads & 63u) == 1u || (g.published && g.published <= 3u)) stage_flush();
     }
 done:
     if (fd >= 0 && client_fd == fd) { client_fd = -1; close(fd); }
+    dcc_rate_end(&rate, dcc_stage_ms());
+    rate_state_write(dcc_stage_ms());
     dcc_alt111_ingress_stop();
     if (st_end > 1u) air_event(dcc_stage_ms(), "stream ended, reason code", 1, st_end);
+    dcc_alt111_ingress_stats(&g);
+    if (g.refused_length) dcc_stage_event_hex("airplay", dcc_stage_ms(), "first refused configuration body (hex; its size is the number)", g.refused_bytes, g.refused_length < 96u ? g.refused_length : 96u, 96);
     stage_flush();
     return NULL;
 }
 
-static int start_receiver(uint64_t connection_id)
+/* The phone talks to the radio over the family of the session's peer address (over the USB cable usually IPv6); the stock code opens every stream port in that
+ * family, as the byte at session + 73 says it. Like the stock code here: 2 stays IPv4, anything else is IPv6 (24); an unreadable session means IPv4. If the port
+ * cannot be opened in that family the other one is tried (beta.21). */
+static int session_family(AirPlayReceiverSessionRef session)
+{
+    unsigned family;
+    if (!session) return AF_INET_VALUE;
+    family = ((const volatile uint8_t *)session)[SESSION_PEER_FAMILY_OFFSET];
+    if (family == 0u) return AF_INET_VALUE;
+    return family == (unsigned)AF_INET_VALUE ? AF_INET_VALUE : AF_INET6_VALUE;
+}
+
+static int start_receiver(AirPlayReceiverSessionRef session, uint64_t connection_id)
 {
     int port = ALT_PORT;
+    int family = session_family(session);
+    st_family = (uint32_t)family;
     if (!master_valid) { st_fail_code = 1; return -1; }
     if (!server_socket_open) { st_fail_code = 2; return -1; }
     receiver_stop = 0;
     receive_ms = 0;
     recv_connected = 0;
-    if (dcc_alt111_ingress_begin(master_key, connection_id)) { st_fail_code = 3; return -1; }
-    if (server_socket_open(AF_INET_VALUE, SOCK_STREAM_VALUE, IPPROTO_TCP_VALUE,
-                           -ALT_PORT, &port, -ALT_BUFFER, &listen_fd)) {
+    dcc_alt111_ingress_set_fps(CLUSTER_MAX_FPS);   /* the timeline of pictures without time stamps follows the rate offered to the phone */
+    if (dcc_alt111_ingress_begin(master_key, connection_id)) { st_fail_code = 3; st_fail_detail = dcc_alt111_ingress_last_error(); return -1; }
+    if (server_socket_open(family, SOCK_STREAM_VALUE, IPPROTO_TCP_VALUE,
+                           -ALT_PORT, &port, -ALT_BUFFER, &listen_fd) &&
+        (port = ALT_PORT, family = family == AF_INET_VALUE ? AF_INET6_VALUE : AF_INET_VALUE, st_family = (uint32_t)family,
+         server_socket_open(family, SOCK_STREAM_VALUE, IPPROTO_TCP_VALUE, -ALT_PORT, &port, -ALT_BUFFER, &listen_fd))) {
         dcc_alt111_ingress_stop();
         listen_fd = -1;
         st_fail_code = 4;
@@ -805,12 +1274,26 @@ static void stop_receiver(void)
 
 /* ---- the controller of the second display (beta.17, see dcc_altctl.h) ---- */
 static pthread_t ctl_worker;
-static int ctl_running;
+static volatile int ctl_running;
 static volatile int ctl_stop;
 static AirPlayReceiverSessionRef ctl_session;
 static uint32_t ctl_base_frames, ctl_base_idr, ctl_base_loss;
 
-static CFMutableDictionaryRef control_request(int action)
+/* beta.26: two threads now record into ctl: the controller thread and the receiver thread (the one requestUI), and the SDK thread that delivers a completion. A
+ * small lock around the few lines that read or change ctl (never around a call into the SDK). */
+static volatile int ctl_lock;
+static void ctl_enter(void) { while (__sync_lock_test_and_set(&ctl_lock, 1)) delay(1); }
+static void ctl_leave(void) { __sync_lock_release(&ctl_lock); }
+static volatile int show_busy;   /* the receiver thread is inside show_by_receiver(): stop_control() waits for it before it gives the session back */
+
+/* The commands of the controller. showUI (requestUI) and the key frame requests are those of dcc_altctl.h; DCC_NIGHT_ACTION is setNightMode for the second
+ * display (arg = 1 night), DCC_MAPURL_ACTION is requestUI again for a URL that changed while the phone was connected. */
+static int is_request_ui(int action)
+{
+    return action == DCC_ALTCTL_SHOW || action == DCC_MAPURL_ACTION;
+}
+
+static CFMutableDictionaryRef control_request(int action, uint32_t arg)
 {
     CFMutableDictionaryRef request = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
     CFMutableDictionaryRef params = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
@@ -819,9 +1302,24 @@ static CFMutableDictionaryRef control_request(int action)
         if (params) cf_release(params);
         return NULL;
     }
-    dict_set_string(request, "type", action == DCC_ALTCTL_SHOW ? "showUI" : "forceKeyFrame");
-    dict_set_string(params, "uuid", CLUSTER_UUID);
-    if (action == DCC_ALTCTL_SHOW) dict_set_string(params, "url", alt_url_now);
+    /* beta.21: the stock code's own request for a screen UI is {type: requestUI, params: {url}} (AirPlayReceiverSessionRequestUI in libAirPlay.so builds exactly that,
+     * without a uuid); the string "showUI" does not occur in the library at all. Our showUI was accepted with status 0 in beta.19 but cannot have assigned anything. */
+    dict_set_string(request, "type", is_request_ui(action) ? "requestUI" : action == DCC_NIGHT_ACTION ? "setNightMode" : "forceKeyFrame");
+    if (is_request_ui(action)) {
+        dict_set_string(params, "url", alt_url_now);
+    } else if (action == DCC_NIGHT_ACTION) {
+        const CFTypeRef *flag = arg ? cf_true : cf_false;
+        if (!flag || !*flag) {   /* no boolean constant: nothing can be sent (the caller counts a refusal) */
+            cf_release(params);
+            cf_release(request);
+            return NULL;
+        }
+        dict_set_string(params, "uuid", CLUSTER_UUID);
+        dict_set_string(params, "displayUUID", CLUSTER_UUID);
+        dict_set(params, "nightMode", *flag);
+    } else {
+        dict_set_string(params, "uuid", CLUSTER_UUID);
+    }
     dict_set(request, "params", params);
     cf_release(params);
     return request;
@@ -831,7 +1329,20 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
 {
     int action = (int)(uintptr_t)context;
     (void)response;
+    if (action == DCC_NIGHT_ACTION || action == DCC_MAPURL_ACTION) {
+        extra_busy = 0;
+        if (action == DCC_NIGHT_ACTION) {
+            dcc_night_done(&night, (int32_t)status);
+            if (night.ok + night.failed == 1u) air_event(dcc_stage_ms(), "setNightMode answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        } else {
+            dcc_urlwatch_done(&urlwatch, (int32_t)status);
+            if (urlwatch.ok + urlwatch.failed == 1u) air_event(dcc_stage_ms(), "requestUI for a changed URL answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        }
+        return;
+    }
+    ctl_enter();
     dcc_altctl_done(&ctl, action, (int32_t)status);
+    ctl_leave();
     if (action == DCC_ALTCTL_SHOW) {
         st_show_status = (uint32_t)status;
         if (status) ++st_show_failed; else ++st_show_ok;
@@ -845,33 +1356,163 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
     }
 }
 
+/* Hands one command to the SDK. Returns its result (0 = queued; the completion follows), -1 when it could not be built or sent. */
+static OSStatus control_send(int action, uint32_t arg)
+{
+    CFMutableDictionaryRef request = control_request(action, arg);
+    OSStatus e = -1;
+    if (request && send_command && ctl_session)
+        e = send_command(ctl_session, request, control_completion, (void *)(uintptr_t)action);
+    if (request) cf_release(request);
+    return e;
+}
+
+/* showUI went out (from the controller thread or from the receiver thread): the counters, and one event for the first one. */
+static void show_sent_note(OSStatus e)
+{
+    ++st_show_sent;
+    if (e) { ++st_show_refused; st_show_status = (uint32_t)e; }
+    if (st_show_sent == 1u) air_event(dcc_stage_ms(), "showUI sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
+}
+
+/* beta.26: the ONE requestUI of a session, sent from the receiver thread right after accept() on the stream port (the stock code sends it in the same place).
+ * The controller thread sends one only when this did not happen (the phone connected late or the controller was not running yet); it repeats it only after an
+ * error (dcc_altctl.h). The reservation (ctl.pending) is taken under the lock BEFORE the call, so exactly one of the two threads sends it. */
+static void show_by_receiver(void)
+{
+    uint32_t waited = 0, now;
+    int ok;
+    OSStatus e;
+    show_busy = 1;
+    __sync_synchronize();
+    /* The controller starts right after the SETUP answer was built, and the phone learns the port only from that answer: it is running long before accept() succeeds. */
+    while (!ctl_stop && !(ctl_running && ctl_session && send_command) && waited < 1000u && !receiver_stop) { delay(5); waited += 5u; }
+    if (ctl_stop || receiver_stop || !ctl_running || !ctl_session || !send_command) { ++st_show_direct_skipped; show_busy = 0; return; }
+    if (waited) ++st_show_direct_late;
+    now = dcc_stage_ms();
+    ctl_enter();
+    ok = !ctl.show_sent && !ctl.pending;
+    if (ok) { ctl.pending = DCC_ALTCTL_SHOW; ctl.last_sent = now; }
+    ctl_leave();
+    if (!ok) { ++st_show_direct_skipped; show_busy = 0; return; }
+    e = control_send(DCC_ALTCTL_SHOW, 0);
+    ctl_enter();
+    dcc_altctl_sent(&ctl, DCC_ALTCTL_SHOW, now, (int32_t)e);
+    if (e) ctl.pending = 0;   /* a refusal leaves nothing in flight */
+    ctl_leave();
+    ++st_show_direct;
+    show_sent_note(e);
+    show_busy = 0;
+}
+
+/* beta.26: what the phone's stream is, from its first picture of a session: profile, constraint flags, level, picture size (after the cropping rectangle),
+ * number of reference pictures (dcc_phone_sps.h). Numbers only. The factory stream of this cluster is Baseline, level 3.1, 800 x 480, one reference picture. */
+static void phone_stream_note(const struct dcc_alt111_stats *g)
+{
+    struct dcc_phone_sps sps;
+    char text[160];
+    unsigned n = 0;
+    uint32_t length = g->config_length < (uint32_t)sizeof(g->config_bytes) ? g->config_length : (uint32_t)sizeof(g->config_bytes);
+#define PUT(label, v) do { n = dcc_stage_text(text, sizeof(text), n, label); n = dcc_stage_number(text, sizeof(text), n, (uint32_t)(v)); } while (0)
+    ++st_ph_logged;
+    if (!length) {
+        ++st_ph_noconfig;
+        air_event(dcc_stage_ms(), "phone stream: the first picture came without a configuration packet, nothing to read", 0, 0);
+        return;
+    }
+    if (dcc_phone_sps_from_avcc(g->config_bytes, length, &sps)) {
+        ++st_ph_unreadable;
+        st_ph_profile = g->cfg_profile; st_ph_level = g->cfg_level; st_ph_flags = 0; st_ph_width = st_ph_height = st_ph_refs = 0;
+        n = dcc_stage_text(text, sizeof(text), n, "phone stream, first picture: the SPS could not be read, from the avcC header:");
+        PUT(" profile=", g->cfg_profile); PUT(" level=", g->cfg_level);
+        text[n] = 0;
+        air_event(dcc_stage_ms(), text, 0, 0);
+        return;
+    }
+    st_ph_profile = sps.profile; st_ph_flags = sps.flags; st_ph_level = sps.level; st_ph_width = sps.width; st_ph_height = sps.height; st_ph_refs = sps.refs;
+    n = dcc_stage_text(text, sizeof(text), n, "phone stream, first picture:");
+    PUT(" profile=", sps.profile); PUT(" constraint_flags=", sps.flags); PUT(" level=", sps.level);
+    PUT(" size=", sps.width); PUT("x", sps.height); PUT(" coded=", sps.coded_width); PUT("x", sps.coded_height);
+    PUT(" ref_frames=", sps.refs); PUT(" frame_mbs_only=", sps.frame_mbs_only);
+    text[n] = 0;
+    air_event(dcc_stage_ms(), text, 0, 0);
+#undef PUT
+}
+
+/* The URL of the option files, again: when its state word changed while a session runs, it is built anew; requestUI follows from control_extra(). */
+static void url_poll(void)
+{
+    struct dcc_mapmode m;
+    uint32_t word;
+    if (run.level != '3' || !urlwatch.valid) return;
+    if (!switch_on(DCC_MAPURL_SWITCH)) { ++st_mode_switch_off; return; }
+    ++st_mode_polls;
+    read_modes(&m);
+    word = dcc_mapurl_word(&m);
+    if (!dcc_urlwatch_change(&urlwatch, word, ctl.show_sent > 0u)) return;
+    note_modes(&m);
+    if (dcc_mapurl_build(&m, url_live, sizeof(url_live))) { alt_url_now = url_live; instructions_write(url_live, 0); }
+    if (urlwatch.changes <= 6u) air_event(dcc_stage_ms(), "option file changed while connected, URL built again, state word", 1, word);
+}
+
+/* The two commands besides those of dcc_altctl.h, at most one per call and only when nothing else is in flight: night mode first, then a changed URL. */
+static void control_extra(uint32_t now, int night_on)
+{
+    int e, ready;
+    if (extra_busy && now - extra_sent_at >= DCC_ALTCTL_PENDING_MS) extra_busy = 0;   /* a completion that never came */
+    ready = !extra_busy && !ctl.pending && ctl_session && send_command;
+    if (night_on && dcc_night_step(&night, now, ready)) {   /* beta.26: from the first step of the controller (the SETUP that accepted stream 111), not only after the phone connected and showUI went out */
+        uint32_t value = night.value;
+        e = control_send(DCC_NIGHT_ACTION, value);
+        dcc_night_sent(&night, now, value, e);
+        if (!e) { extra_busy = 1; extra_sent_at = now; }
+        if (night.tries == 1u) air_event(dcc_stage_ms(), "setNightMode sent to the phone (1 = night), SendCommand result follows", 1, value);
+        if (night.sent + night.refused == 1u) air_event(dcc_stage_ms(), "setNightMode: first SendCommand result (0 = queued)", 1, (uint32_t)e);
+        stage_flush();
+        return;
+    }
+    if (dcc_urlwatch_step(&urlwatch, now, ready && ctl.show_sent > 0u)) {
+        e = control_send(DCC_MAPURL_ACTION, 0);
+        dcc_urlwatch_sent(&urlwatch, now, e);
+        if (!e) { extra_busy = 1; extra_sent_at = now; }
+        if (urlwatch.sent + urlwatch.refused == 1u) air_event(dcc_stage_ms(), "requestUI for a changed URL: first SendCommand result (0 = queued)", 1, (uint32_t)e);
+        stage_flush();
+    }
+}
+
 static void *control_thread(void *unused)
 {
-    uint32_t tick = 0;
+    uint32_t tick = 0, pause_ms = DCC_ALTCTL_TICK_SHOW_MS;
+    int32_t to_switch = 0, to_poll = 0;   /* milliseconds until the switches / the option files are looked at again (beta.25: the pause is no longer a fixed 100) */
+    int night_on = 1, night_rearmed = 0;
     (void)unused;
     while (!ctl_stop) {
         struct dcc_alt111_stats g;
         struct dcc_altctl_progress progress;
         uint32_t now = dcc_stage_ms();
         int action;
-        if (!now) now = (tick += 100u);   /* no clock on this radio: count the sleeps instead */
+        if (!now) now = (tick += pause_ms);   /* no clock on this radio: count the sleeps instead */
         dcc_alt111_ingress_stats(&g);
         progress.connected = recv_connected;
         progress.frames = g.frames - ctl_base_frames;
         progress.key_frames = g.idr - ctl_base_idr;
         progress.loss_events = g.need_events + g.loss_events - ctl_base_loss;   /* requests of the gate in the NavigationServer + episodes on this side */
+        if (!night_rearmed && recv_connected) {   /* beta.26: the phone has connected: a setNightMode that did not go through before is tried again at once */
+            night_rearmed = 1;
+            if (night.known && !night.sent_valid) { night.tries = 0; night.gave_up_flag = 0; }
+        }
+        ctl_enter();
         action = dcc_altctl_step(&ctl, now, &progress);
+        if (action == DCC_ALTCTL_SHOW) { ctl.pending = DCC_ALTCTL_SHOW; ctl.last_sent = now; }   /* reserved: the receiver thread sends no requestUI of its own now */
+        ctl_leave();
         if (action) {
-            CFMutableDictionaryRef request = control_request(action);
-            OSStatus e = -1;
-            if (request && send_command && ctl_session)
-                e = send_command(ctl_session, request, control_completion, (void *)(uintptr_t)action);
-            if (request) cf_release(request);
+            OSStatus e = control_send(action, 0);
+            ctl_enter();
             dcc_altctl_sent(&ctl, action, now, (int32_t)e);
+            if (action == DCC_ALTCTL_SHOW && e) ctl.pending = 0;
+            ctl_leave();
             if (action == DCC_ALTCTL_SHOW) {
-                ++st_show_sent;
-                if (e) { ++st_show_refused; st_show_status = (uint32_t)e; }
-                if (st_show_sent == 1u) air_event(dcc_stage_ms(), "showUI sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
+                show_sent_note(e);
             } else if (action == DCC_ALTCTL_KEYFRAME) {
                 ++st_key_sent;
                 if (e) { ++st_key_refused; st_key_status = (uint32_t)e; }
@@ -880,8 +1521,15 @@ static void *control_thread(void *unused)
                 air_event(dcc_stage_ms(), "recovery: a key frame was lost or dropped, forceKeyFrame sent, loss episodes so far", 1, g.need_events + g.loss_events);
             }
             stage_flush();
+        } else {
+            if (to_switch <= 0) { night_on = switch_on(DCC_NIGHT_FILE); to_switch = 1000; }   /* the night switch once a second, the option files every DCC_MAPURL_POLL_MS */
+            if (to_poll <= 0) { url_poll(); to_poll = (int32_t)DCC_MAPURL_POLL_MS; }
+            to_switch -= (int32_t)pause_ms;
+            to_poll -= (int32_t)pause_ms;
+            control_extra(now, night_on);
         }
-        delay(100);
+        pause_ms = dcc_altctl_pause_ms(&ctl, progress.key_frames);   /* 20 ms until showUI went out, 50 ms while an episode is open or no key frame exists, else 100 ms */
+        delay(pause_ms);
     }
     return NULL;
 }
@@ -892,6 +1540,8 @@ static void stop_control(void)
     ctl_stop = 1;
     (void)pthread_join(ctl_worker, NULL);
     ctl_running = 0;
+    __sync_synchronize();
+    while (show_busy) delay(1);   /* beta.26: the receiver thread may be inside its requestUI: the session stays until it is out (it looks at ctl_stop first) */
     if (ctl_session) { cf_release(ctl_session); ctl_session = NULL; }
 }
 
@@ -907,6 +1557,8 @@ static void start_control(AirPlayReceiverSessionRef session)
     ctl_base_idr = g.idr;
     ctl_base_loss = g.need_events + g.loss_events;
     dcc_altctl_begin(&ctl, dcc_stage_ms());
+    dcc_night_begin(&night);
+    extra_busy = 0;
     ctl_session = (AirPlayReceiverSessionRef)cf_retain((CFTypeRef)session);
     ctl_stop = 0;
     if (pthread_create(&ctl_worker, NULL, control_thread, NULL)) {
@@ -939,6 +1591,7 @@ static OSStatus hooked_setup_impl(AirPlayReceiverSessionRef session,
         if (st_setup <= 3u) air_event(dcc_stage_ms(), "SETUP: stock answer sent unchanged, level (9 = off)", 1, level_number(run.level));
         goto done;
     }
+    if (cluster_off()) { ++st_mode_off_setup; goto done; }   /* carplay.cluster says off: the stock SETUP answer */
     if (ap_sender_ok()) start_sender_once();
     schema = schema_now ? schema_now : 1u;
     /* Which capability list the response carries follows the schema of the connection: C replaces it in every response (the reference project
@@ -946,11 +1599,22 @@ static OSStatus hooked_setup_impl(AirPlayReceiverSessionRef session,
     if (schema == 3u) set_features((CFMutableDictionaryRef)response);
     else if (schema != 2u || dict_get(response, "eventPort")) add_features((CFMutableDictionaryRef)response);
     alt = find_alt(request);
-    if (!alt || dict_i64(alt, "streamConnectionID", &connection_id) ||
-        connection_id <= 0) {
-        if (st_setup == 1u || (st_setup <= 4u && !st_setup_alt))
-            air_event(dcc_stage_ms(), "SETUP answered without a second-display stream (phone did not ask for it)", 1, st_setup);
-        goto done;
+    {   /* beta.25: the ID is a 64-bit salt that may have the top bit set; only 0 / unreadable is unusable (dcc_setup_id.h), and the two causes are told apart */
+        uint64_t usable = 0;
+        int read_failed = alt ? dict_i64(alt, "streamConnectionID", &connection_id) : 0;
+        int verdict = dcc_setup_id_judge(alt != NULL, read_failed, connection_id, &usable);
+        if (verdict == DCC_SETUP_ID_NO_STREAM) {
+            if (st_setup == 1u || (st_setup <= 4u && !st_setup_alt))
+                air_event(dcc_stage_ms(), "SETUP answered without a second-display stream (phone did not ask for it)", 1, st_setup);
+            goto done;
+        }
+        if (verdict == DCC_SETUP_ID_BAD) {
+            ++st_setup_alt_bad_id;
+            if (st_setup_alt_bad_id <= 3u)
+                air_event(dcc_stage_ms(), "SETUP holds the second-display stream (111), but its streamConnectionID is missing or 0: not used, stock answer", 1, st_setup);
+            goto done;
+        }
+        connection_id = (int64_t)usable;
     }
     ++st_setup_alt;
     ++st_schema_alt[schema];
@@ -960,15 +1624,17 @@ static OSStatus hooked_setup_impl(AirPlayReceiverSessionRef session,
                                                      "SETUP asks for the second-display stream (111), master key NOT captured", 0, 0);
     stop_control();
     stop_receiver();
-    port = start_receiver((uint64_t)connection_id);
+    port = start_receiver(session, (uint64_t)connection_id);
     if (port > 0) {
         ++st_recv_ok;
         append_alt_response((CFMutableDictionaryRef)response, alt, port);
         air_event(dcc_stage_ms(), "stream receiver listening on port", 1, (uint32_t)port);
+        air_event(dcc_stage_ms(), "stream port family (2 IPv4, 24 IPv6)", 1, st_family);
         start_control(session);
     } else {
         ++st_recv_fail;
         air_event(dcc_stage_ms(), "stream receiver NOT started, reason code", 1, st_fail_code);
+        if (st_fail_detail) air_event(dcc_stage_ms(), "stream receiver NOT started, detail bits", 1, st_fail_detail);
     }
 done:
     stage_flush();
@@ -1072,7 +1738,33 @@ static OSStatus hooked_platform_control_got(AirPlayReceiverSessionRef session, u
     if (same_text(name, "suggestUI")) {
         ++st_pc_suggest;
         st_pc_status = (uint32_t)e;
-        if (e != 0 && receiver_started) { ++st_pc_forced; e = 0; }
+        /* beta.21: the stock answer is passed on as it is (beta.17 to beta.20 turned "not handled" into "done" here; nothing in the stock code does that) */
+    }
+    return e;
+}
+
+/* The fifth hook (beta.25): the radio's own day/night call. The stock function runs first and its result is passed on unchanged; only then is the new value
+ * handed to dcc_night.h, and the controller thread sends setNightMode for the second display with its next step (at most 100 ms later, the same path as at the
+ * start of a session). Nothing here sends, waits or takes a lock; the value is written as plain words, like the /info path does. Off with the RAM switch
+ * DCC_NIGHT_FILE (the call is then only counted). */
+static OSStatus hooked_night_mode_got(AirPlayReceiverSessionRef session, uint32_t night_flag, command_done_fn done, void *context)
+{
+    OSStatus e;
+    uint32_t value;
+    int changed;
+    ++st_via_got;
+    e = stock_night_mode ? stock_night_mode(session, night_flag, done, context) : -1;
+    if (!enabled || dcc_guard_killed()) return e;
+    ++st_night_hook_calls;
+    value = dcc_night_flag(night_flag);
+    st_night_hook_last = value;
+    if (!switch_on(DCC_NIGHT_FILE)) { ++st_night_hook_off; return e; }
+    changed = dcc_night_call(&night, night_flag);
+    if (changed) ++st_night_hook_changes;
+    if (st_night_hook_calls == 1u || (changed && st_night_hook_events < 6u)) {   /* the first call and the first changes: the log must not fill up */
+        ++st_night_hook_events;
+        air_event(dcc_stage_ms(), "night mode: the radio called SetNightMode, now (1 = night)", 1, value);
+        air_event(dcc_stage_ms(), "night mode: SetNightMode stock result (0 = done)", 1, (uint32_t)e);
     }
     return e;
 }
@@ -1133,6 +1825,11 @@ static void recheck_slots(void)
             ++st_slots_changed;
             (void)dcc_got_hook_restore(exact.base, &targets[i], got_entry(i));
         }
+    if ((got_mask & (1u << DCC_NIGHT_HOOK_INDEX)) && !dcc_got_hook_holds(night_target.image, &night_target.got, (const void *)hooked_night_mode_got)) {
+        if (!st_slots_changed) air_event(0, "a GOT slot of ours was changed by someone else, written again, hook number", 1, DCC_NIGHT_HOOK_INDEX);
+        ++st_slots_changed;
+        (void)dcc_got_hook_restore(night_target.image, &night_target.got, (void *)hooked_night_mode_got);
+    }
 }
 
 OSStatus AES_CBCFrame_Init(void *context, const uint8_t *key,
@@ -1232,6 +1929,30 @@ static void install_event(const char *text, unsigned number)
     air_event(0, text, 1, number);
 }
 
+/* The fifth hook: optional, GOT layer only, in the slot of the CarPlay program (see dcc_airplay_night.h). Any refusal is counted and the radio runs on without it:
+ * the setNightMode for the second display is then still sent at the start of a session and when /info shows a change, as in beta.25. Bit 4 of got_mask. */
+static void install_night_hook(const struct dcc_mem_ops *ops)
+{
+    struct dcc_got_result r;
+    stock_night_mode = NULL;
+    memset(&night_target, 0, sizeof(night_target));
+    if (dcc_airplay_night_resolve(&exact, &night_target, &night_res)) {
+        install_event("night mode hook: not possible, reason code", night_res.code);
+        memset(&night_target, 0, sizeof(night_target));
+        return;
+    }
+    stock_night_mode = (night_mode_fn)night_target.stock;
+    install_event("hook layer 1 (GOT slot): hook number (4 night mode, in the CarPlay program)", DCC_NIGHT_HOOK_INDEX);
+    if (!dcc_got_hook_install(ops, night_target.image, DCC_CARPLAY_TEXT_SIZE, &night_target.got, (void *)hooked_night_mode_got, DCC_CARPLAY_PLT_RESOLVER, &r))
+        got_mask |= 1u << DCC_NIGHT_HOOK_INDEX;
+    hg_step_n = r.step; hg_value_n = r.value; hg_err_n = r.err; hg_kind_n = r.kind;
+    if (r.step) {
+        install_event("hook layer 1 refused, step", r.step);
+        stock_night_mode = NULL;
+        memset(&night_target, 0, sizeof(night_target));
+    }
+}
+
 static int install_hooks(void)
 {
     const struct dcc_mem_ops *ops = dcc_qnx_mem_ops();
@@ -1273,7 +1994,9 @@ static int install_hooks(void)
         if (d.step) install_event("hook layer 2 refused, step", d.step);
     }
     stock_server_info = (server_info_fn)stock[0]; stock_setup = (setup_fn)stock[1]; stock_teardown = (teardown_fn)stock[2];
-    return ((got_mask | patch_mask) & 3u) == 3u ? 0 : 3;   /* ServerInfo and Setup are needed; TearDown only cleans up */
+    if (((got_mask | patch_mask) & 3u) != 3u) return 3;   /* ServerInfo and Setup are needed; TearDown only cleans up */
+    install_night_hook(ops);   /* only when the hooks that matter are in: otherwise nothing of ours stays in the radio */
+    return 0;
 }
 
 /* One try to bind the target and install the hooks. Returns 0 = installed, 1 = the symbols were not found, 2 = this is not the program
@@ -1304,6 +2027,7 @@ static int bind_and_install(void)
     if (!(guarded = dcc_guard_start("airplay"))) return 2;
     if (!ap_start()) { st_res_code = run.ok ? 8 : 9; return 4; }   /* 8 = the attempt journal says off (two bad attempts at level 0), 9 = no usable journal: the hooks stay out */
     if (install_hooks()) return 3;
+    run.defer = 1;   /* beta.26: from here on the hooks leave the flush of the journal and the log to the flush thread */
     enabled = 1;
     return 0;
 }
@@ -1324,7 +2048,7 @@ void dcc_airplay_hook_init(void)
     r = bind_and_install();
     if (r == 0) {
         air_event(0, "init: CarPlay hooks installed (info, setup, teardown), found through lookup way", 1, st_res_via);
-        air_event(0, "init: hooks done through the GOT slot, bit mask (1 info, 2 setup, 4 teardown, 8 platform control)", 1, got_mask);
+        air_event(0, "init: hooks done through the GOT slot, bit mask (1 info, 2 setup, 4 teardown, 8 platform control, 16 night mode)", 1, got_mask);
         air_event(0, "init: SendCommand found and checked (1 = the controller can run), CFRetain found", 1, (send_command ? 1u : 0u) | (cf_retain ? 2u : 0u));
         air_event(0, "init: hooks done through the code patch, bit mask", 1, patch_mask);
         stage_flush();
@@ -1336,8 +2060,11 @@ void dcc_airplay_hook_init(void)
     }
     if (r == 1) report_failure("init: the symbols of the CarPlay libraries were not found, reason code");
     else if (r == 2) report_failure("init: the CarPlay program does not match the target or the guard said no, reason code");
-    else if (r == 4) air_event_ex(0, st_res_code == 9 ? "init: the attempt journal cannot be read and written: the CarPlay hooks are not installed, the radio runs stock CarPlay"
-                                                 : "init: the attempt journal says OFF (level 0 failed twice): the CarPlay hooks are not installed, the radio runs stock CarPlay", 0, 0, 1);
+    else if (r == 4) {
+        if (st_res_code == 8 && ap_trip_why) dcc_stage_event("airplay", 0, ap_trip_why, 0, 0);   /* the persistent log has it already (ap_start); the event log gets it here */
+        air_event_ex(0, st_res_code == 9 ? "init: the attempt journal cannot be read and written: the CarPlay hooks are not installed, the radio runs stock CarPlay"
+                                         : "init: the attempt journal says OFF (level 0 failed twice): the CarPlay hooks are not installed, the radio runs stock CarPlay", 0, 0, 1);
+    }
     else {
         air_event(0, "init: the hooks could not be installed, hooks stay off. Bit mask done through the GOT slot", 1, got_mask);
         air_event(0, "init: bit mask done through the code patch (the reasons are in the hook_got_* and hook_patch_* counters)", 1, patch_mask);
@@ -1347,6 +2074,8 @@ void dcc_airplay_hook_init(void)
 
 void dcc_airplay_fini(void)
 {
+    run.defer = 0;   /* the process ends: whatever is owed is flushed here, in this thread */
+    flush_all();
     if (enabled) air_event_ex(0, "fini: the CarPlay process ends (normal exit)", 0, 0, 1);
     if (guarded) dcc_guard_end("airplay");
 }

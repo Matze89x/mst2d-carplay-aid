@@ -8,6 +8,148 @@ Upstream license: MIT
 The native/rgi protocol core, firmware analyzer, and their original tests retain
 their upstream notices and are redistributed under the MIT license.
 
+----------------------------------------------------------------------------
+Route guidance decoder: where it comes from, and what was changed
+----------------------------------------------------------------------------
+
+The route guidance decoder in native/rgi reached this repository through two
+MIT-licensed forks of the project above. Both carry the same licence line:
+
+  https://github.com/tehfalcon-vw/mst2-nar-carplay-maps
+  https://github.com/KleinDevEur/mst2-eu-carplay-maps
+  Copyright (c) 2026 MST2 NAR CarPlay Maps contributors
+  License: MIT
+
+State of the files before beta.25 (compared byte by byte against both forks):
+
+  - native/rgi/src/dcc_route.c, dcc_log.c, dcc_rgi.c, dcc_identify.c, the
+    matching headers in native/rgi/include, and native/rgi/tests/core_test.c,
+    log_test.c, route_test.c plus native/rgi/CMakeLists.txt were identical to
+    those forks. native/rgi/tests/identify_test.c was identical to the
+    tehfalcon-vw copy.
+  - native/delphi-qnx/src/relay.c started from the short relay file of the same
+    forks (a file of 48 lines).
+  - hmi/src/mst2/eu/cluster/Maneuver.java, Snapshot.java and LaneData.java were
+    identical to the KleinDevEur copy.
+
+What was changed in beta.25 (all of it is licensed under this project's MIT
+licence; the notices above stay in force for the parts that remain):
+
+  - dcc_route.c and dcc_route.h: substantially rewritten (route state and
+    cache, rtt and eta rules, tolerant field handling, state file layout).
+  - dcc_log.c and dcc_log.h: changed in part (marks for the location message
+    and the start of a link, a counter for refused 0x52xx frames).
+  - dcc_rgi.c and dcc_rgi.h: only a few lines changed.
+  - route_test.c, log_test.c, CMakeLists.txt: rewritten or extended.
+  - dcc_identify.c, dcc_identify.h and core_test.c: unchanged, still the MIT
+    originals.
+  - native/delphi-qnx/src/relay.c: rewritten; of the fork's file only includes,
+    defines and function heads are left. It is mentioned here because it grew
+    out of it.
+  - Maneuver.java: the symbol table, the rules and the distance gate were
+    rewritten (see below), the rule for roundabout exits by number and the side
+    street list come from the file before beta.25 (the MIT forks). Snapshot.java
+    and LaneData.java: changed in part (new keys, watch of the state file).
+  - New own files, with no upstream counterpart: dcc_hold.h and dcc_hold.c,
+    dcc_switch.h, dcc_trace.h, hold_test.c, beta19_test.c, fixture_beta19.h,
+    trace_test.c, switch_test.c, and native/delphi-qnx/src/rgi_start.c.
+
+----------------------------------------------------------------------------
+Facts taken from ouyangno54/682-CarPlayKombi
+----------------------------------------------------------------------------
+
+  https://github.com/ouyangno54/682-CarPlayKombi
+  Copyright (c) 2026 ouyang-labs
+  License: MIT
+
+From this project we took facts, not source files: the assignment of the iAP2
+maneuver types (message 0x5202) to the elements of the BAP maneuver display,
+the distance thresholds at which an arrow is shown, and the way the distance
+bar is filled. That project states these as verified in a car with a different
+cluster type. They were re-expressed as an own table and own code in
+hmi/src/mst2/eu/cluster/Maneuver.java; no file, function body or text of that
+project was copied. Whether the table also holds for the cluster of this
+project (AID, part number 5NA 920 791) is not established; this is the reason
+for the symbol parade described in docs/PFEILE.md.
+
+Origin of the distance gate (class Gate in hmi/src/mst2/eu/cluster/Maneuver.java):
+the set of rules and the thresholds follow the file CpkNavFeed.java of that
+project: the warning widths of 200, 400 and 500 m, the speed hysteresis between
+65 and 75 km/h, the slow-approach rule (25 and 35 km/h, with times of 3 s and
+5 s), the remaining time of at least 60 s from which the speed of the rest of
+the route is judged, the set of maneuver types
+that are shown at any distance, and the rule that the width only grows inside
+one maneuver step. Our class is an own rewrite from these facts; no code of that
+file was taken. The icon-match document of that project (its table 2, section 0)
+holds only the three widths 200, 400 and 500 m, not the rest. Own values, not
+from that source: the hold of 50 m for a lit symbol, the plausibility cut of the
+speed, and the limit of 60 s for the slope of the distance (that source restarts
+the slope measurement after 20 s).
+
+The MIT license text of that project, taken from its file LICENSE; the note on
+firmware rights that follows it there is repeated below the text:
+
+MIT License
+
+Copyright (c) 2026 ouyang-labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Note in that project's LICENSE file after the text: This license applies only to
+the source code in this repository. It does not grant any rights to Volkswagen /
+TechniSat firmware, original binaries, or any reverse-engineered material not
+included here.
+
+----------------------------------------------------------------------------
+
 Volkswagen, Audi, Apple, CarPlay, Android Auto, and all other trademarks belong
 to their respective owners. This is an independent community beta project.
 
+----------------------------------------------------------------------------
+Auf Deutsch, kurz
+----------------------------------------------------------------------------
+
+Der Dekoder der Zielfuehrung in native/rgi kam ueber zwei MIT-Forks
+(tehfalcon-vw/mst2-nar-carplay-maps und KleinDevEur/mst2-eu-carplay-maps,
+beide "Copyright (c) 2026 MST2 NAR CarPlay Maps contributors") in dieses
+Projekt, ihr Ursprung ist cartellone99 (MIT, siehe oben). Bis beta.24 waren
+dcc_route.c, dcc_log.c, dcc_rgi.c, dcc_identify.c und ihre Tests bytegleich mit
+diesen Forks. In beta.25 sind dcc_route.c/.h und die Tests route_test.c und
+log_test.c wesentlich umgeschrieben, dcc_log.c/.h teilweise, dcc_rgi.c nur in
+wenigen Zeilen; dcc_identify.c und core_test.c sind unveraendert. Von
+ouyangno54/682-CarPlayKombi (MIT, "Copyright (c) 2026 ouyang-labs") stammen
+Tatsachen (Zuordnung der Manoevertypen zu den BAP-Elementen, Entfernungs-
+schwellen, Balken), kein Quelltext; die Tabelle und der Code sind eigen.
+Das Regelwerk und die Schwellen des Entfernungstors (Klasse Gate in
+hmi/src/mst2/eu/cluster/Maneuver.java) folgen der Datei CpkNavFeed.java dieses
+Projekts (Warnweiten 200, 400 und 500 m, Geschwindigkeits-Hysterese zwischen 65
+und 75 km/h, Regel fuers langsame Heranrollen mit 25 und 35 km/h und 3 s und 5 s,
+Restzeit von mindestens 60 s, ab der die Geschwindigkeit der Reststrecke
+beurteilt wird, die Menge der Typen ohne Tor);
+die Klasse ist eine eigene Neufassung aus diesen Tatsachen, ohne Code dieser
+Datei. Das Dokument des Projekts (Tabelle 2, Abschnitt 0) enthaelt nur die drei
+Weiten 200, 400 und 500 m. Eigene Werte, nicht aus dieser Quelle: die Haltezeit
+von 50 m fuer ein leuchtendes Symbol, der Plausibilitaetsschnitt der
+Geschwindigkeit und die Grenze von 60 s fuer die Steigung der Entfernung (die
+Quelle beginnt die Steigungsmessung nach 20 s neu). Der MIT-Erlaubnistext von
+ouyang-labs steht oben im Wortlaut. Maneuver.java, Snapshot.java und
+LaneData.java (hmi) waren vor beta.25 bytegleich mit der Kopie von KleinDevEur;
+die Tabelle, die Regeln und das Tor in Maneuver.java sind neu gefasst, die
+Regel fuer Kreisverkehrsausfahrten nach Nummer und die Liste der Seitenstrassen
+stammen aus der Fassung vor beta.25.

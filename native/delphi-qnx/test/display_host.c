@@ -1,0 +1,149 @@
+/* Host test (hosted libc, no radio): the numbers of the display offered to the phone (include/dcc_display.h): the standard without a file, the earlier numbers
+ * set by a file, every key, the ranges, the whole file refused on any error (the standard stays), the derived values, the sample file of the docs.
+ * It proves what numbers come out of which text, not what a phone does with them. */
+#include <stddef.h>
+#include "../include/dcc_display.h"
+
+extern long write(int, const void *, unsigned long);
+extern void _exit(int);
+static void out(const char *s) { unsigned long n = 0; while (s[n]) ++n; (void)write(1, s, n); }
+static void out_int(unsigned v) { char b[12]; int n = 0, i; if (!v) b[n++] = '0'; while (v) { b[n++] = (char)('0' + v % 10); v /= 10; } for (i = n - 1; i >= 0; --i) (void)write(1, &b[i], 1); }
+static int failures, checks;
+#define CHECK(cond, text) do { ++checks; if (!(cond)) { ++failures; out("FAIL: "); out(text); out("\n"); } } while (0)
+#define TEXT(s) (s), (sizeof(s) - 1u)
+
+static int equal(const struct dcc_display *a, const struct dcc_display *b)
+{
+    return a->width == b->width && a->height == b->height && a->mm_w == b->mm_w && a->mm_h == b->mm_h &&
+           a->safe_x == b->safe_x && a->safe_y == b->safe_y && a->safe_w == b->safe_w && a->safe_h == b->safe_h && a->fps == b->fps;
+}
+
+static int parse(const char *text, size_t n, struct dcc_display *d, struct dcc_display_result *r)
+{
+    dcc_display_default(d);
+    dcc_display_parse(text, n, d, r);
+    return r->status;
+}
+
+/* a text that must be refused with `status` at `line`; the standard must be untouched */
+static void refused(const char *text, size_t n, int status, unsigned line, const char *what)
+{
+    struct dcc_display d, std;
+    struct dcc_display_result r;
+    dcc_display_default(&std);
+    parse(text, n, &d, &r);
+    CHECK(r.status == status && r.error_line == line && equal(&d, &std), what);
+}
+
+int main(void)
+{
+    struct dcc_display d, std, earlier;
+    struct dcc_display_result r;
+    unsigned i;
+
+    /* the standard: the reference values */
+    dcc_display_default(&std);
+    CHECK(std.width == 1010u && std.height == 376u && std.safe_x == 365u && std.safe_y == 46u && std.safe_w == 280u && std.safe_h == 280u && std.fps == 20u, "standard: 1010 x 376, safe area 365/46/280/280, 20 fps");
+    CHECK(std.mm_w == 244u && std.mm_h == 91u, "standard: 244 x 91 mm");
+    CHECK(dcc_display_mm_for(1010u) == 244u && dcc_display_mm_for(376u) == 91u, "the density rule gives the standard millimetres");
+    dcc_display_earlier(&earlier);
+    CHECK(earlier.width == 1010u && earlier.height == 376u && earlier.mm_w == 244u && earlier.mm_h == 91u && earlier.safe_x == 0u && earlier.safe_y == 58u && earlier.safe_w == 1010u && earlier.safe_h == 248u && earlier.fps == 20u, "earlier numbers: 1010 x 376, 244 x 91 mm, safe area 0/58/1010/248, 20 fps");
+
+    /* no text, a comment only, blanks only: the standard, no key */
+    CHECK(parse(TEXT(""), &d, &r) == DCC_DISPLAY_OK && equal(&d, &std) && r.keys == 0u, "empty file: the standard, no key");
+    CHECK(parse(TEXT("# only a comment\n\n   \n\t\n"), &d, &r) == DCC_DISPLAY_OK && equal(&d, &std) && r.keys == 0u, "comments and blank lines: the standard");
+
+    /* the earlier numbers back, with every key */
+    {
+        static const char file[] = "# the numbers offered until beta.25\nwidth=1010\nheight=376\nmm_w=244\nmm_h=91\nsafe_x=0\nsafe_y=58\nsafe_w=1010\nsafe_h=248\nfps=20\n";
+        CHECK(parse(TEXT(file), &d, &r) == DCC_DISPLAY_OK && r.keys == 9u && equal(&d, &earlier), "a file with the earlier numbers gives exactly them (9 keys)");
+    }
+    /* blanks, tabs, CR LF, no final newline, comment lines in between */
+    CHECK(parse(TEXT("  width = 1010 \r\n\theight\t=\t376\r\n# x\nfps=15"), &d, &r) == DCC_DISPLAY_OK && r.keys == 3u && d.width == 1010u && d.height == 376u && d.fps == 15u, "blanks, tabs, CR LF and a missing final newline are fine");
+    /* the values that were left out */
+    CHECK(parse(TEXT("width=1010\nheight=376\n"), &d, &r) == DCC_DISPLAY_OK && d.mm_w == 244u && d.mm_h == 91u && d.safe_x == 0u && d.safe_y == 0u && d.safe_w == 1010u && d.safe_h == 376u && d.fps == 20u, "only the size: the millimetres follow the density, the safe area is the whole display, fps stays");
+    CHECK(parse(TEXT("width=1024\n"), &d, &r) == DCC_DISPLAY_OK && d.width == 1024u && d.height == 376u && d.mm_w == dcc_display_mm_for(1024u) && d.mm_h == 91u && d.safe_w == 1024u && d.safe_h == 376u, "only the width: the height stays standard, the safe area follows the display");
+    CHECK(parse(TEXT("mm_w=200\nmm_h=100\n"), &d, &r) == DCC_DISPLAY_OK && d.mm_w == 200u && d.mm_h == 100u && d.width == 1010u && d.safe_x == 365u, "millimetres alone");
+    CHECK(parse(TEXT("fps=1\n"), &d, &r) == DCC_DISPLAY_OK && d.fps == 1u, "fps 1");
+    CHECK(parse(TEXT("fps=20\n"), &d, &r) == DCC_DISPLAY_OK && d.fps == 20u, "fps 20");
+    CHECK(parse(TEXT("safe_x=10\nsafe_y=20\nsafe_w=700\nsafe_h=300\n"), &d, &r) == DCC_DISPLAY_OK && d.safe_x == 10u && d.safe_y == 20u && d.safe_w == 700u && d.safe_h == 300u && d.width == 1010u, "a safe area inside the standard display");
+    CHECK(parse(TEXT("safe_x=365\nsafe_y=46\nsafe_w=280\nsafe_h=280\n"), &d, &r) == DCC_DISPLAY_OK && equal(&d, &std), "the standard safe area given explicitly equals the standard");
+    CHECK(parse(TEXT("width=160\nheight=160\n"), &d, &r) == DCC_DISPLAY_OK && d.width == 160u && d.height == 160u, "smallest size");
+    CHECK(parse(TEXT("width=2048\nheight=2048\n"), &d, &r) == DCC_DISPLAY_OK && d.width == 2048u && d.height == 2048u, "largest size");
+    CHECK(parse(TEXT("mm_w=20\nmm_h=1000\n"), &d, &r) == DCC_DISPLAY_OK && d.mm_w == 20u && d.mm_h == 1000u, "the ends of the millimetre range");
+
+    /* every error refuses the WHOLE file: the first lines are valid and are not applied */
+    refused(TEXT("width=1010\nheight=376\nfps=25\n"), DCC_DISPLAY_BAD_VALUE, 3u, "fps 25 (above 20): everything refused, line 3");
+    refused(TEXT("fps=0\n"), DCC_DISPLAY_BAD_VALUE, 1u, "fps 0");
+    refused(TEXT("width=159\n"), DCC_DISPLAY_BAD_VALUE, 1u, "width below 160");
+    refused(TEXT("width=2049\n"), DCC_DISPLAY_BAD_VALUE, 1u, "width above 2048");
+    refused(TEXT("height=159\n"), DCC_DISPLAY_BAD_VALUE, 1u, "height below 160");
+    refused(TEXT("mm_w=19\n"), DCC_DISPLAY_BAD_VALUE, 1u, "mm_w below 20");
+    refused(TEXT("mm_h=1001\n"), DCC_DISPLAY_BAD_VALUE, 1u, "mm_h above 1000");
+    refused(TEXT("safe_x=2049\n"), DCC_DISPLAY_BAD_VALUE, 1u, "safe_x above 2048");
+    refused(TEXT("width=abc\n"), DCC_DISPLAY_BAD_VALUE, 1u, "letters as a value");
+    refused(TEXT("width=0x320\n"), DCC_DISPLAY_BAD_VALUE, 1u, "hex is not accepted (plain decimal numbers only)");
+    refused(TEXT("width=-800\n"), DCC_DISPLAY_BAD_VALUE, 1u, "a sign is not accepted");
+    refused(TEXT("width=800.5\n"), DCC_DISPLAY_BAD_VALUE, 1u, "a decimal point is not accepted");
+    refused(TEXT("width=\n"), DCC_DISPLAY_BAD_VALUE, 1u, "an empty value");
+    refused(TEXT("width=800 # comment\n"), DCC_DISPLAY_BAD_VALUE, 1u, "a comment behind a value is part of the value: refused");
+    refused(TEXT("width=000800\n"), DCC_DISPLAY_BAD_VALUE, 1u, "more than five digits");
+    refused(TEXT("width=99999999999\n"), DCC_DISPLAY_BAD_VALUE, 1u, "a huge number does not wrap around");
+    refused(TEXT("width=4294967296\n"), DCC_DISPLAY_BAD_VALUE, 1u, "2^32 does not wrap to 0");
+    refused(TEXT("\n\nwidth\n"), DCC_DISPLAY_BAD_LINE, 3u, "a line without =");
+    refused(TEXT("=800\n"), DCC_DISPLAY_BAD_LINE, 1u, "a line without a key");
+    refused(TEXT("a_very_long_key_name=1\n"), DCC_DISPLAY_BAD_LINE, 1u, "a key that is too long");
+    refused(TEXT("widht=800\n"), DCC_DISPLAY_UNKNOWN_KEY, 1u, "an unknown key (a typo) refuses the file: nothing is half applied");
+    refused(TEXT("Width=800\n"), DCC_DISPLAY_UNKNOWN_KEY, 1u, "keys are lower case");
+    refused(TEXT("width=800\nwidth=800\n"), DCC_DISPLAY_DUPLICATE, 2u, "a key twice");
+    refused(TEXT("safe_x=0\nsafe_y=0\n"), DCC_DISPLAY_BAD_SAFE, 0u, "two of four safe keys");
+    refused(TEXT("safe_w=100\n"), DCC_DISPLAY_BAD_SAFE, 0u, "one of four safe keys");
+    refused(TEXT("safe_x=1\nsafe_y=0\nsafe_w=1010\nsafe_h=376\n"), DCC_DISPLAY_BAD_SAFE, 0u, "the safe area leaves the display on the right");
+    refused(TEXT("safe_x=0\nsafe_y=1\nsafe_w=1010\nsafe_h=376\n"), DCC_DISPLAY_BAD_SAFE, 0u, "the safe area leaves the display at the bottom");
+    refused(TEXT("safe_x=0\nsafe_y=0\nsafe_w=0\nsafe_h=480\n"), DCC_DISPLAY_BAD_SAFE, 0u, "an empty safe area (width 0)");
+    refused(TEXT("safe_x=0\nsafe_y=0\nsafe_w=800\nsafe_h=0\n"), DCC_DISPLAY_BAD_SAFE, 0u, "an empty safe area (height 0)");
+    refused(TEXT("width=400\nsafe_x=0\nsafe_y=0\nsafe_w=800\nsafe_h=480\n"), DCC_DISPLAY_BAD_SAFE, 0u, "a smaller display than the given safe area");
+    refused(TEXT("safe_x=2048\nsafe_y=0\nsafe_w=2048\nsafe_h=480\nwidth=2048\n"), DCC_DISPLAY_BAD_SAFE, 0u, "x + w beyond the display (no wrap)");
+    {   /* too big */
+        static char big[DCC_DISPLAY_MAX_BYTES + 16u];
+        for (i = 0; i < sizeof(big); ++i) big[i] = '#';
+        refused(big, DCC_DISPLAY_MAX_BYTES + 1u, DCC_DISPLAY_TOO_BIG, 0u, "more than DCC_DISPLAY_MAX_BYTES bytes");
+        dcc_display_default(&d);
+        dcc_display_parse(big, DCC_DISPLAY_MAX_BYTES, &d, &r);
+        CHECK(r.status == DCC_DISPLAY_OK && equal(&d, &std), "exactly DCC_DISPLAY_MAX_BYTES bytes of comment is fine");
+    }
+    /* a refused file leaves ANY previous content untouched, also one that is not the standard */
+    d = earlier;
+    dcc_display_parse(TEXT("width=800\nfps=99\n"), &d, &r);
+    CHECK(r.status == DCC_DISPLAY_BAD_VALUE && equal(&d, &earlier), "a refused file does not touch what the caller held");
+    /* the fields cannot run into each other: every single-key file changes exactly its own field */
+    CHECK(parse(TEXT("height=600\n"), &d, &r) == DCC_DISPLAY_OK && d.height == 600u && d.width == 1010u && d.mm_h == dcc_display_mm_for(600u) && d.mm_w == 244u && d.safe_h == 600u && d.safe_w == 1010u, "height alone changes the height, its millimetres and the safe height only");
+
+    /* the sample file of docs/SCHALTER.md (the earlier numbers) */
+    {
+        static const char sample[] =
+            "# mst2-eu-display.conf: the numbers of the cluster display offered to the iPhone\n"
+            "width=1010\n"
+            "height=376\n"
+            "mm_w=244\n"
+            "mm_h=91\n"
+            "safe_x=0\n"
+            "safe_y=58\n"
+            "safe_w=1010\n"
+            "safe_h=248\n"
+            "fps=20\n";
+        CHECK(parse(TEXT(sample), &d, &r) == DCC_DISPLAY_OK && equal(&d, &earlier), "the sample file of the documentation gives the earlier numbers");
+    }
+    /* the paths: the same folder as mst2-eu-ts.conf, and the persistent copy in the own folder */
+    {
+        const char *a = DCC_DISPLAY_FILE_SD1, *b = "/sdc1/mst2d-carplay-aid/mst2-eu-";
+        unsigned k = 0;
+        while (b[k] && a[k] == b[k]) ++k;
+        CHECK(!b[k], "the card file lies in the folder of mst2-eu-ts.conf");
+    }
+
+    out_int((unsigned)checks); out(" checks, "); out_int((unsigned)failures); out(" failed\n");
+    out(failures ? "DISPLAY HOST TEST FAILED\n" : "DISPLAY HOST TEST PASSED\n");
+    _exit(failures ? 1 : 0);
+    return 0;
+}

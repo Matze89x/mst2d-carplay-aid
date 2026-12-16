@@ -6,13 +6,24 @@
 // the target's fingerprints; on the slightest mismatch nothing is built.
 //
 // Aufruf / Usage:
-//   node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir>
+//   node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir> [<NavIgnore-runHMI.sh>] [--start-path=bildtest|kette]
+//
+// Startpfad / start path (Bau-Variante der drei Startdateien / build variant of the startup files):
+//   bildtest (Standard / default): MediaHandler in procman_core.cfg bleibt wie im Original (kein LD_PRELOAD, keine iPod-/launch-Bibliothek);
+//                    iap2.cfg = Original mit genau einer Aenderung ([nowplaying] enable=yes, Original: no), KEIN [ident]-Abschnitt.
+//                    Nur NavigationServer (Video) und CarPlay (AirPlay) bekommen ihre Bibliothek (LD_PRELOAD).
+//                    MediaHandler stays as in the original (no LD_PRELOAD, no iPod/launch library); iap2.cfg = original with exactly one
+//                    change ([nowplaying] enable=yes, original: no), NO [ident] section. Only NavigationServer (video) and CarPlay (AirPlay) get their library.
+//   kette: wie bis beta.25 (launch-Bibliothek auf MediaHandler, [ident] 0x5200/0x5203 in iap2.cfg) / as up to beta.25 (iPod chain).
+// Waehlbar ueber --start-path=..., die Umgebungsvariable MST2_STAGE_STARTPATH oder "stage.startPath" im Ziel (in dieser Reihenfolge).
+// Selectable by --start-path=..., the environment variable MST2_STAGE_STARTPATH or "stage.startPath" in the target (in this order).
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const childProcess = require('node:child_process');
 const { rewriteIap2Config } = require('./build-iap2-config.cjs');
-const { neutralize, crc32 } = require('./crc-neutral.cjs');
+const { neutralize, crc32, comparableLines } = require('./crc-neutral.cjs');
 
 const INSTALL = '/extbin/apps/mst2-eu-carplay-maps';
 const INPUTS = {
@@ -24,6 +35,8 @@ const INPUTS = {
   navigationServer: 'bin/NavigationServer',
 };
 const JAR = `${INSTALL}/mst2-eu-rgi-hmi.jar`;
+const START_PATHS = ['bildtest', 'kette'];
+const DEFAULT_START_PATH = 'bildtest';
 
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
 function validateArmElf(data, name) {
@@ -37,6 +50,85 @@ function validateJar(data) {
     throw new Error('HMI jar does not contain the route-guidance bundle activator');
   }
 }
+// Namen der Eintraege eines Jars (Zentralverzeichnis, ohne Entpacken) / names of the entries of a jar (central directory, without unpacking)
+function jarEntryNames(data) {
+  let eocd = -1;
+  for (let i = data.length - 22; i >= Math.max(0, data.length - 22 - 65535); i -= 1) {
+    if (data.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('HMI jar has no central directory');
+  const count = data.readUInt16LE(eocd + 10);
+  let p = data.readUInt32LE(eocd + 16);
+  const names = [];
+  for (let n = 0; n < count; n += 1) {
+    if (p + 46 > data.length || data.readUInt32LE(p) !== 0x02014b50) throw new Error('HMI jar has a damaged central directory');
+    const nameLength = data.readUInt16LE(p + 28), extraLength = data.readUInt16LE(p + 30), commentLength = data.readUInt16LE(p + 32);
+    names.push(data.subarray(p + 46, p + 46 + nameLength).toString('utf8'));
+    p += 46 + nameLength + extraLength + commentLength;
+  }
+  return names;
+}
+function javaFiles(directory) {
+  const found = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) found.push(...javaFiles(full));
+    else if (entry.name.endsWith('.java')) found.push(full);
+  }
+  return found;
+}
+// Jede Quelldatei des HMI-Teils muss ihre Klasse im Jar haben: ein Jar, das aelter ist als die Quellen (vergessen neu zu bauen), wird NICHT eingepackt.
+// Every source file of the HMI part must have its class in the jar: a jar that is older than the sources (rebuild forgotten) is NOT packaged.
+function checkJarAgainstSources(jar, sourceRoot) {
+  const have = new Set(jarEntryNames(jar));
+  const missing = [];
+  for (const file of javaFiles(sourceRoot)) {
+    const cls = `${path.relative(sourceRoot, file).split(path.sep).join('/').replace(/\.java$/, '')}.class`;
+    if (!have.has(cls)) missing.push(cls);
+  }
+  if (missing.length) {
+    throw new Error(`the HMI jar is older than its sources, rebuild it (hmi/build.sh); no class for: ${missing.sort().join(', ')}`);
+  }
+  return have.size;
+}
+// Die vier nativen Teile sind aelter als der neueste Quelltext? Nur eine Warnung (Dateizeiten sind nach einem Kopieren nicht verlaesslich).
+// Are the four native parts older than the newest source text? A warning only (file times are not reliable after a copy).
+function nativeStaleness(nativeDir, files, roots) {
+  const newest = { time: 0, file: '' };
+  const walk = (directory) => {
+    if (!fs.existsSync(directory)) return;
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!/\.(c|h)$/.test(entry.name)) continue;
+      const time = fs.statSync(full).mtimeMs;
+      if (time > newest.time) { newest.time = time; newest.file = full; }
+    }
+  };
+  roots.forEach(walk);
+  const warnings = [];
+  for (const name of files) {
+    if (fs.statSync(path.join(nativeDir, name)).mtimeMs + 1000 < newest.time) {
+      warnings.push(`${name} is older than the newest native source (${path.relative(path.join(__dirname, '..'), newest.file)}): rebuild it if the sources changed`);
+    }
+  }
+  return warnings;
+}
+// Ein Shell-Skript des Pakets: nur LF, endet mit Zeilenende, Interpreterzeile (ausser dem eingelesenen tools.sh), Syntax in Ordnung (sh -n), falls sh da ist
+// a shell script of the package: LF only, ends with a newline, interpreter line (except the sourced tools.sh), syntax ok (sh -n) when sh is there
+function checkShellScript(name, data, executable = true) {
+  if (data.includes(13)) throw new Error(`${name} has CR characters (it must have LF line endings)`);
+  if (data.length === 0 || data[data.length - 1] !== 10) throw new Error(`${name} does not end with a line ending`);
+  if (executable && !data.subarray(0, 2).equals(Buffer.from('#!'))) throw new Error(`${name} has no interpreter line`);
+  const probe = childProcess.spawnSync('sh', ['-n'], { input: data });
+  if (!probe.error && probe.status !== 0) throw new Error(`${name} has a shell syntax error: ${String(probe.stderr).trim()}`);
+}
+function packageVersion() {
+  const version = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
+  if (!/^[0-9A-Za-z.-]+$/.test(String(version))) throw new Error('package.json has no usable version');
+  return version;
+}
+
 function expected(target, relative) {
   const suffix = `extbin/apps.tmp/${relative}`;
   return target.requiredEntries.find((entry) => entry.path === suffix);
@@ -87,8 +179,22 @@ function patchBundles(text) {
   const output = text.replace(late, `${match[0]},98`);
   return `${output.replace(/\s*$/, '')}\n\n# MST2 EU route-guidance bridge\nBundle.Name.98 = MST2EURGI\nBundle.Activator.98 = mst2.eu.cluster.Activator\n`;
 }
-function patchProcman(text) {
-  const media = ' -f  MediaHandler           -n"mediahandler"             -l20 -x10 -p12 -c0         -a"-c../cfg/MHConfig.cfg"';
+const PROCMAN_MEDIA = ' -f  MediaHandler           -n"mediahandler"             -l20 -x10 -p12 -c0         -a"-c../cfg/MHConfig.cfg"';
+function checkStartPath(startPath) {
+  if (!START_PATHS.includes(startPath)) throw new Error(`unknown start path "${startPath}" (known: ${START_PATHS.join(', ')})`);
+  return startPath;
+}
+// Waehlt den Startpfad: Aufrufer > Umgebung > Ziel > Standard / chooses the start path: caller > environment > target > default
+function chooseStartPath(target, requested) {
+  const value = requested || process.env.MST2_STAGE_STARTPATH || (target && target.stage && target.stage.startPath) || DEFAULT_START_PATH;
+  return checkStartPath(value);
+}
+// startPath 'bildtest': die MediaHandler-Zeile bleibt UNVERAENDERT (Original), nur NavigationServer und CarPlay bekommen ihre Bibliothek.
+// startPath 'kette': zusaetzlich die launch-Bibliothek auf MediaHandler (iPod-Kette).
+// 'bildtest': the MediaHandler line stays UNCHANGED (original), only NavigationServer and CarPlay get their library. 'kette': the launch library on MediaHandler as well (iPod chain).
+function patchProcman(text, startPath = DEFAULT_START_PATH) {
+  checkStartPath(startPath);
+  const media = PROCMAN_MEDIA;
   const nav = ' -f  NavigationServer       -n"navigationserver"         -l99  -x5   -r               -c6 -a"-fcfg" -a"../cfg/NAV/v0/NC/Delphi/NavServer.cfg"';
   const carplay15 = ' -f  CarPlay                -n"carplay"                  -l20 -x10 -r   -c15';
   if (text.split(media).length !== 2 || text.split(nav).length !== 2 || text.split(carplay15).length !== 2) {
@@ -97,12 +203,52 @@ function patchProcman(text) {
   const mediaReplacement = ` -f  env                    -n"mediahandler"             -l20 -x10 -p12 -c0         -a"LD_PRELOAD=${INSTALL}/libmst2_eu_launch.so" -a"MediaHandler" -a"-c../cfg/MHConfig.cfg"`;
   const navReplacement = ` -f  env                    -n"navigationserver"         -l99  -x5   -r               -c6 -a"LD_PRELOAD=${INSTALL}/libmst2_eu_video_gate.so" -a"NavigationServer" -a"-fcfg" -a"../cfg/NAV/v0/NC/Delphi/NavServer.cfg"`;
   const carplay15Replacement = ` -f  env                    -n"carplay"                  -l20 -x10 -r   -c15 -a"LD_PRELOAD=${INSTALL}/libmst2_eu_airplay.so" -a"CarPlay"`;
-  return text.replace(media, mediaReplacement).replace(nav, navReplacement).replace(carplay15, carplay15Replacement);
+  const patched = text.replace(nav, navReplacement).replace(carplay15, carplay15Replacement);
+  return startPath === 'kette' ? patched.replace(media, mediaReplacement) : patched;
+}
+// iap2.cfg fuer den Startpfad 'bildtest': das Original mit GENAU einer Aenderung, [nowplaying] enable=no -> enable=yes; kein [ident]-Abschnitt.
+// Keine CRC-Kette ueber diese Datei (nur procman_core.cfg und runHMI.sh); die Laenge waechst um 1 Byte ("no" -> "yes").
+// iap2.cfg for the start path 'bildtest': the original with EXACTLY one change, [nowplaying] enable=no -> enable=yes; no [ident] section.
+// No CRC chain runs over this file (only procman_core.cfg and runHMI.sh); the length grows by 1 byte.
+function patchIap2Bildtest(text) {
+  if (typeof text !== 'string' || text.includes('\0')) throw new Error('invalid iAP2 configuration input');
+  const lines = text.split('\n');
+  if (lines.some((line) => /^\s*\[ident\]/i.test(line))) throw new Error('iap2.cfg already has an [ident] section (not the stock file)');
+  const sections = lines.map((line, index) => ({ line, index })).filter((entry) => /^\s*\[[^\]]+\]/.test(entry.line));
+  const now = sections.filter((entry) => /^\s*\[nowplaying\]\s*(?:[;#].*)?\r?$/i.test(entry.line));
+  if (now.length !== 1) throw new Error('iap2.cfg: expected exactly one [nowplaying] section');
+  const next = sections.find((entry) => entry.index > now[0].index);
+  const end = next ? next.index : lines.length;
+  const hits = [];
+  for (let i = now[0].index + 1; i < end; i += 1) if (/^\s*enable\s*=/i.test(lines[i])) hits.push(i);
+  if (hits.length !== 1) throw new Error('iap2.cfg: expected exactly one enable= line in [nowplaying]');
+  const match = lines[hits[0]].match(/^(\s*enable\s*=\s*)no(\s*)$/i);
+  if (!match) throw new Error('iap2.cfg: [nowplaying] enable is not "no" (not the stock file)');
+  lines[hits[0]] = `${match[1]}yes${match[2]}`;
+  return lines.join('\n');
+}
+function patchIap2(text, startPath = DEFAULT_START_PATH) {
+  return checkStartPath(startPath) === 'kette' ? rewriteIap2Config(text) : patchIap2Bildtest(text);
+}
+// Pruefung der fertigen procman_core.cfg gegen den Startpfad (nach der CRC-Neutralisierung) / check the finished procman_core.cfg against the start path (after CRC neutralisation)
+function checkProcmanStartPath(finished, original, startPath) {
+  const text = finished.toString('latin1');
+  const lines = comparableLines(text, 'procman');
+  const stockMedia = comparableLines(PROCMAN_MEDIA, 'procman')[0];
+  const hasMediaStock = lines.includes(stockMedia);
+  const hasLaunch = text.includes('libmst2_eu_launch');
+  if (startPath === 'bildtest' && (hasLaunch || !hasMediaStock || /libmst2_eu_ipod/.test(text))) throw new Error('start path bildtest: the MediaHandler line is not the stock line');
+  if (startPath === 'kette' && (!hasLaunch || hasMediaStock)) throw new Error('start path kette: the MediaHandler line carries no launch library');
+  if (!text.includes('libmst2_eu_video_gate') || !text.includes('libmst2_eu_airplay')) throw new Error('the navigation server or carplay line carries no library');
+  // alle Zeilen ausser den geaenderten gleich dem Original / every line except the changed ones equals the original
+  const before = new Set(comparableLines(original.toString('latin1'), 'procman'));
+  const changed = lines.filter((line) => !before.has(line));
+  if (changed.length !== (startPath === 'kette' ? 3 : 2)) throw new Error(`start path ${startPath}: unexpected number of changed procman lines (${changed.length})`);
 }
 
 // Erwartungswerte fuer den Installer als Shell-Datei. Nur Ziffern, Hexzeichen und Bezeichner, daher sicher.
 // Expected values for the installer as a shell file. Digits, hex and identifiers only, hence safe.
-function stageConf(target, patched = {}) {
+function stageConf(target, patched = {}, payload = {}, version = '', startPath = '') {
   const line = (name, value) => {
     if (!/^[A-Za-z0-9_. -]+$/.test(String(value))) throw new Error(`unsafe value for ${name}`);
     return `${name}='${value}'`;
@@ -113,6 +259,8 @@ function stageConf(target, patched = {}) {
     line('TARGET_ID', target.id),
     line('TARGET_TRAIN', target.release),
     line('TARGET_MU', target.muVersion),
+    ...(version ? [line('STAGE_VERSION', version)] : []),
+    ...(startPath ? [line('STARTPATH', startPath)] : []),
     line('EXPECT_IAP2', pair(expected(target, INPUTS.iap2))),
     line('EXPECT_BUNDLES', pair(expected(target, INPUTS.bundles))),
     line('EXPECT_PROCMAN', pair(target.systemImages.stdf.procmanCore)),
@@ -126,6 +274,9 @@ function stageConf(target, patched = {}) {
   for (const [name, data] of Object.entries(patched)) rows.push(line(`EXPECT_PATCHED_${name}`, `${data.length} ${sha256(data)}`));
   const preparedVariants = Object.keys(patched).filter((n) => n.startsWith('HMI_')).map((n) => n.slice(4));
   if (preparedVariants.length) rows.push(line('HMI_PATCHED_VARIANTS', preparedVariants.join(' ')));
+  // Groesse und SHA-256 aller mitgelieferten Nutzlast-Dateien: install.sh prueft sie VOR jeder Aenderung (halb kopierte oder beschaedigte Karte)
+  // size and SHA-256 of every shipped payload file: install.sh checks them BEFORE any change (half-copied or damaged card)
+  for (const [name, data] of Object.entries(payload)) rows.push(line(`EXPECT_PAYLOAD_${name}`, `${data.length} ${sha256(data)}`));
   return `${rows.join('\n')}\n`;
 }
 
@@ -136,8 +287,9 @@ function write(root, relative, data, mode = 0o644) {
   return output;
 }
 
-function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi }) {
+function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi, startPath: requestedStartPath, warn = (text) => process.stderr.write(`WARNING: ${text}\n`) }) {
   if (fs.existsSync(output)) throw new Error(`refusing to overwrite ${output}`);
+  const startPath = chooseStartPath(target, requestedStartPath);
   for (const relative of Object.values(INPUTS)) checkedRead(target, firmwareRoot, relative);
   const binaries = ['libmst2_eu_ipod.so', 'libmst2_eu_launch.so', 'libmst2_eu_video_gate.so', 'libmst2_eu_airplay.so'];
   const native = {};
@@ -152,10 +304,19 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
   if (!native['libmst2_eu_airplay.so'].includes(Buffer.from('/dev/shmem/mst2_eu_alt111'))) throw new Error('AirPlay artifact has the wrong shared video path');
   if (!fs.statSync(hmiJar).isFile()) throw new Error('missing HMI jar');
   const jar = fs.readFileSync(hmiJar); validateJar(jar);
+  const warnings = [];
+  const hmiSources = path.join(__dirname, '..', 'hmi', 'src');
+  if (process.env.MST2_STAGE_ALLOW_OLD_JAR === '1') warnings.push('MST2_STAGE_ALLOW_OLD_JAR=1: the HMI jar was NOT checked against the sources');
+  else if (fs.existsSync(hmiSources)) checkJarAgainstSources(jar, hmiSources);
+  warnings.push(...nativeStaleness(nativeDir, binaries, [path.join(__dirname, '..', 'native', 'delphi-qnx', 'src'), path.join(__dirname, '..', 'native', 'delphi-qnx', 'include'), path.join(__dirname, '..', 'native', 'video', 'src'), path.join(__dirname, '..', 'native', 'video', 'include')]));
+  const version = packageVersion();
+  const shellScripts = ['install.sh', 'uninstall.sh', 'tools.sh'].map((name) => [name, fs.readFileSync(path.join(__dirname, '..', 'installer', name))]);
+  for (const [name, data] of shellScripts) checkShellScript(name, data, name !== 'tools.sh');   // tools.sh is sourced, it has no interpreter line
   const procman = checkedProcman(target, stdf);
   // CRC-neutrale Fassungen der beiden von der SystemManager ueberwachten Dateien (gleiche Laenge UND gleiche CRC32 wie das Original)
   const hmiStock = checkedRead(target, firmwareRoot, INPUTS.hmi);
-  const neutralProcman = neutralize(procman, Buffer.from(patchProcman(procman.toString('latin1')), 'latin1'), 'procman');
+  const neutralProcman = neutralize(procman, Buffer.from(patchProcman(procman.toString('latin1'), startPath), 'latin1'), 'procman');
+  checkProcmanStartPath(neutralProcman, procman, startPath);
   const neutralHmi = { STOCK: neutralize(hmiStock, Buffer.from(patchHmi(hmiStock.toString('latin1')), 'latin1'), 'shell') };
   if (navignoreHmi) {
     const known = ((target.knownVariants || {})[INPUTS.hmi] || []).find((v) => v.name === 'navignore');
@@ -180,32 +341,49 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
     add('payload/mst2-eu-rgi-hmi.jar', jar);
     add('patched/hmi/HMI/runHMI.sh', neutralHmi.STOCK, 0o755);
     if (neutralHmi.NAVIGNORE) add('patched/hmi/HMI/runHMI.navignore.sh', neutralHmi.NAVIGNORE, 0o755);
-    add('patched/hmi/HMI/config/bundles.properties', patchBundles(checkedRead(target, firmwareRoot, INPUTS.bundles).toString('utf8')));
-    add('patched/cfg/iap2.cfg', rewriteIap2Config(checkedRead(target, firmwareRoot, INPUTS.iap2).toString('utf8')));
+    const patchedBundles = Buffer.from(patchBundles(checkedRead(target, firmwareRoot, INPUTS.bundles).toString('utf8')), 'utf8');
+    add('patched/hmi/HMI/config/bundles.properties', patchedBundles);
+    const iap2Stock = checkedRead(target, firmwareRoot, INPUTS.iap2);
+    const patchedIap2 = Buffer.from(patchIap2(iap2Stock.toString('utf8'), startPath), 'utf8');
+    // bildtest: genau eine Zeile weicht vom Original ab / bildtest: exactly one line differs from the original
+    if (startPath === 'bildtest') {
+      const a = iap2Stock.toString('utf8').split('\n'), b = patchedIap2.toString('utf8').split('\n');
+      if (a.length !== b.length || a.filter((l, i) => l !== b[i]).length !== 1 || patchedIap2.length !== iap2Stock.length + 1 || patchedIap2.includes('[ident]')) throw new Error('start path bildtest: iap2.cfg does not differ from the original in exactly one line');
+    }
+    add('patched/cfg/iap2.cfg', patchedIap2);
     add('patched/etc/procman_core.cfg', neutralProcman);
-    const patchedConf = { PROCMAN: neutralProcman, HMI_STOCK: neutralHmi.STOCK };
+    const patchedConf = { PROCMAN: neutralProcman, HMI_STOCK: neutralHmi.STOCK, IAP2: patchedIap2, BUNDLES: patchedBundles };
     if (neutralHmi.NAVIGNORE) patchedConf.HMI_NAVIGNORE = neutralHmi.NAVIGNORE;
-    add('stage.conf', stageConf(target, patchedConf));
-    add('install.sh', fs.readFileSync(path.join(__dirname, '..', 'installer', 'install.sh')), 0o755);
-    add('uninstall.sh', fs.readFileSync(path.join(__dirname, '..', 'installer', 'uninstall.sh')), 0o755);
-    add('tools.sh', fs.readFileSync(path.join(__dirname, '..', 'installer', 'tools.sh')), 0o644);
+    const payloadConf = { IPOD: native['libmst2_eu_ipod.so'], LAUNCH: native['libmst2_eu_launch.so'], GATE: native['libmst2_eu_video_gate.so'], AIRPLAY: native['libmst2_eu_airplay.so'], JAR: jar };
+    add('stage.conf', stageConf(target, patchedConf, payloadConf, version, startPath));
+    add('install.sh', shellScripts[0][1], 0o755);
+    add('uninstall.sh', shellScripts[1][1], 0o755);
+    add('tools.sh', shellScripts[2][1], 0o644);
     const manifest = {
-      schemaVersion: 1, target: target.id, installDirectory: INSTALL,
+      schemaVersion: 1, version, startPath, target: target.id, installDirectory: INSTALL,
       stockInputs: [...Object.values(INPUTS).map((relative) => expected(target, relative)), target.systemImages.stdf, target.systemImages.stdf.procmanCore],
       files,
     };
     add('stage-manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
     fs.renameSync(staging, output);
+    for (const warning of warnings) warn(warning);
     return manifest;
   } catch (error) { fs.rmSync(staging, { recursive: true, force: true }); throw error; }
 }
 
-function main(argv) {
-  if (argv.length !== 6 && argv.length !== 7) throw new Error('usage: node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir> [<NavIgnore-runHMI.sh>]');
+function main(rawArgv) {
+  // Wahlschalter --start-path=<name> darf an beliebiger Stelle stehen / the option --start-path=<name> may stand anywhere
+  let startPath;
+  const argv = [];
+  for (const arg of rawArgv) {
+    const m = /^--start-path=(.+)$/.exec(arg);
+    if (m) startPath = m[1]; else argv.push(arg);
+  }
+  if (argv.length !== 6 && argv.length !== 7) throw new Error('usage: node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir> [<NavIgnore-runHMI.sh>] [--start-path=bildtest|kette]');
   const [targetPath, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi] = argv.map((value) => path.resolve(value));
   const target = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
-  const result = build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi });
+  const result = build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignoreHmi, startPath });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; } }
-module.exports = { build, stageConf, patchBundles, patchHmi, patchProcman, validateArmElf, validateJar, INSTALL, JAR };
+module.exports = { build, stageConf, patchBundles, patchHmi, patchProcman, patchIap2, patchIap2Bildtest, chooseStartPath, checkProcmanStartPath, START_PATHS, DEFAULT_START_PATH, validateArmElf, validateJar, jarEntryNames, checkJarAgainstSources, checkShellScript, nativeStaleness, INSTALL, JAR };

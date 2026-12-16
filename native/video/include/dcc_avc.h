@@ -14,6 +14,9 @@ struct dcc_avc {
 
 void dcc_avc_init(struct dcc_avc *avc);
 int dcc_avc_configure(struct dcc_avc *avc, const uint8_t *avcc, size_t length);
+/* beta.23: 1 = a record whose SPS and PPS are complete but that has other bytes after them is accepted (the bytes are ignored); 0 = refused as before (default). Only the
+ * second attempt at a refused configuration switches it on (alt111_ingress.c). */
+void dcc_avc_loose(int on);
 
 /* True when the avcC record that was just parsed would produce exactly the parameter sets and length size this one holds (the phone sends the
  * same configuration again with a key frame; that is not a new stream and must not restart the chain). */

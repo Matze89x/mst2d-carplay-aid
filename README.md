@@ -34,13 +34,16 @@ Digital-Cockpit (Active Info Display / Virtual Cockpit) an **Delphi-MST2**-Navig
 Dieses Repository ist eine **Weiterentwicklung (Fork)** des Originals für Nordamerika
 [`tehfalcon-vw/mst2-nar-carplay-maps`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps) (MIT-Lizenz), das seinerseits auf
 [`cartellone99/delphi-carplay-cluster-bridge`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) (MIT-Lizenz) aufbaut.
-Lizenz- und Herkunftshinweise stehen in [`LICENSE`](LICENSE) und [`NOTICE`](NOTICE).
+Teile des Dekoders der Zielführung kamen außerdem über die Portierung [`KleinDevEur/mst2-eu-carplay-maps`](https://github.com/KleinDevEur/mst2-eu-carplay-maps)
+(MIT-Lizenz, dieselbe Lizenzzeile) in dieses Projekt; aus einem weiteren MIT-Projekt (`ouyangno54/682-CarPlayKombi`) stammen **Tatsachen, kein Quelltext**.
+Die Herkunftslinie ist also: `cartellone99` → `tehfalcon-vw` / `KleinDevEur` → dieses Projekt. Was davon unverändert, was umgeschrieben und was neu ist, steht in
+[`NOTICE`](NOTICE) und [`docs/QUELLEN.md`](docs/QUELLEN.md); Lizenztext: [`LICENSE`](LICENSE).
 **Alle Unterschiede zum Original** – was neu ist, was entfernt wurde, was gleich blieb – stehen in
 [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md); der Abgleich aller Daten mit den Firmwaredateien in
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
 Weiteres: Änderungsverlauf je Beta in [`CHANGELOG.md`](CHANGELOG.md), die Prüfsummen der Systemverwaltung (warum Länge und CRC32 von
 `runHMI.sh` und `procman_core.cfg` gleich bleiben müssen) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), der Mitschnitt des Werksstroms (ab beta.13,
-nur lesend, keine Bilddaten) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), der Schutz vor Boot-Schleifen (ab beta.14) und die Stufen der CarPlay-Haken (ab beta.18) in [`docs/SCHUTZ.md`](docs/SCHUTZ.md), die Diagnose mit Zählern und `tools/diagnose.cjs` (ab beta.15) in [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md), das Videoprofil mit Einstellungsdatei in [`docs/VIDEOPROFIL.md`](docs/VIDEOPROFIL.md), Bildfehler, Bildrate und was dagegen getan wurde in [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md), verwandte Projekte und Lizenzen in [`docs/QUELLEN.md`](docs/QUELLEN.md).
+nur lesend, keine Bilddaten) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), der Schutz vor Boot-Schleifen (ab beta.14) und die Stufen der CarPlay-Haken (ab beta.18) in [`docs/SCHUTZ.md`](docs/SCHUTZ.md), die Diagnose mit Zählern und `tools/diagnose.cjs` (ab beta.15) in [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md), das Videoprofil mit Einstellungsdatei in [`docs/VIDEOPROFIL.md`](docs/VIDEOPROFIL.md), Bildfehler, Bildrate und was dagegen getan wurde in [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md), verwandte Projekte und Lizenzen in [`docs/QUELLEN.md`](docs/QUELLEN.md), alle Schalter, Optionsdateien und Zustandsdateien (ab beta.25) in [`docs/SCHALTER.md`](docs/SCHALTER.md).
 
 ## Unterstütztes Gerät
 
@@ -71,7 +74,7 @@ Vorgesehene Hardware (Teilenummern, Angabe des Projekteigners – nicht aus der 
 (Angaben des Projekteigners; die Firmware selbst verrät die Kombi-Generation nicht.)
 
 **Offener Punkt – Kartenfenster und Größenangabe:** Das Programm meldet dem iPhone ein Zusatzdisplay von **1010×376 Pixeln**, **244×91 mm**,
-Sicherheitsfläche 1010×248 ab y = 58. Die Pixelzahl 1010×376 bestätigt der Projekteigner für sein Kombi; die Millimeterangabe und die Sicherheitsfläche stammen unverändert aus dem Original. Die 244×91 mm entsprechen rechnerisch der Fläche eines
+Sicherheitsfläche 1010×248 ab y = 58. Die Pixelzahl 1010×376 bestätigt der Projekteigner für das Kombi des Testfahrzeugs; die Millimeterangabe und die Sicherheitsfläche stammen unverändert aus dem Original. Die 244×91 mm entsprechen rechnerisch der Fläche eines
 10,25-Zoll-Panels im Format 8:3 (AID 2); ein 12,3-Zoll-Panel (AID 1) wäre etwa 293×110 mm. Ob die Angabe 244×91 mm zu einem AID 1 passt und
 wie das iPhone die Größenangabe umsetzt (Maßstab, Schriftgrößen), ist **am Fahrzeug nicht geprüft** und wurde **nicht** angepasst. Tester
 melden bitte, wie die Karte im Kombi aussieht (Foto).
@@ -209,8 +212,9 @@ Wir suchen Tester mit genau diesem Gerät. Ablauf, Voraussetzungen und was beric
 ## Was dieses Repository nicht enthält
 
 Keine Firmware, keine Signierschlüssel, keine Kartendaten, keine Herstellerdateien, keine Freischaltung von Telnet oder
-Konsole (auch keine Dateien der Community-Freischaltungen wie Congo/Duke oder NavIgnore), keinen Code oder Text anderer Projekte außer dem unter MIT
-stehenden Original (siehe [`docs/QUELLEN.md`](docs/QUELLEN.md)), keine Fahrzeug- oder Personendaten. Ein Prüfskript im Entwicklungsablauf verhindert, dass solche Dateien
+Konsole (auch keine Dateien der Community-Freischaltungen wie Congo/Duke oder NavIgnore), keinen Code oder Text anderer Projekte außer dem, was aus den unter MIT
+stehenden Projekten der Herkunftslinie (Original und die beiden Forks, siehe [`NOTICE`](NOTICE) und [`docs/QUELLEN.md`](docs/QUELLEN.md)) stammt; aus
+Projekten unter anderen Lizenzen und aus `ouyangno54/682-CarPlayKombi` höchstens Ideen und Tatsachen, kein Quelltext und kein Text. Keine Fahrzeug- oder Personendaten. Ein Prüfskript im Entwicklungsablauf verhindert, dass solche Dateien
 versehentlich eingecheckt werden. Beiträge dürfen deshalb ebenfalls nichts davon enthalten.
 
 ## Lizenz und Marken
@@ -257,13 +261,16 @@ CarPlay turn guidance (arrows, street, distance, arrival time, lanes) and a seco
 This repository is a **continuation (fork)** of the North American original
 [`tehfalcon-vw/mst2-nar-carplay-maps`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps) (MIT license), which in turn builds on
 [`cartellone99/delphi-carplay-cluster-bridge`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) (MIT license).
-License and attribution notices are in [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+Parts of the route guidance decoder also came into this project through the port [`KleinDevEur/mst2-eu-carplay-maps`](https://github.com/KleinDevEur/mst2-eu-carplay-maps)
+(MIT license, the same license line); from one further MIT project (`ouyangno54/682-CarPlayKombi`) **facts, no source text** were taken.
+The line of origin is therefore: `cartellone99` → `tehfalcon-vw` / `KleinDevEur` → this project. What of it is unchanged, what was rewritten and what is new is in
+[`NOTICE`](NOTICE) and [`docs/QUELLEN.md`](docs/QUELLEN.md); license text: [`LICENSE`](LICENSE).
 **All differences from the original** – what is new, what was removed, what stayed the same – are listed in
 [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md); the comparison of all data with the firmware files is in
 [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md).
 Also: the change history per beta in [`CHANGELOG.md`](CHANGELOG.md), the system manager's checksums (why length and CRC32 of `runHMI.sh` and
 `procman_core.cfg` have to stay the same) in [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), the capture of the factory stream (from beta.13,
-read-only, no picture data) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), the protection against boot loops (from beta.14) and the levels of the CarPlay hooks (from beta.18) in [`docs/SCHUTZ.md`](docs/SCHUTZ.md), the diagnosis with counters and `tools/diagnose.cjs` (from beta.15) in [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md), the video profile with its settings file in [`docs/VIDEOPROFIL.md`](docs/VIDEOPROFIL.md), picture errors, frame rate and what was done about them in [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md), related projects and licences in [`docs/QUELLEN.md`](docs/QUELLEN.md).
+read-only, no picture data) in [`docs/MITSCHNITT.md`](docs/MITSCHNITT.md), the protection against boot loops (from beta.14) and the levels of the CarPlay hooks (from beta.18) in [`docs/SCHUTZ.md`](docs/SCHUTZ.md), the diagnosis with counters and `tools/diagnose.cjs` (from beta.15) in [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md), the video profile with its settings file in [`docs/VIDEOPROFIL.md`](docs/VIDEOPROFIL.md), picture errors, frame rate and what was done about them in [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md), related projects and licences in [`docs/QUELLEN.md`](docs/QUELLEN.md), all switches, option files and state files (from beta.25) in [`docs/SCHALTER.md`](docs/SCHALTER.md).
 
 ## Supported unit
 
@@ -428,7 +435,7 @@ We are looking for testers with exactly this unit. Procedure, requirements and w
 ## What this repository does not contain
 
 No firmware, no signing material, no map data, no vendor files, no Telnet or console unlock (also no files of the community unlocks such as
-Congo/Duke or NavIgnore), no code or text of other projects except the MIT-licensed original (see [`docs/QUELLEN.md`](docs/QUELLEN.md)), no vehicle or personal data. A
+Congo/Duke or NavIgnore), no code or text of other projects except what comes from the MIT-licensed projects of the line of origin (the original and the two forks, see [`NOTICE`](NOTICE) and [`docs/QUELLEN.md`](docs/QUELLEN.md)); from projects under other licenses and from `ouyangno54/682-CarPlayKombi` ideas and facts at most, no source text and no text. No vehicle or personal data. A
 check script in the development workflow prevents such files from being committed by accident. Contributions must not contain
 any of this either.
 

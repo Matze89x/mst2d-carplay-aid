@@ -162,6 +162,75 @@ void test_main(void){
     check(contains(text,"what=RAW pid=0 n=64 hex=5555"),"the first 64 bytes of unknown data are kept");
     check(contains(text,"n=350"),"all bytes are counted even for unknown data and empty buffers");
 
+    /* ---- the factory's own chunking: 4-byte header + 184 payload bytes per video packet, the first packet of a picture as 4 + 19 + 165 ---- */
+    fresh();
+    make_block(0,900000);
+    {   int k;
+        uint32_t ms=100;
+        for(k=0;k<34;k++){
+            const uint8_t *q=block+k*188;
+            unsigned pid=(unsigned)(((q[1]&0x1f)<<8)|q[2]);
+            if(pid==0x11){
+                dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q,4);dcc_fcap_end();ms+=1;
+                if(k==3){
+                    dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q+4,19);dcc_fcap_end();ms+=1;
+                    dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q+23,165);dcc_fcap_end();ms+=1;
+                }else{dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q+4,184);dcc_fcap_end();ms+=1;}
+            }else if(pid==0x1fff){
+                dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q,4);dcc_fcap_end();ms+=1;
+                dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q+4,184);dcc_fcap_end();ms+=1;
+            }else{dcc_fcap_begin(ms,0,1);dcc_fcap_segment(q,188);dcc_fcap_end();ms+=1;}
+        }
+    }
+    drain();
+    check(contains(text,"what=PAT pid=0 n=188 hex=47400010")&&contains(text,"what=PMT pid=10 n=188 hex=47401010"),"chunked: PAT and PMT found");
+    check(contains(text,"P t=")&&contains(text,"pid=11 sid=e0 pts=900000 dts=897000 f=3 rai=0 len=0 pk=0 nal=9,7,8,5"),"chunked 4+19+165: the PES header and its NAL types are recognised");
+    check(contains(text,"what=SPS pid=0 n=8 hex=6742c01fda0100fc")&&contains(text,"what=PPS pid=0 n=4 hex=68ce3c80"),"chunked: SPS and PPS");
+    check(contains(text,"C t=")&&contains(text,"pcr=135000123"),"chunked: PCR");
+    check(count_of(text,"W t=")>=60,"chunked: the writes (header, payload, whole packets) are recorded one by one");
+    check(contains(text,"n=4 seg=1 pk=0 sync=0 left=4 cc=0 bad=0 nosync=0")&&contains(text,"n=184 seg=1 pk=1 sync=0 left=0 cc=0 bad=0 nosync=0 pids=11:1"),"chunked: a 4-byte write carries, the 184-byte write completes the packet");
+    check(contains(text,"n=184 seg=1 pk=1 sync=0 left=0 cc=0 bad=0 nosync=0 pids=1fff:1"),"chunked: null packets are counted as null packets");
+    check(!contains(text,"nosync=1")&&!contains(text," bad=1"),"chunked: no packet was lost to the sync search");
+    check(!contains(text,"abcdef")&&!contains(text,"cdefab"),"chunked: no picture bytes in the log");
+
+    /* ---- chunks and a lost write: the carry is dropped, no wrong packet is built ---- */
+    fresh();
+    make_block(0,900000);
+    dcc_fcap_open(1,0,1,"/dev/x");
+    dcc_fcap_begin(2,0,1);dcc_fcap_segment(block+3*188,4);dcc_fcap_end();
+    dcc_fcap_close(3,0);
+    dcc_fcap_open(4,0,1,"/dev/x");
+    dcc_fcap_begin(5,0,1);dcc_fcap_segment(block+4*188+4,184);dcc_fcap_end();
+    drain();
+    check(contains(text,"n=184 seg=1 pk=0")&&!contains(text,"pk=1 sync=0 left=0 cc=0 bad=0 nosync=0 pids=11:1"),"a close between the pieces drops the carried bytes");
+
+    /* ---- a whole packet after chunks, then a bad sync byte: counted, then found again ---- */
+    fresh();
+    make_block(0,900000);
+    dcc_fcap_begin(1,0,1);dcc_fcap_segment(block,188);dcc_fcap_end();
+    dcc_fcap_begin(2,0,1);dcc_fcap_segment(block+188,188);dcc_fcap_end();
+    {   uint8_t junk[7]={1,2,3,4,5,6,7};
+        dcc_fcap_begin(3,0,1);dcc_fcap_segment(junk,sizeof(junk));dcc_fcap_end();
+    }
+    dcc_fcap_begin(4,0,1);dcc_fcap_segment(block+2*188,188);dcc_fcap_end();
+    dcc_fcap_begin(5,0,1);dcc_fcap_segment(block+4*188,188);dcc_fcap_end();
+    drain();
+    check(contains(text,"n=7 seg=1 pk=0 sync=none"),"junk between packets: reported as no sync");
+    check(contains(text,"pk=1 sync=0")&&count_of(text,"pk=1 sync=0")>=2,"packets after the junk are found again");
+
+    /* ---- more than 512 packets in one write (chunked into one big write): counted, the carry stays right ---- */
+    fresh();
+    {   static uint8_t big[600*188+50];
+        int k;
+        for(k=0;k<600;k++){null_pkt(big+k*188);}
+        memcpy(big+600*188,block+3*188,50);
+        dcc_fcap_begin(1,0,1);dcc_fcap_segment(big,sizeof(big));dcc_fcap_end();
+        dcc_fcap_begin(2,0,1);dcc_fcap_segment(block+3*188+50,188-50);dcc_fcap_end();
+    }
+    drain();
+    check(contains(text,"pk=512")&&contains(text,"left=50")&&contains(text,"trunc=1"),"600 packets and 50 bytes: 512 looked at, rest counted, 50 carried");
+    check(contains(text,"n=138 seg=1 pk=1 sync=0 left=0"),"the carried 50 bytes and the next 138 make one packet");
+
     /* ---- open / close, path, limit ---- */
     fresh();
     dcc_fcap_open(10,0,1,"/dev/transport_server/spawn/isoTX");
