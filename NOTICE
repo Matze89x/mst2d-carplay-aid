@@ -153,3 +153,18 @@ LaneData.java (hmi) waren vor beta.25 bytegleich mit der Kopie von KleinDevEur;
 die Tabelle, die Regeln und das Tor in Maneuver.java sind neu gefasst, die
 Regel fuer Kreisverkehrsausfahrten nach Nummer und die Liste der Seitenstrassen
 stammen aus der Fassung vor beta.25.
+
+----------------------------------------------------------------------------
+Menu: third-party code under a DIFFERENT licence
+----------------------------------------------------------------------------
+
+The folder third_party/tetesh-mod-menu holds code taken from
+  https://github.com/tetesh/mst2-delphi-mod (revision 77d49a3)
+and changed for this project. It is NOT covered by the MIT licence of this
+repository. It is licensed under the PolyForm Noncommercial License 1.0.0
+(third_party/tetesh-mod-menu/LICENSES/PolyForm-Noncommercial-1.0.0.md).
+
+Required Notice: Copyright (c) 2026 tetesh (https://github.com/tetesh)
+
+The HMI jar built from this repository contains that code. The jar as a whole
+may therefore be used for noncommercial purposes only.

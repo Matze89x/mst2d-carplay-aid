@@ -6,6 +6,19 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.31 – 2026-12-25 – Menü im Radio und Titelbild im Kombi (Versuch)
+Nur am Rechner geprüft, in keinem Radio gelaufen.
+- **Menü:** Im Hauptmenü des Radios erscheint eine Kachel „CarPlay AID“ mit den Seiten Kombi-Anzeige, Pfeile, Musik, Versuche, Installiert und Zustand. Speichern schreibt nur Dateien im Arbeitsspeicher und `/persistence/mst2-eu-menu.conf`; keine Systemdatei, kein Neustart. Nur für den HMI-Stand `H29.319.115` mit 800×480. Der Menü-Quelltext stammt aus `tetesh/mst2-delphi-mod` und liegt getrennt in `third_party/tetesh-mod-menu/` unter **PolyForm Noncommercial 1.0.0**; das HMI-Jar ist damit als Ganzes nur nicht gewerblich nutzbar (siehe `NOTICE`).
+- **Titelbild (Versuch):** Solange CarPlay spielt, ein Titel bekannt und die Bilddatei des Titels vollständig ist, meldet das Radio dem Kombi die Quelle als USB mit Kennung 1; der Werks-Anwendungsfall für Titelbilder bekommt die Bilddatei, die das CarPlay-Programm des Radios ablegt. Keine Werksklasse wird ersetzt. Abschaltbar im Menü und über `/dev/shmem/mst2-eu-feat-cover`.
+- Deinstallation entfernt auch `/persistence/mst2-eu-menu.conf`.
+
+## beta.30 – 2026-12-25 – Titel und Interpret im Kombi
+Nur am Rechner geprüft, in keinem Radio gelaufen.
+- Statt des festen Textes „Apple CarPlay“ stehen Titel, Interpret und Album des Telefons in der Medienanzeige des Kombis. Quelle: `/pps/iap2/nowplaying`; dafür steht in `iap2.cfg` jetzt `[nowplaying] enable=yes`. Abschaltbar über `/dev/shmem/mst2-eu-feat-nowplaying`.
+
+## beta.29 – 2026-12-25 – Werks-Pfeile an, Bildgröße 800×480
+Programmteile wie beta.28. Neu eingeschaltet: die Werks-Pfeile im Kombi; dem Telefon wird 800×480 angeboten. Beides in keinem Radio gelaufen.
+
 ## beta.28 – 2026-12-16 – Telefonbild über den Werks-Encoder (Wechseltest nach Anschlüssen)
 Nur am Rechner geprüft, in keinem Radio gelaufen.
 - **Neuer Weg:** Das Bild des Telefons wird im Videoteil (im `NavigationServer`) mit einem Decoder (FFmpeg 6.1.5, nur H.264, LGPL, gebaut aus dem unveränderten Quellarchiv) auf der CPU entpackt, auf 800×480 eingepasst (Balken statt Verzerrung) und **in den Eingabepuffer des Werks-Encoders geschrieben** (Einsprung in `VE_Encode`, geprüft an den ersten acht Befehlswörtern). Encoder-Einstellungen, Takt und Transportstrom bleiben die des Werks. Ist kein frisches Telefonbild da (älter als 2 s), der Puffer unpassend oder der Einsprung nicht gesetzt, **bleibt die Werkskarte unberührt**.
@@ -196,6 +209,19 @@ Nur am Rechner geprüft, in keinem Radio gelaufen.
 Honest status: **beta 4 and beta 6 (the early drop-out with an iPhone) and beta.15, beta.16 and beta.17 with a remote tester were run in a vehicle**: installation, boot guard, counter files, capture of the factory
 stream and uninstall work in the radio, and the radio stayed stable with an iPhone as well. With beta.17 the CarPlay hooks were in place for the first time, and after that **the CarPlay connection broke off** (cause not proven). What has **not** worked so far is the iPhone map appearing in the cluster,
 see [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). The runs beta.19 to beta.24 in the project owner's vehicle brought the iPhone picture as far as the video part (beta.24: 3172 pictures), but not yet onto the cluster display. Everything that is **new** in beta.25 is **checked on a computer only** (host tests, mock file tree) and has not run in any radio. Version numbers follow the Git tags `v0.1.0-beta.N`.
+
+## beta.31 – 2026-12-25 – Menu in the radio and cover art in the cluster (experiment)
+Checked on a computer only, never run in a radio.
+- **Menu:** the main menu of the radio gets a tile "CarPlay AID" with the pages Cluster display, Turn arrows, Music, Experiments, Installed and Status. Save writes only files in RAM and `/persistence/mst2-eu-menu.conf`; no system file, no restart. Only for the HMI build `H29.319.115` with 800×480. The menu source comes from `tetesh/mst2-delphi-mod` and lives apart in `third_party/tetesh-mod-menu/` under **PolyForm Noncommercial 1.0.0**; the HMI jar as a whole is therefore for noncommercial use only (see `NOTICE`).
+- **Cover art (experiment):** while CarPlay plays, a title is known and the picture file of the track is complete, the radio reports the source to the cluster as USB with handle 1; the stock use case for cover art gets the picture file the radio's CarPlay program stores. No stock class is replaced. Can be switched off in the menu and with `/dev/shmem/mst2-eu-feat-cover`.
+- The uninstall also removes `/persistence/mst2-eu-menu.conf`.
+
+## beta.30 – 2026-12-25 – Title and artist in the cluster
+Checked on a computer only, never run in a radio.
+- Instead of the fixed text "Apple CarPlay" the media view of the cluster shows title, artist and album of the phone. Source: `/pps/iap2/nowplaying`; `iap2.cfg` now has `[nowplaying] enable=yes`. Can be switched off with `/dev/shmem/mst2-eu-feat-nowplaying`.
+
+## beta.29 – 2026-12-25 – Factory arrows on, picture size 800×480
+Program parts as in beta.28. Newly switched on: the factory arrows in the cluster; the phone is offered 800×480. Neither has run in a radio.
 
 ## beta.28 – 2026-12-16 – Phone picture through the factory encoder (switch test by connections)
 Checked on a computer only, never run in a radio.

@@ -94,6 +94,18 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 Zum Ausprobieren über Telnet zum Beispiel: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (wirkt beim nächsten Auffrischen, etwa alle 2 s) oder `: > /dev/shmem/mst2-eu-carrier.off`.
 Nach dem nächsten Einschalten ist alles wieder wie vorher.
 
+## Titel, Titelbild und Menü (ab beta.30/beta.31)
+Nur am Rechner geprüft, in keinem Radio gelaufen.
+
+| Datei | Wirkung |
+|---|---|
+| `/dev/shmem/mst2-eu-feat-nowplaying` | erstes Zeichen `0`: Titel/Interpret/Album werden nicht ins Kombi geschrieben (es bleibt „Apple CarPlay“); damit ist auch das Titelbild aus. Fehlt die Datei: an. |
+| `/dev/shmem/mst2-eu-feat-cover` | erstes Zeichen `0`: kein Titelbild; Quelle und Kennung gehen ans Kombi, wie das Radio sie erzeugt. Fehlt die Datei: an. |
+| `/dev/shmem/mst2-eu-menu.off` | Datei vorhanden: die Kachel „CarPlay AID“ wird aus dem Hauptmenü genommen und nicht wieder eingesetzt. |
+| `/persistence/mst2-eu-menu.conf` | die im Menü gespeicherten Einstellungen; beim Start der Bedienoberfläche werden sie in den Arbeitsspeicher zurückgelegt. Die Deinstallation entfernt die Datei. |
+
+Das Menü schreibt nur Dateien im Arbeitsspeicher (`/dev/shmem/mst2-eu-*`) und die eine Datei oben, nie in den eigenen Ordner unter `/extbin`. Nach 5 Fehlern schaltet sich das Menü selbst ab, ebenso Titel und Titelbild (eigener Zähler). Der Aus-Schalter auf der SD-Karte schaltet alles drei ab.
+
 ## Schalter auf der SD-Karte (Wurzel der Karte, nicht im Unterordner)
 
 | Datei | Wirkung |
@@ -254,6 +266,18 @@ What the iPhone then really sends as video stream is shown, at the first picture
 
 For trying things over Telnet, for example: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (acts at the next refresh, about every 2 s) or `: > /dev/shmem/mst2-eu-carrier.off`.
 After the next switch-on everything is as before.
+
+## Title, cover art and menu (from beta.30/beta.31)
+Checked on a computer only, never run in a radio.
+
+| File | Effect |
+|---|---|
+| `/dev/shmem/mst2-eu-feat-nowplaying` | first character `0`: title/artist/album are not written to the cluster (it stays "Apple CarPlay"); this also switches the cover art off. File missing: on. |
+| `/dev/shmem/mst2-eu-feat-cover` | first character `0`: no cover art; source and handle go to the cluster as the radio made them. File missing: on. |
+| `/dev/shmem/mst2-eu-menu.off` | file present: the tile "CarPlay AID" is taken out of the main menu and not put back. |
+| `/persistence/mst2-eu-menu.conf` | the settings saved in the menu; they are put back into RAM when the user interface starts. The uninstall removes the file. |
+
+The menu writes only files in RAM (`/dev/shmem/mst2-eu-*`) and the one file above, never into the own folder under `/extbin`. After 5 errors the menu switches itself off, and so do title and cover art (own counter). The off switch on the SD card switches all three off.
 
 ## Switches on the SD card (root of the card, not the subfolder)
 

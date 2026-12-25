@@ -14,6 +14,6 @@ if [ -n "$JDK" ]; then JAVAC="$JDK/bin/javac"; JAR="$JDK/bin/jar"; else JAVAC=ja
 OUT="$HERE/build"
 rm -rf "$OUT"
 mkdir -p "$OUT/classes"
-"$JAVAC" -source 1.3 -target 1.3 -nowarn -encoding UTF-8 -cp "$MIBHMI" -d "$OUT/classes" "$HERE"/src/mst2/eu/cluster/*.java
+"$JAVAC" -source 1.3 -target 1.3 -nowarn -encoding UTF-8 -cp "$MIBHMI" -d "$OUT/classes" "$HERE"/src/mst2/eu/cluster/*.java "$HERE"/../third_party/tetesh-mod-menu/src/mst2/eu/menu/*.java
 "$JAR" cfm "$OUT/mst2-eu-rgi-hmi.jar" "$HERE/manifest.mf" -C "$OUT/classes" .
 echo "$OUT/mst2-eu-rgi-hmi.jar"

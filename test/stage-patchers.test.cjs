@@ -122,6 +122,8 @@ test('patchIap2Bildtest changes exactly one line: [nowplaying] enable=no -> yes,
   assert.equal(result.endsWith('\n'),false);  // das Original endet ohne Zeilenende und bleibt so / the original has no final newline and stays so
   assert.equal(patchIap2(IAP2_STOCK),result);
   assert.match(patchIap2(IAP2_STOCK,'kette'),/\[ident\]\nsendmsgs=0x5200,0x5203/);
+  assert.match(patchIap2(IAP2_STOCK,'kette'),/\[nowplaying\]\nenable=yes\nmetadata=A,B/);   // from beta.30 the chain path switches now playing on too
+  assert.match(patchIap2(IAP2_STOCK,'kette'),/\[general\]\nenable=no/);
 });
 test('patchIap2Bildtest refuses files that are not the stock file',()=>{
   assert.throws(()=>patchIap2Bildtest(IAP2_STOCK.replace('[nowplaying]\nenable=no','[nowplaying]\nenable=yes')),/not "no"/);

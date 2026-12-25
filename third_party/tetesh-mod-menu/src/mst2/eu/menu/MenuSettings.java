@@ -1,0 +1,225 @@
+/* Part of the menu of this project, written for mst2d-carplay-aid. It lives in this folder because it is compiled together with files taken from
+ * https://github.com/tetesh/mst2-delphi-mod and takes the place of a file of the same name there (same interface, own content).
+ * Licence of this folder: PolyForm Noncommercial 1.0.0 (see ../../../../LICENSES). */
+package mst2.eu.menu;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.Hashtable;
+
+/* One settings draft of the menu.
+ *
+ * The parts of this project read their options from small files, the RAM copy /dev/shmem/mst2-eu-<name> first, the copy in the own folder
+ * /extbin/apps/mst2-eu-carplay-maps/<name> second (docs/SCHALTER.md). The menu never writes to /extbin. Save does two things:
+ *   1. it writes the RAM files, so the change works at once (most options are read when the phone connects the next time);
+ *   2. it writes all values to /persistence/mst2-eu-menu.conf; restore() puts them back into the RAM files at every start of the HMI.
+ * The uninstall removes that file. No restart is needed or requested. */
+public final class MenuSettings {
+    static final String IDLE = "idle", CHECKING = "checking", SAVING = "saving", STOPPING = "stopping", APPLYING = "applying",
+            RESTARTING = "restarting", STAGED = "staged", RECOVERY = "recovery", MANUAL = "manual",
+            APPLIED_PENDING = "applied-pending", RESTART_REQUESTED = "restart-requested", ERROR = "error";
+
+    static final int TOGGLE = 0, CHOICE = 1, PRESENCE = 2;
+    private static final String[] LAYOUTS = {"t", "l", "r"};
+
+    /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
+    static final Object[][] TABLE = {
+        {"settings.map", "cards.mode", new Integer(TOGGLE), "m", "c", "false", Boolean.TRUE},
+        {"settings.layout", "layout.mode", new Integer(CHOICE), "t", null, "t", Boolean.TRUE},
+        {"settings.eta", "eta.mode", new Integer(TOGGLE), "1", "0", "true", Boolean.TRUE},
+        {"settings.speedlimit", "speedlimit.mode", new Integer(TOGGLE), "1", "0", "false", Boolean.TRUE},
+        {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
+        {"settings.arrows", "feat-arrows", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.street_current", "feat-turnto", new Integer(TOGGLE), "c", "t", "false", Boolean.FALSE},
+        {"settings.nowplaying", "feat-nowplaying", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.cover", "feat-cover", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.own_stream", "carrier.off", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
+    };
+
+    static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
+
+    private final Hashtable installed = new Hashtable();
+    private final Hashtable draft = new Hashtable();
+    private String error;
+
+    private MenuSettings() {
+        for (int i = 0; i < TABLE.length; i++) {
+            String value = effective(TABLE[i]);
+            installed.put(TABLE[i][0], value);
+            draft.put(TABLE[i][0], value);
+        }
+    }
+
+    static MenuSettings open(Object snapshot) {
+        return new MenuSettings();
+    }
+
+    static String[] choices(String id) {
+        return "settings.layout".equals(id) ? LAYOUTS : new String[0];
+    }
+
+    private static Object[] row(String id) {
+        for (int i = 0; i < TABLE.length; i++) if (TABLE[i][0].equals(id)) return TABLE[i];
+        return null;
+    }
+
+    private static int kind(Object[] row) { return ((Integer) row[2]).intValue(); }
+
+    private static File ram(Object[] row) { return new File(ramDir, "mst2-eu-" + row[1]); }
+
+    /** The first characters of the file, lower case; null when there is no file. */
+    private static String head(File file) {
+        FileInputStream in = null;
+        try {
+            if (!file.isFile()) return null;
+            in = new FileInputStream(file);
+            byte[] data = new byte[16];
+            int n = in.read(data);
+            return n <= 0 ? "" : new String(data, 0, n, "ISO-8859-1").trim().toLowerCase();
+        } catch (Throwable problem) {
+            return null;
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** The menu value ("true"/"false" or a choice) a file content stands for; null when the content says nothing. */
+    static String meaning(Object[] row, String content) {
+        if (content == null || content.length() == 0) return null;
+        char c = content.charAt(0);
+        String name = (String) row[1];
+        if (kind(row) == CHOICE) {
+            for (int i = 0; i < LAYOUTS.length; i++) if (LAYOUTS[i].charAt(0) == c) return LAYOUTS[i];
+            return null;
+        }
+        if ("cards.mode".equals(name)) return c == 'm' ? "true" : c == 'c' ? "false" : null;
+        if ("carplay.cluster".equals(name)) return content.startsWith("off") ? "false" : "true";
+        if ("feat-turnto".equals(name)) return c == 'c' ? "true" : "false";
+        if ("feat-arrows".equals(name) || "feat-nowplaying".equals(name) || "feat-cover".equals(name)) return c == '0' ? "false" : "true";
+        if (c == '1' || c == 'y' || c == 'j' || c == 't' || content.startsWith("on")) return "true";
+        if (c == '0' || c == 'n' || c == 'f' || content.startsWith("of")) return "false";
+        return null;
+    }
+
+    /** What the parts of the project see right now: RAM file, then the copy in the own folder, then the default. */
+    static String effective(Object[] row) {
+        if (kind(row) == PRESENCE) return ram(row).exists() ? "true" : "false";
+        String value = meaning(row, head(ram(row)));
+        if (value == null && ((Boolean) row[6]).booleanValue()) value = meaning(row, head(new File(fixedDir, (String) row[1])));
+        return value == null ? (String) row[5] : value;
+    }
+
+    /** The file content for a menu value. */
+    static String content(Object[] row, String value) {
+        if (kind(row) == CHOICE) return value;
+        return (String) row["true".equals(value) ? 3 : 4];
+    }
+
+    private static void write(File file, String text) throws Exception {
+        FileOutputStream out = new FileOutputStream(file);
+        try { out.write(text.getBytes("ISO-8859-1")); } finally { out.close(); }
+    }
+
+    /** Puts one value into its RAM file. */
+    static void apply(Object[] row, String value) throws Exception {
+        File file = ram(row);
+        if (kind(row) == PRESENCE) {
+            if ("true".equals(value)) { if (!file.exists()) write(file, "menu\n"); }
+            else if (file.exists() && !file.delete()) throw new Exception("cannot remove " + file.getName());
+            return;
+        }
+        write(file, content(row, value) + "\n");
+    }
+
+    private static boolean valid(Object[] row, String value) {
+        if (value == null) return false;
+        if (kind(row) != CHOICE) return "true".equals(value) || "false".equals(value);
+        for (int i = 0; i < LAYOUTS.length; i++) if (LAYOUTS[i].equals(value)) return true;
+        return false;
+    }
+
+    /** At the start of the HMI: the saved values go back into the RAM files. Returns the number of values put back; never throws. */
+    public static int restore() {
+        int done = 0;
+        FileInputStream in = null;
+        try {
+            File file = new File(store);
+            if (!file.isFile() || file.length() > 4096) return 0;
+            in = new FileInputStream(file);
+            byte[] data = new byte[4096];
+            int used = 0;
+            while (used < data.length) { int n = in.read(data, used, data.length - used); if (n <= 0) break; used += n; }
+            String text = new String(data, 0, used, "ISO-8859-1");
+            int at = 0;
+            while (at < text.length()) {
+                int end = text.indexOf('\n', at);
+                if (end < 0) end = text.length();
+                String line = text.substring(at, end).trim();
+                at = end + 1;
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                Object[] row = row(line.substring(0, eq));
+                String value = line.substring(eq + 1);
+                if (row == null || !valid(row, value)) continue;
+                try { apply(row, value); done++; } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) {}
+        }
+        return done;
+    }
+
+    String get(String id) { return id == null ? null : (String) draft.get(id); }
+
+    void set(String id, String value) {
+        Object[] row = row(id);
+        if (row != null && valid(row, value)) { draft.put(id, value); error = null; }
+    }
+
+    boolean canEdit(String id) { return row(id) != null; }
+    boolean busy() { return false; }
+    boolean locked() { return false; }
+    boolean aidChanged() { return false; }
+    boolean savedAidChange() { return false; }
+    String installedProfile() { return null; }
+    String applyState() { return error == null ? IDLE : ERROR; }
+    String error() { return error; }
+
+    boolean isDirty() {
+        for (int i = 0; i < TABLE.length; i++) {
+            if (!draft.get(TABLE[i][0]).equals(installed.get(TABLE[i][0]))) return true;
+        }
+        return false;
+    }
+
+    void discard() {
+        for (int i = 0; i < TABLE.length; i++) draft.put(TABLE[i][0], installed.get(TABLE[i][0]));
+        error = null;
+    }
+
+    /** Save: RAM files first (works at once), then the file that survives a restart. true: all of it worked. */
+    boolean requestApply() {
+        error = null;
+        try {
+            StringBuffer text = new StringBuffer();
+            for (int i = 0; i < TABLE.length; i++) {
+                String value = (String) draft.get(TABLE[i][0]);
+                apply(TABLE[i], value);
+                text.append(TABLE[i][0]).append('=').append(value).append('\n');
+            }
+            for (int i = 0; i < TABLE.length; i++) installed.put(TABLE[i][0], draft.get(TABLE[i][0]));
+            try {
+                write(new File(store), text.toString());
+            } catch (Throwable problem) {
+                error = "error.not_kept";       // works until the radio is switched off
+                return false;
+            }
+            return true;
+        } catch (Throwable problem) {
+            error = "ui.apply_failed";
+            return false;
+        }
+    }
+}

@@ -1,0 +1,25 @@
+MST2 CarPlay Maps beta.31 - Rückmeldung / report
+================================================
+Radio software (z. B. / e.g. MST2_EU_VW_P0879D):
+Kombi-Teilenummer / cluster part number:
+iPhone-Modell + iOS / iPhone model + iOS:
+Karten-App / maps app:
+
+Installation: BLAU -> GRÜN?  / BLUE -> GREEN?            ja/yes  nein/no
+Test A (1. Anschluss / 1st connection): Bild / picture?   ja/yes  nein/no   Uhrzeit / time:
+  flüssig? hängt? / smooth? hangs?:
+Test B (2. Anschluss / 2nd connection): Bild / picture?   ja/yes  nein/no   Uhrzeit / time:
+Balken oder fehlender Kartenteil / bars or missing map part: ja/yes  nein/no
+Test C Pfeile / arrows: Symbol + Distanz im Kombi / symbol + distance in the cluster?  ja/yes  nein/no
+  stimmt mit iPhone überein / matches the iPhone?          ja/yes  nein/no
+  verschwindet nach Routenende / disappears after the route ends?  ja/yes  nein/no
+Test D Titel/Interpret im Kombi / title/artist in the cluster:  ja/yes  nein/no
+  wechselt beim nächsten Titel / follows the next track?   ja/yes  nein/no
+Test E Menü / menu: Kachel "CarPlay AID" da / tile there?   ja/yes  nein/no
+  Seiten öffnen, Speichern geht / pages open, Save works?  ja/yes  nein/no
+  Einstellungen nach Neustart noch da / settings kept after restart?  ja/yes  nein/no
+Test F Titelbild im Kombi / cover art in the cluster:     ja/yes  nein/no
+  falsche Anzeige dabei / anything wrong shown?:
+Radio-Neustarts von selbst / radio restarts by itself:    Anzahl / count:
+Deinstallation / uninstall: GRÜN / GREEN?                 ja/yes  nein/no
+Sonstiges / anything else:

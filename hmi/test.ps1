@@ -20,6 +20,11 @@ $sources=@(
   (Join-Path $root 'src\mst2\eu\cluster\InstructionsFile.java'),
   (Join-Path $root 'src\mst2\eu\cluster\HmiTrace.java'),
   (Join-Path $root 'src\mst2\eu\cluster\ArrowChain.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\NowPlaying.java'),
+  (Join-Path $root '..\third_party\tetesh-mod-menu\src\mst2\eu\menu\MenuSettings.java'),
+  (Join-Path $root '..\third_party\tetesh-mod-menu\src\mst2\eu\menu\MenuCatalog.java'),
+  (Join-Path $root 'test\mst2\eu\menu\MenuSettingsCheck.java'),
+  (Join-Path $root 'test\mst2\eu\cluster\NowPlayingCheck.java'),
   (Join-Path $root 'test\mst2\eu\cluster\Check.java'),
   (Join-Path $root 'test\mst2\eu\cluster\ClusterCheck.java'),
   (Join-Path $root 'test\mst2\eu\cluster\ChainCheck.java')
@@ -32,3 +37,7 @@ if($LASTEXITCODE){throw 'HMI model checks failed'}
 if($LASTEXITCODE){throw 'HMI cluster model checks failed'}
 & (Join-Path $JdkBin 'java.exe') "-Djava.io.tmpdir=$out" -cp $out mst2.eu.cluster.ChainCheck
 if($LASTEXITCODE){throw 'HMI arrow chain checks failed'}
+& (Join-Path $JdkBin 'java.exe') -cp $out mst2.eu.cluster.NowPlayingCheck
+if($LASTEXITCODE){throw 'HMI now playing checks failed'}
+& (Join-Path $JdkBin 'java.exe') "-Djava.io.tmpdir=$out" -cp $out mst2.eu.menu.MenuSettingsCheck
+if($LASTEXITCODE){throw 'menu settings checks failed'}

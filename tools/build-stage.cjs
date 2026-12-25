@@ -214,6 +214,13 @@ function patchIap2Bildtest(text) {
   if (typeof text !== 'string' || text.includes('\0')) throw new Error('invalid iAP2 configuration input');
   const lines = text.split('\n');
   if (lines.some((line) => /^\s*\[ident\]/i.test(line))) throw new Error('iap2.cfg already has an [ident] section (not the stock file)');
+  return nowPlayingOn(text);
+}
+// [nowplaying] enable=no -> enable=yes, sonst nichts. Der iAP2-Treiber des Radios fuehrt dann das Objekt /pps/iap2/nowplaying (Titel, Interpret, Album).
+// [nowplaying] enable=no -> enable=yes and nothing else. The radio's iAP2 driver then keeps the object /pps/iap2/nowplaying (title, artist, album).
+function nowPlayingOn(text) {
+  if (typeof text !== 'string' || text.includes('\0')) throw new Error('invalid iAP2 configuration input');
+  const lines = text.split('\n');
   const sections = lines.map((line, index) => ({ line, index })).filter((entry) => /^\s*\[[^\]]+\]/.test(entry.line));
   const now = sections.filter((entry) => /^\s*\[nowplaying\]\s*(?:[;#].*)?\r?$/i.test(entry.line));
   if (now.length !== 1) throw new Error('iap2.cfg: expected exactly one [nowplaying] section');
@@ -228,7 +235,8 @@ function patchIap2Bildtest(text) {
   return lines.join('\n');
 }
 function patchIap2(text, startPath = DEFAULT_START_PATH) {
-  return checkStartPath(startPath) === 'kette' ? rewriteIap2Config(text) : patchIap2Bildtest(text);
+  // kette (ab beta.30): [ident]-Abschnitt UND [nowplaying] enable=yes / kette (from beta.30): [ident] section AND [nowplaying] enable=yes
+  return checkStartPath(startPath) === 'kette' ? nowPlayingOn(rewriteIap2Config(text)) : patchIap2Bildtest(text);
 }
 // Pruefung der fertigen procman_core.cfg gegen den Startpfad (nach der CRC-Neutralisierung) / check the finished procman_core.cfg against the start path (after CRC neutralisation)
 function checkProcmanStartPath(finished, original, startPath) {

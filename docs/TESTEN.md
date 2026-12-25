@@ -6,6 +6,8 @@
 > Wer es ausprobiert, tut das auf eigene Gefahr; es kann zu einer Boot-Schleife führen. Für US-Geräte (`MST2_US_VW_P0867D`)
 > bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
 
+> **Stand beta.31 (2026-12-25) – der einfache Weg mit zwei SD-Karten:** Für Tester ohne Konsole gibt es eine Schritt-für-Schritt-Anleitung: [`tester/ANLEITUNG_DE.txt`](tester/ANLEITUNG_DE.txt) (Checkliste, Karte 1 installieren, Tests A bis F, Karte 2 deinstallieren) und den Rückmeldebogen [`tester/REPORT_TEMPLATE.txt`](tester/REPORT_TEMPLATE.txt). Voraussetzung: Das Radio ist bereits mit dem MST2-Aktivator von Congo & Duke freigeschaltet (nicht Teil dieses Projekts), und die **Original-Firmware liegt bereit**, falls gar nichts mehr geht. Die Karten-Inhalte baut man aus diesem Repository selbst (siehe README, „Bauen“).
+
 Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests am Fahrzeug bleibt alles hier ein Entwurf.
 
 ## Voraussetzungen
@@ -82,6 +84,8 @@ eine Boot-Schleife bezeichnen jeweils eine andere noch offene Grenze.
 > original: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
 
 We welcome **volunteer testers with exactly this unit**. Without tests in a vehicle everything here remains a draft.
+
+> **State beta.31 (2026-12-25) – the simple way with two SD cards:** for testers without a console there are step-by-step instructions: [`tester/README_EN.txt`](tester/README_EN.txt) (checklist, install with card 1, tests A to F, uninstall with card 2) and the report form [`tester/REPORT_TEMPLATE.txt`](tester/REPORT_TEMPLATE.txt). Requirement: the radio is already unlocked with the MST2 activator by Congo & Duke (not part of this project), and the **original firmware is kept ready** in case nothing works any more. The card contents are built from this repository (see README, "Build").
 
 ## Requirements
 

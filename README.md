@@ -26,7 +26,22 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-16, beta.28)
+## Wo wir stehen (Stand 2026-12-25, beta.31)
+
+**Kurz:** Das Telefonbild lief mit beta.28 einmal im Fahrzeug, wackelig. Alles, was seitdem dazukam (beta.29 bis beta.31), ist **nur am Rechner geprüft und in keinem Radio gelaufen**. Wir suchen Tester, siehe [`docs/TESTEN.md`](docs/TESTEN.md) und die Schritt-für-Schritt-Anleitung in [`docs/tester/`](docs/tester/).
+
+| Teil | Seit | Wie es arbeitet | Im Fahrzeug |
+|---|---|---|---|
+| Telefonbild im Kombi über den Werks-Encoder | beta.28 | Decoder im `NavigationServer`, Bild in den Eingabepuffer des Werks-Encoders | **ja, einmal**, wackelig (etwa 10 Bilder/s gemessen, einmal Aufhängen, ein Neustart) |
+| Bildgröße 800×480 für das Telefon | beta.29 | dem Telefon wird die Größe des Kombi-Fensters angeboten | nein |
+| Werks-Pfeile (Symbol, Distanz, Straße) | beta.29 eingeschaltet | Anweisungen des Telefons an die Anzeige der Werksnavigation, [`docs/PFEILE.md`](docs/PFEILE.md) | nein |
+| Titel, Interpret, Album statt „Apple CarPlay“ | beta.30 | `/pps/iap2/nowplaying` gelesen; der Status der Werksfunktion wird auf dem Weg zum Kombi ersetzt, keine Werksklasse wird ausgetauscht (`hmi/src/mst2/eu/cluster/TrackText.java`) | nein |
+| Einstellmenü im Radio, Kachel „CarPlay AID“ | beta.31 | zusätzliche Kachel im Hauptmenü; speichert nur im Arbeitsspeicher und in `/persistence/mst2-eu-menu.conf` ([`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/)) | nein |
+| Titelbild im Kombi (Versuch) | beta.31 | solange CarPlay spielt, wird die Quelle dem Kombi als USB gemeldet; der Werks-Anwendungsfall für Titelbilder bekommt die Bilddatei des CarPlay-Programms (`CoverBridge.java`) | nein, Ausgang offen |
+
+Alle neuen Teile sind einzeln abschaltbar ([`docs/SCHALTER.md`](docs/SCHALTER.md)). Was wir aus dem Projekt [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod) gelernt haben: sein eigener Sender sitzt mit festen Programmadressen in einer anderen Fassung des Programms `Most` und lässt sich auf dieses Radio nicht übertragen; unser Videoteil schreibt bereits in dieselbe Leitung. Übernommen ist nur der Menü-Quelltext, getrennt und unter seiner eigenen Lizenz.
+
+## Stand nach der ersten Fahrt (2026-12-16, beta.28)
 
 **Erster Erfolg im Fahrzeug:** Mit beta.28 erscheint zum ersten Mal ein **Telefonbild im Kombi** dieses Radios (Waze mit Abbiegepfeil, Entfernung und Ankunftszeit; Fotos und Protokolle des Projekteigners). Es ist aber noch **wackelig**: zwischendurch „Kartendarstellung wird gestartet…", einmal ein Aufhängen, einmal ein Neustart des Radios. Die Beta bleibt unfertig.
 
@@ -36,7 +51,7 @@
 - **Wechseltest nach Anschlüssen** (zum Vergleichen der Wege): 1. Anschluss des Telefons = Werks-Encoder, 2. = bisheriger Träger-Weg, ab dem 3. = Werks-Encoder. In der ersten Fahrt wurde nur ein Anschluss gezählt; der Vergleich steht noch aus.
 - **Bekannte Fehler und offene Punkte:**
   - beta.28 setzte das Bild mit Balken oben und unten ein; das Kombi-Fenster zeigt aber die ganzen 800×480. **Im Quelltext behoben** (mittiger Zuschnitt), noch nicht gebaut und nicht im Fahrzeug.
-  - Der Ausgabestrom ist mit etwa 7 bis 12 Mbit/s und rund 10 Bildern/s deutlich größer als der des Werks (etwa 3 Mbit/s); ob das das Aufhängen erklärt, ist nicht belegt.
+  - Der Ausgabestrom ist mit etwa 0,7 bis 1,2 Mbit/s (früher hier falsch mit 7 bis 12 angegeben) und rund 10 Bildern/s kleiner als der des Werks (etwa 3 Mbit/s); ob das das Aufhängen erklärt, ist nicht belegt.
   - Bei veralteten Bildern (älter als 2 s) blitzt kurz die Werkskarte auf.
   - **Die nativen Werks-Pfeile kommen noch nicht an:** der Pfeil im Bild ist Teil des Telefonbildes. Die Anweisungen des Telefons werden nicht an die Werksanzeige weitergegeben.
 - **Als Nächstes (beta.29, geplant):** Zuschnitt bauen, Frist für alte Bilder verlängern, Strom begrenzen, Zähler pro Sekunde; danach den Wechseltest wiederholen und die nativen Pfeile angehen.
@@ -229,14 +244,14 @@ Wir suchen Tester mit genau diesem Gerät. Ablauf, Voraussetzungen und was beric
 ## Was dieses Repository nicht enthält
 
 Keine Firmware, keine Signierschlüssel, keine Kartendaten, keine Herstellerdateien, keine Freischaltung von Telnet oder
-Konsole (auch keine Dateien der Community-Freischaltungen wie Congo/Duke oder NavIgnore), keinen Code oder Text anderer Projekte außer dem, was aus den unter MIT
+Konsole (auch keine Dateien der Community-Freischaltungen wie Congo/Duke oder NavIgnore), keinen Code oder Text anderer Projekte außer dem Menü-Quelltext in [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) (eigene Lizenz, siehe unten) und dem, was aus den unter MIT
 stehenden Projekten der Herkunftslinie (Original und die beiden Forks, siehe [`NOTICE`](NOTICE) und [`docs/QUELLEN.md`](docs/QUELLEN.md)) stammt; aus
 Projekten unter anderen Lizenzen und aus `ouyangno54/682-CarPlayKombi` höchstens Ideen und Tatsachen, kein Quelltext und kein Text. Keine Fahrzeug- oder Personendaten. Ein Prüfskript im Entwicklungsablauf verhindert, dass solche Dateien
 versehentlich eingecheckt werden. Beiträge dürfen deshalb ebenfalls nichts davon enthalten.
 
 ## Lizenz und Marken
 
-Der Quelltext steht unter der [MIT-Lizenz](LICENSE). Volkswagen, Audi, Apple, CarPlay und weitere Marken gehören ihren
+Der Quelltext steht unter der [MIT-Lizenz](LICENSE). **Ausnahme:** der Ordner [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) steht unter **PolyForm Noncommercial 1.0.0** (Required Notice: Copyright (c) 2026 tetesh, https://github.com/tetesh); ein damit gebautes HMI-Jar darf nur nicht gewerblich genutzt und weitergegeben werden, siehe [`NOTICE`](NOTICE). Volkswagen, Audi, Apple, CarPlay und weitere Marken gehören ihren
 Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 
 ---
@@ -270,7 +285,22 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-16, beta.28)
+## Where we stand (as of 2026-12-25, beta.31)
+
+**In short:** the phone picture ran once in a vehicle with beta.28, shaky. Everything added since (beta.29 to beta.31) is **checked on a computer only and has never run in a radio**. We are looking for testers, see [`docs/TESTEN.md`](docs/TESTEN.md) and the step-by-step instructions in [`docs/tester/`](docs/tester/).
+
+| Part | Since | How it works | In a vehicle |
+|---|---|---|---|
+| Phone picture in the cluster through the factory encoder | beta.28 | decoder inside the `NavigationServer`, picture into the input buffer of the factory encoder | **yes, once**, shaky (about 10 pictures/s measured, one freeze, one restart) |
+| Picture size 800×480 for the phone | beta.29 | the phone is offered the size of the cluster window | no |
+| Factory arrows (symbol, distance, street) | switched on in beta.29 | the phone's instructions go to the display of the factory navigation, [`docs/PFEILE.md`](docs/PFEILE.md) | no |
+| Title, artist, album instead of "Apple CarPlay" | beta.30 | `/pps/iap2/nowplaying` is read; the status of the stock function is replaced on its way to the cluster, no stock class is exchanged (`hmi/src/mst2/eu/cluster/TrackText.java`) | no |
+| Settings menu in the radio, tile "CarPlay AID" | beta.31 | an extra tile in the main menu; saves only to RAM and `/persistence/mst2-eu-menu.conf` ([`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/)) | no |
+| Cover art in the cluster (experiment) | beta.31 | while CarPlay plays, the source is reported to the cluster as USB; the stock use case for cover art gets the picture file of the CarPlay program (`CoverBridge.java`) | no, outcome open |
+
+All new parts can be switched off one by one ([`docs/SCHALTER.md`](docs/SCHALTER.md)). What we learned from the project [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod): its own sender sits with fixed program addresses in another build of the program `Most` and cannot be carried over to this radio; our video part already writes to the same line. Only the menu source was taken over, kept apart and under its own licence.
+
+## Status after the first drive (2026-12-16, beta.28)
 
 **First success in a vehicle:** with beta.28 a **phone picture appears in the cluster** of this radio for the first time (Waze with turn arrow, distance and arrival time; photos and logs from the project owner). It is still **shaky**, though: "map view is starting…" in between, one freeze, one radio restart. The beta remains unfinished.
 
@@ -280,7 +310,7 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 - **Switch test by connections** (to compare the ways): 1st phone connection = factory encoder, 2nd = the earlier carrier way, from the 3rd on = factory encoder. In the first drive only one connection was counted; the comparison is still to be done.
 - **Known faults and open points:**
   - beta.28 put the picture in with bars above and below, but the cluster window shows the full 800×480. **Fixed in the source** (centred crop), not built yet and not in a vehicle.
-  - The output stream is at about 7 to 12 Mbit/s and about 10 pictures/s, much larger than the factory's (about 3 Mbit/s); whether that explains the freeze is not proven.
+  - The output stream is at about 0.7 to 1.2 Mbit/s (earlier wrongly given here as 7 to 12) and about 10 pictures/s, smaller than the factory's (about 3 Mbit/s); whether that explains the freeze is not proven.
   - With stale pictures (older than 2 s) the factory map flashes up briefly.
   - **The native factory arrows do not arrive yet:** the arrow in the picture is part of the phone picture. The phone's instructions are not passed on to the factory display.
 - **Next (beta.29, planned):** build the crop, lengthen the time limit for old pictures, limit the stream, per-second counters; then repeat the switch test and take on the native arrows.
@@ -469,11 +499,11 @@ We are looking for testers with exactly this unit. Procedure, requirements and w
 ## What this repository does not contain
 
 No firmware, no signing material, no map data, no vendor files, no Telnet or console unlock (also no files of the community unlocks such as
-Congo/Duke or NavIgnore), no code or text of other projects except what comes from the MIT-licensed projects of the line of origin (the original and the two forks, see [`NOTICE`](NOTICE) and [`docs/QUELLEN.md`](docs/QUELLEN.md)); from projects under other licenses and from `ouyangno54/682-CarPlayKombi` ideas and facts at most, no source text and no text. No vehicle or personal data. A
+Congo/Duke or NavIgnore), no code or text of other projects except the menu source in [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) (its own licence, see below) and what comes from the MIT-licensed projects of the line of origin (the original and the two forks, see [`NOTICE`](NOTICE) and [`docs/QUELLEN.md`](docs/QUELLEN.md)); from projects under other licenses and from `ouyangno54/682-CarPlayKombi` ideas and facts at most, no source text and no text. No vehicle or personal data. A
 check script in the development workflow prevents such files from being committed by accident. Contributions must not contain
 any of this either.
 
 ## License and trademarks
 
-The source is available under the [MIT License](LICENSE). Volkswagen, Audi, Apple, CarPlay and other trademarks belong to their
+The source is available under the [MIT License](LICENSE). **Exception:** the folder [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) is under **PolyForm Noncommercial 1.0.0** (Required Notice: Copyright (c) 2026 tetesh, https://github.com/tetesh); an HMI jar built with it may be used and passed on for noncommercial purposes only, see [`NOTICE`](NOTICE). Volkswagen, Audi, Apple, CarPlay and other trademarks belong to their
 respective owners. This is an independent community project.

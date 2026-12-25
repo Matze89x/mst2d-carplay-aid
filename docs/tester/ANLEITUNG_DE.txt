@@ -1,0 +1,175 @@
+MST2 CarPlay Maps - Testpaket 0.1.0-beta.31 - Anleitung (Deutsch)
+==================================================================
+Quelltext und Dokumentation: https://github.com/Matze89x/mst2d-carplay-aid
+
+DAS IST EIN VERSUCH, KEIN FERTIGES PRODUKT. BITTE ERST ALLES LESEN.
+Das Paket ändert vier Systemdateien des Radios. Benutzung auf eigene Gefahr, ohne Gewähr.
+Karte 2 stellt den Originalzustand wieder her. Bereite sie VOR der Installation vor.
+
+WOFÜR ES GEBAUT IST (alles muss passen)
+- Radio: Delphi MST2, Softwarestand MST2_EU_VW_P0879D (MU0879), Ausführung mit Werksnavigation (STD2 Nav).
+- Kombiinstrument: Active Info Display 12,3 Zoll, Familie 5NA 920 791 (Kartenbild 800 x 480).
+- Entwicklermodus des Radios ist freigeschaltet (das Radio führt eine delphi.sh von der SD-Karte aus).
+- iPhone mit CarPlay über Kabel.
+- Zwei SD-Karten, FAT32. Auf anderen Radios bricht die Installation mit ROT ab und ändert nichts.
+
+BEVOR DU ANFÄNGST - CHECKLISTE (nicht überspringen)
+[ ] 1. Softwarestand prüfen: in den Einstellungen des Radios unter System-/Versionsinformationen.
+       Dort muss MST2_EU_VW_P0879D stehen. Bei jedem anderen Text: nicht installieren.
+[ ] 2. Das Radio wurde vorher mit dem "MST2 activator by Congo & Duke" freigeschaltet (Entwicklermodus: das Radio führt
+       eine delphi.sh von der SD-Karte in Schacht 1 aus). Dieses Paket enthält den Aktivator NICHT und schaltet nichts frei.
+       Ohne Freischaltung passiert mit Karte 1 gar nichts. (Ein Radio mit "NavIgnore"-Patch ist in Ordnung.)
+[ ] 3. FIRMWARE BEREITHALTEN. Die vollständige Original-Firmware für genau dein Radio (MST2_EU_VW_P0879D) VOR der
+       Installation auf einer eigenen SD-Karte oder mindestens auf dem Rechner haben. Wenn gar nichts mehr geht
+       (Radio startet nicht, Karte 2 und Aus-Schalter helfen nicht), ist ein normales Software-Update mit dieser
+       Firmware der letzte Weg zurück. Wir haben ihn nie gebraucht, aber bitte nicht ohne testen.
+[ ] 4. Zwei weitere leere SD-Karten, FAT32 (32 GB oder kleiner ist die sichere Wahl), für Karte 1 und Karte 2.
+[ ] 5. Karte 2 (Deinstallation) fertig machen, BEVOR Karte 1 benutzt wird.
+[ ] 6. Wer mit dem Aktivator eine Sicherung gemacht hat (Autobackup): diese Sicherung ebenfalls aufheben.
+[ ] 7. Zeit: etwa 45 Minuten, Auto steht, Motor läuft oder Ladegerät hängt dran. Nie während der Fahrt testen.
+
+DIE WEGE ZURÜCK, IN DIESER REIHENFOLGE
+1. Karte 2 (Deinstallation) - der normale Weg. Stellt die vier Originaldateien wieder her.
+2. Aus-Schalter: leere Datei mst2-eu-disable in der Wurzel einer SD-Karte - alle Teile bleiben aus (siehe "WENN ETWAS SCHIEFGEHT").
+3. Letzter Ausweg: Software-Update mit der bereitgehaltenen Original-Firmware (Checkliste Punkt 3).
+
+WIE ES FUNKTIONIERT - ALLES IST OFFEN (vor dem Vertrauen lesen)
+Der gesamte Quelltext und alle Erkenntnisse sind öffentlich. In diesem Paket ist nichts geheim.
+- Überblick und aktueller Stand:        https://github.com/Matze89x/mst2d-carplay-aid
+- Wie die Teile zusammenarbeiten:       https://github.com/Matze89x/mst2d-carplay-aid/blob/main/docs/ARCHITECTURE.md
+- Welche Dateien geändert werden:       https://github.com/Matze89x/mst2d-carplay-aid/blob/main/docs/AENDERUNGEN.md
+- Schutz, Boot-Schutz, Aus-Schalter:    https://github.com/Matze89x/mst2d-carplay-aid/blob/main/docs/SCHUTZ.md
+- Alle Schalter und Optionsdateien:     https://github.com/Matze89x/mst2d-carplay-aid/blob/main/docs/SCHALTER.md
+- Abbiegepfeile:                        https://github.com/Matze89x/mst2d-carplay-aid/blob/main/docs/PFEILE.md
+- Was bisher im Auto passiert ist:      https://github.com/Matze89x/mst2d-carplay-aid/blob/main/docs/FAHRZEUGTESTS.md
+- Verlauf aller Versionen:              https://github.com/Matze89x/mst2d-carplay-aid/blob/main/CHANGELOG.md
+- Menü (fremder Code, eigene Lizenz):   https://github.com/Matze89x/mst2d-carplay-aid/tree/main/third_party/tetesh-mod-menu
+- Fragen und Rückmeldungen:             https://github.com/Matze89x/mst2d-carplay-aid/issues
+
+WAS NEU IST GEGENÜBER beta.28
+- Die Programmteile sind dieselben wie in beta.28 (das ist der Stand, mit dem das Bild im Auto lief).
+- Neu 1: Die Werks-Pfeile im Kombi sind EINGESCHALTET (Abbiegesymbol, Distanz, Straße über die Anzeige der Werksnavigation).
+  Das ist in dieser Kombination im Auto noch NIE gelaufen. Genau das soll dieser Test zeigen.
+- Neu 2: Dem iPhone wird die Bildgröße des 12,3-Zoll-Kombis angeboten (800 x 480). Erwartung: keine Balken, nichts abgeschnitten.
+  Auch das ist im Auto noch nie gelaufen.
+- Neu 3 (beta.30): Titel, Interpret und Album des iPhones im Kombi statt nur "Apple CarPlay". Noch in keinem Auto geprüft.
+- Neu 4 (beta.31): Einstellmenü im Radio. Im Hauptmenü (Taste MENU) erscheint eine Kachel "CarPlay AID". Noch in keinem Auto geprüft.
+- Neu 5 (beta.31): Titelbild (Cover) im Kombi, als Versuch. Dafür meldet das Radio die Quelle dem Kombi als USB,
+  solange CarPlay spielt. Noch in keinem Auto geprüft. Abschaltbar im Menü (Seite Musik).
+
+WAS DIESE VERSION NICHT KANN
+- Kein Android Auto über dieses Paket: Android Auto läuft unverändert wie ab Werk.
+- Das Menü gibt es nur beim Radio-Stand 0879 mit 800 x 480. Bei anderen Ständen erscheint keine Kachel.
+
+WAS IM PAKET LIEGT
+- CARD1_INSTALL     Inhalt für Karte 1 (Installation und Protokoll).
+- CARD2_UNINSTALL   Inhalt für Karte 2 (Deinstallation; eigene Beschreibung LIESMICH_DE.txt).
+- REPORT_TEMPLATE.txt  Vorlage für die Rückmeldung.
+- LICENSES          Lizenztexte.
+
+KARTEN VORBEREITEN
+1. Karte 1: den INHALT des Ordners CARD1_INSTALL in die Wurzel der Karte kopieren.
+   Danach liegen in der Wurzel: delphi.sh und der Ordner mst2d-carplay-aid.
+2. Karte 2: den INHALT des Ordners CARD2_UNINSTALL in die Wurzel der zweiten Karte kopieren.
+3. Karten am Rechner immer auswerfen, bevor du sie ziehst.
+
+INSTALLATION
+1. Motor an. Navigations-Karte aus Slot 2 nehmen. Keine andere Karte mit einer delphi.sh im Radio.
+2. Karte 1 in Slot 1. Radio neu starten (Ein/Aus-Knopf etwa 10 Sekunden halten).
+3. Das Radio zeigt BLAU (läuft), dann GRÜN (fertig). Bei ROT: Foto machen, nichts weiter tun, Karte 2 benutzen.
+4. Radio noch einmal neu starten, dann 2 Minuten warten. Karte 1 bleibt stecken.
+5. Navigations-Karte wieder in Slot 2.
+Nicht mehr als zwei kurze Starts (unter 2 Minuten) hintereinander: sonst schaltet der Boot-Schutz alle Teile aus.
+
+TEST A - Bild über den Encoder des Radios (1. Anschluss nach dem Radiostart)
+1. Werksnavigation NICHT starten, keine Werks-Zielführung aktiv.
+2. iPhone anstecken, CarPlay startet. In der Karten-App eine Route starten.
+3. Kombi auf die Navigations-/Kartenansicht stellen. 3 Minuten warten.
+4. Fotos vom Kombi (mit Uhrzeit) und vom Radio.
+
+TEST B - Bild des iPhones unverändert durchgereicht (2. Anschluss)
+1. iPhone abstecken, 10 Sekunden warten, wieder anstecken.
+2. Wie Test A: Route läuft, Kombi auf Kartenansicht, 3 Minuten warten, Fotos.
+Ab dem 3. Anschluss läuft wieder der Weg aus Test A. Nach einem Radiostart beginnt die Zählung neu.
+
+TEST C - Werks-Pfeile
+1. Nimm Apple Karten oder Google Maps. Waze schickt keine Abbiegedaten, dort kann kein Pfeil kommen.
+2. Vor dem Anstecken darf am iPhone keine Route offen sein. Anstecken, dann eine NEUE Route starten.
+3. Kombi einmal auf die Kartenansicht, einmal auf eine andere Ansicht (z. B. Tacho klassisch) stellen.
+4. Kommt im Kombi ein Abbiegesymbol mit Distanz? Foto. Stimmt es mit dem iPhone überein?
+5. Route beenden: Verschwindet der Pfeil im Kombi?
+
+TEST D - Titel und Interpret im Kombi (neu seit beta.30, noch in keinem Auto geprüft)
+1. Am iPhone Musik starten (Apple Music, Spotify oder Podcast), Ton läuft über CarPlay.
+2. Kombi auf die Medien-/Audioansicht stellen.
+3. Ab Werk steht dort nur "Apple CarPlay". Steht jetzt der Titel dort, dazu Interpret und Album? Foto.
+4. Nächsten Titel wählen: Wechselt der Text im Kombi innerhalb von 2 bis 3 Sekunden mit?
+5. Musik stoppen oder iPhone abstecken: Steht wieder der Werkstext bzw. die andere Quelle da?
+TEST E - Menü im Radio (neu in beta.31, noch in keinem Auto geprüft)
+1. Taste MENU am Radio. Gibt es eine Kachel "CarPlay AID"? Foto vom Hauptmenü.
+   Die Kachel kann bis zu 2 Minuten nach dem Radiostart fehlen.
+2. Kachel antippen. Es gibt die Seiten Kombi-Anzeige, Pfeile, Musik, Versuche, Installiert und Zustand. Foto von jeder Seite.
+3. Auf der Seite Musik "Titel und Interpret im Kombi" ausschalten, Speichern. Steht im Kombi wieder "Apple CarPlay"?
+   Danach wieder einschalten und speichern.
+4. Radio neu starten: Stehen die gespeicherten Einstellungen noch so im Menü?
+5. Lassen sich die anderen Kacheln des Hauptmenüs (Radio, Medien, Telefon ...) weiter normal bedienen?
+Das Menü ändert keine Systemdateien. Es merkt sich die Einstellungen in einer kleinen Datei, die Karte 2 wieder entfernt.
+Menü abschalten ohne Deinstallation: nicht möglich ohne Zugang zum Radio; bei Störungen hilft der Aus-Schalter unten.
+
+TEST F - Titelbild im Kombi (neu in beta.31, ein Versuch, noch in keinem Auto geprüft)
+1. Musik über CarPlay läuft, Kombi auf der Medien-/Audioansicht (wie Test D).
+2. Erscheint neben dem Titel das Titelbild des iPhones? Foto.
+3. Nächsten Titel wählen: Wechselt das Bild mit? Wie lange dauert es?
+4. Zeigt das Kombi dabei etwas Falsches an (USB-Symbol, leere Listen, altes Bild einer anderen Quelle)? Foto.
+5. Auf Radio (FM/DAB) wechseln und zurück: Stimmt die Anzeige im Kombi danach wieder?
+Wenn das Kombi mit dem Titelbild Unsinn zeigt: im Menü auf der Seite Musik "Titelbild im Kombi" ausschalten, Speichern.
+
+WENN DAS KOMBI BEI "Kartendarstellung wird gestartet..." BLEIBT
+Auto aus, abschließen, 5 Minuten warten, noch einmal.
+
+ENDE DES TESTS
+Route beenden, iPhone abstecken, Zündung aus, 2 Minuten warten, erst dann Karte 1 ziehen.
+Karten nie im laufenden Betrieb ziehen.
+
+DEINSTALLATION
+1. Karte 1 raus. Karte 2 in Slot 1. Radio neu starten.
+2. BLAU, dann GRÜN und das Bild bleibt stehen: Es wurde aufgeräumt. Radio noch EINMAL neu starten.
+   GRÜN und das Bild verschwindet nach etwa 10 Sekunden: Das Radio war schon sauber.
+   ROT: Es wurde nichts geändert. Der Grund steht in STATUS.txt auf der Karte.
+Einzelheiten: CARD2_UNINSTALL/LIESMICH_DE.txt.
+
+WENN ETWAS SCHIEFGEHT
+- Radio startet mehrfach neu oder das Kombi zeigt Unsinn: am Rechner eine LEERE Datei mit dem Namen
+  mst2-eu-disable (ohne Endung) in die Wurzel einer SD-Karte legen, Karte in Slot 1, Radio neu starten.
+  Alle Teile bleiben dann aus. Danach mit Karte 2 deinstallieren.
+- Kein Bild: Die Werkskarte bleibt stehen. Das ist kein Schaden, bitte trotzdem melden.
+- Mit Karte 1 passiert gar nichts (kein BLAU, kein GRÜN, kein ROT): Das Radio ist nicht freigeschaltet, die Karte ist
+  nicht FAT32 oder die Dateien liegen nicht in der Wurzel der Karte. Es wurde nichts geändert.
+- Das Radio startet nicht mehr und weder Karte 2 noch der Aus-Schalter helfen: die bereitgehaltene Original-Firmware
+  mit einem normalen Software-Update einspielen. Danach bitte melden, was passiert ist.
+
+BEKANNTE FEHLER (erste Fahrt)
+- Das Bild ruckelt, gefühlt etwa 4 Bilder pro Sekunde, gemessen rund 10.
+- Zwischendurch erscheint mehrmals "Kartendarstellung wird gestartet...".
+- Einmal hing das Bild, einmal startete das Radio neu.
+- Die bekannten Fehler stammen aus beta.28 mit der alten Bildgröße. Ob 800 x 480 sie ändert, ist offen.
+
+RÜCKMELDUNG
+- REPORT_TEMPLATE.txt ausfüllen, Fotos dazu.
+- Von Karte 1 den ganzen Ordner mst2d-carplay-aid mitschicken (darin die Ordner sd_lauf...).
+- DATENSCHUTZ: Die Protokolle können Straßennamen und Ziele deiner Testfahrt enthalten.
+  Fahre für den Test eine Route, die du weitergeben magst.
+- Bitte keine Fahrgestellnummer und keine Kennzeichen auf Fotos.
+
+LIZENZEN
+- Projekt: MIT (LICENSES/LICENSE_MIT_project.txt, NOTICE_project.txt).
+- AUSNAHME Menü: Das Menü enthält Quelltext aus dem Projekt tetesh/mst2-delphi-mod unter der Lizenz
+  PolyForm Noncommercial 1.0.0 (LICENSES/PolyForm-Noncommercial-1.0.0_menu.md, README_menu_third_party.md).
+  Required Notice: Copyright (c) 2026 tetesh (https://github.com/tetesh)
+  Die Datei mst2-eu-rgi-hmi.jar darf deshalb nur NICHT GEWERBLICH genutzt und weitergegeben werden.
+- Die Datei libmst2_eu_video_gate.so enthält den H.264-Decoder aus FFmpeg 6.1.5, unverändert, gebaut nur mit
+  Decoder und Parser für H.264, unter der LGPL 2.1 oder neuer (LICENSES/FFmpeg_COPYING.LGPLv2.1.txt).
+  Quelle: https://ffmpeg.org/releases/ffmpeg-6.1.5.tar.gz
+  (SHA-256 b8c8e926b948c14df1264cd0beac1c773df9170ac9cac97bdf1275cd3d385902).
+  Bauanleitung und unser gesamter Quelltext zum Neubauen mit einer eigenen FFmpeg-Fassung:
+  im Repository unter native/delphi-qnx/feed/. Auf Anfrage über das Repository schicken wir den FFmpeg-Quelltext auch zu.

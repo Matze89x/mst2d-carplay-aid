@@ -411,6 +411,21 @@ t_have MountPathSync && MountPathSync "$APP_ROOT"
 # the removal of the journals in /persistence should also arrive when the radio loses power right afterwards (errors are swallowed)
 t_have MountPathSync && [ -d "$PERSIST_DIR" ] && MountPathSync "$PERSIST_DIR" >/dev/null 2>&1
 
+# Voreinstellungen fuer das 12,3-Zoll-Kombi (beta.29), nur wenn der Besitzer keine eigene Datei hat; ein Fehler hier bricht nichts ab.
+#   cards.mode = m: das iPhone zeichnet die Karte, das HMI veroeffentlicht die Fuehrungsdaten (Pfeile) selbst.
+#   display.conf: dem iPhone wird die Bildgroesse des Kombis angeboten (800 x 480), kein Zuschnitt noetig.
+# Defaults for the 12.3 inch cluster (beta.29), only when the owner has no file of their own; a failure here aborts nothing.
+#   cards.mode = m: the iPhone draws the map, the HMI publishes the guidance data (arrows) itself.
+#   display.conf: the phone is offered the picture size of the cluster (800 x 480), no cropping needed.
+if [ ! -f "$INSTALL_DIR/cards.mode" ]; then
+    echo m > "$INSTALL_DIR/cards.mode" && echo "Voreinstellung geschrieben / default written: cards.mode = m"
+fi
+if [ ! -f "$INSTALL_DIR/display.conf" ]; then
+    { echo width=800; echo height=480; echo mm_w=193; echo mm_h=116; echo safe_x=127; echo safe_y=52; echo safe_w=546; echo safe_h=346; echo fps=20; } > "$INSTALL_DIR/display.conf" \
+        && echo "Voreinstellung geschrieben / default written: display.conf = 800 x 480"
+fi
+t_sync
+
 echo "Dateien: $COPY_ATOMIC ueber <Ziel>.new und mv ersetzt, $COPY_DIRECT direkt kopiert. / files: $COPY_ATOMIC replaced via <target>.new and mv, $COPY_DIRECT copied directly."
 echo
 echo "Wenn etwas schiefgeht: Logs und Sicherungen aufheben und melden! / If anything goes wrong: keep and report the logs and backups!"

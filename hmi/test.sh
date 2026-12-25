@@ -25,9 +25,16 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/InstructionsFile.java" \
   "$HERE/src/mst2/eu/cluster/HmiTrace.java" \
   "$HERE/src/mst2/eu/cluster/ArrowChain.java" \
+  "$HERE/src/mst2/eu/cluster/NowPlaying.java" \
+  "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuSettings.java" \
+  "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuCatalog.java" \
+  "$HERE/test/mst2/eu/menu/MenuSettingsCheck.java" \
+  "$HERE/test/mst2/eu/cluster/NowPlayingCheck.java" \
   "$HERE/test/mst2/eu/cluster/Check.java" \
   "$HERE/test/mst2/eu/cluster/ClusterCheck.java" \
   "$HERE/test/mst2/eu/cluster/ChainCheck.java"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.Check
 "$JAVA" -cp "$OUT" mst2.eu.cluster.ClusterCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.ChainCheck
+"$JAVA" -cp "$OUT" mst2.eu.cluster.NowPlayingCheck
+"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.menu.MenuSettingsCheck

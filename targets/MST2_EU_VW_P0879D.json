@@ -230,7 +230,7 @@
   "stage": {
     "startPath": "bildtest",
     "startPaths": ["bildtest", "kette"],
-    "note": "bildtest (default): MediaHandler line of procman_core.cfg as in the original, iap2.cfg = original with [nowplaying] enable=yes, no [ident] section; only the navigation server and CarPlay get their library. kette: as up to beta.25 (launch library on MediaHandler, [ident] section)."
+    "note": "bildtest (default): MediaHandler line of procman_core.cfg as in the original, iap2.cfg = original with [nowplaying] enable=yes, no [ident] section; only the navigation server and CarPlay get their library. kette: as up to beta.25 (launch library on MediaHandler, [ident] section); from beta.30 also [nowplaying] enable=yes."
   },
   "knownVariants": {
     "hmi/HMI/runHMI.sh": [
