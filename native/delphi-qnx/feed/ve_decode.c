@@ -5,6 +5,7 @@
 #include <stdarg.h>
 #include <libavcodec/avcodec.h>
 #include <libavutil/log.h>
+#include <libavutil/cpu.h>
 #include "dcc_nv12.h"
 
 static AVCodecContext *ctx;
@@ -13,7 +14,18 @@ static AVPacket *packet;
 static uint8_t *padded;
 static size_t padded_cap;
 
+static int want_neon, has_neon;
+
 void dcc_dec_close(void);
+
+/* Chosen before dcc_dec_open: 1 = the decoder may use the NEON routines (only in a build that has them, see feed/build_ffmpeg.sh), 0 = plain C.
+ * The processor is not looked up on the radio; the caller knows it (Cortex-A9 with NEON). */
+void dcc_dec_set_neon(int on) { want_neon = on ? 1 : 0; }
+/* 1 = this build contains the NEON routines and they are in use */
+int dcc_dec_neon(void) { return has_neon; }
+
+/* After a fault inside the decoder: its memory is in an unknown state, so nothing is freed or touched; the next dcc_dec_open starts a new one. */
+void dcc_dec_abandon(void) { ctx = NULL; frame = NULL; packet = NULL; padded = NULL; padded_cap = 0; has_neon = 0; }
 
 /* The decoder never writes to a console: its messages would go through stdio, which the radio process may not have. */
 static void quiet(void *a, int b, const char *c, va_list d) { (void)a; (void)b; (void)c; (void)d; }
@@ -22,6 +34,13 @@ int dcc_dec_open(void)
 {
     const AVCodec *codec;
     if (ctx) return 0;
+#if ARCH_ARM && HAVE_NEON
+    av_force_cpu_flags(want_neon ? AV_CPU_FLAG_ARMV5TE | AV_CPU_FLAG_ARMV6 | AV_CPU_FLAG_ARMV6T2 | AV_CPU_FLAG_VFP | AV_CPU_FLAG_VFPV3 | AV_CPU_FLAG_NEON : 0);
+    has_neon = want_neon;
+#else
+    av_force_cpu_flags(0);
+    has_neon = 0;
+#endif
     av_log_set_level(AV_LOG_QUIET);
     av_log_set_callback(quiet);
     codec = avcodec_find_decoder(AV_CODEC_ID_H264);

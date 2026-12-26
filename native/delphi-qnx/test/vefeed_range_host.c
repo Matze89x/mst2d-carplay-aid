@@ -7,8 +7,10 @@
 int dcc_vefeed_host_attach(int (*real)(void *, uint32_t *, void *, uint32_t), uint32_t (*clock_ms)(void));
 extern uint8_t *dcc_vefeed_host_base;
 int dcc_vefeed_host_call(void *ctx, uint32_t *req, void *rsp, uint32_t timeout);
-static uint32_t clock_now(void) { return 5000u; }
-static int real_ve(void *c, uint32_t *r, void *p, uint32_t t) { (void)c; (void)r; (void)p; (void)t; return 0; }
+static uint32_t clk = 5000u, produce;
+static uint32_t clock_now(void) { return clk; }
+/* stands in for the factory encoder: answers { picture number, bytes taken, bytes produced } */
+static int real_ve(void *c, uint32_t *r, void *p, uint32_t t) { uint32_t *rsp = p; (void)c; (void)t; if (rsp) { rsp[0] = r[0]; rsp[1] = r[2]; rsp[2] = produce; } return 0; }
 enum { W = 800, H = 480, STRIDE = 1024 };
 static uint8_t y[W * H], u[W * H / 4], v[W * H / 4];
 static int run(uint8_t luma, uint8_t cb, uint8_t cr, uint32_t full, uint8_t want_y, uint8_t want_u, uint8_t want_v)
@@ -16,13 +18,13 @@ static int run(uint8_t luma, uint8_t cb, uint8_t cr, uint32_t full, uint8_t want
     size_t bytes = (size_t)STRIDE * H * 3 / 2;
     uint8_t *buf = malloc(bytes);
     struct dcc_i420_source s = {y, u, v, W, W / 2, W / 2, W, H, 0};
-    uint32_t req[5] = {1, 16, 0, 0, 0};
+    uint32_t req[5] = {1, 16, 0, 0, 0}, rsp[3] = {0, 0, 0};
     int bad;
     s.full = full; req[2] = (uint32_t)bytes;
     memset(y, luma, sizeof y); memset(u, cb, sizeof u); memset(v, cr, sizeof v); memset(buf, 0x77, bytes);
     dcc_vefeed_host_base = buf - 16;
-    dcc_vefeed_publish(&s, 5000u);
-    dcc_vefeed_host_call(0, req, 0, 0);
+    dcc_vefeed_publish(&s, clk);
+    dcc_vefeed_host_call(0, req, rsp, 0);
     bad = buf[STRIDE * 200 + 400] != want_y || buf[STRIDE * H + STRIDE * 100 + 400] != want_u || buf[STRIDE * H + STRIDE * 100 + 401] != want_v;
     if (bad) printf("luma %u full %u: got %u %u %u\n", luma, (unsigned)full, buf[STRIDE * 200 + 400], buf[STRIDE * H + STRIDE * 100 + 400], buf[STRIDE * H + STRIDE * 100 + 401]);
     free(buf);
@@ -32,8 +34,11 @@ int main(void)
 {
     int bad = 0;
     uint32_t before;
+    int mode;
     dcc_vefeed_host_attach(real_ve, clock_now);
     dcc_vefeed_enable(1);
+    for (mode = 0; mode < 2; ++mode) {
+    dcc_vefeed_options(mode, 0);
     bad += run(0, 128, 128, 1, 16, 128, 128);
     bad += run(255, 0, 255, 1, 235, 16, 240);
     bad += run(128, 128, 128, 1, 126, 128, 128);
@@ -42,6 +47,22 @@ int main(void)
     before = dcc_vefeed_get_stats()->put;
     bad += run(90, 128, 128, 1, 93, 128, 128);
     if (dcc_vefeed_get_stats()->put != before + 1u) { printf("guard not released\n"); ++bad; }
+    }
+    if (dcc_vefeed_get_stats()->put_fitted != 6u) { printf("fitted on the decoder side: %u\n", (unsigned)dcc_vefeed_get_stats()->put_fitted); ++bad; }
+    /* data limit 1000 kbit/s = 125 bytes per millisecond: a picture that cost 200000 bytes uses the credit up, the next call shows the same picture
+     * again although a newer one is there; two seconds later the newer one comes through */
+    dcc_vefeed_options(1, 1000u); produce = 200000u;
+    bad += run(40, 128, 128, 0, 40, 128, 128);
+    before = dcc_vefeed_get_stats()->held;
+    bad += run(200, 128, 128, 0, 40, 128, 128);
+    if (dcc_vefeed_get_stats()->held != before + 1u) { printf("limit: picture not held\n"); ++bad; }
+    clk += 2000u; produce = 100u;
+    bad += run(200, 128, 128, 0, 200, 128, 128);
+    bad += run(210, 128, 128, 0, 210, 128, 128);
+    if (dcc_vefeed_get_stats()->out_max != 200000u || dcc_vefeed_get_stats()->out_frames < 3u) { printf("limit: encoder output not counted\n"); ++bad; }
+    dcc_vefeed_options(1, 0); produce = 900000u;
+    bad += run(60, 128, 128, 0, 60, 128, 128);
+    bad += run(61, 128, 128, 0, 61, 128, 128);
     printf(bad ? "vefeed range FAILED: %d\n" : "vefeed range ok\n", bad);
     return bad ? 1 : 0;
 }

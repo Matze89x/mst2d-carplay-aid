@@ -6,6 +6,14 @@
 int dcc_dec_open(void);
 void dcc_dec_flush(void);
 int dcc_dec_decode(const uint8_t *au, size_t length, struct dcc_i420_source *out);
+void dcc_dec_close(void);
+void dcc_dec_set_neon(int on);
+int dcc_dec_neon(void);
+void dcc_dec_abandon(void);
+int dcc_dec_guard(int on);
+int dcc_dec_last_fault(void);
+int dcc_dec_decode_guarded(const uint8_t *au, size_t length, struct dcc_i420_source *out);
+#define DCC_DEC_FAULT (-100)
 #endif
 #include "dcc_qnx.h"
 #include "dcc_resolve.h"
@@ -552,6 +560,9 @@ static struct dcc_phase phase;
 static int feed_open, feed_key, feed_way_known, feed_way_last;
 static uint32_t feed_conn_seen;
 static uint32_t st_feed_au, st_feed_decoded, st_feed_errors, st_feed_waits, st_feed_open_fail, st_feed_hooked;
+/* Switches of the feed, files in /dev/shmem (RAM; the menu writes them, docs/SCHALTER.md). First character 0 = off, anything else = on; the limit is a number. */
+static int sw_prescale = 1, sw_guard = 1, sw_neon, sw_guard_stands, feed_dead, neon_blocked;
+static uint32_t sw_limit, sw_looked_ms, st_feed_faults, st_feed_fault_signal;
 #endif
 static void stage_flush_gate(uint32_t ms)
 {
@@ -606,6 +617,11 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_pass_off", dcc_vefeed_get_stats()->pass_off); ITEM("feed_pass_no_picture", dcc_vefeed_get_stats()->pass_no_picture);
     ITEM("feed_pass_old", dcc_vefeed_get_stats()->pass_old); ITEM("feed_pass_geometry", dcc_vefeed_get_stats()->pass_geometry);
     ITEM("feed_buffer_bytes", dcc_vefeed_get_stats()->first_bytes); ITEM("feed_buffer_stride", dcc_vefeed_get_stats()->first_stride);
+    ITEM("feed_prescale", dcc_vefeed_get_stats()->prescale); ITEM("feed_put_fitted", dcc_vefeed_get_stats()->put_fitted);
+    ITEM("feed_limit_kbit", dcc_vefeed_get_stats()->limit_kbit); ITEM("feed_held", dcc_vefeed_get_stats()->held);
+    ITEM("feed_out_frames", dcc_vefeed_get_stats()->out_frames); ITEM("feed_out_bytes", dcc_vefeed_get_stats()->out_bytes); ITEM("feed_out_max", dcc_vefeed_get_stats()->out_max);
+    ITEM("feed_guard", sw_guard_stands); ITEM("feed_neon", dcc_dec_neon()); ITEM("feed_neon_blocked", neon_blocked);
+    ITEM("feed_faults", st_feed_faults); ITEM("feed_fault_signal", st_feed_fault_signal); ITEM("feed_dead", feed_dead);
 #endif
     ITEM("stop_carrier_off", st_stops[STOP_CARRIER]);
     ITEM("carrier_enabled", car.enabled);
@@ -999,12 +1015,52 @@ static void raise_need(uint32_t reason, uint32_t now);
 /* ---- the phone picture through the factory encoder (src/ve_feed.c): one test run in the car walks through the ways by the number of phone connections
  * (dcc_phase.h: 1st factory encoder, 2nd the earlier carrier way, from the 3rd factory encoder again) ---- */
 
+static int switch_file(const char *path, int fallback, uint32_t *number)
+{
+    char text[12];
+    int fd = open(path, O_RDONLY), n, i;
+    uint32_t value = 0;
+    if (fd < 0) return fallback;
+    n = (int)read(fd, text, sizeof text - 1u);
+    close(fd);
+    if (n <= 0) return fallback;
+    for (i = 0; i < n && text[i] >= '0' && text[i] <= '9'; ++i) value = value * 10u + (uint32_t)(text[i] - '0');
+    if (number) *number = i ? value : 0u;
+    return text[0] != '0';
+}
+
+/* Looked at once a second. A change of the NEON or guard switch closes the decoder; the next picture opens it anew and waits for a key frame. */
+static void feed_look(uint32_t now)
+{
+    int neon, guard, prescale;
+    uint32_t limit = 0;
+    if (sw_looked_ms && (uint32_t)(now - sw_looked_ms) < 1000u) return;
+    sw_looked_ms = now ? now : 1u;
+    prescale = switch_file("/dev/shmem/mst2-eu-feat-prescale", 1, NULL);
+    guard = switch_file("/dev/shmem/mst2-eu-feat-guard", 1, NULL);
+    neon = switch_file("/dev/shmem/mst2-eu-feat-neon", 0, NULL);
+    (void)switch_file("/dev/shmem/mst2-eu-feat-limit", 0, &limit);
+    if (limit && limit < 500u) limit = 500u;
+    if (limit > 20000u) limit = 0u;
+    if (prescale != sw_prescale || limit != sw_limit) { sw_prescale = prescale; sw_limit = limit; gate_event("feed options changed (the number is the data limit in kbit/s, 0 = none)", 1, limit); }
+    dcc_vefeed_options(sw_prescale, sw_limit);
+    if (neon != sw_neon || guard != sw_guard) {
+        sw_neon = neon; sw_guard = guard;
+        if (feed_open && !feed_dead) { dcc_dec_close(); feed_open = 0; feed_key = 0; }
+        gate_event("decoder switches changed (1 = NEON asked for)", 1, (uint32_t)neon);
+    }
+}
+
 static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t now, int lost)
 {
     struct dcc_i420_source src;
     int rc;
     ++st_feed_au;
+    if (feed_dead) return;                                   /* three faults in the decoder: the factory map stays until the next start */
     if (!feed_open) {
+        sw_guard_stands = sw_guard && dcc_dec_guard(1) == 0;
+        if (!sw_guard) dcc_dec_guard(0);
+        dcc_dec_set_neon(sw_neon && sw_guard_stands && !neon_blocked);     /* NEON only behind the guard: it has not run on a radio yet */
         if (dcc_dec_open() != 0) { ++st_feed_open_fail; return; }
         feed_open = 1;
     }
@@ -1014,7 +1070,16 @@ static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t n
         if (need_open) { need_open = 0; }
     }
     if (!feed_key) { ++st_feed_waits; raise_need(DCC_VIDEO_NEED_WAIT, now); return; }
-    rc = dcc_dec_decode(au, length, &src);
+    rc = dcc_dec_decode_guarded(au, length, &src);
+    if (rc == DCC_DEC_FAULT) {
+        ++st_feed_faults; st_feed_fault_signal = (uint32_t)dcc_dec_last_fault();
+        if (dcc_dec_neon()) neon_blocked = 1;                /* the next decoder does without NEON */
+        dcc_dec_abandon(); feed_open = 0; feed_key = 0;
+        if (st_feed_faults >= 3u) { feed_dead = 1; dcc_vefeed_enable(0); }
+        gate_event("fault inside the decoder caught (the number is the signal); factory map until a new key frame", 1, st_feed_fault_signal);
+        raise_need(DCC_VIDEO_NEED_WAIT, now);
+        return;
+    }
     if (rc > 0) { dcc_vefeed_publish(&src, now); ++st_feed_decoded; }
     else if (rc < 0) { ++st_feed_errors; feed_key = 0; dcc_dec_flush(); raise_need(DCC_VIDEO_NEED_WAIT, now); }
 }
@@ -1163,7 +1228,8 @@ static void *video_worker(void *unused)
                 gate_event(way == DCC_WAY_FACTORY ? "way: phone picture through the factory encoder (connection number follows)" : "way: phone stream carried as before (connection number follows)", 1, phase.connections);
                 if (way == DCC_WAY_FACTORY && (session_open || custom_active || car_mode)) custom_stop(STOP_INACTIVE);   /* the carrier gives the map back to the factory */
             }
-            dcc_vefeed_enable(way == DCC_WAY_FACTORY && st_feed_hooked);
+            feed_look(now);
+            dcc_vefeed_enable(way == DCC_WAY_FACTORY && st_feed_hooked && !feed_dead);
             if (way == DCC_WAY_FACTORY && st_feed_hooked) { feed_au(access_unit, length, flags, now, lost_here); continue; }
         }
 #endif

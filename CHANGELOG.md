@@ -6,6 +6,22 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.33 – 2026-12-26 – Vier Schalter zum Durchtesten des Bild-Decoders / four switches for testing the decoder
+
+**Deutsch:** Die übrigen Unterschiede aus `docs/VERGLEICH_AANAV.md` sind eingebaut und einzeln schaltbar (Menü, Seite „Versuche“, und `docs/SCHALTER.md`). Nur am Rechner geprüft, nicht im Auto.
+- **Bild vorab verkleinern** (ab Werk an): das Telefonbild wird im Decoder-Faden auf 800×480 gebracht; der Faden des Werks-Encoders kopiert nur noch.
+- **Datenbremse** (ab Werk aus, Menü: 3500 kbit/s): geht zu viel zum Kombi, bleibt das gezeigte Bild länger stehen.
+- **Absturzschutz** (ab Werk an): ein Fehler im Decoder wird abgefangen, die Werkskarte bleibt; nach drei Fehlern bleibt der Decoder bis zum nächsten Start aus.
+- **Schneller Decoder mit NEON** (ab Werk aus, nur mit Absturzschutz): braucht einen Bau mit geändertem FFmpeg, siehe `native/delphi-qnx/feed/README.md`.
+- Neue Zähler `feed_*` in der Diagnose. Der Decoder läuft weiter im NavigationServer; ein eigenes Programm dafür gibt es noch nicht.
+
+**English:** The remaining differences from `docs/VERGLEICH_AANAV.md` are built in and can be switched one by one (menu, page "Experiments", and `docs/SCHALTER.md`). Checked on a computer only, not in a car.
+- **Fit the picture beforehand** (on by default): the phone picture is brought to 800×480 on the decoder thread; the thread of the factory encoder only copies.
+- **Data limit** (off by default, menu: 3500 kbit/s): when too much goes to the cluster, the picture on show stays longer.
+- **Crash guard** (on by default): a fault inside the decoder is caught and the factory map stays; after three faults the decoder stays off until the next start.
+- **Fast decoder with NEON** (off by default, only with the crash guard): needs a build with a modified FFmpeg, see `native/delphi-qnx/feed/README.md`.
+- New counters `feed_*` in the diagnosis. The decoder still runs inside the NavigationServer; there is no separate program for it yet.
+
 ## beta.32 – 2026-12-26 – Korrekturen am Bild-Decoder / decoder corrections
 
 **Deutsch:** Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (`docs/VERGLEICH_AANAV.md`; kein Code übernommen). Nur am Rechner geprüft, nicht im Auto.

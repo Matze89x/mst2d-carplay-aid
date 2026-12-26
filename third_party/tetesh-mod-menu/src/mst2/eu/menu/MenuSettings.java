@@ -34,6 +34,10 @@ public final class MenuSettings {
         {"settings.street_current", "feat-turnto", new Integer(TOGGLE), "c", "t", "false", Boolean.FALSE},
         {"settings.nowplaying", "feat-nowplaying", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.cover", "feat-cover", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.prescale", "feat-prescale", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.guard", "feat-guard", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.neon", "feat-neon", new Integer(TOGGLE), "1", "0", "false", Boolean.FALSE},
+        {"settings.limit", "feat-limit", new Integer(TOGGLE), "3500", "0", "false", Boolean.FALSE},
         {"settings.own_stream", "carrier.off", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
     };
 
@@ -96,7 +100,8 @@ public final class MenuSettings {
         if ("cards.mode".equals(name)) return c == 'm' ? "true" : c == 'c' ? "false" : null;
         if ("carplay.cluster".equals(name)) return content.startsWith("off") ? "false" : "true";
         if ("feat-turnto".equals(name)) return c == 'c' ? "true" : "false";
-        if ("feat-arrows".equals(name) || "feat-nowplaying".equals(name) || "feat-cover".equals(name)) return c == '0' ? "false" : "true";
+        if ("feat-arrows".equals(name) || "feat-nowplaying".equals(name) || "feat-cover".equals(name) || "feat-prescale".equals(name) || "feat-guard".equals(name)) return c == '0' ? "false" : "true";
+        if ("feat-neon".equals(name) || "feat-limit".equals(name)) return c >= '1' && c <= '9' ? "true" : "false";
         if (c == '1' || c == 'y' || c == 'j' || c == 't' || content.startsWith("on")) return "true";
         if (c == '0' || c == 'n' || c == 'f' || content.startsWith("of")) return "false";
         return null;

@@ -38,7 +38,14 @@ static volatile int feed_on;
 /* Three picture buffers: the decoder side writes one that is neither the newest nor the one being read, so the hook never sees a half-written picture. */
 static uint8_t pic[3][PIC_BYTES];
 static uint32_t pic_w[3], pic_h[3];
-static volatile int ready = -1, reading = -1;
+static uint8_t pic_fitted[3];      /* 1 = the buffer already holds the window picture (NV12, 800 x 480, rows of 800 bytes), 0 = the phone picture as decoded */
+static volatile int ready = -1, reading = -1, held = -1;
+/* Options (dcc_vefeed_options): fit the picture on the decoder side so that the encoder thread only copies; limit for the coded data to the cluster. */
+static volatile int opt_prescale = 1;
+static volatile uint32_t opt_limit_kbit;
+static int32_t credit;             /* bytes the encoder may still produce before a new picture has to wait (may go below zero) */
+static uint32_t credit_ms;
+static int last_put_new;
 static volatile uint32_t pic_ms;
 static volatile int putting;
 
@@ -59,14 +66,51 @@ static void row(uint8_t *to, const uint8_t *from, uint32_t n, const uint8_t *tab
     for (x = 0; x < n; ++x) to[x] = table[from[x]];
 }
 
+/* 1 = a new picture may be shown: no limit set, or credit left. The credit fills with the limit's rate (at most 0.4 s worth) and is drawn down by what
+ * the encoder produced (count()); the debt is bounded at one second, so a picture never waits longer than that. */
+static int room(uint32_t now)
+{
+    uint32_t limit = opt_limit_kbit, passed;
+    int32_t most;
+    if (!limit || limit > 100000u || !now) return 1;
+    passed = credit_ms ? now - credit_ms : 0u;
+    if (passed > 2000u) passed = 2000u;
+    credit_ms = now;
+    most = (int32_t)(limit / 8u * 400u);
+    credit += (int32_t)(limit / 8u * passed);
+    if (credit > most) credit = most;
+    return credit > 0;
+}
+
+/* What the encoder answered: { picture number, bytes taken, bytes produced }. Counted only when the answer fits the request. */
+static void count(const uint32_t *req, const uint32_t *rsp)
+{
+    uint32_t n, limit = opt_limit_kbit;
+    int32_t least;
+    if (!rsp || rsp[0] != req[0] || rsp[1] != req[2]) return;
+    n = rsp[2];
+    if (!n || n > 1048576u) return;
+    ++stats.out_frames; stats.out_bytes += n;
+    if (n > stats.out_max) stats.out_max = n;
+    if (!limit || limit > 100000u) return;
+    least = -(int32_t)(limit / 8u * 1000u);
+    credit -= (int32_t)n;
+    if (credit < least) credit = least;
+}
+
 static void try_put(uint32_t *req)
 {
     uint32_t stride = 0, now = clock_fn ? clock_fn() : 0u;
     int idx = ready;
     enum dcc_feed_verdict verdict;
     if (!stats.first_bytes) { stats.first_bytes = req[2]; stats.first_stride = dcc_feed_stride(req[2], DCC_FEED_HEIGHT); }
-    reading = idx;
-    if (idx != ready) { idx = ready; reading = idx; }
+    /* limit used up: the picture already on show is handed over again (it costs the encoder next to nothing), the newer one waits */
+    if (idx >= 0 && held >= 0 && held != idx && !room(now)) { idx = held; ++stats.held; last_put_new = 0; }
+    else {
+        reading = idx;
+        if (idx != ready) { idx = ready; reading = idx; }
+        last_put_new = 1;
+    }
     verdict = dcc_feed_decide(feed_on, idx >= 0, pic_ms, now, req[2], &stride);
     if (!clock_fn || !now) verdict = feed_on ? DCC_FEED_PASS_OLD : DCC_FEED_PASS_OFF;
     switch (verdict) {
@@ -77,11 +121,17 @@ static void try_put(uint32_t *req)
     case DCC_FEED_PUT: {
         struct dcc_nv12_target t;
         struct dcc_i420_source s;
-        uint32_t w = pic_w[idx], h = pic_h[idx];
+        uint32_t w = pic_w[idx], h = pic_h[idx], y;
+        if (pic_fitted[idx]) {
+            uint8_t *to = BUFFER_POINTER(req[1]);
+            for (y = 0; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, pic[idx] + (size_t)y * DCC_FEED_WIDTH, DCC_FEED_WIDTH);
+            ++stats.put; ++stats.put_fitted; held = idx;
+            break;
+        }
         t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = DCC_FEED_HEIGHT; t.width = DCC_FEED_WIDTH; t.height = DCC_FEED_HEIGHT;
         s.y = pic[idx]; s.u = pic[idx] + (size_t)w * h; s.v = s.u + (size_t)(w / 2u) * (h / 2u);
         s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h; s.full = 0;
-        if (dcc_nv12_fit(&t, &s) == 0) ++stats.put; else ++stats.pass_geometry;
+        if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; } else ++stats.pass_geometry;
         break; }
     }
     reading = -1;
@@ -89,10 +139,16 @@ static void try_put(uint32_t *req)
 
 static int ve_encode_hook(void *ctx, uint32_t *req, void *rsp, uint32_t timeout)
 {
+    int mine, rc;
+    uint32_t before;
     ++stats.calls;
     /* one thread at a time: a second caller that arrives meanwhile leaves its buffer as the factory wrote it */
-    if (req && req[1] && req[2] && __sync_bool_compare_and_swap(&putting, 0, 1)) { try_put(req); __sync_synchronize(); putting = 0; }
-    return real_ve_encode(ctx, req, rsp, timeout);
+    mine = req && req[1] && req[2] && __sync_bool_compare_and_swap(&putting, 0, 1);
+    before = stats.put;
+    if (mine) try_put(req);
+    rc = real_ve_encode(ctx, req, rsp, timeout);
+    if (mine) { if (!rc && stats.put != before) count(req, (const uint32_t *)rsp); __sync_synchronize(); putting = 0; }
+    return rc;
 }
 
 #ifdef DCC_VEFEED_HOST
@@ -115,7 +171,14 @@ int dcc_vefeed_install(uint32_t (*clock_ms)(void))
 
 #endif
 
-void dcc_vefeed_enable(int on) { feed_on = on; }
+void dcc_vefeed_enable(int on) { feed_on = on; if (!on) held = -1; }
+void dcc_vefeed_options(int prescale, uint32_t limit_kbit)
+{
+    opt_prescale = prescale ? 1 : 0;
+    if (limit_kbit != opt_limit_kbit && limit_kbit <= 100000u) { credit = (int32_t)(limit_kbit / 8u * 400u); credit_ms = 0; }   /* a new limit starts with full credit */
+    opt_limit_kbit = limit_kbit; 
+    stats.limit_kbit = limit_kbit; stats.prescale = (uint32_t)(prescale ? 1 : 0);
+}
 
 void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
 {
@@ -125,8 +188,27 @@ void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
     if (!source || !source->y || !source->u || !source->v) return;
     w = source->width; h = source->height;
     if (!w || !h || (w | h) & 1u || w > PIC_MAX_W || h > PIC_MAX_H) return;
-    for (idx = 0; idx < 3; ++idx) if (idx != ready && idx != reading) break;
+    for (idx = 0; idx < 3; ++idx) if (idx != ready && idx != reading && idx != held) break;
     if (idx == 3) return;
+    if (opt_prescale) {
+        /* fitted here, on the decoder's thread: the encoder thread of the factory then only copies 800 x 480 */
+        struct dcc_nv12_target t;
+        size_t i, n = (size_t)DCC_FEED_WIDTH * DCC_FEED_HEIGHT;
+        t.data = pic[idx]; t.stride = DCC_FEED_WIDTH; t.buffer_rows = DCC_FEED_HEIGHT; t.width = DCC_FEED_WIDTH; t.height = DCC_FEED_HEIGHT;
+        if (dcc_nv12_fit(&t, source) != 0) return;
+        if (source->full) {
+            if (!limit_ready) limit_tables();
+            for (i = 0; i < n; ++i) pic[idx][i] = limit_y[pic[idx][i]];
+            for (i = n; i < n + n / 2u; ++i) pic[idx][i] = limit_c[pic[idx][i]];
+        }
+        pic_fitted[idx] = 1; pic_w[idx] = DCC_FEED_WIDTH; pic_h[idx] = DCC_FEED_HEIGHT;
+        pic_ms = now_ms;
+        __sync_synchronize();
+        ready = idx;
+        ++stats.published;
+        return;
+    }
+    pic_fitted[idx] = 0;
     if (source->full && !limit_ready) limit_tables();
     ty = source->full ? limit_y : NULL; tc = source->full ? limit_c : NULL;
     for (y = 0; y < h; ++y) row(pic[idx] + (size_t)y * w, source->y + (size_t)y * source->y_stride, w, ty);

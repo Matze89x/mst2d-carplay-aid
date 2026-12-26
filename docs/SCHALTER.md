@@ -94,6 +94,18 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 Zum Ausprobieren über Telnet zum Beispiel: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (wirkt beim nächsten Auffrischen, etwa alle 2 s) oder `: > /dev/shmem/mst2-eu-carrier.off`.
 Nach dem nächsten Einschalten ist alles wieder wie vorher.
 
+## Bild-Decoder: vier Schalter zum Durchtesten (ab beta.33)
+Nur am Rechner geprüft, in keinem Radio gelaufen. Alle vier stehen im Menü auf der Seite „Versuche“; die Dateien liegen im Arbeitsspeicher und werden einmal pro Sekunde gelesen.
+
+| Datei | Wirkung |
+|---|---|
+| `/dev/shmem/mst2-eu-feat-prescale` | erstes Zeichen `0`: das Telefonbild wird wie bis beta.32 erst im Aufruf des Werks-Encoders verkleinert. Fehlt die Datei: an (verkleinert wird vorab im Decoder-Faden, der Encoder-Faden kopiert nur noch). |
+| `/dev/shmem/mst2-eu-feat-limit` | Zahl in kbit/s (500 bis 20000): ist die Datenmenge zum Kombi darüber, bleibt das gezeigte Bild länger stehen. `0` oder fehlend: keine Bremse. Das Menü schreibt `3500`. |
+| `/dev/shmem/mst2-eu-feat-guard` | erstes Zeichen `0`: kein Absturzschutz. Fehlt die Datei: an (ein Fehler im Decoder wird abgefangen, die Werkskarte bleibt; nach drei Fehlern bleibt der Decoder bis zum nächsten Start aus). |
+| `/dev/shmem/mst2-eu-feat-neon` | erstes Zeichen `1` bis `9`: der Decoder nutzt die schnellen NEON-Routinen, aber nur mit Absturzschutz. Fehlt die Datei: aus. Nach einem abgefangenen Fehler mit NEON läuft der Decoder ohne weiter. |
+
+Zähler dazu in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_prescale`, `feed_put_fitted`, `feed_limit_kbit`, `feed_held`, `feed_out_frames`, `feed_out_bytes`, `feed_out_max`, `feed_guard`, `feed_neon`, `feed_neon_blocked`, `feed_faults`, `feed_fault_signal`, `feed_dead`.
+
 ## Titel, Titelbild und Menü (ab beta.30/beta.31)
 Nur am Rechner geprüft, in keinem Radio gelaufen.
 
@@ -266,6 +278,18 @@ What the iPhone then really sends as video stream is shown, at the first picture
 
 For trying things over Telnet, for example: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (acts at the next refresh, about every 2 s) or `: > /dev/shmem/mst2-eu-carrier.off`.
 After the next switch-on everything is as before.
+
+## Picture decoder: four switches for testing (from beta.33)
+Checked on a computer only, never run in a radio. All four are in the menu on the page "Experiments"; the files are in RAM and are read once a second.
+
+| File | Effect |
+|---|---|
+| `/dev/shmem/mst2-eu-feat-prescale` | first character `0`: the phone picture is fitted inside the call of the factory encoder, as up to beta.32. File missing: on (fitted beforehand on the decoder thread; the encoder thread only copies). |
+| `/dev/shmem/mst2-eu-feat-limit` | number in kbit/s (500 to 20000): when the data to the cluster is above it, the picture on show stays longer. `0` or missing: no limit. The menu writes `3500`. |
+| `/dev/shmem/mst2-eu-feat-guard` | first character `0`: no crash guard. File missing: on (a fault inside the decoder is caught and the factory map stays; after three faults the decoder stays off until the next start). |
+| `/dev/shmem/mst2-eu-feat-neon` | first character `1` to `9`: the decoder uses the fast NEON routines, but only with the crash guard. File missing: off. After a caught fault with NEON the decoder goes on without it. |
+
+Counters in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_prescale`, `feed_put_fitted`, `feed_limit_kbit`, `feed_held`, `feed_out_frames`, `feed_out_bytes`, `feed_out_max`, `feed_guard`, `feed_neon`, `feed_neon_blocked`, `feed_faults`, `feed_fault_signal`, `feed_dead`.
 
 ## Title, cover art and menu (from beta.30/beta.31)
 Checked on a computer only, never run in a radio.

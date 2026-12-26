@@ -16,10 +16,17 @@ struct dcc_vefeed_stats {
     uint32_t first_bytes;    /* size of the first input buffer seen (bytes) */
     uint32_t first_stride;   /* row length derived from it (0 = did not fit) */
     uint32_t published;
+    uint32_t put_fitted;     /* of put: pictures that were fitted on the decoder side (only copied here) */
+    uint32_t held;           /* times the picture on show was handed over again because the data limit was used up */
+    uint32_t out_frames, out_bytes, out_max;   /* what the factory encoder produced from phone pictures */
+    uint32_t limit_kbit, prescale;             /* the options in force */
 };
 
 int dcc_vefeed_install(uint32_t (*clock_ms)(void));
 void dcc_vefeed_enable(int on);
+/* prescale: 1 = fit the picture on the decoder side (default), 0 = fit it inside the encoder call as before beta.33.
+ * limit_kbit: 0 = no limit (default), otherwise the coded data to the cluster is held to about this many kbit/s by showing a picture longer. */
+void dcc_vefeed_options(int prescale, uint32_t limit_kbit);
 void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms);
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void);
 

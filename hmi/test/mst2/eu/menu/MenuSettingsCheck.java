@@ -16,7 +16,7 @@ public final class MenuSettingsCheck {
         // defaults without any file
         MenuSettings s=MenuSettings.open(null);
         ok("false".equals(s.get("settings.map"))&&"true".equals(s.get("settings.eta"))&&"t".equals(s.get("settings.layout"))&&"true".equals(s.get("settings.cluster"))
-            &&"true".equals(s.get("settings.arrows"))&&"false".equals(s.get("settings.own_stream"))&&"true".equals(s.get("settings.nowplaying"))&&"true".equals(s.get("settings.cover")),"defaults");
+            &&"true".equals(s.get("settings.arrows"))&&"false".equals(s.get("settings.own_stream"))&&"true".equals(s.get("settings.nowplaying"))&&"true".equals(s.get("settings.cover"))&&"true".equals(s.get("settings.prescale"))&&"true".equals(s.get("settings.guard"))&&"false".equals(s.get("settings.neon"))&&"false".equals(s.get("settings.limit")),"defaults");
         ok(!s.isDirty()&&s.get("settings.unknown")==null&&!s.canEdit("settings.unknown")&&s.canEdit("settings.map"),"fresh draft");
         // the copy in the own folder counts, the RAM file wins
         put(new File(fixed,"cards.mode"),"m\n");put(new File(fixed,"carplay.cluster"),"off\n");put(new File(ram,"mst2-eu-carplay.cluster"),"on\n");
