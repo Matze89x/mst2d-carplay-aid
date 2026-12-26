@@ -16,13 +16,13 @@ Das Projekt läuft auf derselben Software (`MST2_EU_VW_P0879D`, STD2 Nav) und nu
 | Unausgerichtete Zugriffe im Decoder | abgeschaltet | `-mno-unaligned-access`, aber FFmpeg mit „fast unaligned" | zusätzlich `--disable-fast-unaligned` |
 | Helligkeitsbereich: iPhone 0–255, Kombi 16–235 | wird umgerechnet | nicht umgerechnet | wird umgerechnet (`src/ve_feed.c`) |
 | Zwei Fäden gleichzeitig in der Bildübergabe | einer zur Zeit | ungeschützt | einer zur Zeit |
-| Decoder als eigenes Programm (Absturz startet das Radio nicht neu) | ja | nein, im NavigationServer | beta.33: weiter im NavigationServer, aber mit Absturzschutz (`feed/ve_guard.c`, Schalter `feat-guard`); eigenes Programm **noch nicht** |
+| Decoder als eigenes Programm (Absturz startet das Radio nicht neu) | ja | nein, im NavigationServer | beta.34: ja, eigenes Programm `mst2-eu-decoder` mit Wächter (`feed/ve_program.c`); der Decoder im NavigationServer mit Absturzschutz bleibt als Rückfall |
 | Decoder mit NEON (schneller) | ja | nein | beta.33: eingebaut, ab Werk aus (Schalter `feat-neon`) |
 | Verkleinern außerhalb der Bildübergabe | ja | nein, in der Übergabe | beta.33: ja (Schalter `feat-prescale`) |
 | Datenbremse zum Kombi | ja | nein | beta.33: eingebaut, ab Werk aus (Schalter `feat-limit`) |
 | Pfeile, Titel/Interpret, Titelbild, Menükachel | nein | ja (im Auto ungeprüft) | unverändert |
 
-Stand beta.33: nur am Rechner geprüft, nicht im Auto. Die Schalter stehen in [`SCHALTER.md`](SCHALTER.md) und im Menü auf der Seite „Versuche“.
+Stand beta.34: nur am Rechner geprüft, nicht im Auto. Die Teststufen und Schalter stehen in [`SCHALTER.md`](SCHALTER.md) und im Menü auf der Seite „Versuche“.
 
 ## English
 
@@ -36,10 +36,10 @@ That project runs on the same software (`MST2_EU_VW_P0879D`, STD2 Nav) and uses 
 | Unaligned accesses in the decoder | switched off | `-mno-unaligned-access`, but FFmpeg with "fast unaligned" | `--disable-fast-unaligned` added |
 | Range: iPhone 0–255, cluster 16–235 | converted | not converted | converted (`src/ve_feed.c`) |
 | Two threads in the hand-over at once | one at a time | unprotected | one at a time |
-| Decoder as its own program (a crash does not restart the radio) | yes | no, inside the NavigationServer | beta.33: still inside the NavigationServer, but with a crash guard (`feed/ve_guard.c`, switch `feat-guard`); own program **not yet** |
+| Decoder as its own program (a crash does not restart the radio) | yes | no, inside the NavigationServer | beta.34: yes, own program `mst2-eu-decoder` with a watcher (`feed/ve_program.c`); the decoder inside the NavigationServer with the crash guard stays as the fallback |
 | Decoder with NEON (faster) | yes | no | beta.33: built in, off by default (switch `feat-neon`) |
 | Scaling outside the hand-over | yes | no, inside it | beta.33: yes (switch `feat-prescale`) |
 | Limit for the data to the cluster | yes | no | beta.33: built in, off by default (switch `feat-limit`) |
 | Arrows, title/artist, cover, menu tile | no | yes (untested in a car) | unchanged |
 
-State of beta.33: checked on a computer only, not in a car. The switches are in [`SCHALTER.md`](SCHALTER.md) and in the menu on the page "Experiments".
+State of beta.34: checked on a computer only, not in a car. The test stages and switches are in [`SCHALTER.md`](SCHALTER.md) and in the menu on the page "Experiments".

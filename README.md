@@ -26,9 +26,9 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-26, beta.33)
+## Wo wir stehen (Stand 2026-12-26, beta.34)
 
-**Kurz:** Das Telefonbild lief mit beta.28 einmal im Fahrzeug, wackelig. Alles, was seitdem dazukam (beta.29 bis beta.33), ist **nur am Rechner geprüft und in keinem Radio gelaufen**. Wir suchen Tester, siehe [`docs/TESTEN.md`](docs/TESTEN.md) und die Schritt-für-Schritt-Anleitung in [`docs/tester/`](docs/tester/). **Neu in beta.32:** Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (Speicherfehler, Helligkeitsbereich, Schutz in der Bildübergabe); was dort anders ist und was bei uns noch fehlt, steht in [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md). **Neu in beta.33:** vier Schalter zum Durchtesten (Bild vorab verkleinern, Datenbremse, Absturzschutz, schneller Decoder), im Menü auf der Seite „Versuche“ und in [`docs/SCHALTER.md`](docs/SCHALTER.md).
+**Kurz:** Das Telefonbild lief mit beta.28 einmal im Fahrzeug, wackelig. Alles, was seitdem dazukam (beta.29 bis beta.34), ist **nur am Rechner geprüft und in keinem Radio gelaufen**. Mit beta.34 ist die Bauphase für das Kartenbild abgeschlossen: der Decoder läuft als eigenes Programm mit Wächter, und sechs Teststufen lassen sich im Menü ohne neue Karte umschalten; das Radio schreibt je Stufe eine Ergebnisliste ([`docs/SCHALTER.md`](docs/SCHALTER.md)). Was jetzt fehlt, ist der Test im Fahrzeug. Wir suchen Tester, siehe [`docs/TESTEN.md`](docs/TESTEN.md) und die Schritt-für-Schritt-Anleitung in [`docs/tester/`](docs/tester/). **Neu in beta.32:** Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (Speicherfehler, Helligkeitsbereich, Schutz in der Bildübergabe); was dort anders ist und was bei uns noch fehlt, steht in [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md). **Neu in beta.33:** vier Schalter zum Durchtesten (Bild vorab verkleinern, Datenbremse, Absturzschutz, schneller Decoder), im Menü auf der Seite „Versuche“ und in [`docs/SCHALTER.md`](docs/SCHALTER.md).
 
 | Teil | Seit | Wie es arbeitet | Im Fahrzeug |
 |---|---|---|---|
@@ -285,9 +285,9 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-26, beta.33)
+## Where we stand (as of 2026-12-26, beta.34)
 
-**In short:** the phone picture ran once in a vehicle with beta.28, shaky. Everything added since (beta.29 to beta.33) is **checked on a computer only and has never run in a radio**. We are looking for testers, see [`docs/TESTEN.md`](docs/TESTEN.md) and the step-by-step instructions in [`docs/tester/`](docs/tester/). **New in beta.32:** corrections to the picture decoder after comparing with another project on the same radio software (memory bug, range, guard in the hand-over); what is different there and what is still missing here is in [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md). **New in beta.33:** four switches for testing (fit the picture beforehand, data limit, crash guard, fast decoder), in the menu on the page "Experiments" and in [`docs/SCHALTER.md`](docs/SCHALTER.md).
+**In short:** the phone picture ran once in a vehicle with beta.28, shaky. Everything added since (beta.29 to beta.34) is **checked on a computer only and has never run in a radio**. With beta.34 the building phase for the map picture is done: the decoder runs as a program of its own with a watcher, and six test stages can be switched in the menu without a new card; the radio writes a result list per stage ([`docs/SCHALTER.md`](docs/SCHALTER.md)). What is missing now is the test in a vehicle. We are looking for testers, see [`docs/TESTEN.md`](docs/TESTEN.md) and the step-by-step instructions in [`docs/tester/`](docs/tester/). **New in beta.32:** corrections to the picture decoder after comparing with another project on the same radio software (memory bug, range, guard in the hand-over); what is different there and what is still missing here is in [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md). **New in beta.33:** four switches for testing (fit the picture beforehand, data limit, crash guard, fast decoder), in the menu on the page "Experiments" and in [`docs/SCHALTER.md`](docs/SCHALTER.md).
 
 | Part | Since | How it works | In a vehicle |
 |---|---|---|---|

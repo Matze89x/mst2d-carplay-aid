@@ -310,6 +310,17 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
   if (!native['libmst2_eu_ipod.so'].includes(Buffer.from('/extbin/apps/lib/ipod-drvr-iap2.so'))) throw new Error('iAP2 artifact is not the Delphi hook');
   if (!native['libmst2_eu_video_gate.so'].includes(Buffer.from('/dev/transport_server/spawn/isoTX'))) throw new Error('video gate artifact has the wrong Delphi transport path');
   if (!native['libmst2_eu_airplay.so'].includes(Buffer.from('/dev/shmem/mst2_eu_alt111'))) throw new Error('AirPlay artifact has the wrong shared video path');
+  // Das Decoder-Programm (ab beta.34) liegt neben den Bibliotheken, wenn der Bildweg mitgebaut wurde; ohne es bleibt das Paket wie bisher.
+  // The decoder program (from beta.34) lies next to the libraries when the picture path was built; without it the package stays as before.
+  const decoderFile = path.join(nativeDir, 'mst2-eu-decoder');
+  let decoder = null;
+  if (fs.existsSync(decoderFile)) {
+    decoder = fs.readFileSync(decoderFile);
+    if (decoder.length < 52 || decoder[0] !== 0x7f || decoder.subarray(1, 4).toString('ascii') !== 'ELF' || decoder[4] !== 1 || decoder[5] !== 1 ||
+        decoder.readUInt16LE(16) !== 2 || decoder.readUInt16LE(18) !== 40) throw new Error('mst2-eu-decoder is not an ELF32 little-endian ARM program');
+    if (!decoder.includes(Buffer.from('/dev/shmem/mst2_eu_dec_pics'))) throw new Error('decoder program has the wrong shared picture path');
+    if (!native['libmst2_eu_video_gate.so'].includes(Buffer.from(`${INSTALL}/mst2-eu-decoder`))) throw new Error('video gate artifact does not start the decoder program of this package');
+  }
   if (!fs.statSync(hmiJar).isFile()) throw new Error('missing HMI jar');
   const jar = fs.readFileSync(hmiJar); validateJar(jar);
   const warnings = [];
@@ -347,6 +358,7 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
   try {
     for (const name of binaries) add(`payload/${name}`, native[name], 0o755);
     add('payload/mst2-eu-rgi-hmi.jar', jar);
+    if (decoder) add('payload/mst2-eu-decoder', decoder, 0o755);
     add('patched/hmi/HMI/runHMI.sh', neutralHmi.STOCK, 0o755);
     if (neutralHmi.NAVIGNORE) add('patched/hmi/HMI/runHMI.navignore.sh', neutralHmi.NAVIGNORE, 0o755);
     const patchedBundles = Buffer.from(patchBundles(checkedRead(target, firmwareRoot, INPUTS.bundles).toString('utf8')), 'utf8');
@@ -363,6 +375,7 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
     const patchedConf = { PROCMAN: neutralProcman, HMI_STOCK: neutralHmi.STOCK, IAP2: patchedIap2, BUNDLES: patchedBundles };
     if (neutralHmi.NAVIGNORE) patchedConf.HMI_NAVIGNORE = neutralHmi.NAVIGNORE;
     const payloadConf = { IPOD: native['libmst2_eu_ipod.so'], LAUNCH: native['libmst2_eu_launch.so'], GATE: native['libmst2_eu_video_gate.so'], AIRPLAY: native['libmst2_eu_airplay.so'], JAR: jar };
+    if (decoder) payloadConf.DECODER = decoder;
     add('stage.conf', stageConf(target, patchedConf, payloadConf, version, startPath));
     add('install.sh', shellScripts[0][1], 0o755);
     add('uninstall.sh', shellScripts[1][1], 0o755);

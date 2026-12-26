@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "dcc_vefeed.h"
+#include "dcc_decshare.h"
 int dcc_vefeed_host_attach(int (*real)(void *, uint32_t *, void *, uint32_t), uint32_t (*clock_ms)(void));
 extern uint8_t *dcc_vefeed_host_base;
 int dcc_vefeed_host_call(void *ctx, uint32_t *req, void *rsp, uint32_t timeout);
@@ -27,6 +28,32 @@ static int run(uint8_t luma, uint8_t cb, uint8_t cr, uint32_t full, uint8_t want
     dcc_vefeed_host_call(0, req, rsp, 0);
     bad = buf[STRIDE * 200 + 400] != want_y || buf[STRIDE * H + STRIDE * 100 + 400] != want_u || buf[STRIDE * H + STRIDE * 100 + 401] != want_v;
     if (bad) printf("luma %u full %u: got %u %u %u\n", luma, (unsigned)full, buf[STRIDE * 200 + 400], buf[STRIDE * H + STRIDE * 100 + 400], buf[STRIDE * H + STRIDE * 100 + 401]);
+    free(buf);
+    return bad;
+}
+/* The decoder program's shared block: its newest picture is copied, marked as on show, and the block is left alone again afterwards. */
+static struct dcc_decshare block;
+static int from_program(void)
+{
+    size_t bytes = (size_t)STRIDE * H * 3 / 2;
+    uint8_t *buf = malloc(bytes);
+    uint32_t req[5] = {1, 16, 0, 0, 0}, rsp[3] = {0, 0, 0}, before = dcc_vefeed_get_stats()->put_extern;
+    int bad = 0;
+    req[2] = (uint32_t)bytes; memset(buf, 0x77, bytes);
+    dcc_vefeed_host_base = buf - 16;
+    block.ready = -1; block.reading = -1; block.held = -1;
+    dcc_vefeed_share(&block);
+    dcc_vefeed_host_call(0, req, rsp, 0);                                   /* no picture yet: the factory buffer stays */
+    if (buf[STRIDE * 200 + 400] != 0x77) { printf("program: buffer touched without a picture\n"); ++bad; }
+    memset(block.pic[1], 99, sizeof block.pic[1]); block.ready = 1; block.published = 1;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (buf[STRIDE * 200 + 400] != 99 || buf[STRIDE * 200 + 799] != 99 || buf[STRIDE * 200 + 800] != 0x77) { printf("program: picture not copied row by row\n"); ++bad; }
+    if (block.held != 1 || block.reading != -1 || dcc_vefeed_get_stats()->put_extern != before + 1u) { printf("program: marks wrong\n"); ++bad; }
+    block.ready = 7;                                                          /* a broken index is never used */
+    memset(buf, 0x77, bytes);
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (buf[STRIDE * 200 + 400] != 0x77) { printf("program: broken index used\n"); ++bad; }
+    dcc_vefeed_share(NULL);
     free(buf);
     return bad;
 }
@@ -63,6 +90,9 @@ int main(void)
     dcc_vefeed_options(1, 0); produce = 900000u;
     bad += run(60, 128, 128, 0, 60, 128, 128);
     bad += run(61, 128, 128, 0, 61, 128, 128);
+    bad += from_program();
+    bad += run(62, 128, 128, 0, 62, 128, 128);          /* and the decoder inside the process works again */
+    if (!dcc_vefeed_get_stats()->gap_count && !dcc_vefeed_get_stats()->put) { printf("no puts\n"); ++bad; }
     printf(bad ? "vefeed range FAILED: %d\n" : "vefeed range ok\n", bad);
     return bad ? 1 : 0;
 }

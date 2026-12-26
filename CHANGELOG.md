@@ -6,6 +6,24 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.34 – 2026-12-26 – Decoder als eigenes Programm, Teststufen mit Ergebnisliste / decoder as its own program, test stages with a result list
+
+**Deutsch:** Nur am Rechner geprüft, nicht im Auto. Das Decoder-Programm ist in keinem Radio gelaufen.
+- **Decoder als eigenes Programm** (`mst2-eu-decoder`, `native/delphi-qnx/feed/ve_program.c`): Der Videoteil im NavigationServer startet es, reicht ihm die Bilder des Telefons über einen gemeinsamen Speicher und holt die fertigen Fensterbilder (800×480) dort ab. Ein Fehler im Decoder beendet nur dieses Programm; der NavigationServer läuft weiter.
+- **Wächter:** Zählt das Programm drei Sekunden nicht weiter, gilt es als beendet und wird mit dem nächsten Bild neu gestartet, nach einem Lauf mit NEON ohne NEON. Nach fünf Enden, oder wenn es zweimal gar nicht anläuft, übernimmt der Decoder im NavigationServer bis zum nächsten Start des Radios. Ein hängendes Programm beendet sich selbst (Alarm nach 5 s), ebenso eines, dessen NavigationServer weg ist (10 s).
+- **Teststufen** im Menü (Seite „Versuche“, „Teststufe Kartenbild“) und als Datei `feat-stage`: Automatik und fünf feste Kombinationen, umschaltbar ohne neue Karte, wirksam ab dem nächsten Bild. Tabelle in `docs/SCHALTER.md`.
+- **Ergebnisliste je Stufe:** `/dev/shmem/mst2-eu-stage-stufen.txt` (Sekunden mit Bild, Bilder, Abstand zwischen zwei Bildern, Ruckler über 200 ms, Daten zum Kombi, Decoder-Fehler, Programm-Enden). `node tools/stufen.cjs <Ordner>` liest sie und nennt die Stufe, die am besten lief.
+- Installer: sechste Datei `mst2-eu-decoder` (geprüft wie die anderen, bei der Deinstallation entfernt). Ein Paket ohne die Datei bleibt gültig.
+- Neue Zähler `feed_ext_*`, `feed_stage`, `feed_gap_*` in der Diagnose.
+
+**English:** Checked on a computer only, not in a car. The decoder program has not run in any radio.
+- **Decoder as a program of its own** (`mst2-eu-decoder`, `native/delphi-qnx/feed/ve_program.c`): the video part inside the NavigationServer starts it, hands it the phone's pictures through shared memory and takes the finished window pictures (800×480) from there. A fault inside the decoder ends that program only; the NavigationServer keeps running.
+- **Watcher:** when the program stops counting for three seconds it is taken as ended and started again with the next picture, without NEON if it ran with NEON. After five ends, or two starts that never came to life, the decoder inside the NavigationServer takes over until the next start of the radio. A hanging program ends itself (alarm after 5 s), and so does one whose NavigationServer is gone (10 s).
+- **Test stages** in the menu (page "Experiments", "Test stage map picture") and as the file `feat-stage`: automatic and five fixed combinations, switchable without a new card, in force from the next picture. Table in `docs/SCHALTER.md`.
+- **Result list per stage:** `/dev/shmem/mst2-eu-stage-stufen.txt` (seconds with a picture, pictures, time between two pictures, stutters over 200 ms, data to the cluster, decoder faults, program ends). `node tools/stufen.cjs <folder>` reads it and names the stage that ran best.
+- Installer: a sixth file `mst2-eu-decoder` (checked like the others, removed by the uninstall). A package without the file stays valid.
+- New counters `feed_ext_*`, `feed_stage`, `feed_gap_*` in the diagnosis.
+
 ## beta.33 – 2026-12-26 – Vier Schalter zum Durchtesten des Bild-Decoders / four switches for testing the decoder
 
 **Deutsch:** Die übrigen Unterschiede aus `docs/VERGLEICH_AANAV.md` sind eingebaut und einzeln schaltbar (Menü, Seite „Versuche“, und `docs/SCHALTER.md`). Nur am Rechner geprüft, nicht im Auto.

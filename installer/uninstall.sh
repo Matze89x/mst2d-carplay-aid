@@ -51,7 +51,7 @@ BACKUP_FILES="iap2.cfg runHMI.sh bundles.properties procman_core.cfg"
 # Optionsdateien des Besitzers im eigenen Ordner (Namen wie in dcc_mapurl.h / airplay_hook.c) / the owner's option files in the own folder (names as in dcc_mapurl.h / airplay_hook.c)
 OPTION_FILES="cards.mode eta.mode speedlimit.mode layout.mode carplay.cluster"
 LIVE_FILES="$APP_ROOT/cfg/iap2.cfg $APP_ROOT/hmi/HMI/runHMI.sh $APP_ROOT/hmi/HMI/config/bundles.properties $ETC_DIR/procman_core.cfg"
-PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so libmst2_eu_airplay.so mst2-eu-rgi-hmi.jar"
+PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so libmst2_eu_airplay.so mst2-eu-rgi-hmi.jar mst2-eu-decoder"
 STOCK_DIR=${STOCK_DIR:-$SELF_DIR/stock}
 UNINSTALL_MODE=${UNINSTALL_MODE:-delete}        # delete | rename
 UNINSTALL_SUFFIX=${UNINSTALL_SUFFIX:-$$}
@@ -246,6 +246,7 @@ else
     rm -f "${INSTALL_DIR:?}/libmst2_eu_ipod.so" "${INSTALL_DIR:?}/libmst2_eu_launch.so"
     rm -f "${INSTALL_DIR:?}/libmst2_eu_video_gate.so" "${INSTALL_DIR:?}/libmst2_eu_airplay.so"
     rm -f "${INSTALL_DIR:?}/mst2-eu-rgi-hmi.jar" "${INSTALL_DIR:?}/.installed"
+    rm -f "${INSTALL_DIR:?}/mst2-eu-decoder"
     for f in $OPTION_FILES; do
         rm -f "${INSTALL_DIR:?}/${f:?}"
     done

@@ -89,3 +89,10 @@ ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -o "$OUT.vemem" "$HERE/feed
 "$OUT.vemem"
 ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -DDCC_VEFEED_HOST -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.vefeed_range" "$HERE/src/ve_feed.c" "$HERE/../video/src/dcc_nv12.c" "$HERE/test/vefeed_range_host.c"
 "$OUT.vefeed_range"
+# the decoder program with a stand-in decoder: units in through the slot, window pictures out through the shared block, and its ways to end
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -pthread -Dmain=program_main "-Ddelay(ms)=usleep((ms) * 1000)" \
+  "-DDCC_DECSHARE_PATH=\"$OUT.decshare\"" "-DDCC_DECIN_PATH=\"$OUT.decin\"" -I"$HERE/../video/include" -c -o "$OUT.veprogram.o" "$HERE/feed/ve_program.c"
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -pthread -I"$HERE/../video/include" -o "$OUT.veprogram" \
+  "$OUT.veprogram.o" "$HERE/../video/src/dcc_nv12.c" "$HERE/../video/src/dcc_video_slot.c" "$HERE/test/veprogram_host.c"
+"$OUT.veprogram" "$OUT.decshare" "$OUT.decin"
+rm -f "$OUT.decshare" "$OUT.decin" "$OUT.veprogram.o"

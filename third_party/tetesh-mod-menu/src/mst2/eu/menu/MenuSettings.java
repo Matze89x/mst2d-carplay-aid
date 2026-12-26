@@ -22,6 +22,8 @@ public final class MenuSettings {
 
     static final int TOGGLE = 0, CHOICE = 1, PRESENCE = 2;
     private static final String[] LAYOUTS = {"t", "l", "r"};
+    /* Test stage of the picture decoder (docs/SCHALTER.md): 0 = automatic, 1..5 = fixed combinations, 6 = the single switches below it count. */
+    private static final String[] STAGES = {"0", "1", "2", "3", "4", "5", "6"};
 
     /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
     static final Object[][] TABLE = {
@@ -34,6 +36,8 @@ public final class MenuSettings {
         {"settings.street_current", "feat-turnto", new Integer(TOGGLE), "c", "t", "false", Boolean.FALSE},
         {"settings.nowplaying", "feat-nowplaying", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.cover", "feat-cover", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.stage", "feat-stage", new Integer(CHOICE), "0", null, "0", Boolean.FALSE},
+        {"settings.extern", "feat-extern", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.prescale", "feat-prescale", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.guard", "feat-guard", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.neon", "feat-neon", new Integer(TOGGLE), "1", "0", "false", Boolean.FALSE},
@@ -60,7 +64,7 @@ public final class MenuSettings {
     }
 
     static String[] choices(String id) {
-        return "settings.layout".equals(id) ? LAYOUTS : new String[0];
+        return "settings.layout".equals(id) ? LAYOUTS : "settings.stage".equals(id) ? STAGES : new String[0];
     }
 
     private static Object[] row(String id) {
@@ -94,13 +98,14 @@ public final class MenuSettings {
         char c = content.charAt(0);
         String name = (String) row[1];
         if (kind(row) == CHOICE) {
-            for (int i = 0; i < LAYOUTS.length; i++) if (LAYOUTS[i].charAt(0) == c) return LAYOUTS[i];
+            String[] all = choices((String) row[0]);
+            for (int i = 0; i < all.length; i++) if (all[i].charAt(0) == c) return all[i];
             return null;
         }
         if ("cards.mode".equals(name)) return c == 'm' ? "true" : c == 'c' ? "false" : null;
         if ("carplay.cluster".equals(name)) return content.startsWith("off") ? "false" : "true";
         if ("feat-turnto".equals(name)) return c == 'c' ? "true" : "false";
-        if ("feat-arrows".equals(name) || "feat-nowplaying".equals(name) || "feat-cover".equals(name) || "feat-prescale".equals(name) || "feat-guard".equals(name)) return c == '0' ? "false" : "true";
+        if ("feat-arrows".equals(name) || "feat-nowplaying".equals(name) || "feat-cover".equals(name) || "feat-prescale".equals(name) || "feat-guard".equals(name) || "feat-extern".equals(name)) return c == '0' ? "false" : "true";
         if ("feat-neon".equals(name) || "feat-limit".equals(name)) return c >= '1' && c <= '9' ? "true" : "false";
         if (c == '1' || c == 'y' || c == 'j' || c == 't' || content.startsWith("on")) return "true";
         if (c == '0' || c == 'n' || c == 'f' || content.startsWith("of")) return "false";
@@ -140,7 +145,8 @@ public final class MenuSettings {
     private static boolean valid(Object[] row, String value) {
         if (value == null) return false;
         if (kind(row) != CHOICE) return "true".equals(value) || "false".equals(value);
-        for (int i = 0; i < LAYOUTS.length; i++) if (LAYOUTS[i].equals(value)) return true;
+        String[] all = choices((String) row[0]);
+        for (int i = 0; i < all.length; i++) if (all[i].equals(value)) return true;
         return false;
     }
 

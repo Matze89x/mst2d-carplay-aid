@@ -3,6 +3,7 @@
 #include "dcc_phase.h"
 #include "dcc_vefeed.h"
 #include "dcc_feed.h"
+#include "dcc_decshare.h"
 int dcc_dec_open(void);
 void dcc_dec_flush(void);
 int dcc_dec_decode(const uint8_t *au, size_t length, struct dcc_i420_source *out);
@@ -563,10 +564,18 @@ static uint32_t st_feed_au, st_feed_decoded, st_feed_errors, st_feed_waits, st_f
 /* Switches of the feed, files in /dev/shmem (RAM; the menu writes them, docs/SCHALTER.md). First character 0 = off, anything else = on; the limit is a number. */
 static int sw_prescale = 1, sw_guard = 1, sw_neon, sw_guard_stands, feed_dead, neon_blocked;
 static uint32_t sw_limit, sw_looked_ms, st_feed_faults, st_feed_fault_signal;
+/* The decoder as a program of its own (feed/ve_program.c, dcc_decshare.h) and the test stages (docs/SCHALTER.md). */
+static struct dcc_decshare *ext;
+static struct dcc_video_slot *ext_in;
+static int sw_extern = 1, ext_running, ext_dead, ext_pid, ext_seen_alive;
+static uint32_t sw_stage, ext_gen, ext_alive_last, ext_stall, ext_need_last, ext_tick_ms, ext_start_ms;
+static uint32_t st_ext_starts, st_ext_start_fail, st_ext_deaths, st_ext_faults, st_ext_fault_signal, st_ext_decoded, st_ext_errors, st_ext_lost, st_ext_work_ms;
+static uint32_t st_ext_work_max;
+#define EXT_NOW(field) (ext ? ext->field : 0u)
 #endif
 static void stage_flush_gate(uint32_t ms)
 {
-    static struct dcc_stage_item items[96];
+    static struct dcc_stage_item items[128];
     unsigned n = 0;
 #define ITEM(label, val) do { if (n < sizeof(items) / sizeof(items[0])) { items[n].name = (label); items[n].value = (uint32_t)(val); ++n; } } while (0)
     ITEM("iso_opens", st_iso_opens);
@@ -622,6 +631,14 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_out_frames", dcc_vefeed_get_stats()->out_frames); ITEM("feed_out_bytes", dcc_vefeed_get_stats()->out_bytes); ITEM("feed_out_max", dcc_vefeed_get_stats()->out_max);
     ITEM("feed_guard", sw_guard_stands); ITEM("feed_neon", dcc_dec_neon()); ITEM("feed_neon_blocked", neon_blocked);
     ITEM("feed_faults", st_feed_faults); ITEM("feed_fault_signal", st_feed_fault_signal); ITEM("feed_dead", feed_dead);
+    ITEM("feed_stage", sw_stage); ITEM("feed_extern", sw_extern); ITEM("feed_ext_running", ext_running); ITEM("feed_ext_dead", ext_dead);
+    ITEM("feed_ext_starts", st_ext_starts); ITEM("feed_ext_start_fail", st_ext_start_fail); ITEM("feed_ext_deaths", st_ext_deaths);
+    ITEM("feed_ext_faults", st_ext_faults + EXT_NOW(faults)); ITEM("feed_ext_fault_signal", EXT_NOW(faults) ? EXT_NOW(fault_signal) : st_ext_fault_signal);
+    ITEM("feed_ext_decoded", st_ext_decoded + EXT_NOW(decoded)); ITEM("feed_ext_errors", st_ext_errors + EXT_NOW(errors)); ITEM("feed_ext_lost", st_ext_lost + EXT_NOW(lost));
+    ITEM("feed_ext_neon", EXT_NOW(neon)); ITEM("feed_ext_work_ms_sum", st_ext_work_ms + EXT_NOW(work_ms_sum));
+    ITEM("feed_ext_work_ms_max", st_ext_work_max > EXT_NOW(work_ms_max) ? st_ext_work_max : EXT_NOW(work_ms_max));
+    ITEM("feed_put_extern", dcc_vefeed_get_stats()->put_extern); ITEM("feed_gap_count", dcc_vefeed_get_stats()->gap_count); ITEM("feed_gap_sum_ms", dcc_vefeed_get_stats()->gap_sum);
+    ITEM("feed_gap_max_ms", dcc_vefeed_get_stats()->gap_max); ITEM("feed_gaps_over_200ms", dcc_vefeed_get_stats()->gap_over_200);
 #endif
     ITEM("stop_carrier_off", st_stops[STOP_CARRIER]);
     ITEM("carrier_enabled", car.enabled);
@@ -1029,17 +1046,183 @@ static int switch_file(const char *path, int fallback, uint32_t *number)
     return text[0] != '0';
 }
 
+/* ---- the decoder as a program of its own ---- */
+#define DECODER_PROGRAM "/extbin/apps/mst2-eu-carplay-maps/mst2-eu-decoder"
+#define P_NOWAITO 3          /* QNX 6.5 <process.h>: start and do not wait, no exit status kept */
+int spawnle(int, const char *, const char *, ...);
+char *getenv(const char *);
+
+static void *ext_object(const char *path, size_t size)
+{
+    int fd = open(path, O_RDWR | O_CREAT, 0666);
+    void *p;
+    if (fd < 0) return NULL;
+    if (ftruncate(fd, (off_t)size) != 0) { close(fd); return NULL; }
+    p = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    close(fd);
+    return p == MAP_FAILED ? NULL : p;
+}
+
+/* The program is gone or the switch went off: what it counted is kept, the pictures come from this process again (or from the next program). */
+static void ext_leave(void)
+{
+    dcc_vefeed_share(NULL);
+    if (ext) {
+        ext->quit = 1;
+        st_ext_faults += ext->faults; if (ext->faults) st_ext_fault_signal = ext->fault_signal;
+        st_ext_decoded += ext->decoded; st_ext_errors += ext->errors; st_ext_lost += ext->lost; st_ext_work_ms += ext->work_ms_sum;
+        if (ext->work_ms_max > st_ext_work_max) st_ext_work_max = ext->work_ms_max;
+        ext->faults = 0; ext->decoded = 0; ext->errors = 0; ext->lost = 0; ext->work_ms_sum = 0; ext->work_ms_max = 0;
+    }
+    ext_running = 0; ext_pid = 0;
+}
+
+/* Starts the program with a clean environment (it must not load this library) and the library path of this process. 0 = started. */
+static int ext_start(uint32_t now)
+{
+    static char lib[320];
+    static const char *env[2];
+    char number[12];
+    const char *path;
+    unsigned n;
+    ext_start_ms = now ? now : 1u;
+    if (!ext) ext = (struct dcc_decshare *)ext_object(DCC_DECSHARE_PATH, sizeof *ext);
+    if (!ext_in) ext_in = (struct dcc_video_slot *)ext_object(DCC_DECIN_PATH, sizeof *ext_in);
+    if (!ext || !ext_in) { ++st_ext_start_fail; return -1; }
+    ext_gen = ext_gen ? ext_gen + 1u : (now | 1u);
+    ext->generation = ext_gen;                    /* a program of an earlier start, should one still run, ends itself */
+    ext->magic = DCC_DECSHARE_MAGIC; ext->version = DCC_DECSHARE_VERSION;
+    ext->ready = -1; ext->reading = -1; ext->held = -1;
+    ext->alive = 0; ext->pid = 0; ext->published = 0; ext->need = 0; ext->units = 0; ext->open_fail = 0; ext->neon = 0;
+    ext->want_neon = (uint32_t)(sw_neon && !neon_blocked);
+    ext->quit = 0;
+    dcc_video_slot_init(ext_in);
+    __sync_synchronize();
+    env[0] = NULL; env[1] = NULL;
+    path = getenv("LD_LIBRARY_PATH");
+    if (path && strlen(path) < sizeof lib - 20u) {
+        n = dcc_stage_text(lib, sizeof lib, 0, "LD_LIBRARY_PATH="); n = dcc_stage_text(lib, sizeof lib, n, path); lib[n] = 0;
+        env[0] = lib;
+    }
+    number[dcc_stage_u32(number, ext_gen)] = 0;
+    ++st_ext_starts;
+    ext_pid = spawnle(P_NOWAITO, DECODER_PROGRAM, "mst2-eu-decoder", number, (char *)0, env);
+    if (ext_pid <= 0) { ext_pid = 0; ++st_ext_start_fail; return -1; }
+    ext_running = 1; ext_seen_alive = 0; ext_alive_last = 0; ext_stall = 0; ext_need_last = 0;
+    dcc_vefeed_share(ext);
+    gate_event("decoder program started (the number is its process id)", 1, (uint32_t)ext_pid);
+    return 0;
+}
+
+/* The watcher, once a second on the worker's thread: the program counts every turn of its loop; a count that stands for three seconds means it is
+ * gone (a fault ended it) or hangs (then its own alarm ends it). It is started again with the next picture, without NEON if it ran with NEON.
+ * Five ends, or two starts that never came to life, and the decoder inside this process takes over until the next start of the radio. */
+static void ext_service(uint32_t now)
+{
+    uint32_t a;
+    if (!now || (ext_tick_ms && (uint32_t)(now - ext_tick_ms) < 1000u)) return;
+    ext_tick_ms = now;
+    if (ext) ++ext->gate_alive;
+    if (!ext_running) return;
+    if (!sw_extern) { ext_leave(); gate_event("decoder program switched off", 0, 0); return; }
+    a = ext->alive;
+    if (a != ext_alive_last) { ext_alive_last = a; ext_stall = 0; ext_seen_alive = 1; return; }
+    if (++ext_stall < 3u) return;
+    ++st_ext_deaths;
+    if (ext->want_neon) neon_blocked = 1;
+    if ((!ext_seen_alive && st_ext_starts >= 2u) || st_ext_deaths >= 5u) { ext_dead = 1; neon_blocked = 1; }
+    gate_event(ext_dead ? "decoder program ended too often: the decoder inside this process takes over (the number is the signal, 0 = none caught)"
+                        : "decoder program ended; a new one starts with the next picture (the number is the signal, 0 = none caught)", 1, ext->faults ? ext->fault_signal : 0u);
+    ext_leave();
+}
+
+/* Test stages: 0 = automatic (own program, NEON, steps back by itself), 1..5 = fixed combinations, 6 = the single switch files count. */
+struct stage_set { uint8_t ext, neon, prescale, guard; uint16_t limit; };
+static const struct stage_set stage_sets[6] = {
+    {1, 1, 1, 1, 0},       /* 0 automatic */
+    {1, 0, 1, 1, 0},       /* 1 own program, plain C decoder */
+    {1, 1, 1, 1, 0},       /* 2 own program, NEON */
+    {1, 1, 1, 1, 3500},    /* 3 as 2 with the data limit */
+    {0, 0, 1, 1, 0},       /* 4 inside this process (beta.33 as delivered) */
+    {0, 0, 0, 1, 0},       /* 5 inside this process, fitted in the encoder call (as beta.28 ran in a car, with the corrections of beta.32) */
+};
+#define STAGES 7u
+enum { SA_SECONDS, SA_PUT, SA_DECODED, SA_FAULTS, SA_DEATHS, SA_ERRORS, SA_WAITS, SA_HELD, SA_OUT_BYTES, SA_GAPS, SA_GAP_SUM, SA_GAPS_200, SA_WORK_MS, SA_N };
+static uint32_t stage_acc[STAGES][SA_N], stage_gap_max[STAGES], stage_last[SA_N], stage_any;
+
+static void stage_totals(uint32_t *t)
+{
+    const struct dcc_vefeed_stats *v = dcc_vefeed_get_stats();
+    t[SA_SECONDS] = 0; t[SA_PUT] = v->put; t[SA_DECODED] = st_feed_decoded + st_ext_decoded + EXT_NOW(decoded);
+    t[SA_FAULTS] = st_feed_faults + st_ext_faults + EXT_NOW(faults); t[SA_DEATHS] = st_ext_deaths;
+    t[SA_ERRORS] = st_feed_errors + st_ext_errors + EXT_NOW(errors); t[SA_WAITS] = st_feed_waits; t[SA_HELD] = v->held; t[SA_OUT_BYTES] = v->out_bytes;
+    t[SA_GAPS] = v->gap_count; t[SA_GAP_SUM] = v->gap_sum; t[SA_GAPS_200] = v->gap_over_200; t[SA_WORK_MS] = st_ext_work_ms + EXT_NOW(work_ms_sum);
+}
+
+/* Once a second while pictures of the phone arrive: what was counted since the last look goes to the stage in force. */
+static void stage_count(void)
+{
+    uint32_t t[SA_N], gap = dcc_vefeed_take_gap_max();
+    unsigned i, k = sw_stage < STAGES ? sw_stage : 0u;
+    stage_totals(t);
+    if (stage_any) for (i = 1; i < SA_N; ++i) stage_acc[k][i] += t[i] - stage_last[i];
+    ++stage_acc[k][SA_SECONDS];
+    if (gap > stage_gap_max[k]) stage_gap_max[k] = gap;
+    for (i = 0; i < SA_N; ++i) stage_last[i] = t[i];
+    stage_any = 1;
+}
+
+/* /dev/shmem/mst2-eu-stage-stufen.txt: one block of counters per stage that ran (tools/stufen.cjs reads it and names the best one). */
+static void stages_flush(uint32_t ms)
+{
+    static const char *const label[SA_N] = { "seconds", "pictures", "decoded", "faults", "program_ends", "decode_errors", "key_waits", "held", "out_bytes",
+        "gaps", "gap_sum_ms", "gaps_over_200ms", "work_ms_sum" };
+    static char names[STAGES][SA_N + 1u][24];
+    static struct dcc_stage_item it[STAGES * (SA_N + 1u) + 2u];
+    unsigned n = 0, k, i, at;
+    if (!stage_any) return;
+    it[n].name = "stage_now"; it[n].value = sw_stage; ++n;
+    for (k = 0; k < STAGES; ++k) {
+        if (!stage_acc[k][SA_SECONDS]) continue;
+        for (i = 0; i <= SA_N; ++i) {
+            names[k][i][0] = 's'; names[k][i][1] = (char)('0' + k); names[k][i][2] = '_';
+            at = dcc_stage_text(names[k][i], sizeof names[k][i] - 1u, 3, i < SA_N ? label[i] : "gap_max_ms");
+            names[k][i][at] = 0;
+            it[n].name = names[k][i]; it[n].value = i < SA_N ? stage_acc[k][i] : stage_gap_max[k]; ++n;
+        }
+    }
+    dcc_stage_write("stufen", ms, it, n);
+}
+
 /* Looked at once a second. A change of the NEON or guard switch closes the decoder; the next picture opens it anew and waits for a key frame. */
 static void feed_look(uint32_t now)
 {
-    int neon, guard, prescale;
-    uint32_t limit = 0;
+    int neon, guard, prescale, external;
+    uint32_t limit = 0, stage = 0;
     if (sw_looked_ms && (uint32_t)(now - sw_looked_ms) < 1000u) return;
     sw_looked_ms = now ? now : 1u;
-    prescale = switch_file("/dev/shmem/mst2-eu-feat-prescale", 1, NULL);
-    guard = switch_file("/dev/shmem/mst2-eu-feat-guard", 1, NULL);
-    neon = switch_file("/dev/shmem/mst2-eu-feat-neon", 0, NULL);
-    (void)switch_file("/dev/shmem/mst2-eu-feat-limit", 0, &limit);
+    stage_count();
+    (void)switch_file("/dev/shmem/mst2-eu-feat-stage", 0, &stage);
+    if (stage >= STAGES) stage = 0;
+    if (stage < 6u) {
+        const struct stage_set *set = &stage_sets[stage];
+        external = set->ext; neon = set->neon; prescale = set->prescale; guard = set->guard; limit = set->limit;
+    } else {
+        external = switch_file("/dev/shmem/mst2-eu-feat-extern", 1, NULL);
+        prescale = switch_file("/dev/shmem/mst2-eu-feat-prescale", 1, NULL);
+        guard = switch_file("/dev/shmem/mst2-eu-feat-guard", 1, NULL);
+        neon = switch_file("/dev/shmem/mst2-eu-feat-neon", 0, NULL);
+        (void)switch_file("/dev/shmem/mst2-eu-feat-limit", 0, &limit);
+    }
+    if (stage != sw_stage) {          /* a new stage is a new try: NEON may run again; a program that could not be started stays off */
+        sw_stage = stage; if (!ext_dead) neon_blocked = 0;
+        gate_event("test stage changed (the number is the stage)", 1, stage);
+    }
+    if (external != sw_extern) {
+        sw_extern = external;
+        if (external && feed_open && !feed_dead) { dcc_dec_close(); feed_open = 0; feed_key = 0; }
+        gate_event("decoder program wanted (1) or not (0)", 1, (uint32_t)external);
+    }
     if (limit && limit < 500u) limit = 500u;
     if (limit > 20000u) limit = 0u;
     if (prescale != sw_prescale || limit != sw_limit) { sw_prescale = prescale; sw_limit = limit; gate_event("feed options changed (the number is the data limit in kbit/s, 0 = none)", 1, limit); }
@@ -1047,6 +1230,7 @@ static void feed_look(uint32_t now)
     if (neon != sw_neon || guard != sw_guard) {
         sw_neon = neon; sw_guard = guard;
         if (feed_open && !feed_dead) { dcc_dec_close(); feed_open = 0; feed_key = 0; }
+        if (ext_running) { ext_leave(); ext_start_ms = 0; }          /* the next picture starts it with the new choice */
         gate_event("decoder switches changed (1 = NEON asked for)", 1, (uint32_t)neon);
     }
 }
@@ -1057,6 +1241,23 @@ static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t n
     int rc;
     ++st_feed_au;
     if (feed_dead) return;                                   /* three faults in the decoder: the factory map stays until the next start */
+    if (sw_extern && !ext_dead) {
+        if (!ext_running) {
+            if (ext_start_ms && now && (uint32_t)(now - ext_start_ms) < 2000u) return;      /* at most one start in two seconds */
+            if (ext_start(now) != 0) {
+                if (st_ext_start_fail >= 2u) {
+                    ext_dead = 1; neon_blocked = 1;
+                    gate_event("decoder program cannot be started: the decoder inside this process takes over (the number is errno)", 1, (uint32_t)*__get_errno_ptr());
+                }
+                return;
+            }
+        }
+        if (lost && !(flags & DCC_VIDEO_FLAG_IDR)) ++ext->epoch;
+        if (dcc_video_slot_publish(ext_in, au, length, 0, (flags & DCC_VIDEO_FLAG_MASK) | DCC_VIDEO_FLAG_ACTIVE) != 0) ++ext->epoch;
+        if ((flags & DCC_VIDEO_FLAG_IDR) && need_open) need_open = 0;
+        if (ext->need != ext_need_last) { ext_need_last = ext->need; ++st_feed_waits; raise_need(DCC_VIDEO_NEED_WAIT, now); }
+        return;
+    }
     if (!feed_open) {
         sw_guard_stands = sw_guard && dcc_dec_guard(1) == 0;
         if (!sw_guard) dcc_dec_guard(0);
@@ -1164,7 +1365,14 @@ static void *video_worker(void *unused)
         car_service(now);
         if (GATE_TICK_IS_ALIVE && clock_ok) dcc_car_note_alive(&car, now);   /* beta.26: the worker is turning: the source is there */
         if (!clock_ok) ++spin;
-        if ((clock_ok && (uint32_t)(now - last_stage) >= STAGE_PERIOD_MS) || (!clock_ok && (spin & 255u) == 1u)) { last_stage = now; stage_flush_gate(now); car_state_flush(now); }
+        if ((clock_ok && (uint32_t)(now - last_stage) >= STAGE_PERIOD_MS) || (!clock_ok && (spin & 255u) == 1u)) { last_stage = now; stage_flush_gate(now); car_state_flush(now);
+#ifdef DCC_FEED
+            stages_flush(now);
+#endif
+        }
+#ifdef DCC_FEED
+        ext_service(now);
+#endif
         if ((clock_ok && (uint32_t)(now - last_kill) >= 500u) || (!clock_ok && (spin & 63u) == 1u)) {
             last_kill = now;
             if (dcc_guard_killed()) { if (!killed) { killed = 1; custom_stop(STOP_KILL); } }
@@ -1221,6 +1429,7 @@ static void *video_worker(void *unused)
                 feed_conn_seen = phase.connections;
                 feed_key = 0;
                 if (feed_open) dcc_dec_flush();
+                if (ext_running) ++ext->epoch;
                 gate_event("phone connection counted (the number is the connection)", 1, phase.connections);
             }
             if (!feed_way_known || (int)way != feed_way_last) {

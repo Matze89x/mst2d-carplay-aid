@@ -24,3 +24,13 @@ ${P}nm "$OUT/dcc_decoder.o" | grep " U " | awk '{print $2}' | sort -u > "$OUT/un
 if grep -Eq '^(posix_memalign|memalign|aligned_alloc)$' "$OUT/undefined.txt"; then echo "aligned allocation of the C library still in use"; exit 1; fi
 if ${P}readelf -sW "$OUT/dcc_decoder.o" | grep -q ' \$t'; then echo "THUMB code in the decoder object"; exit 1; fi
 ls -l "$OUT/dcc_decoder.o"
+# The decoder as a program of its own (feed/ve_program.c): the same decoder object, linked against the C library and the maths library of the radio.
+CF="-Os -marm -mfloat-abi=soft -mno-unaligned-access -Wall -Werror -I$HERE/../../video/include"
+${P}gcc $CF -c "$HERE/ve_program.c" -o "$OUT/ve_program.o"
+${P}gcc $CF -std=gnu99 -c "$HERE/../../video/src/dcc_nv12.c" -o "$OUT/prog_nv12.o"
+${P}gcc $CF -std=gnu99 -c "$HERE/../../video/src/dcc_video_slot.c" -o "$OUT/prog_slot.o"
+${P}gcc -marm -mfloat-abi=soft -o "$OUT/mst2-eu-decoder" "$OUT/ve_program.o" "$OUT/prog_nv12.o" "$OUT/prog_slot.o" "$OUT/dcc_decoder.o" -lm
+${P}strip "$OUT/mst2-eu-decoder"
+if ${P}readelf -sW "$OUT/mst2-eu-decoder" | grep -q ' \$t'; then echo "THUMB code in the decoder program"; exit 1; fi
+${P}readelf -d "$OUT/mst2-eu-decoder" | grep NEEDED
+ls -l "$OUT/mst2-eu-decoder"

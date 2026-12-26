@@ -6,6 +6,7 @@
 #endif
 #include "dcc_vefeed.h"
 #include "dcc_feed.h"
+#include "dcc_decshare.h"
 
 /* VE_Encode of the NavigationServer of the EU firmware P0879D (statically linked, stripped; found by its trace texts): VE_Encode(ctx, req, rsp, timeout)
  * with req = { frame number, pointer into the mapped input buffer, bytes, output pointer, output size }. The encoder reads the buffer by DMA. */
@@ -48,6 +49,11 @@ static uint32_t credit_ms;
 static int last_put_new;
 static volatile uint32_t pic_ms;
 static volatile int putting;
+/* The decoder as a program of its own (dcc_decshare.h): when set, the pictures come out of its shared block instead of pic[]. */
+static struct dcc_decshare *volatile share;
+static uint32_t share_seen, share_ms;
+static uint32_t last_new_ms;
+static volatile uint32_t gap_recent;
 
 /* An iPhone sends full range (luma 0..255) and says so in its stream; the cluster is coded for limited range (16..235 luma, 16..240 chroma). Unchanged,
  * the dark and the light end would be cut off or shifted. Two tables, filled once by the decoder thread. */
@@ -98,12 +104,62 @@ static void count(const uint32_t *req, const uint32_t *rsp)
     if (credit < least) credit = least;
 }
 
+/* A new picture went to the encoder: the time since the one before. Pauses of more than 3 s are not counted (the phone sends nothing while its picture stands). */
+static void gap(uint32_t now, int idx)
+{
+    static int last_idx = -1;
+    static uint32_t last_pub;
+    uint32_t pub = share ? share->published : stats.published, took;
+    if (idx == last_idx && pub == last_pub) return;          /* the same picture again */
+    last_idx = idx; last_pub = pub;
+    took = last_new_ms && now ? now - last_new_ms : 0u;
+    last_new_ms = now;
+    if (!took || took > 3000u) return;
+    ++stats.gap_count; stats.gap_sum += took;
+    if (took > stats.gap_max) stats.gap_max = took;
+    if (took > gap_recent) gap_recent = took;
+    if (took > 200u) ++stats.gap_over_200;
+}
+
+/* The same as below with the pictures of the decoder program: always fitted (800 x 480), only copied here. */
+static void try_put_share(uint32_t *req, struct dcc_decshare *s)
+{
+    uint32_t stride = 0, now = clock_fn ? clock_fn() : 0u, y;
+    int idx = s->ready, on_show = s->held;
+    enum dcc_feed_verdict verdict;
+    if (s->published != share_seen) { share_seen = s->published; share_ms = now; }
+    if (idx >= 0 && on_show >= 0 && on_show != idx && !room(now)) { idx = on_show; ++stats.held; }
+    else {
+        s->reading = idx;
+        __sync_synchronize();
+        if (idx != s->ready) { idx = s->ready; s->reading = idx; __sync_synchronize(); }
+    }
+    if (idx < 0 || idx > 2) idx = -1;
+    verdict = dcc_feed_decide(feed_on, idx >= 0, share_ms, now, req[2], &stride);
+    if (!clock_fn || !now) verdict = feed_on ? DCC_FEED_PASS_OLD : DCC_FEED_PASS_OFF;
+    switch (verdict) {
+    case DCC_FEED_PASS_OFF: ++stats.pass_off; break;
+    case DCC_FEED_PASS_NO_PICTURE: ++stats.pass_no_picture; break;
+    case DCC_FEED_PASS_OLD: ++stats.pass_old; break;
+    case DCC_FEED_PASS_GEOMETRY: ++stats.pass_geometry; break;
+    case DCC_FEED_PUT: {
+        uint8_t *to = BUFFER_POINTER(req[1]);
+        for (y = 0; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, s->pic[idx] + (size_t)y * DCC_FEED_WIDTH, DCC_FEED_WIDTH);
+        ++stats.put; ++stats.put_fitted; ++stats.put_extern; s->held = idx;
+        gap(now, idx);
+        break; }
+    }
+    s->reading = -1;
+}
+
 static void try_put(uint32_t *req)
 {
     uint32_t stride = 0, now = clock_fn ? clock_fn() : 0u;
     int idx = ready;
     enum dcc_feed_verdict verdict;
+    struct dcc_decshare *ext = share;
     if (!stats.first_bytes) { stats.first_bytes = req[2]; stats.first_stride = dcc_feed_stride(req[2], DCC_FEED_HEIGHT); }
+    if (ext) { try_put_share(req, ext); return; }
     /* limit used up: the picture already on show is handed over again (it costs the encoder next to nothing), the newer one waits */
     if (idx >= 0 && held >= 0 && held != idx && !room(now)) { idx = held; ++stats.held; last_put_new = 0; }
     else {
@@ -126,12 +182,13 @@ static void try_put(uint32_t *req)
             uint8_t *to = BUFFER_POINTER(req[1]);
             for (y = 0; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, pic[idx] + (size_t)y * DCC_FEED_WIDTH, DCC_FEED_WIDTH);
             ++stats.put; ++stats.put_fitted; held = idx;
+            gap(now, idx);
             break;
         }
         t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = DCC_FEED_HEIGHT; t.width = DCC_FEED_WIDTH; t.height = DCC_FEED_HEIGHT;
         s.y = pic[idx]; s.u = pic[idx] + (size_t)w * h; s.v = s.u + (size_t)(w / 2u) * (h / 2u);
         s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h; s.full = 0;
-        if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; } else ++stats.pass_geometry;
+        if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; gap(now, idx); } else ++stats.pass_geometry;
         break; }
     }
     reading = -1;
@@ -172,6 +229,8 @@ int dcc_vefeed_install(uint32_t (*clock_ms)(void))
 #endif
 
 void dcc_vefeed_enable(int on) { feed_on = on; if (!on) held = -1; }
+/* NULL = the decoder inside this process (pic[]); otherwise the shared block of the decoder program. Set by the video part's worker only. */
+void dcc_vefeed_share(struct dcc_decshare *block) { share = block; share_seen = block ? block->published : 0u; share_ms = 0u; }
 void dcc_vefeed_options(int prescale, uint32_t limit_kbit)
 {
     opt_prescale = prescale ? 1 : 0;
@@ -222,3 +281,5 @@ void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
 }
 
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void) { return &stats; }
+/* The longest time between two new pictures since the last call (the caller keeps it per test stage). */
+uint32_t dcc_vefeed_take_gap_max(void) { uint32_t v = gap_recent; gap_recent = 0; return v; }

@@ -75,6 +75,8 @@ $LLD -shared -z defs -z max-page-size=0x1000 --hash-style=sysv --gc-sections \
   "$OUT/airplay_target.o" "$OUT/alt111_ingress.o" "$OUT/dcc_arm32_hook.o" \
   "$OUT/dcc_avc.o" "$OUT/dcc_screen.o" "$OUT/dcc_screen_session.o" \
   "$OUT/dcc_video_lifecycle.o" "$OUT/dcc_video_slot.o" "$OUT/dcc_video_gop.o" "$OUT/aeabi.o" "$OUT/libc.so.3"
+# The decoder program (built by feed/build_decoder.sh next to the decoder object) goes along when it is there.
+if [ -n "$FEED_DEF" ] && [ -f "$(dirname "$FEED_OBJ")/mst2-eu-decoder" ]; then cp "$(dirname "$FEED_OBJ")/mst2-eu-decoder" "$OUT/mst2-eu-decoder"; echo "$OUT/mst2-eu-decoder"; fi
 echo "$OUT/libmst2_eu_ipod.so"
 echo "$OUT/libmst2_eu_launch.so"
 echo "$OUT/libmst2_eu_video_gate.so"

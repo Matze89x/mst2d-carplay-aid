@@ -94,6 +94,24 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 Zum Ausprobieren über Telnet zum Beispiel: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (wirkt beim nächsten Auffrischen, etwa alle 2 s) oder `: > /dev/shmem/mst2-eu-carrier.off`.
 Nach dem nächsten Einschalten ist alles wieder wie vorher.
 
+## Teststufen des Kartenbilds (ab beta.34)
+
+Eine Datei wählt die ganze Kombination: `/dev/shmem/mst2-eu-feat-stage` (Menü, Seite „Versuche“, „Teststufe Kartenbild“). Sie wird einmal je Sekunde gelesen und gilt ab dem nächsten Bild; eine neue Karte oder ein Neustart ist nicht nötig. Fehlt die Datei, gilt Automatik.
+
+| Stufe | Decoder | NEON | Vorab verkleinern | Datenbremse |
+|---|---|---|---|---|
+| Automatik (ab Werk) | eigenes Programm | ja | ja | nein |
+| 1 | eigenes Programm | nein | ja | nein |
+| 2 | eigenes Programm | ja | ja | nein |
+| 3 | eigenes Programm | ja | ja | 3500 kbit/s |
+| 4 | im NavigationServer (wie beta.33 ab Werk) | nein | ja | nein |
+| 5 | im NavigationServer, Verkleinern im Encoder-Aufruf (wie beta.28 im Auto, mit den Korrekturen aus beta.32) | nein | nein | nein |
+| Einzelschalter | die Dateien `feat-extern`, `feat-neon`, `feat-prescale`, `feat-limit`, `feat-guard` zählen | | | |
+
+- **Automatik** geht bei Fehlern selbst zurück: endet das Decoder-Programm mit NEON, startet es ohne NEON neu; endet es fünfmal oder läuft es zweimal nicht an, übernimmt der Decoder im NavigationServer (ohne NEON) bis zum nächsten Start des Radios.
+- **Ergebnisliste:** `/dev/shmem/mst2-eu-stage-stufen.txt`, je gelaufener Stufe ein Block `s<Stufe>_…` (`seconds`, `pictures`, `gaps`, `gap_sum_ms`, `gap_max_ms`, `gaps_over_200ms`, `out_bytes`, `faults`, `program_ends`, `decode_errors`, `key_waits`, `held`, `work_ms_sum`). Der Logger der Karte kopiert sie mit den anderen `mst2-eu-*`-Dateien. `node tools/stufen.cjs <Ordner>` nennt die Stufe, die am besten lief (ohne Fehler zuerst, dann mehr Bilder je Sekunde); eine Stufe zählt ab 60 s mit Bild. Ob das Bild im Kombi sauber aussieht, sieht nur ein Mensch.
+- Vorschlag für eine Fahrt: Automatik lassen, dann Stufe 1, 2, 3, 4, 5 je einige Minuten mit laufender Karte.
+
 ## Bild-Decoder: vier Schalter zum Durchtesten (ab beta.33)
 Nur am Rechner geprüft, in keinem Radio gelaufen. Alle vier stehen im Menü auf der Seite „Versuche“; die Dateien liegen im Arbeitsspeicher und werden einmal pro Sekunde gelesen.
 
@@ -278,6 +296,24 @@ What the iPhone then really sends as video stream is shown, at the first picture
 
 For trying things over Telnet, for example: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (acts at the next refresh, about every 2 s) or `: > /dev/shmem/mst2-eu-carrier.off`.
 After the next switch-on everything is as before.
+
+## Test stages of the map picture (from beta.34)
+
+One file chooses the whole combination: `/dev/shmem/mst2-eu-feat-stage` (menu, page "Experiments", "Test stage map picture"). It is read once a second and is in force from the next picture; no new card and no restart is needed. Without the file, automatic counts.
+
+| Stage | Decoder | NEON | Fit beforehand | Data limit |
+|---|---|---|---|---|
+| Automatic (default) | own program | yes | yes | no |
+| 1 | own program | no | yes | no |
+| 2 | own program | yes | yes | no |
+| 3 | own program | yes | yes | 3500 kbit/s |
+| 4 | inside the NavigationServer (beta.33 as delivered) | no | yes | no |
+| 5 | inside the NavigationServer, fitted in the encoder call (as beta.28 in a car, with the corrections of beta.32) | no | no | no |
+| Single switches | the files `feat-extern`, `feat-neon`, `feat-prescale`, `feat-limit`, `feat-guard` count | | | |
+
+- **Automatic** steps back by itself on faults: when the decoder program ends with NEON it starts again without NEON; after five ends, or two starts that never came to life, the decoder inside the NavigationServer (without NEON) takes over until the next start of the radio.
+- **Result list:** `/dev/shmem/mst2-eu-stage-stufen.txt`, one block `s<stage>_…` per stage that ran (`seconds`, `pictures`, `gaps`, `gap_sum_ms`, `gap_max_ms`, `gaps_over_200ms`, `out_bytes`, `faults`, `program_ends`, `decode_errors`, `key_waits`, `held`, `work_ms_sum`). The logger of the card copies it with the other `mst2-eu-*` files. `node tools/stufen.cjs <folder>` names the stage that ran best (no faults first, then more pictures per second); a stage counts from 60 s with a picture. Whether the picture looks clean in the cluster only a person can see.
+- Suggestion for one drive: leave automatic, then stage 1, 2, 3, 4, 5 for a few minutes each with the map running.
 
 ## Picture decoder: four switches for testing (from beta.33)
 Checked on a computer only, never run in a radio. All four are in the menu on the page "Experiments"; the files are in RAM and are read once a second.

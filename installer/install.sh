@@ -57,7 +57,7 @@ SD_CREATED=0
 BACKUP_FILES="iap2.cfg runHMI.sh bundles.properties procman_core.cfg"
 # Die vier Dateien des Radios, die ersetzt werden, und die Nutzlast im eigenen Ordner / the four radio files that get replaced, and the payload in the own folder
 LIVE_FILES="$APP_ROOT/cfg/iap2.cfg $APP_ROOT/hmi/HMI/runHMI.sh $APP_ROOT/hmi/HMI/config/bundles.properties $ETC_DIR/procman_core.cfg"
-PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so libmst2_eu_airplay.so mst2-eu-rgi-hmi.jar"
+PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so libmst2_eu_airplay.so mst2-eu-rgi-hmi.jar mst2-eu-decoder"
 COPY_ATOMIC=0     # Dateien, die ueber <Ziel>.new und mv an ihre Stelle kamen / files put in place via <target>.new and mv
 COPY_DIRECT=0     # Dateien, die direkt kopiert wurden (kein mv oder Fehlschlag dieses Wegs) / files copied directly (no mv, or that way failed)
 
@@ -183,6 +183,7 @@ rollback() {
     rm -f "${INSTALL_DIR:?}/libmst2_eu_ipod.so" "${INSTALL_DIR:?}/libmst2_eu_launch.so"
     rm -f "${INSTALL_DIR:?}/libmst2_eu_video_gate.so" "${INSTALL_DIR:?}/libmst2_eu_airplay.so"
     rm -f "${INSTALL_DIR:?}/mst2-eu-rgi-hmi.jar" "${MARKER:?}"
+    rm -f "${INSTALL_DIR:?}/mst2-eu-decoder"
     remove_new_leftovers
     # der eigene Ordner geht nur weg, wenn er leer ist (Optionsdateien des Besitzers bleiben) / the own folder goes only when empty (the owner's option files stay)
     t_rmdir "$INSTALL_DIR"
@@ -283,6 +284,11 @@ package_pair "$SELF_DIR/payload/libmst2_eu_launch.so" EXPECT_PAYLOAD_LAUNCH "lib
 package_pair "$SELF_DIR/payload/libmst2_eu_video_gate.so" EXPECT_PAYLOAD_GATE "libmst2_eu_video_gate.so"
 package_pair "$SELF_DIR/payload/libmst2_eu_airplay.so" EXPECT_PAYLOAD_AIRPLAY "libmst2_eu_airplay.so"
 package_pair "$SELF_DIR/payload/mst2-eu-rgi-hmi.jar" EXPECT_PAYLOAD_JAR "mst2-eu-rgi-hmi.jar"
+# Das Decoder-Programm (ab beta.34) gehoert zum Paket, wenn stage.conf es nennt oder die Datei da ist; dann wird es wie die anderen geprueft.
+# The decoder program (from beta.34) belongs to the package when stage.conf names it or the file is there; then it is checked like the others.
+if [ -n "${EXPECT_PAYLOAD_DECODER:-}" ] || [ -f "$SELF_DIR/payload/mst2-eu-decoder" ]; then
+    package_pair "$SELF_DIR/payload/mst2-eu-decoder" EXPECT_PAYLOAD_DECODER "mst2-eu-decoder"
+fi
 package_pair "$SELF_DIR/patched/cfg/iap2.cfg" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
 package_pair "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
 [ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
@@ -389,6 +395,11 @@ copy_checked "$SELF_DIR/payload/libmst2_eu_launch.so" "$INSTALL_DIR/libmst2_eu_l
 copy_checked "$SELF_DIR/payload/libmst2_eu_video_gate.so" "$INSTALL_DIR/libmst2_eu_video_gate.so" 755 || rollback
 copy_checked "$SELF_DIR/payload/libmst2_eu_airplay.so" "$INSTALL_DIR/libmst2_eu_airplay.so" 755 || rollback
 copy_checked "$SELF_DIR/payload/mst2-eu-rgi-hmi.jar" "$JAR_FILE" 644 || rollback
+if [ -f "$SELF_DIR/payload/mst2-eu-decoder" ]; then
+    copy_checked "$SELF_DIR/payload/mst2-eu-decoder" "$INSTALL_DIR/mst2-eu-decoder" 755 || rollback
+else
+    rm -f "${INSTALL_DIR:?}/mst2-eu-decoder"     # ein Paket ohne das Programm laesst kein altes stehen / a package without the program leaves no old one behind
+fi
 copy_checked "$SELF_DIR/patched/cfg/iap2.cfg" "$APP_ROOT/cfg/iap2.cfg" 644 || rollback
 copy_checked "$HMI_PREPARED" "$HMI_LIVE" 755 || rollback
 copy_checked "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" "$APP_ROOT/hmi/HMI/config/bundles.properties" 644 || rollback
