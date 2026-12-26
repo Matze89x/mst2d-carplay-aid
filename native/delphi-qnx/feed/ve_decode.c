@@ -77,5 +77,6 @@ int dcc_dec_decode(const uint8_t *au, size_t length, struct dcc_i420_source *out
     out->y = frame->data[0]; out->u = frame->data[1]; out->v = frame->data[2];
     out->y_stride = (uint32_t)frame->linesize[0]; out->u_stride = (uint32_t)frame->linesize[1]; out->v_stride = (uint32_t)frame->linesize[2];
     out->width = (uint32_t)frame->width; out->height = (uint32_t)frame->height;
+    out->full = frame->format == AV_PIX_FMT_YUVJ420P || frame->color_range == AVCOL_RANGE_JPEG;
     return 1;
 }

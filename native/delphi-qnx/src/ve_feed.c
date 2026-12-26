@@ -40,6 +40,24 @@ static uint8_t pic[3][PIC_BYTES];
 static uint32_t pic_w[3], pic_h[3];
 static volatile int ready = -1, reading = -1;
 static volatile uint32_t pic_ms;
+static volatile int putting;
+
+/* An iPhone sends full range (luma 0..255) and says so in its stream; the cluster is coded for limited range (16..235 luma, 16..240 chroma). Unchanged,
+ * the dark and the light end would be cut off or shifted. Two tables, filled once by the decoder thread. */
+static uint8_t limit_y[256], limit_c[256];
+static int limit_ready;
+static void limit_tables(void)
+{
+    uint32_t i;
+    for (i = 0; i < 256u; ++i) { limit_y[i] = (uint8_t)(16u + (i * 219u + 127u) / 255u); limit_c[i] = (uint8_t)(16u + (i * 224u + 127u) / 255u); }
+    limit_ready = 1;
+}
+static void row(uint8_t *to, const uint8_t *from, uint32_t n, const uint8_t *table)
+{
+    uint32_t x;
+    if (!table) { memcpy(to, from, n); return; }
+    for (x = 0; x < n; ++x) to[x] = table[from[x]];
+}
 
 static void try_put(uint32_t *req)
 {
@@ -62,7 +80,7 @@ static void try_put(uint32_t *req)
         uint32_t w = pic_w[idx], h = pic_h[idx];
         t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = DCC_FEED_HEIGHT; t.width = DCC_FEED_WIDTH; t.height = DCC_FEED_HEIGHT;
         s.y = pic[idx]; s.u = pic[idx] + (size_t)w * h; s.v = s.u + (size_t)(w / 2u) * (h / 2u);
-        s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h;
+        s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h; s.full = 0;
         if (dcc_nv12_fit(&t, &s) == 0) ++stats.put; else ++stats.pass_geometry;
         break; }
     }
@@ -72,7 +90,8 @@ static void try_put(uint32_t *req)
 static int ve_encode_hook(void *ctx, uint32_t *req, void *rsp, uint32_t timeout)
 {
     ++stats.calls;
-    if (req && req[1] && req[2]) try_put(req);
+    /* one thread at a time: a second caller that arrives meanwhile leaves its buffer as the factory wrote it */
+    if (req && req[1] && req[2] && __sync_bool_compare_and_swap(&putting, 0, 1)) { try_put(req); __sync_synchronize(); putting = 0; }
     return real_ve_encode(ctx, req, rsp, timeout);
 }
 
@@ -101,15 +120,18 @@ void dcc_vefeed_enable(int on) { feed_on = on; }
 void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
 {
     uint32_t w, h, y;
+    const uint8_t *ty, *tc;
     int idx;
     if (!source || !source->y || !source->u || !source->v) return;
     w = source->width; h = source->height;
     if (!w || !h || (w | h) & 1u || w > PIC_MAX_W || h > PIC_MAX_H) return;
     for (idx = 0; idx < 3; ++idx) if (idx != ready && idx != reading) break;
     if (idx == 3) return;
-    for (y = 0; y < h; ++y) memcpy(pic[idx] + (size_t)y * w, source->y + (size_t)y * source->y_stride, w);
-    for (y = 0; y < h / 2u; ++y) memcpy(pic[idx] + (size_t)w * h + (size_t)y * (w / 2u), source->u + (size_t)y * source->u_stride, w / 2u);
-    for (y = 0; y < h / 2u; ++y) memcpy(pic[idx] + (size_t)w * h + (size_t)(w / 2u) * (h / 2u) + (size_t)y * (w / 2u), source->v + (size_t)y * source->v_stride, w / 2u);
+    if (source->full && !limit_ready) limit_tables();
+    ty = source->full ? limit_y : NULL; tc = source->full ? limit_c : NULL;
+    for (y = 0; y < h; ++y) row(pic[idx] + (size_t)y * w, source->y + (size_t)y * source->y_stride, w, ty);
+    for (y = 0; y < h / 2u; ++y) row(pic[idx] + (size_t)w * h + (size_t)y * (w / 2u), source->u + (size_t)y * source->u_stride, w / 2u, tc);
+    for (y = 0; y < h / 2u; ++y) row(pic[idx] + (size_t)w * h + (size_t)(w / 2u) * (h / 2u) + (size_t)y * (w / 2u), source->v + (size_t)y * source->v_stride, w / 2u, tc);
     pic_w[idx] = w; pic_h[idx] = h;
     pic_ms = now_ms;
     __sync_synchronize();

@@ -19,6 +19,7 @@ struct dcc_i420_source {
     const uint8_t *y, *u, *v;
     uint32_t y_stride, u_stride, v_stride;
     uint32_t width, height;
+    uint32_t full;          /* 1 = full range (0..255, as an iPhone sends it), 0 = limited range (16..235) */
 };
 
 int dcc_nv12_fit(const struct dcc_nv12_target *dst, const struct dcc_i420_source *src);

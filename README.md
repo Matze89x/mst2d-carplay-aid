@@ -26,9 +26,9 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-25, beta.31)
+## Wo wir stehen (Stand 2026-12-26, beta.32)
 
-**Kurz:** Das Telefonbild lief mit beta.28 einmal im Fahrzeug, wackelig. Alles, was seitdem dazukam (beta.29 bis beta.31), ist **nur am Rechner geprüft und in keinem Radio gelaufen**. Wir suchen Tester, siehe [`docs/TESTEN.md`](docs/TESTEN.md) und die Schritt-für-Schritt-Anleitung in [`docs/tester/`](docs/tester/).
+**Kurz:** Das Telefonbild lief mit beta.28 einmal im Fahrzeug, wackelig. Alles, was seitdem dazukam (beta.29 bis beta.32), ist **nur am Rechner geprüft und in keinem Radio gelaufen**. Wir suchen Tester, siehe [`docs/TESTEN.md`](docs/TESTEN.md) und die Schritt-für-Schritt-Anleitung in [`docs/tester/`](docs/tester/). **Neu in beta.32:** Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (Speicherfehler, Helligkeitsbereich, Schutz in der Bildübergabe); was dort anders ist und was bei uns noch fehlt, steht in [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md).
 
 | Teil | Seit | Wie es arbeitet | Im Fahrzeug |
 |---|---|---|---|
@@ -285,9 +285,9 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-25, beta.31)
+## Where we stand (as of 2026-12-26, beta.32)
 
-**In short:** the phone picture ran once in a vehicle with beta.28, shaky. Everything added since (beta.29 to beta.31) is **checked on a computer only and has never run in a radio**. We are looking for testers, see [`docs/TESTEN.md`](docs/TESTEN.md) and the step-by-step instructions in [`docs/tester/`](docs/tester/).
+**In short:** the phone picture ran once in a vehicle with beta.28, shaky. Everything added since (beta.29 to beta.32) is **checked on a computer only and has never run in a radio**. We are looking for testers, see [`docs/TESTEN.md`](docs/TESTEN.md) and the step-by-step instructions in [`docs/tester/`](docs/tester/). **New in beta.32:** corrections to the picture decoder after comparing with another project on the same radio software (memory bug, range, guard in the hand-over); what is different there and what is still missing here is in [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md).
 
 | Part | Since | How it works | In a vehicle |
 |---|---|---|---|

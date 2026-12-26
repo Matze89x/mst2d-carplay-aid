@@ -6,6 +6,22 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.32 – 2026-12-26 – Korrekturen am Bild-Decoder / decoder corrections
+
+**Deutsch:** Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (`docs/VERGLEICH_AANAV.md`; kein Code übernommen). Nur am Rechner geprüft, nicht im Auto.
+- **Fehler behoben:** Der Decoder holt seinen Speicher nicht mehr über die ausgerichtete Anforderung der C-Bibliothek des Radios (dort als Absturzursache nach einigen Minuten gemeldet), sondern über eine eigene Schicht auf einfachem `malloc` (`native/delphi-qnx/feed/ve_mem.c`). Die Prüfung `verify.sh` lässt `posix_memalign` nicht mehr zu.
+- **Fehler behoben:** Helligkeitsbereich des iPhone-Bildes (0–255) wird auf den des Kombis (16–235) umgerechnet.
+- **Sicherheit:** Die Bildübergabe im NavigationServer lässt nur noch einen Faden zur Zeit hinein.
+- Bau: FFmpeg mit `--disable-fast-unaligned`; der Decoder-Bau bricht bei Thumb-Code ab.
+- Noch offen: Decoder als eigenes Programm, NEON, Verkleinern außerhalb der Übergabe, Datenbremse.
+
+**English:** Corrections to the picture decoder after comparing with another project on the same radio software (`docs/VERGLEICH_AANAV.md`; no code taken). Checked on a computer only, not in a car.
+- **Bug fixed:** the decoder no longer gets its memory from the aligned allocation of the radio's C library (reported there as the cause of a crash after some minutes) but from its own layer on plain `malloc` (`native/delphi-qnx/feed/ve_mem.c`). `verify.sh` no longer allows `posix_memalign`.
+- **Bug fixed:** the range of the iPhone picture (0–255) is converted to the cluster's (16–235).
+- **Safety:** the hand-over in the NavigationServer lets in one thread at a time.
+- Build: FFmpeg with `--disable-fast-unaligned`; the decoder build stops on Thumb code.
+- Still open: decoder as its own program, NEON, scaling outside the hand-over, data limit.
+
 ## beta.31 – 2026-12-25 – Menü im Radio und Titelbild im Kombi (Versuch)
 Nur am Rechner geprüft, in keinem Radio gelaufen.
 - **Menü:** Im Hauptmenü des Radios erscheint eine Kachel „CarPlay AID“ mit den Seiten Kombi-Anzeige, Pfeile, Musik, Versuche, Installiert und Zustand. Speichern schreibt nur Dateien im Arbeitsspeicher und `/persistence/mst2-eu-menu.conf`; keine Systemdatei, kein Neustart. Nur für den HMI-Stand `H29.319.115` mit 800×480. Der Menü-Quelltext stammt aus `tetesh/mst2-delphi-mod` und liegt getrennt in `third_party/tetesh-mod-menu/` unter **PolyForm Noncommercial 1.0.0**; das HMI-Jar ist damit als Ganzes nur nicht gewerblich nutzbar (siehe `NOTICE`).

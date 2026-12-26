@@ -84,3 +84,8 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 # the numbers of the phone's stream from its sequence parameter set: profile, flags, level, size after cropping, reference pictures (beta.26)
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.phone_sps" "$HERE/test/phone_sps_host.c"
 "$OUT.phone_sps"
+# the decoder's own memory layer (feed/ve_mem.c) and the range change of the factory-encoder feed (beta.32)
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -o "$OUT.vemem" "$HERE/feed/ve_mem.c" "$HERE/test/vemem_host.c"
+"$OUT.vemem"
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -DDCC_VEFEED_HOST -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.vefeed_range" "$HERE/src/ve_feed.c" "$HERE/../video/src/dcc_nv12.c" "$HERE/test/vefeed_range_host.c"
+"$OUT.vefeed_range"
