@@ -6,6 +6,20 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## AID2 fork – 2026-12-27 – cluster 10.25" (`2G0 920 790 B`), based on beta.34
+
+First version of this fork that is in use in a car (one car, see [README.md](README.md)). Changes against beta.34:
+
+- **Picture:** window 1010×376, copied 1:1; the phone's stream can be passed through without conversion; a picture that has gone silent is asked for again; the receive limiter is on (6000 kbit/s).
+- **Decoder:** NEON routines on, own colour conversion, lower priority than CarPlay; it rests when the cluster shows no CarPlay map.
+- **Map settings** reach the phone while it is connected (`showUI` with the id of the cluster display, then one key frame). Zoom and view from the steering wheel.
+- **Arrows and texts** also without the CarPlay map; long instructions in parts.
+- **Music:** cover art (picture server `4700002`), CarPlay on the MEDIA screen, play and pause as buttons of the radio's HID device, change between phone, CD and radio.
+- **CarPlay screen** opens only when connecting, with the APP key and from the menu.
+- **Menu:** Polish, fewer entries, saving logs to the card, entry stays after voice control.
+- **Protection:** a short start that ends with the ignition does not count as a failure; the log of the iAP2 driver is emptied at 4 MB; record of the last two drives in `/persistence`, 200 KB at most.
+- **Build:** `-mno-unaligned-access` for all libraries (needed: without it neither the factory navigation nor CarPlay started), `native/delphi-qnx/build_all.sh`, `tools/qnx-toolchain`, `tools/hmi-classpath.py`.
+
 ## beta.34 – 2026-12-26 – Decoder als eigenes Programm, Teststufen mit Ergebnisliste / decoder as its own program, test stages with a result list
 
 **Deutsch:** Nur am Rechner geprüft, nicht im Auto. Das Decoder-Programm ist in keinem Radio gelaufen.

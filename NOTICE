@@ -168,3 +168,27 @@ Required Notice: Copyright (c) 2026 tetesh (https://github.com/tetesh)
 
 The HMI jar built from this repository contains that code. The jar as a whole
 may therefore be used for noncommercial purposes only.
+
+----------------------------------------------------------------------------
+This fork (AID 2, 10.25")
+----------------------------------------------------------------------------
+
+Fork of https://github.com/Matze89x/mst2d-carplay-aid, state 9510d15 (beta.34),
+MIT licence. The changes of this fork are under the same MIT licence, except:
+
+  - changes in third_party/tetesh-mod-menu: PolyForm Noncommercial 1.0.0, like
+    the folder itself (see above).
+  - native/delphi-qnx/feed/ffmpeg-6.1.5-arm-aligned.patch: a change to FFmpeg
+    6.1.5, LGPL-2.1-or-later like FFmpeg. Origin:
+    https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC
+    (source/ffpatch/arm-aligned.patch).
+
+native/delphi-qnx/build_all.sh downloads and builds in, none of it is stored in
+this repository:
+
+  - FFmpeg 6.1.5, LGPL-2.1-or-later, https://ffmpeg.org
+  - musl 1.2.5 (maths functions), MIT, https://musl.libc.org
+  - compiler-rt 19.1.7, Apache-2.0 with LLVM exception, https://llvm.org
+
+Whoever passes on files built with it has to meet the terms of these licences
+too, for FFmpeg by offering the changed source.
