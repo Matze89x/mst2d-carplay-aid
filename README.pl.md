@@ -45,14 +45,25 @@ Opis autora oryginału jest w [README.upstream.md](README.upstream.md) (po niemi
 Potrzebujesz:
 
 1. Dokładnie takiego radia, firmware'u i zegarów jak w tabeli.
-2. **Działającego dostępu root do radia** (Telnet albo port szeregowy). Ten projekt niczego nie odblokowuje.
+2. **Radia, które uruchamia `delphi.sh` z karty SD** (na przykład po aktywatorze Congo & Duke), albo działającego dostępu root. Ten projekt niczego nie odblokowuje.
 3. Własnej kopii firmware'u `MST2_EU_VW_P0879D`. Tutaj go nie ma i proszę o niego nie pytać.
 4. Karty SD w formacie FAT32, na której radio może zapisywać, i stabilnego zasilania podczas instalacji.
 5. Wypróbowanego wcześniej sposobu na przywrócenie radia.
 
-**Gotowych paczek nie ma.** Paczka zawiera zmienione pliki firmware'u VW, więc każdy musi zbudować własną.
+## Prosty sposób: ZIP z wydania
 
-## Budowanie
+Niczego nie trzeba kompilować. Cztery pliki na karcie to zmienione pliki firmware'u VW, których nie wolno rozdawać, dlatego tworzy je strona w Twojej
+przeglądarce, z Twojego własnego firmware'u:
+
+1. Pobierz `mst2d-carplay-aid2-….zip` z [wydań](https://github.com/orzech1994/mst2d-carplay-aid/releases) i rozpakuj go.
+2. Otwórz `make-card.html` w Chrome, Edge albo Firefox. Strona działa bez internetu i niczego nie wysyła.
+3. Wpisz numer części zegarów i wskaż pliki `EXTBIN_APPS.bin` i `STDF.bin` ze swojego firmware'u. Strona podaje, w których są folderach.
+4. Rozpakuj zapisany `aid2-sd-card.zip` na kartę SD i przejdź do [instalacji](#instalacja).
+
+Strona porównuje oba pliki ze znanymi sumami kontrolnymi. Nie sprawdzi, czy numer zegarów jest prawdziwy.
+**Gotowej karty nie przekazuj dalej.**
+
+## Samodzielne budowanie
 
 Sprawdzone na Debianie 13 (także jako WSL w Windows) z clang 19 i z Javą 8. QNX SDK nie jest potrzebne.
 
@@ -84,28 +95,40 @@ node tools/build-stage.cjs targets/MST2_EU_VW_P0879D.json "$APPS" "$FW/AP_ZR_NAV
 `--start-path=kette` jest potrzebne do strzałek. Krok 4 porównuje Twój firmware ze znanymi sumami kontrolnymi i przerywa przy każdej różnicy.
 Ścieżka repozytorium nie może zawierać spacji. Jeśli zawiera, podaj skryptowi `build_all.sh` inny folder roboczy.
 
+ZIP do wydania tworzy `node tools/release/make-release.cjs build/native hmi/build/mst2-eu-rgi-hmi.jar build/release`.
+
 Testy na komputerze: `npm test`, `sh native/delphi-qnx/host_test.sh`, `sh hmi/test.sh "$JDK8"`. `tools/rehearse-install.sh` ćwiczy instalację
 i odinstalowanie na kopii plików, bez radia.
 
 ## Instalacja
 
-1. Skopiuj **zawartość** folderu `build/package` na kartę SD.
-2. Włóż kartę do radia, zaloguj się jako root i znajdź kartę poleceniem `mount`. Odłącz iPhone'a.
-3. Samo sprawdzenie, nic nie zmienia: `ksh /sciezka/do/karty/install.sh --check`
-4. Instalacja: `ksh /sciezka/do/karty/install.sh`
-5. Poczekaj na komunikat o udanej instalacji i uruchom radio ponownie.
+**Z aktywatorem, który uruchamia `delphi.sh`** (karta z ZIP-a):
 
-Instalator robi kopię czterech plików, które zmienia: w radiu i w folderze `sd-backup` na karcie. **Zachowaj `sd-backup`.**
-Po kilku nieudanych startach mod sam się wyłącza ([docs/SCHUTZ.md](docs/SCHUTZ.md)). W moim aucie ten sam instalator uruchamiał skrypt z karty. Ręczne kroki
-pochodzą z oryginalnego projektu.
+1. `delphi.sh` i folder `mod` mają leżeć bezpośrednio na karcie. Odłącz iPhone'a, włóż kartę i włącz radio.
+2. Zielony ekran: zainstalowane. Wyjmij kartę i uruchom radio ponownie. Czerwony ekran: nie zainstalowano, powód jest na karcie w `status/log.txt`.
+   Przed kolejną próbą usuń folder `status`.
+
+Jeśli karta zostanie w radiu, nic więcej się nie dzieje. Wcześniejsza wersja moda jest wymieniana, a ustawienia menu zostają.
+
+**Z dostępem root:**
+
+1. Włóż kartę (z ZIP-a: folder `mod`, zbudowana samodzielnie: zawartość `build/package`), zaloguj się i znajdź ją poleceniem `mount`. Odłącz iPhone'a.
+2. Samo sprawdzenie, nic nie zmienia: `ksh install.sh --check` w tym folderze.
+3. Instalacja: `ksh install.sh`. Poczekaj na komunikat o udanej instalacji i uruchom radio ponownie.
+
+Instalator robi kopię czterech plików, które zmienia: w radiu i w folderze `sd-backup` obok siebie na karcie. **Zachowaj `sd-backup`.**
+Po kilku nieudanych startach mod sam się wyłącza ([docs/SCHUTZ.md](docs/SCHUTZ.md)).
 
 Potem podłącz iPhone'a, otwórz aplikację z mapą i wybierz widok mapy w zegarach. Najpłynniejszy obraz mam z opcją „Obraz bez przeliczania” i 15 obrazami na
 sekundę (menu „CarPlay AID”, „Obraz i płynność”).
 
 ## Odinstalowanie
 
-`ksh /sciezka/do/karty/uninstall.sh`, a potem ponowne uruchomienie radia. Skrypt przywraca oryginalne pliki, sprawdza je i usuwa wszystko, co należy do moda.
-Jeśli radio nie uruchamia się poprawnie, ale dostęp root działa, zacznij od tego.
+- **Z aktywatorem:** na tej samej karcie utwórz folder o nazwie `uninstall`, włóż ją i włącz radio. Po zielonym ekranie wyjmij kartę i uruchom radio ponownie.
+- **Z dostępem root:** `ksh uninstall.sh` w tym samym folderze co `install.sh`, a potem ponowne uruchomienie radia.
+
+Skrypt przywraca oryginalne pliki, sprawdza je i usuwa wszystko, co należy do moda. Jeśli radio nie uruchamia się poprawnie, ale dostęp root działa,
+zacznij od tego.
 
 ## Problemy
 

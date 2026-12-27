@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SD card for the CarPlay map (AID 2, 10.25")</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f8;--card:#fff;--ink:#1b1f24;--soft:#56606b;--line:#d5dadf;--act:#0b5cad;--actink:#fff;--bad:#a32020;--badbg:#fdeeee;--good:#1d6b36;--goodbg:#eaf6ee}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1d2125;--ink:#e8ebee;--soft:#a2acb6;--line:#363d44;--act:#69aef2;--actink:#0c1a28;--bad:#ff9c9c;--badbg:#3a1f1f;--good:#8fd6a6;--goodbg:#1c3324}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 60px}header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 8px}h2{font-size:1.1rem;margin:0 0 10px}p{margin:0 0 12px}.soft{color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:18px}
+.warn{border-color:var(--bad);background:var(--badbg)}label{display:block;font-weight:600;margin-bottom:4px}label.tick{font-weight:400;display:flex;gap:10px;margin:12px 0 0}label.tick input{width:20px;height:20px;flex:none;margin-top:3px}
+input[type=text],input[type=file]{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+code{font:.88em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.field+.field{margin-top:16px}.field p{margin:0 0 6px;font-size:.92rem}
+button{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--act);background:var(--act);color:var(--actink);cursor:pointer}button.plain{background:none;color:var(--act);padding:6px 12px;white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--act);outline-offset:2px}progress{width:100%;margin-top:14px}
+#result{margin-top:14px;padding:12px 14px;border-radius:8px}#result.bad{background:var(--badbg);color:var(--bad)}#result.good{background:var(--goodbg);color:var(--good)}ol{padding-left:22px;margin:0}li{margin-bottom:8px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1 data-t="title"></h1><button class="plain" id="language" type="button"></button></header>
+<p class="soft" data-t="lead"></p>
+<section class="warn"><h2 data-t="warnTitle"></h2><p data-t="warn"></p><p data-t="warn2" style="margin:0"></p></section>
+<form id="form">
+<section>
+<h2 data-t="s1"></h2>
+<div class="field"><label for="cluster" data-t="cluster"></label><p class="soft" data-t="clusterHelp"></p><input id="cluster" type="text" autocomplete="off" spellcheck="false" required></div>
+<label class="tick"><input type="checkbox" id="ready" required><span data-t="ready"></span></label>
+</section>
+<section>
+<h2 data-t="s2"></h2>
+<p data-t="fw"></p>
+<div class="field"><label for="extbin">EXTBIN_APPS.bin</label><p class="soft"><code>STD2Nav_EU_VW / MMC01 / EXTBIN_APPS / 1 / default</code></p><input id="extbin" type="file" accept=".bin" required></div>
+<div class="field"><label for="stdf">STDF.bin</label><p class="soft"><code>STD2Nav_EU_VW / AP_ZR_NAV2 / STDF / 1 / default</code></p><input id="stdf" type="file" accept=".bin" required></div>
+</section>
+<section>
+<h2 data-t="s3"></h2>
+<button id="go" type="submit" data-t="go"></button>
+<progress id="bar" max="1" value="0" hidden></progress>
+<div id="result" role="status" hidden></div>
+</section>
+</form>
+<section><h2 data-t="s4"></h2><ol id="steps"></ol></section>
+<section><h2 data-t="s5"></h2><ol id="off"></ol></section>
+</main>
+<script>
+/*BUNDLE*/
+const TEXT = {
+en: { other: 'Polski', title: 'SD card for the CarPlay map in the 10.25" cluster', lead: 'This page builds the files for your SD card from your own firmware. It works without internet, and nothing leaves your computer.',
+ warnTitle: 'Test version, tried in one car', warn: 'VW Polo GTI 2019, radio 3Q0 035 864 C with firmware MST2_EU_VW_P0879D (STD2Nav), cluster 2G0 920 790 B. The mod changes system files of the radio. It can leave you with a radio that does not start. There is no warranty.',
+ warn2: 'Do not pass on the finished card files: they contain changed files of the VW firmware.',
+ s1: '1. Your car', cluster: 'Part number of the cluster', clusterHelp: 'Read it with a diagnostic tool (OBDeleven, VCDS) in module 17. Do not copy it from this page: with another cluster the picture will not fit.',
+ ready: 'My radio runs delphi.sh from the SD card (activator) or I have a root shell, and I know how to restore my radio.',
+ s2: '2. Two files of your firmware', fw: 'From your copy of MST2_EU_VW_P0879D. The files exist several times in it, so take them from exactly these folders:',
+ s3: '3. Build', go: 'Create the files for the card', busy: 'Working, this can take a minute …', s4: '4. Install', s5: 'Remove the mod',
+ done: 'Done. The browser has saved aid2-sd-card.zip. Go on with step 4.',
+ steps: ['Format an SD card with FAT32 and extract aid2-sd-card.zip onto it. The file delphi.sh and the folder mod must be directly on the card, not in another folder.', 'Unplug the iPhone. Put the card into the radio and switch the radio on, with a stable power supply.', 'Wait. With the activator the installation starts by itself. Green screen: done. Red screen: not installed; the reason is in the file status/log.txt on the card. For another try delete the folder status, never the folder mod.', 'Take the card out and restart the radio. Connect the iPhone, open a map app and choose the map view in the cluster.', 'Keep the card with the folder mod: it holds the backup of your radio files.', 'With a root shell instead of the activator: run "ksh install.sh --check" in the folder mod, then "ksh install.sh".'],
+ off: ['Create a new folder named uninstall on the same card.', 'Put the card in and switch the radio on. After the green screen take the card out and restart the radio.', 'With a root shell: run "ksh uninstall.sh" in the folder mod.'],
+ cluster_: 'This package is not made for this cluster. No files were created.', stdf: 'This is not the right STDF.bin. Take it from the folder shown above, from P0879D.', extbin: 'This is not the right EXTBIN_APPS.bin. Take it from the folder shown above, from P0879D.', archive: 'EXTBIN_APPS.bin cannot be read. Is the file complete, and is it the right one?', old: 'This browser is too old. Use a current Chrome, Edge or Firefox.', error: 'Something went wrong: ' },
+pl: { other: 'English', title: 'Karta SD z mapą CarPlay do zegarów 10,25"', lead: 'Ta strona przygotowuje pliki na kartę SD z Twojego własnego firmware\'u. Działa bez internetu i niczego nie wysyła z komputera.',
+ warnTitle: 'Wersja testowa, sprawdzona w jednym aucie', warn: 'VW Polo GTI 2019, radio 3Q0 035 864 C z firmware\'em MST2_EU_VW_P0879D (STD2Nav), zegary 2G0 920 790 B. Mod zmienia pliki systemowe radia. Po błędzie radio może się nie uruchomić. Nie ma żadnej gwarancji.',
+ warn2: 'Gotowych plików z karty nie przekazuj dalej: zawierają zmienione pliki firmware\'u VW.',
+ s1: '1. Twoje auto', cluster: 'Numer części zegarów', clusterHelp: 'Odczytaj go diagnostyką (OBDeleven, VCDS) w module 17. Nie przepisuj numeru z tej strony: w innych zegarach obraz nie będzie pasował.',
+ ready: 'Moje radio uruchamia delphi.sh z karty SD (aktywator) albo mam dostęp root i wiem, jak przywrócić radio.',
+ s2: '2. Dwa pliki z firmware\'u', fw: 'Z Twojej kopii MST2_EU_VW_P0879D. Te pliki są w niej w kilku miejscach, więc weź je dokładnie z tych folderów:',
+ s3: '3. Przygotowanie', go: 'Przygotuj pliki na kartę', busy: 'Pracuję, to może potrwać minutę …', s4: '4. Instalacja', s5: 'Odinstalowanie',
+ done: 'Gotowe. Przeglądarka zapisała plik aid2-sd-card.zip. Przejdź do punktu 4.',
+ steps: ['Sformatuj kartę SD w FAT32 i rozpakuj na nią aid2-sd-card.zip. Plik delphi.sh i folder mod mają leżeć bezpośrednio na karcie, a nie w dodatkowym folderze.', 'Odłącz iPhone\'a. Włóż kartę i włącz radio, przy stabilnym zasilaniu.', 'Poczekaj. Z aktywatorem instalacja zaczyna się sama. Zielony ekran: gotowe. Czerwony ekran: nie zainstalowano, powód jest na karcie w pliku status/log.txt. Przed kolejną próbą usuń folder status, a nigdy folder mod.', 'Wyjmij kartę i uruchom radio ponownie. Podłącz iPhone\'a, otwórz aplikację z mapą i wybierz widok mapy w zegarach.', 'Zachowaj kartę z folderem mod: jest w nim kopia plików Twojego radia.', 'Jeśli zamiast aktywatora masz dostęp root: w folderze mod uruchom „ksh install.sh --check”, a potem „ksh install.sh”.'],
+ off: ['Na tej samej karcie utwórz nowy folder o nazwie uninstall.', 'Włóż kartę i włącz radio. Po zielonym ekranie wyjmij kartę i uruchom radio ponownie.', 'Z dostępem root: w folderze mod uruchom „ksh uninstall.sh”.'],
+ cluster_: 'Ta paczka nie jest do tych zegarów. Nie utworzono żadnych plików.', stdf: 'To nie jest właściwy STDF.bin. Weź go z folderu podanego wyżej, z P0879D.', extbin: 'To nie jest właściwy EXTBIN_APPS.bin. Weź go z folderu podanego wyżej, z P0879D.', archive: 'Nie da się odczytać EXTBIN_APPS.bin. Czy plik jest cały i czy to właściwy plik?', old: 'Ta przeglądarka jest za stara. Użyj aktualnej wersji Chrome, Edge albo Firefox.', error: 'Coś poszło nie tak: ' } };
+const $ = (id) => document.getElementById(id);
+let lang = (navigator.language || '').toLowerCase().startsWith('pl') ? 'pl' : 'en', shown = null;
+function say(kind, key, more = '') { shown = [kind, key, more]; const r = $('result'); r.hidden = false; r.className = kind; r.textContent = TEXT[lang][key] + more; }
+function paint() {
+  const t = TEXT[lang]; document.documentElement.lang = lang; document.title = t.title; $('language').textContent = t.other;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t[e.dataset.t];
+  for (const id of ['steps', 'off']) $(id).replaceChildren(...t[id].map((line) => { const li = document.createElement('li'); li.textContent = line; return li; }));
+  if (shown) say(...shown);
+}
+$('language').addEventListener('click', () => { lang = lang === 'pl' ? 'en' : 'pl'; paint(); });
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (typeof DecompressionStream === 'undefined') { say('bad', 'old'); return; }
+  $('go').disabled = true; $('bar').hidden = false; $('bar').value = 0; say('', 'busy');
+  try {
+    const files = await makeCard($('extbin').files[0], $('stdf').files[0], $('cluster').value, (part) => { $('bar').value = part; });
+    const link = document.createElement('a'), address = URL.createObjectURL(zip(files));
+    link.href = address; link.download = 'aid2-sd-card.zip'; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(address), 60000);
+    say('good', 'done');
+  } catch (error) {
+    const code = error.code === 'cluster' ? 'cluster_' : ['stdf', 'extbin', 'archive'].includes(error.code) ? error.code : 'error';
+    say('bad', code, code === 'error' ? error.message : '');
+  }
+  $('go').disabled = false; $('bar').hidden = true;
+});
+paint();
+</script>
+</body>
+</html>

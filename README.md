@@ -45,14 +45,25 @@ Matze's own description is in [README.upstream.md](README.upstream.md); where th
 You need:
 
 1. The exact radio, firmware and cluster from the table above.
-2. **A working root shell on the radio** (Telnet or serial). This project does not unlock anything.
+2. **A radio that runs `delphi.sh` from the SD card** (for example after the Congo & Duke activator), or a working root shell. This project does not unlock anything.
 3. Your own copy of the firmware `MST2_EU_VW_P0879D`. No firmware is included here, and please do not ask for it.
 4. A FAT32 SD card that the radio can write to, and a stable power supply while you install.
 5. A way to restore the radio that you have tried before.
 
-There are **no ready-made packages**. A package contains changed files of the VW firmware, so everyone has to build their own.
+## Easy way: the release ZIP
 
-## Build
+You do not have to compile anything. Four files on the card are changed files of the VW firmware and may not be shared, so a page in your browser makes
+them from your own firmware:
+
+1. Download `mst2d-carplay-aid2-….zip` from the [releases](https://github.com/orzech1994/mst2d-carplay-aid/releases) and extract it.
+2. Open `make-card.html` in Chrome, Edge or Firefox. It works without internet and sends nothing.
+3. Enter the part number of your cluster and choose `EXTBIN_APPS.bin` and `STDF.bin` from your firmware. The page says in which folders they are.
+4. Extract the saved `aid2-sd-card.zip` onto the SD card and go on with [Install](#install).
+
+The page checks both files against the known checksums. It cannot check whether the number of the cluster is true.
+**Do not pass on the finished card.**
+
+## Build it yourself
 
 Tested on Debian 13 (also as WSL on Windows) with clang 19, and with Java 8. You do not need the QNX SDK.
 
@@ -84,28 +95,39 @@ node tools/build-stage.cjs targets/MST2_EU_VW_P0879D.json "$APPS" "$FW/AP_ZR_NAV
 `--start-path=kette` is needed for the arrows. Step 4 compares your firmware with the known checksums and stops if anything differs.
 The path of the repository must not contain spaces; otherwise give `build_all.sh` another work folder.
 
+To make a release ZIP: `node tools/release/make-release.cjs build/native hmi/build/mst2-eu-rgi-hmi.jar build/release`.
+
 Tests on the computer: `npm test`, `sh native/delphi-qnx/host_test.sh`, `sh hmi/test.sh "$JDK8"`. `tools/rehearse-install.sh` tries install and
 uninstall on a copy of the files, without a radio.
 
 ## Install
 
-1. Copy the **contents** of `build/package` to the SD card.
-2. Put the card into the radio, log in as root and find the card with `mount`. Unplug the iPhone.
-3. Check only, this changes nothing: `ksh /path/to/card/install.sh --check`
-4. Install: `ksh /path/to/card/install.sh`
-5. Wait for the message that the installation was successful, then restart the radio.
+**With an activator that starts `delphi.sh`** (card from the release ZIP):
 
-The installer backs up the four files it changes, on the radio and in the folder `sd-backup` on the card. **Keep `sd-backup`.**
-After several failed starts the mod switches itself off ([docs/SCHUTZ.md](docs/SCHUTZ.md)). In my car a script on the card started this same installer; the steps
-by hand are the ones of the original project.
+1. `delphi.sh` and the folder `mod` must be directly on the card. Unplug the iPhone, put the card in and switch the radio on.
+2. Green screen: installed. Take the card out and restart the radio. Red screen: not installed; the reason is in `status/log.txt` on the card.
+   For another try delete the folder `status`.
+
+If the card stays in the radio, nothing more happens. An earlier version of the mod is replaced and the menu settings stay.
+
+**With a root shell:**
+
+1. Put the card in (from the ZIP: folder `mod`; built yourself: contents of `build/package`), log in and find the card with `mount`. Unplug the iPhone.
+2. Check only, this changes nothing: `ksh install.sh --check` in that folder.
+3. Install: `ksh install.sh`. Wait for the message that the installation was successful, then restart the radio.
+
+The installer backs up the four files it changes, on the radio and in the folder `sd-backup` next to it on the card. **Keep `sd-backup`.**
+After several failed starts the mod switches itself off ([docs/SCHUTZ.md](docs/SCHUTZ.md)).
 
 Then connect the iPhone, open a map app and choose the map view in the cluster. For the smoothest picture I use "Picture directly, no conversion" and
 15 pictures per second (menu "CarPlay AID", "Picture and speed").
 
 ## Uninstall
 
-`ksh /path/to/card/uninstall.sh`, then restart the radio. It puts back the original files, checks them and removes everything of the mod. If the radio does
-not start properly but the root shell works, run this first.
+- **With an activator:** create a folder named `uninstall` on the same card, put it in and switch the radio on. After the green screen take the card out and restart.
+- **With a root shell:** `ksh uninstall.sh` in the same folder as `install.sh`, then restart the radio.
+
+It puts back the original files, checks them and removes everything of the mod. If the radio does not start properly but the root shell works, run this first.
 
 ## Problems
 
