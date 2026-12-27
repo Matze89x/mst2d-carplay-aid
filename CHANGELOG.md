@@ -19,7 +19,7 @@ First version of this fork that is in use in a car (one car, see [README.md](REA
 - **Menu:** Polish, fewer entries, saving logs to the card, entry stays after voice control.
 - **Protection:** a short start that ends with the ignition does not count as a failure; the log of the iAP2 driver is emptied at 4 MB; record of the last two drives in `/persistence`, 200 KB at most.
 - **Build:** `-mno-unaligned-access` for all libraries (needed: without it neither the factory navigation nor CarPlay started), `native/delphi-qnx/build_all.sh`, `tools/qnx-toolchain`, `tools/hmi-classpath.py`.
-- **Release ZIP:** `tools/release`: a page for the browser that makes the SD card from the own firmware, and a `delphi.sh` for radios that start it from the card. Checked on a computer, not yet in a car.
+- **Release ZIP:** `tools/release`: a page for the browser that makes the SD card from the own firmware, and a `delphi.sh` for radios that start it from the card.
 
 ## beta.34 – 2026-12-26 – Decoder als eigenes Programm, Teststufen mit Ergebnisliste / decoder as its own program, test stages with a result list
 
