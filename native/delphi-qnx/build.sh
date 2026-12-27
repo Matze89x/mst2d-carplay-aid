@@ -4,7 +4,8 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT=${OUT:-"$HERE/build"}
 CLANG=${CLANG:-clang}
 LLD=${LLD:-ld.lld}
-CFLAGS="--target=armv7a-none-eabi -marm -mfloat-abi=soft -fPIC -Os -ffreestanding -nostdlib -fno-stack-protector -fno-builtin -fvisibility=hidden -std=c99 -Wall -Wextra -Werror -I$HERE/include -I$HERE/../rgi/include -I$HERE/../video/include"
+# -mno-unaligned-access: the radio faults on accesses to addresses that are not aligned; without it neither the factory navigation nor CarPlay started
+CFLAGS="--target=armv7a-none-eabi -mno-unaligned-access -marm -mfloat-abi=soft -fPIC -Os -ffreestanding -nostdlib -fno-stack-protector -fno-builtin -fvisibility=hidden -std=c99 -Wall -Wextra -Werror -I$HERE/include -I$HERE/../rgi/include -I$HERE/../video/include"
 # The factory-encoder feed (src/ve_feed.c, a decoder object built by feed/build_decoder.sh from FFmpeg) is built in only when FEED_OBJ names that object;
 # without it the build is the one of beta.27 and the repository needs no third-party library.
 FEED_OBJ=${FEED_OBJ:-}
