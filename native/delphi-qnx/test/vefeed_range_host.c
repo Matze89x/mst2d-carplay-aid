@@ -12,7 +12,7 @@ static uint32_t clk = 5000u, produce;
 static uint32_t clock_now(void) { return clk; }
 /* stands in for the factory encoder: answers { picture number, bytes taken, bytes produced } */
 static int real_ve(void *c, uint32_t *r, void *p, uint32_t t) { uint32_t *rsp = p; (void)c; (void)t; if (rsp) { rsp[0] = r[0]; rsp[1] = r[2]; rsp[2] = produce; } return 0; }
-enum { W = 800, H = 480, STRIDE = 1024 };
+enum { W = 1010, H = 376, STRIDE = 1024 };
 static uint8_t y[W * H], u[W * H / 4], v[W * H / 4];
 static int run(uint8_t luma, uint8_t cb, uint8_t cr, uint32_t full, uint8_t want_y, uint8_t want_u, uint8_t want_v)
 {
@@ -47,13 +47,46 @@ static int from_program(void)
     if (buf[STRIDE * 200 + 400] != 0x77) { printf("program: buffer touched without a picture\n"); ++bad; }
     memset(block.pic[1], 99, sizeof block.pic[1]); block.ready = 1; block.published = 1;
     dcc_vefeed_host_call(0, req, rsp, 0);
-    if (buf[STRIDE * 200 + 400] != 99 || buf[STRIDE * 200 + 799] != 99 || buf[STRIDE * 200 + 800] != 0x77) { printf("program: picture not copied row by row\n"); ++bad; }
+    if (buf[STRIDE * 200 + 400] != 99 || buf[STRIDE * 200 + 1009] != 99 || buf[STRIDE * 200 + 1010] != 0x77) { printf("program: picture not copied row by row\n"); ++bad; }
     if (block.held != 1 || block.reading != -1 || dcc_vefeed_get_stats()->put_extern != before + 1u) { printf("program: marks wrong\n"); ++bad; }
     block.ready = 7;                                                          /* a broken index is never used */
     memset(buf, 0x77, bytes);
     dcc_vefeed_host_call(0, req, rsp, 0);
     if (buf[STRIDE * 200 + 400] != 0x77) { printf("program: broken index used\n"); ++bad; }
     dcc_vefeed_share(NULL);
+    free(buf);
+    return bad;
+}
+/* the test picture: bars without any phone picture, nothing written beside the window, off again on demand */
+static int test_picture(void)
+{
+    size_t bytes = (size_t)STRIDE * H * 3 / 2;
+    uint8_t *buf = malloc(bytes + 64);
+    uint32_t req[5] = {1, 16, 0, 0, 0};
+    int bad = 0, i;
+    req[2] = (uint32_t)bytes; memset(buf, 0x77, bytes + 64); dcc_vefeed_host_base = buf - 16;
+    dcc_vefeed_enable(0); dcc_vefeed_test(1);
+    for (i = 0; i < 300; ++i) dcc_vefeed_host_call(0, req, 0, 0);
+    for (i = 0; i < 8; ++i) if (buf[STRIDE * 100 + 126 * i + 100] == 0x77 || (i && buf[STRIDE * 300 + 126 * i + 100] == buf[STRIDE * 300 + 126 * i - 26])) { printf("test picture: bar %d\n", i); ++bad; }
+    if (buf[STRIDE * 375 + 1010] != 0x77 || buf[STRIDE * (H * 3 / 2 - 1) + 1010] != 0x77 || buf[bytes] != 0x77 || buf[STRIDE * (H * 3 / 2 - 1) + 1009] != 128) { printf("test picture: edges\n"); ++bad; }
+    if (dcc_vefeed_get_stats()->put_test != 300u) { printf("test picture: count\n"); ++bad; }
+    dcc_vefeed_test(0); memset(buf, 0x77, bytes); dcc_vefeed_host_call(0, req, 0, 0);
+    if (buf[STRIDE * 100 + 100] != 0x77) { printf("test picture: does not go off\n"); ++bad; }
+    dcc_vefeed_enable(1); free(buf);
+    return bad;
+}
+/* a picture that stands: sign of life keeps it, silence gives the map back */
+static int standing(void)
+{
+    size_t bytes = (size_t)STRIDE * H * 3 / 2;
+    uint8_t *buf = malloc(bytes);
+    uint32_t req[5] = {1, 16, 0, 0, 0};
+    int bad, i;
+    bad = run(70, 128, 128, 0, 70, 128, 128);
+    req[2] = (uint32_t)bytes; dcc_vefeed_host_base = buf - 16;
+    for (i = 0; i < 20; ++i) { clk += 1000u; dcc_vefeed_alive(clk); clk += 900u; memset(buf, 0x77, bytes); dcc_vefeed_host_call(0, req, 0, 0); if (buf[STRIDE * 200 + 400] != 70) { printf("standing picture lost\n"); ++bad; break; } }
+    clk += 5000u; memset(buf, 0x77, bytes); dcc_vefeed_host_call(0, req, 0, 0);
+    if (buf[STRIDE * 200 + 400] != 0x77) { printf("dead phone: picture stays\n"); ++bad; }
     free(buf);
     return bad;
 }
@@ -92,6 +125,8 @@ int main(void)
     bad += run(61, 128, 128, 0, 61, 128, 128);
     bad += from_program();
     bad += run(62, 128, 128, 0, 62, 128, 128);          /* and the decoder inside the process works again */
+    bad += test_picture();
+    bad += standing();
     if (!dcc_vefeed_get_stats()->gap_count && !dcc_vefeed_get_stats()->put) { printf("no puts\n"); ++bad; }
     printf(bad ? "vefeed range FAILED: %d\n" : "vefeed range ok\n", bad);
     return bad ? 1 : 0;

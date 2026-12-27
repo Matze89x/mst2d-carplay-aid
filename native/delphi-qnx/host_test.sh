@@ -50,6 +50,10 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-prote
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -DNO_CLOCK \
   -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_carrier_noclock" "$HERE/test/gate_carrier_host.c" $GATE_SRC
 "$OUT.gate_carrier_noclock"
+# AID2 build: the same with the way through the factory encoder (stand-in decoder): when the phone's pictures are decoded and when the part rests
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -Wno-unused-function -DDCC_FEED \
+  -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_feed" "$HERE/test/gate_carrier_host.c" $GATE_SRC
+"$OUT.gate_feed"
 # the check of the CarPlay target and the reason it records (beta.16): hosted libc, fake dlsym over a buffer
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -I"$HERE/../rgi/include" -I"$HERE/../video/include" -o "$OUT.airplay" "$HERE/test/airplay_target_host.c"
 "$OUT.airplay"
@@ -66,6 +70,18 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 # day/night of the second display (setNightMode): when it is sent, retries, limits, switch
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.night" "$HERE/test/night_host.c"
 "$OUT.night"
+# the colour test of the menu over the real hook (AID2 build)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -nostdlib -static -fno-stack-protector -Wall -Wextra -Werror -Wno-unused-function -I"$HERE/include" -I"$HERE/../rgi/include" -I"$HERE/../video/include" -Wl,--unresolved-symbols=ignore-all -o "$OUT.colour" "$HERE/test/colour_host.c"
+"$OUT.colour"
+# AID2 build: a picture that stands still: when the phone is asked, when the map counts as lost
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.silence" "$HERE/test/silence_host.c"
+"$OUT.silence"
+# the zoom keys of the steering wheel for the phone's map (changeMapZoomLevel)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.zoom" "$HERE/test/zoom_host.c"
+"$OUT.zoom"
+# play and pause for the phone: the changed descriptor of the button device, press and release
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.playkey" "$HERE/test/playkey_host.c"
+"$OUT.playkey"
 # the rate limiter of the stream receiver: the bucket arithmetic and the budget file
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.ratelimit" "$HERE/test/ratelimit_host.c"
 "$OUT.ratelimit"

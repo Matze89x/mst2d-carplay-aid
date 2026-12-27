@@ -24,12 +24,22 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/VideoLease.java" \
   "$HERE/src/mst2/eu/cluster/InstructionsFile.java" \
   "$HERE/src/mst2/eu/cluster/HmiTrace.java" \
+  "$HERE/src/mst2/eu/cluster/WheelZoom.java" \
   "$HERE/src/mst2/eu/cluster/ArrowChain.java" \
   "$HERE/src/mst2/eu/cluster/NowPlaying.java" \
+  "$HERE/src/mst2/eu/cluster/TrackClock.java" \
+  "$HERE/src/mst2/eu/cluster/ViewLog.java" \
+  "$HERE/src/mst2/eu/cluster/PowerOff.java" \
+  "$HERE/src/mst2/eu/cluster/LogSaver.java" \
+  "$HERE/src/mst2/eu/cluster/DayNight.java" \
+  "$HERE/src/mst2/eu/cluster/DriveLog.java" \
+  "$HERE/src/mst2/eu/cluster/EggShow.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuSettings.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuCatalog.java" \
   "$HERE/test/mst2/eu/menu/MenuSettingsCheck.java" \
   "$HERE/test/mst2/eu/cluster/NowPlayingCheck.java" \
+  "$HERE/test/mst2/eu/cluster/WheelZoomCheck.java" \
+  "$HERE/test/mst2/eu/cluster/DailyCheck.java" \
   "$HERE/test/mst2/eu/cluster/Check.java" \
   "$HERE/test/mst2/eu/cluster/ClusterCheck.java" \
   "$HERE/test/mst2/eu/cluster/ChainCheck.java"
@@ -37,4 +47,7 @@ mkdir -p "$OUT"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.ClusterCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.ChainCheck
 "$JAVA" -cp "$OUT" mst2.eu.cluster.NowPlayingCheck
-"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.menu.MenuSettingsCheck
+if [ -f "$HERE/egg/radio.bin" ]; then mkdir -p "$OUT/mst2/eu/cluster/egg"; cp "$HERE"/egg/*.bin "$OUT/mst2/eu/cluster/egg/"; fi
+"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.DailyCheck
+"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.WheelZoomCheck
+"$JAVA" -Djava.io.tmpdir="$OUT" ${VIEWDIR:+-Dviewdir="$VIEWDIR"} -cp "$OUT" mst2.eu.menu.MenuSettingsCheck

@@ -11,6 +11,8 @@
 #define open fake_open
 #define close fake_close
 #define lseek fake_lseek
+#define fstat fake_fstat
+#define fcntl fake_fcntl
 #define write fake_write
 #define read fake_read
 #define dlopen fake_dlopen
@@ -23,6 +25,7 @@
 #define memcmp fake_memcmp
 #define strlen fake_strlen
 #endif
+#define IAP2_LOG_MOST 60000l
 #include "../src/relay.c"
 #include "../../rgi/tests/fixture_beta19.h"
 
@@ -47,7 +50,7 @@ static void num(unsigned v){char b[12];unsigned n=dcc_stage_u32(b,v);b[n]=0;out(
 #define DATA 131072
 struct ffile{char name[64];char data[DATA+1];long size;int used;unsigned truncs,writes;};
 static struct ffile files[NFILES];
-static struct{int file;long pos;int open;}fds[8];
+static struct{int file;long pos;int open,mode;}fds[8];
 static int fail_read;
 static const char *deny;           /* open() of this path fails (a marker that can not be written) */
 static const char *fail_read_of;   /* read() of this file fails */
@@ -70,11 +73,13 @@ int open(const char *path,int flags,...){
     }
     if(f<0)return -1;
     if(flags&O_TRUNC){files[f].size=0;files[f].truncs++;}
-    for(i=0;i<8;i++)if(!fds[i].open){fds[i].open=1;fds[i].file=f;fds[i].pos=0;return i;}
+    for(i=0;i<8;i++)if(!fds[i].open){fds[i].open=1;fds[i].file=f;fds[i].pos=0;fds[i].mode=flags&3;return i;}
     return -1;
 }
 int close(int fd){fds[fd].open=0;return 0;}
-off_t lseek(int fd,off_t off,int w){if(w==SEEK_END)fds[fd].pos=files[fds[fd].file].size+off;else fds[fd].pos=off;return fds[fd].pos;}
+int fstat(int fd,void *p){uint32_t *w=p;if(fd<0||fd>=8||!fds[fd].open)return -1;w[0]=77u;w[1]=0;w[2]=(uint32_t)files[fds[fd].file].size;w[4]=(uint32_t)fds[fd].file+1u;return 0;}
+int fcntl(int fd,int c,...){return c==3&&fd>=0&&fd<8&&fds[fd].open?fds[fd].mode:-1;}
+off_t lseek(int fd,off_t off,int w){if(w==SEEK_CUR)return fds[fd].pos+=off;if(w==SEEK_END)fds[fd].pos=files[fds[fd].file].size+off;else fds[fd].pos=off;return fds[fd].pos;}
 ssize_t write(int fd,const void *b,size_t n){struct ffile *f=&files[fds[fd].file];
     if(fds[fd].pos+(long)n>DATA)return -1;
     f->writes++;if(wlogn<sizeof(wlog)/sizeof(wlog[0]))wlog[wlogn++]=(int)(f-files);
@@ -193,7 +198,7 @@ static int keys_in_order(const char *t){
 }
 
 /* ================================================================================================================================= */
-static int active_after(unsigned nr){return nr>=11&&nr<=19?1:nr>=26?1:0;}
+static int active_after(unsigned nr){return nr>=7&&nr!=10;}   /* AID2 build: state 6 (nr 7, 20 to 25) is shown, the two zeros behind nr 7 are within the hold time */
 static int state_active(void){return starts(STATE,"active=1\n");}
 static int arrow_ok(void){return has(STATE,"\ntype=1\nangle=-90\nlht=0\n")&&has(STATE,"\nstep=840\n");}
 
@@ -231,7 +236,7 @@ static void replay(uint64_t start,size_t chunk,char *state_out,char *stage_out,i
         if(nr==12)EXPECT(has(STATE,"\nrtt=1020\ndest=14000\neta=1700001032\n"));
         if(nr==15)learned=1;
         if(learned&&expect_active)EXPECT(arrow_ok()&&keys_in_order(text_of(STATE)));
-        if(nr>=20&&nr<=25)EXPECT(is(STATE,"active=0\nstate=6\n"));
+        if(nr>=20&&nr<=25)EXPECT(has(STATE,"active=1\nstate=1\n")&&arrow_ok());
         if(nr==4)EXPECT(R.st.state_seq==10303u);
         if(nr==1)EXPECT(R.st.state_seq==10u);
     }
@@ -244,7 +249,7 @@ static void replay(uint64_t start,size_t chunk,char *state_out,char *stage_out,i
     EXPECT(stage_is("hidden_by_silence",0)&&stage_is("ended_by_state0",0)&&stage_is("forgotten_cache",0)&&stage_is("new_route_detected",0));
     EXPECT(stage_is("state_seq",103603161));                              /* 0 3 6 0 3 1 6 1: the last eight changes, a leading 1 keeps the 0 in front */
     EXPECT(lines_of(DCC_STAGE_EVENTS)==3&&size_of(DCC_STAGE_EVENTS)<420);  /* open, location, first message: events stay sparse */
-    EXPECT(size_of(STAGE)<1100);
+    EXPECT(size_of(STAGE)<1160);
     /* silence after the last message: shown for exactly HIDE_MS, then hidden once; it never clears the route */
     for(k=0;k<440;k++){advance(100);EXPECT(state_active());}
     advance(1000);EXPECT(state_active()&&arrow_ok());                      /* 45000 ms after the last 0x5201: still shown */
@@ -504,6 +509,50 @@ static void test_trace(void){
     }
 }
 
+/* ---- the driver log is emptied when it gets too big (log_trim) ---- */
+static int writer_fd;
+static void writer_line(void){static char noise[2000];int i;for(i=0;i<1999;i++)noise[i]='x';noise[1999]='\n';(void)write(writer_fd,noise,2000);}
+static void test_trim(void){
+    static char line[8192];size_t len;int i;long last;
+    begin(1000,1);log_create();drain();
+    len=b19_line(12,line);feed(line,len,2048);
+    check(state_active(),"trim: a route is shown");
+    writer_fd=open(INPUT,O_WRONLY);lseek(writer_fd,0,SEEK_END);
+    while(size_of(INPUT)<57000)writer_line();
+    drain();for(i=0;i<8;i++){fake_ms+=100;drain();}
+    last=size_of(INPUT);
+    check(last<60000&&!R.st.trims,"trim: below the limit nothing happens");
+    while(size_of(INPUT)<60000)writer_line();
+    drain();check(size_of(INPUT)>=60000,"trim: not while lines are coming in");
+    for(i=0;i<5;i++){fake_ms+=100;drain();}
+    check(size_of(INPUT)==0&&R.st.trims==1&&R.st.trim_failed==0,"trim: quiet: emptied");
+    check(state_active()&&R.st.resets==0,"trim: the route stays, no new session");
+    (void)write(writer_fd,line,b19_line(14,line));
+    check(size_of(INPUT)==(long)b19_line(14,line),"trim: the writer goes on at the start, no hole");
+    i=(int)R.st.applied+(int)R.st.ignored+(int)R.st.rejected;drain();
+    check(R.position==size_of(INPUT)&&(int)R.st.applied+(int)R.st.ignored+(int)R.st.rejected>i,"trim: and is read");
+    /* a message half before, half after */
+    len=b19_line(12,line);
+    while(size_of(INPUT)<60000)writer_line();
+    (void)write(writer_fd,line,len/2);drain();for(i=0;i<5;i++){fake_ms+=100;drain();}
+    check(R.st.trims==2&&size_of(INPUT)==0,"trim: emptied in the middle of a line");
+    {uint32_t n=R.st.rx_5201;(void)write(writer_fd,line+len/2,len-len/2);drain();check(R.st.rx_5201==n+1u,"trim: the message is whole all the same");}
+    /* never quiet: at twice the size it is done anyway */
+    last=0;for(i=0;i<200;i++){writer_line();fake_ms+=100;drain();writer_line();drain();if(size_of(INPUT)>last)last=size_of(INPUT);}
+    check(R.st.trims>=4&&last>=60000&&last<=124000,"trim: lines all the time: done at twice the size, again and again");
+    /* the writer is not found: nothing is touched, tried again later */
+    close(writer_fd);
+    begin(1000,1);log_create();drain();
+    writer_fd=open(INPUT,O_WRONLY);
+    while(size_of(INPUT)<62000)writer_line();
+    lseek(writer_fd,5,SEEK_SET);
+    drain();for(i=0;i<30;i++){fake_ms+=100;drain();}
+    check(size_of(INPUT)>=62000&&R.st.trims==0&&R.st.trim_failed==1,"trim: writer not at the end: left alone, counted once");
+    lseek(writer_fd,0,SEEK_END);
+    {int second=open(INPUT,O_WRONLY);lseek(second,0,SEEK_END);while(size_of(INPUT)<80000)writer_line();lseek(second,0,SEEK_END);drain();for(i=0;i<30;i++){fake_ms+=100;drain();}
+     check(size_of(INPUT)>=80000&&R.st.trims==0&&R.st.trim_failed==2,"trim: two writers: left alone");close(second);}
+    close(writer_fd);
+}
 void test_main(void){
     static char state_a[600],stage_a[2000],state_b[600],stage_b[2000];
     char line[700];size_t len;uint8_t frame[96];size_t n;unsigned i,before,writes;
@@ -667,7 +716,7 @@ void test_main(void){
     check(truncs_of(STATE)==before,"and the state file is not written at all");
     stage_flush(&R);before=truncs_of(STAGE);
     for(i=0;i<500;i++){fake_ms+=100;drain();}
-    check(truncs_of(STAGE)==before&&size_of(STAGE)<1100,"500 passes without any change: no write, and the file stays small");
+    check(truncs_of(STAGE)==before&&size_of(STAGE)<1160,"500 passes without any change: no write, and the file stays small");
     len=b19_line(12,line);feed(line,len,2048);len=b19_line(14,line);feed(line,len,2048);
     before=truncs_of(STAGE);for(i=0;i<32;i++){fake_ms+=100;drain();}
     check(truncs_of(STAGE)==before+1,"after a message: the counters are written once, at the next 1.6 s mark, then quiet");
@@ -679,6 +728,7 @@ void test_main(void){
     test_markers();
     test_switch();
     test_trace();
+    test_trim();
 
     /* ---- the thread ---- */
     thread_ok=1;check(dcc_relay_start()==0,"dcc_relay_start: 0 when the thread starts");

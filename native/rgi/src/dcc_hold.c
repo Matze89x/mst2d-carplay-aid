@@ -24,11 +24,11 @@ static unsigned evaluate(DccHold *h){
     unsigned ev=0;int want=0;
     if(h->known&&h->age_5201<=DCC_HIDE_MS){
         switch(h->state){
-        case 1:want=1;break;
+        case 1:case 6:want=1;break;   /* AID2 build: 6 (on the way to the route) is all Apple Maps sends while the car stands */
         case 5:want=h->age_state1<=DCC_REROUTE_HOLD_MS;break;
         case 2:want=h->age_arrive<=DCC_ARRIVE_SHOW_MS;break;
         case 0:want=h->zero_active&&h->age_zero<=DCC_END_HOLD_MS;break;
-        default:break;   /* 3 loading, 4 locating, 6 proceed to route: not shown, but route and cache stay */
+        default:break;   /* 3 loading, 4 locating: not shown, but route and cache stay */
         }
     }
     if(h->active&&!want){

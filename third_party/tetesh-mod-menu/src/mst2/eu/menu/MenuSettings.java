@@ -12,7 +12,8 @@ import java.util.Hashtable;
  *
  * The parts of this project read their options from small files, the RAM copy /dev/shmem/mst2-eu-<name> first, the copy in the own folder
  * /extbin/apps/mst2-eu-carplay-maps/<name> second (docs/SCHALTER.md). The menu never writes to /extbin. Save does two things:
- *   1. it writes the RAM files, so the change works at once (most options are read when the phone connects the next time);
+ *   1. it writes the RAM files, so the change works at once. What the phone hears only when it connects (NEEDS_CONNECTION) makes the menu ask the radio to
+ *      end the connection and start it again (takeReconnect);
  *   2. it writes all values to /persistence/mst2-eu-menu.conf; restore() puts them back into the RAM files at every start of the HMI.
  * The uninstall removes that file. No restart is needed or requested. */
 public final class MenuSettings {
@@ -20,36 +21,62 @@ public final class MenuSettings {
             RESTARTING = "restarting", STAGED = "staged", RECOVERY = "recovery", MANUAL = "manual",
             APPLIED_PENDING = "applied-pending", RESTART_REQUESTED = "restart-requested", ERROR = "error";
 
-    static final int TOGGLE = 0, CHOICE = 1, PRESENCE = 2;
+    static final int TOGGLE = 0, CHOICE = 1, PRESENCE = 2, VIEW = 3, FPS = 4, TEXTS = 5;
     private static final String[] LAYOUTS = {"t", "l", "r"};
-    /* Test stage of the picture decoder (docs/SCHALTER.md): 0 = automatic, 1..5 = fixed combinations, 6 = the single switches below it count. */
-    private static final String[] STAGES = {"0", "1", "2", "3", "4", "5", "6"};
-
+    /* The zoom keys of the steering wheel: normal, the other way round, off (dcc_zoom.h). */
+    private static final String[] ZOOMS = {"n", "u", "x"};
+    /* What the phone is told about the display (dcc_display.h, read at the next connection): w = as installed, k = middle part only for the vehicle,
+     * v = a larger display in millimetres (smaller writing, more map), z = both. w removes the RAM file, the installed file counts again. */
+    private static final String[] VIEWS = {"w", "k", "v", "z"};
+    /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". */
+    private static final String[] RATES = {"8", "10", "12", "15"};
+    static final String RATE = "10";      // the installed file says the same
+    /* Long texts in the cluster: their parts in turn, or one line. */
+    private static final String[] LONG_TEXTS = {"a", "e"};
+    /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the
+     * car), q = asked twice, with another place of the card first, so that it may come sooner (experiment). */
+    /* What the phone draws in the cluster: c = the map with its instruction cards, m = the map alone. */
+    private static final String[] MAP_VIEWS = {"c", "m"};
+    /* The OK key of the steering wheel changes between the two (ViewKey): h = held, d = pressed twice, x = not at all. */
+    private static final String[] VIEW_KEYS = {"h", "d", "x"};
+    /* The text beside the arrow: g = the whole instruction, j = the next street, o = the current street. One row, two files (feat-fulltext, feat-turnto). */
+    private static final String[] TEXT_KINDS = {"g", "j", "o"};
+    /* The colours of the phone's map in the cluster (dcc_night.h): by the clock of the car, always light, always dark, the colour test (dcc_colour.h). */
+    private static final String[] COLOURS = {"auto", "day", "night", "test"};
+    /* The language of the menu itself; the first letters differ, meaning() goes by them. */
+    private static final String[] LANGUAGES = {"auto", "pl", "en", "de"};
     /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
+    static final String MAP_VIEW = "settings.map_view", TEXT_ROW = "settings.text";
     static final Object[][] TABLE = {
-        {"settings.map", "cards.mode", new Integer(TOGGLE), "m", "c", "false", Boolean.TRUE},
+        {MAP_VIEW, "cards.mode", new Integer(CHOICE), "c", null, "c", Boolean.TRUE},
         {"settings.layout", "layout.mode", new Integer(CHOICE), "t", null, "t", Boolean.TRUE},
         {"settings.eta", "eta.mode", new Integer(TOGGLE), "1", "0", "true", Boolean.TRUE},
-        {"settings.speedlimit", "speedlimit.mode", new Integer(TOGGLE), "1", "0", "false", Boolean.TRUE},
         {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
+        {"settings.view", "display.conf", new Integer(VIEW), "w", null, "w", Boolean.FALSE},
+        {"settings.night", "feat-night", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
+        {"settings.fps", "display.conf", new Integer(FPS), RATE, null, RATE, Boolean.FALSE},
+        {"settings.view_key", "feat-viewkey", new Integer(CHOICE), "h", null, "h", Boolean.FALSE},
+        {"settings.zoom", "feat-zoom", new Integer(CHOICE), "n", null, "n", Boolean.FALSE},
         {"settings.arrows", "feat-arrows", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.street_current", "feat-turnto", new Integer(TOGGLE), "c", "t", "false", Boolean.FALSE},
+        {TEXT_ROW, "feat-fulltext", new Integer(TEXTS), "g", null, "g", Boolean.FALSE},
+        {"settings.long_text", "feat-lines", new Integer(CHOICE), "a", null, "a", Boolean.FALSE},
         {"settings.nowplaying", "feat-nowplaying", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.cover", "feat-cover", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.stage", "feat-stage", new Integer(CHOICE), "0", null, "0", Boolean.FALSE},
-        {"settings.extern", "feat-extern", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.prescale", "feat-prescale", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.guard", "feat-guard", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.neon", "feat-neon", new Integer(TOGGLE), "1", "0", "false", Boolean.FALSE},
-        {"settings.limit", "feat-limit", new Integer(TOGGLE), "3500", "0", "false", Boolean.FALSE},
-        {"settings.own_stream", "carrier.off", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
+        {"settings.mediascreen", "feat-mediascreen", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.direct", "feat-direct", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
+        {"settings.language", "menu-language", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
     };
+
+    private static final String TURNTO = "mst2-eu-feat-turnto";
+    /* The phone hears these only when it connects: Save asks the radio to end the connection and start it again. */
+    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps"};
 
     static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
 
     private final Hashtable installed = new Hashtable();
     private final Hashtable draft = new Hashtable();
     private String error;
+    private boolean reconnect;
 
     private MenuSettings() {
         for (int i = 0; i < TABLE.length; i++) {
@@ -64,7 +91,9 @@ public final class MenuSettings {
     }
 
     static String[] choices(String id) {
-        return "settings.layout".equals(id) ? LAYOUTS : "settings.stage".equals(id) ? STAGES : new String[0];
+        return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.language".equals(id) ? LANGUAGES
+            : "settings.view".equals(id) ? VIEWS : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
+            : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
 
     private static Object[] row(String id) {
@@ -97,27 +126,46 @@ public final class MenuSettings {
         if (content == null || content.length() == 0) return null;
         char c = content.charAt(0);
         String name = (String) row[1];
-        if (kind(row) == CHOICE) {
+        if (kind(row) == VIEW) {
+            if (!content.startsWith("# view=") || content.length() < 8) return null;
+            c = content.charAt(7);
+        }
+        if (kind(row) == FPS) {
+            int at = content.indexOf(" fps="), end = at + 5;
+            if (!content.startsWith("# view=") || at < 0) return null;
+            while (end < content.length() && content.charAt(end) >= '0' && content.charAt(end) <= '9') end++;
+            String rate = content.substring(at + 5, end);
+            return valid(row, rate) ? rate : null;
+        }
+        if (kind(row) == CHOICE || kind(row) == VIEW) {
             String[] all = choices((String) row[0]);
             for (int i = 0; i < all.length; i++) if (all[i].charAt(0) == c) return all[i];
             return null;
         }
-        if ("cards.mode".equals(name)) return c == 'm' ? "true" : c == 'c' ? "false" : null;
         if ("carplay.cluster".equals(name)) return content.startsWith("off") ? "false" : "true";
-        if ("feat-turnto".equals(name)) return c == 'c' ? "true" : "false";
-        if ("feat-arrows".equals(name) || "feat-nowplaying".equals(name) || "feat-cover".equals(name) || "feat-prescale".equals(name) || "feat-guard".equals(name) || "feat-extern".equals(name)) return c == '0' ? "false" : "true";
-        if ("feat-neon".equals(name) || "feat-limit".equals(name)) return c >= '1' && c <= '9' ? "true" : "false";
+        if (name.startsWith("feat-")) return c == '0' ? "false" : "true";
         if (c == '1' || c == 'y' || c == 'j' || c == 't' || content.startsWith("on")) return "true";
         if (c == '0' || c == 'n' || c == 'f' || content.startsWith("of")) return "false";
         return null;
     }
 
     /** What the parts of the project see right now: RAM file, then the copy in the own folder, then the default. */
-    static String effective(Object[] row) {
+    static synchronized String effective(Object[] row) {
         if (kind(row) == PRESENCE) return ram(row).exists() ? "true" : "false";
+        if (kind(row) == TEXTS) {
+            String street = head(new File(ramDir, TURNTO)), whole = head(ram(row));
+            return street != null && street.startsWith("c") ? "o" : whole != null && whole.startsWith("0") ? "j" : "g";
+        }
         String value = meaning(row, head(ram(row)));
         if (value == null && ((Boolean) row[6]).booleanValue()) value = meaning(row, head(new File(fixedDir, (String) row[1])));
         return value == null ? (String) row[5] : value;
+    }
+
+    /** The display file for a view and a rate. */
+    static String display(String value, String rate) {
+        boolean middle = "k".equals(value) || "z".equals(value), more = "v".equals(value) || "z".equals(value);
+        return "# view=" + value + " fps=" + rate + "\nwidth=1010\nheight=376\n" + (more ? "mm_w=317\nmm_h=118\n" : "mm_w=244\nmm_h=91\n")
+            + (middle ? "safe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\n" : "safe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\n") + "fps=" + rate;
     }
 
     /** The file content for a menu value. */
@@ -131,12 +179,64 @@ public final class MenuSettings {
         try { out.write(text.getBytes("ISO-8859-1")); } finally { out.close(); }
     }
 
+    /** The key of the steering wheel: from the instruction cards to the map alone, or back. The same setting as in the menu, so it is kept too. true: cards now. */
+    public static synchronized boolean flipView() throws Exception {
+        Object[] row = row(MAP_VIEW);
+        String now = "c".equals(effective(row)) ? "m" : "c";
+        apply(row, now);
+        try { remember(MAP_VIEW, now); } catch (Throwable ignored) {}      // it counts until the radio is switched off
+        return "c".equals(now);
+    }
+
+    /** One line of the store anew, the others as they are. */
+    private static void remember(String id, String value) throws Exception {
+        String text = stored(), start = id + "=";
+        StringBuffer out = new StringBuffer();
+        int at = 0;
+        while (at < text.length()) {
+            int end = text.indexOf('\n', at);
+            if (end < 0) end = text.length();
+            String line = text.substring(at, end);
+            at = end + 1;
+            if (line.length() > 0 && !line.startsWith(start) && !line.startsWith("settings.map=")) out.append(line).append('\n');
+        }
+        write(new File(store), out.append(start).append(value).append('\n').toString());
+    }
+
+    private static String stored() {
+        FileInputStream in = null;
+        try {
+            File file = new File(store);
+            if (!file.isFile() || file.length() > 4096) return "";
+            in = new FileInputStream(file);
+            byte[] data = new byte[4096];
+            int used = 0;
+            while (used < data.length) { int n = in.read(data, used, data.length - used); if (n <= 0) break; used += n; }
+            return new String(data, 0, used, "ISO-8859-1");
+        } catch (Throwable problem) {
+            return "";
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
     /** Puts one value into its RAM file. */
-    static void apply(Object[] row, String value) throws Exception {
+    static synchronized void apply(Object[] row, String value) throws Exception {
         File file = ram(row);
         if (kind(row) == PRESENCE) {
             if ("true".equals(value)) { if (!file.exists()) write(file, "menu\n"); }
             else if (file.exists() && !file.delete()) throw new Exception("cannot remove " + file.getName());
+            return;
+        }
+        if (kind(row) == VIEW || kind(row) == FPS) {      // two rows, one file: the other value is what the file says now
+            String view = kind(row) == VIEW ? value : effective(row("settings.view")), rate = kind(row) == FPS ? value : effective(row("settings.fps"));
+            if (!"w".equals(view) || !RATE.equals(rate)) write(file, display(view, rate) + "\n");
+            else if (file.exists() && !file.delete()) throw new Exception("cannot remove " + file.getName());
+            return;
+        }
+        if (kind(row) == TEXTS) {
+            write(new File(ramDir, TURNTO), "o".equals(value) ? "c\n" : "t\n");
+            write(file, "g".equals(value) ? "1\n" : "0\n");
             return;
         }
         write(file, content(row, value) + "\n");
@@ -144,24 +244,17 @@ public final class MenuSettings {
 
     private static boolean valid(Object[] row, String value) {
         if (value == null) return false;
-        if (kind(row) != CHOICE) return "true".equals(value) || "false".equals(value);
+        if (kind(row) != CHOICE && kind(row) != VIEW && kind(row) != FPS && kind(row) != TEXTS) return "true".equals(value) || "false".equals(value);
         String[] all = choices((String) row[0]);
         for (int i = 0; i < all.length; i++) if (all[i].equals(value)) return true;
         return false;
     }
 
     /** At the start of the HMI: the saved values go back into the RAM files. Returns the number of values put back; never throws. */
-    public static int restore() {
+    public static synchronized int restore() {
         int done = 0;
-        FileInputStream in = null;
         try {
-            File file = new File(store);
-            if (!file.isFile() || file.length() > 4096) return 0;
-            in = new FileInputStream(file);
-            byte[] data = new byte[4096];
-            int used = 0;
-            while (used < data.length) { int n = in.read(data, used, data.length - used); if (n <= 0) break; used += n; }
-            String text = new String(data, 0, used, "ISO-8859-1");
+            String text = stored();
             int at = 0;
             while (at < text.length()) {
                 int end = text.indexOf('\n', at);
@@ -170,15 +263,15 @@ public final class MenuSettings {
                 at = end + 1;
                 int eq = line.indexOf('=');
                 if (eq <= 0) continue;
-                Object[] row = row(line.substring(0, eq));
-                String value = line.substring(eq + 1);
-                if (row == null || !valid(row, value)) continue;
+                String id = line.substring(0, eq), value = line.substring(eq + 1);
+                if ("settings.map".equals(id)) { id = MAP_VIEW; value = "true".equals(value) ? "m" : "c"; }      // names of the versions before
+                else if ("settings.street_current".equals(id) && "true".equals(value)) { id = TEXT_ROW; value = "o"; }
+                else if ("settings.full_text".equals(id) && "false".equals(value) && !"o".equals(effective(row(TEXT_ROW)))) { id = TEXT_ROW; value = "j"; }
+                Object[] row = row(id);
+                if (row == null || !valid(row, value)) continue;      // a row that is gone: its file is not written, the built in value counts
                 try { apply(row, value); done++; } catch (Throwable ignored) {}
             }
-        } catch (Throwable ignored) {
-        } finally {
-            if (in != null) try { in.close(); } catch (Throwable ignored) {}
-        }
+        } catch (Throwable ignored) {}
         return done;
     }
 
@@ -210,16 +303,29 @@ public final class MenuSettings {
         error = null;
     }
 
+    /** true once after a Save that changed something the phone hears only when it connects. */
+    boolean takeReconnect() { boolean now = reconnect; reconnect = false; return now; }
+
+    private boolean changed(String[] ids) {
+        for (int i = 0; i < ids.length; i++) if (!draft.get(ids[i]).equals(installed.get(ids[i]))) return true;
+        return false;
+    }
+
     /** Save: RAM files first (works at once), then the file that survives a restart. true: all of it worked. */
     boolean requestApply() {
         error = null;
         try {
             StringBuffer text = new StringBuffer();
             for (int i = 0; i < TABLE.length; i++) {
-                String value = (String) draft.get(TABLE[i][0]);
-                apply(TABLE[i], value);
-                text.append(TABLE[i][0]).append('=').append(value).append('\n');
+                String id = (String) TABLE[i][0], value = (String) draft.get(id);
+                if (value.equals(installed.get(id))) {      // not touched here: what counts now, the key may have changed it meanwhile
+                    value = effective(TABLE[i]);
+                    draft.put(id, value);
+                    installed.put(id, value);
+                } else apply(TABLE[i], value);
+                text.append(id).append('=').append(value).append('\n');
             }
+            if (changed(NEEDS_CONNECTION)) reconnect = true;
             for (int i = 0; i < TABLE.length; i++) installed.put(TABLE[i][0], draft.get(TABLE[i][0]));
             try {
                 write(new File(store), text.toString());

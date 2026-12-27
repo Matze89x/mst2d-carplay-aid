@@ -17,7 +17,7 @@ typedef struct {
 } Run;
 
 /* what is true after message nr has been applied */
-static int active_after(unsigned nr){return nr>=11&&nr<=19?1:nr>=26?1:0;}
+static int active_after(unsigned nr){return nr>=7&&nr!=10;}   /* AID2 build: state 6 (nr 7, 20 to 25) is shown, the two zeros behind nr 7 are within the hold time */
 static void check_maneuver(const Run *r){
     const DccRouteManeuver *m=dcc_route_current_maneuver(&r->g.route);
     if(!r->learned)return;
@@ -68,7 +68,7 @@ static void play(Run *r,uint32_t start,size_t chunk,char *snapshot,size_t cap){
         if(nr==13||nr==14)CHECK(!m);                     /* cached, but no list named it yet */
         if(nr==15)r->learned=1;
         check_maneuver(r);
-        if(nr==25)CHECK(r->g.route.state==6&&!r->g.route.active&&r->g.route.current_index==0);   /* the second maneuver is cached, the first still current */
+        if(nr==25)CHECK(r->g.route.state==6&&r->g.route.active&&r->g.route.current_index==0);   /* the second maneuver is cached, the first still current */
         if(nr==26)CHECK(r->g.route.current_index==1&&r->g.route.active);
     }
     CHECK(r->hidden==0&&r->ended==0&&r->forgotten==0&&r->new_route==0&&r->ignored==0);   /* nothing was hidden, ended or forgotten on the way */

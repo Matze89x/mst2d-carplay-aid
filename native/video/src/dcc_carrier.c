@@ -738,7 +738,7 @@ static int take_ring_packet(struct dcc_car *c, uint8_t *p, uint32_t ms)
             hard_exit(c, DCC_CAR_R_RING, ms);
             return 0;
         }
-        if ((int32_t)(tail - head) - (int32_t)m->pk > (int32_t)DCC_CAR_QUEUE_MAX) { leave_takeover(c, DCC_CAR_R_BACKLOG, ms); return 0; }   /* beta.26: far behind: jump to the newest key unit */
+        if ((int32_t)(tail - head) - (int32_t)m->pk > (int32_t)DCC_CAR_BEHIND_MAX) { leave_takeover(c, DCC_CAR_R_BACKLOG, ms); return 0; }   /* beta.26: far behind: jump to the newest key unit */
         if ((m->flags & DCC_CAR_F_KEY) && m->prof != c->take_prof) {
             /* beta.26: only a key frame that really names another profile / constraint flags / level ends TAKEOVER */
             if (m->prof < DCC_CAR_PROFILES && c->prof[m->prof].used && c->prof[m->prof].profile == c->patch_profile && c->prof[m->prof].compat == c->patch_compat &&
@@ -916,6 +916,27 @@ static void process(struct dcc_car *c, uint8_t *p, uint32_t ms, int rw)
     if (rw) ++c->stats.packets_out;
 }
 
+/* AID2 build: see DCC_CAR_EXTRA_LOW. Called behind a factory video packet that went into the output queue. */
+static void add_extra(struct dcc_car *c, uint32_t ms)
+{
+    uint32_t have, n;
+    if (!c->extra_on || c->state != DCC_CAR_TAKEOVER) return;
+    have = dcc_car_backlog_ring(c);
+    if (have <= DCC_CAR_EXTRA_LOW) return;
+    if ((uint32_t)(ms - c->extra_ms) >= DCC_CAR_EXTRA_WINDOW_MS) { c->extra_ms = ms; c->extra_n = 0; }
+    for (n = have > DCC_CAR_EXTRA_FULL ? 8u : have > DCC_CAR_EXTRA_HIGH ? 4u : 1u; n; --n) {
+        uint8_t *p;
+        if (c->extra_n >= DCC_CAR_EXTRA_MAX || c->state != DCC_CAR_TAKEOVER) return;
+        if (c->out_w - c->out_r + DCC_CAR_PACKET > (DCC_CAR_QUEUE_MAX - DCC_CAR_CHUNK_PACKETS) * DCC_CAR_PACKET) return;   /* a device that is behind gets nothing on top */
+        p = out_reserve(c, DCC_CAR_PACKET, ms);
+        if (!p) return;
+        if (!take_ring_packet(c, p, ms)) { c->out_w -= DCC_CAR_PACKET; return; }     /* nothing there, or TAKEOVER was left: the place is given back */
+        ++c->extra_n;
+        ++c->stats.extra_made;
+        ++c->stats.packets_out;
+    }
+}
+
 static void do_packet(struct dcc_car *c, const uint8_t *src, uint32_t ms, int emit)
 {
     ++c->stats.packets_in;
@@ -924,6 +945,7 @@ static void do_packet(struct dcc_car *c, const uint8_t *src, uint32_t ms, int em
         if (!p) return;
         memcpy(p, src, DCC_CAR_PACKET);
         process(c, p, ms, 1);   /* in the output queue itself: length and rate stay the factory's */
+        if (c->vpid_known && (((unsigned)(src[1] & 0x1fu) << 8) | src[2]) == c->video_pid) add_extra(c, ms);
     } else {
         memcpy(c->scratch, src, DCC_CAR_PACKET);
         process(c, c->scratch, ms, 0);

@@ -18,10 +18,22 @@
  *     DCC_NIGHT_MAX_TRIES times per value (a new value, or a new session, starts the count again);
  *   - dcc_night_sent() / dcc_night_done(): what happened to the command (result of SendCommand; status of the completion).
  * The switch is the RAM file DCC_NIGHT_FILE: no file = on; a file = on unless its first character is '0' (dcc_night_switch()). Off = nothing is read,
- * written back or sent. Nothing here talks to the phone. */
+ * written back or sent. Nothing here talks to the phone.
+ * AID2 build:
+ *   - which value counts is chosen by dcc_night_choose(): the menu (first character of DCC_NIGHT_FILE: d = always day, n = always night, anything else = by itself), then the
+ *     clock of the car (DCC_NIGHT_CLOCK_FILE, written by the HMI part: 0 = the sun is up, 1 = it is not), then the radio's own value. The radio's value alone was no
+ *     measure for the time of day: in the car it said night at 11:20 and at 14:17 (it follows the lights);
+ *   - dcc_night_kick(): the picture has started. Some map programs only react to a CHANGE of the value and start dark whatever was sent before. By day the phone is told night and
+ *     DCC_NIGHT_KICK_GAP_MS later day again, once per connection; by night the value is only sent again (no bright flash in the dark). */
 
 #define DCC_NIGHT_ACTION 4              /* the number the controller thread gives this command (altctl uses 1..3) */
 #define DCC_NIGHT_FILE "/dev/shmem/mst2-eu-feat-night"
+#define DCC_NIGHT_CLOCK_FILE "/dev/shmem/mst2-eu-night.clock"
+#define DCC_NIGHT_KICK_WAIT_MS 1500u    /* from the first key frame to the change */
+#define DCC_NIGHT_KICK_GAP_MS 800u      /* so long the other value stands */
+#define DCC_NIGHT_BY_MENU 1u
+#define DCC_NIGHT_BY_CLOCK 2u
+#define DCC_NIGHT_BY_RADIO 3u
 #define DCC_NIGHT_RETRY_MS 2000u
 #define DCC_NIGHT_MAX_TRIES 4u
 
@@ -38,7 +50,20 @@ struct dcc_night {
     uint32_t calls;        /* beta.25: calls of AirPlayReceiverSessionSetNightMode that the hook saw */
     uint32_t changes;      /* changes of the value after the first one */
     uint32_t sent, refused, ok, failed, status, gave_up;   /* status = OSStatus of the last completion or refusal */
+    uint32_t next;         /* the value dcc_night_step() wants to be sent */
+    uint32_t kick;         /* 0 no, 1 the other value is due at kick_at, 2 the other value was sent, the right one is due at kick_at */
+    uint32_t kick_at, kicks;
 };
+
+/* Which value counts. 0 = none is known yet, else who decided (DCC_NIGHT_BY_*). */
+static inline uint32_t dcc_night_choose(char menu, char clock, uint32_t radio_known, uint32_t radio_value, uint32_t *value)
+{
+    if (menu == 'd' || menu == 'D') { *value = 0; return DCC_NIGHT_BY_MENU; }
+    if (menu == 'n' || menu == 'N') { *value = 1; return DCC_NIGHT_BY_MENU; }
+    if (clock == '0' || clock == '1') { *value = clock == '1'; return DCC_NIGHT_BY_CLOCK; }
+    if (radio_known) { *value = radio_value ? 1u : 0u; return DCC_NIGHT_BY_RADIO; }
+    return 0;
+}
 
 /* the switch: exists = the RAM file exists, first = its first character */
 static inline int dcc_night_switch(int exists, char first)
@@ -68,6 +93,7 @@ static inline int dcc_night_set(struct dcc_night *n, uint32_t value)
         ++n->changes;
         n->tries = 0;
         n->gave_up_flag = 0;
+        n->kick = 0;        /* the change itself is what a kick is for */
         changed = 1;
     }
     n->value = value;
@@ -103,12 +129,29 @@ static inline void dcc_night_begin(struct dcc_night *n)
     n->tries = 0;
     n->last_try = 0;
     n->gave_up_flag = 0;
+    n->kick = 0;
+}
+
+/* the first key frame of the connection is there */
+static inline void dcc_night_kick(struct dcc_night *n, uint32_t now)
+{
+    if (!n || !n->session || !n->known) return;
+    if (n->value) { n->sent_valid = 0; n->tries = 0; n->gave_up_flag = 0; return; }
+    n->kick = 1;
+    n->kick_at = now + DCC_NIGHT_KICK_WAIT_MS;
 }
 
 /* ready = the caller's conditions: the switch is on, the phone is connected, no other command is in flight */
 static inline int dcc_night_step(struct dcc_night *n, uint32_t now, int ready)
 {
     if (!n || !ready || !n->session || !n->known) return 0;
+    n->next = n->value;
+    if (n->kick == 2u) return (int32_t)(now - n->kick_at) >= 0;
+    if (n->kick == 1u && n->sent_valid && n->sent_value == n->value) {
+        if ((int32_t)(now - n->kick_at) < 0) return 0;
+        n->next = !n->value;
+        return 1;
+    }
     if (n->sent_valid && n->sent_value == n->value) return 0;
     if (n->tries >= DCC_NIGHT_MAX_TRIES) {
         if (!n->gave_up_flag) { n->gave_up_flag = 1; ++n->gave_up; }
@@ -122,6 +165,15 @@ static inline int dcc_night_step(struct dcc_night *n, uint32_t now, int ready)
 static inline void dcc_night_sent(struct dcc_night *n, uint32_t now, uint32_t value, int32_t result)
 {
     if (!n) return;
+    if (n->kick == 1u && (value ? 1u : 0u) != n->value) {      /* the other value of a kick: the value that counts stays the one to be sent */
+        if (result) { ++n->refused; n->status = (uint32_t)result; n->kick = 0; return; }
+        ++n->sent; ++n->kicks;
+        n->kick = 2;
+        n->kick_at = now + DCC_NIGHT_KICK_GAP_MS;
+        n->tries = 0;
+        return;
+    }
+    if (n->kick == 2u) n->kick = 0;
     ++n->tries;
     n->last_try = now;
     n->sent_value = value ? 1u : 0u;
@@ -135,7 +187,7 @@ static inline void dcc_night_done(struct dcc_night *n, int32_t status)
 {
     if (!n) return;
     n->status = (uint32_t)status;
-    if (status) { ++n->failed; n->sent_valid = 0; }
+    if (status) { ++n->failed; if (n->kick != 2u) n->sent_valid = 0; }
     else ++n->ok;
 }
 

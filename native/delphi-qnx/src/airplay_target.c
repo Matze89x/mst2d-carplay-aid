@@ -141,8 +141,10 @@ int dcc_airplay_night_resolve(const struct dcc_airplay_hook_target *target, stru
     function = dcc_airplay_find("libAirPlay.so", "AirPlayReceiverSessionSetNightMode", NULL);
     if (!function) { info->code = 2; return -1; }
     if ((uintptr_t)function != target->base + DCC_AIRPLAY_NIGHT_OFFSET) {
-        info->code = 3; info->delta = (uint32_t)((uintptr_t)function - (target->base + DCC_AIRPLAY_NIGHT_OFFSET));
-        return -1;
+        /* AID2 build: in the car the lookup gave 0x107adc, the PLT stub of bin/CarPlay itself: its symbol table holds the name as undefined but with that address, and the
+         * loader takes the first one it finds. The function is where the library has it: its first two words are checked below like those of every other one. */
+        info->delta = (uint32_t)((uintptr_t)function - (target->base + DCC_AIRPLAY_NIGHT_OFFSET));
+        function = (void *)(target->base + DCC_AIRPLAY_NIGHT_OFFSET);
     }
     words = (const uint32_t *)function;
     info->word0 = words[0]; info->word1 = words[1];

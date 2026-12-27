@@ -14,16 +14,19 @@ import de.vw.mib.desktop.internal.DesktopManagerImpl;
 import de.vw.mib.configuration.ConfigurationManager;
 import de.vw.mib.event.dispatcher.FrameworkEventDispatcher;
 import de.vw.mib.graphics.Color;
+import de.vw.mib.graphics.Graphics3D;
 import de.vw.mib.graphics.Insets;
+import de.vw.mib.graphics.Rectangle;
+import de.vw.mib.graphics.drawable.image.ImageDrawable;
 import de.vw.mib.graphics.font.FontAttribs;
 import de.vw.mib.graphics.image.BufferImage;
 import de.vw.mib.graphics.image.Image;
 import de.vw.mib.graphics.image.ImageManager;
 import de.vw.mib.graphics.image.ScaleImage;
-import de.vw.mib.viewmanager.internal.ViewHandler;
 import de.vw.mib.widgets.AbstractTemplateList;
 import de.vw.mib.widgets.AbstractWidget;
 import de.vw.mib.widgets.Button;
+import de.vw.mib.widgets.DynamicImage;
 import de.vw.mib.widgets.FlowList;
 import de.vw.mib.widgets.ListItem;
 import de.vw.mib.widgets.Scrollbar;
@@ -51,6 +54,7 @@ import de.vw.mib.widgets.models.TemplateListModel;
 import de.vw.mib.widgets.models.ViewModel;
 import de.vw.mib.widgets.models.WidgetModel;
 import de.vw.mib.widgets.models.WidgetListModel;
+import de.vw.mib.widgets.ui.AbstractWidgetUI;
 import de.vw.mib.widgets.ui.ButtonUI;
 import de.vw.mib.widgets.ui.ListItemUI;
 import de.vw.mib.widgets.ui.StaticImageUI;
@@ -58,9 +62,12 @@ import de.vw.mib.widgets.ui.TextAreaUI;
 import de.vw.mib.widgets.ui.WidgetListUI;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.Locale;
+import mst2.eu.cluster.EggShow;
+import mst2.eu.cluster.MenuBridge;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
 
@@ -73,6 +80,8 @@ final class NativeModMenu implements ViewChangedListener {
     private static final int MARGIN = 22;
     private static final int RIGHT_MARGIN = 43;
     private static final int FIRST_ROW = 74;
+    private static final int SAVE_X = 446;
+    private static final int SAVE_WIDTH = 108;
     private static final int ROW_HEIGHT = StockSettingsStyle.ROW_HEIGHT;
     private static final int ROW_PANEL_TOP = StockSettingsStyle.ROW_PANEL_TOP;
     private static final int ROW_PANEL_HEIGHT = StockSettingsStyle.ROW_PANEL_HEIGHT;
@@ -118,6 +127,7 @@ final class NativeModMenu implements ViewChangedListener {
     private String observedApplyState;
     private Page page;
     private String language;
+    private String locale;
 
     private boolean detaching;
     private boolean listenerAttached;
@@ -126,6 +136,9 @@ final class NativeModMenu implements ViewChangedListener {
     private boolean pageRestorePending;
     private String closeReason;
     private volatile Object openToken;
+    private EggShow eggShow;
+    private long versionTap;
+    private int versionTaps;
 
     static final class Desktop {
         private final BundleContext context;
@@ -293,7 +306,11 @@ final class NativeModMenu implements ViewChangedListener {
         }
 
         private void install(ViewModel root) {
-            String view = desktop.getCurrentViewName();
+            MenuView found = MenuView.find(desktop);
+            if (found == null) {
+                return;
+            }
+            String view = found.name;
             String listName = "Sgm".equals(view) ? "WidgetList" : "Fds".equals(view) ? "FlowList 2" : "FlowList";
             AbstractTemplateList list = findMenuList(root, listName);
             if (list == null || list.isDynamic() || list.get_itemCount() == 0) {
@@ -315,7 +332,7 @@ final class NativeModMenu implements ViewChangedListener {
                 // HMI115 has a verified generated resource table. HMI120
                 // takes its launcher styling from the active stock item.
                 StockSettingsStyle style = skin0879
-                        ? StockSettingsStyle.from(desktop.getCurrentViewHandler(), resources) : null;
+                        ? StockSettingsStyle.from(found.handler, resources) : null;
                 if (root.get_width() != 800 || root.get_height() != 480 || !registerAction()) {
                     return;
                 }
@@ -333,7 +350,7 @@ final class NativeModMenu implements ViewChangedListener {
                 menu.listenerAttached = true;
                 root.addViewChangedListener(menu);
                 root.repaint();
-                MenuDiagnostics.log("ENTRY_ATTACHED", desktop.getCurrentViewName());
+                MenuDiagnostics.log("ENTRY_ATTACHED", view);
             } catch (Exception error) {
                 entryFailed(root, menu, error);
             } catch (LinkageError error) {
@@ -386,12 +403,9 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private static ViewModel menuView(DesktopManagerImpl desktop) {
-        String name = desktop.getCurrentViewName();
-        if (!"Sgm".equals(name) && !"Fd".equals(name) && !"Fds".equals(name)) {
-            return null;
-        }
-        ViewHandler handler = desktop.getCurrentViewHandler();
-        ViewModel root = handler == null ? null : handler.getView();
+        // changed: the layer of the main menu itself is asked, not the highest one (MenuView)
+        MenuView view = MenuView.find(desktop);
+        ViewModel root = view == null ? null : view.handler.getView();
         return root != null && root.is_activated() && root.is_visible() ? root : null;
     }
 
@@ -729,8 +743,7 @@ final class NativeModMenu implements ViewChangedListener {
             return;
         }
         ConfigurationManager configuration = ServiceManager.configurationManager;
-        String locale = configuration == null ? null : configuration.getCurrentGuiLanguage();
-        language = MenuCatalog.language(locale);
+        locale = configuration == null ? null : configuration.getCurrentGuiLanguage();
         snapshot = MenuInformation.read();
         if (host.interruptedSettings != null) {
             settings = host.interruptedSettings;
@@ -840,6 +853,7 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private void renderPage() {
+        endEgg();
         if (pageChildren != null) {
             for (int i = 0; i < pageChildren.length; i++) {
                 if (pageChildren[i] instanceof PageList) {
@@ -848,22 +862,29 @@ final class NativeModMenu implements ViewChangedListener {
                 }
             }
         }
+        language = MenuCatalog.language(settings.get("settings.language"), locale);
         final ArrayList widgets = new ArrayList();
         WidgetModel[] replacement;
+        EggPicture egg = null;
         try {
             int width = root.get_width();
             int height = root.get_height();
+            if (EGG.equals(page.id)) {
+                egg = renderEgg(widgets, width, height);
+            } else {
             label(widgets, "ModMenuBackground", " ", 0, 0, width, height, 15, HEADER, CANVAS);
             String crumb = breadcrumb();
             if (crumb.length() != 0) {
-                label(widgets, "ModMenuPath", crumb, MARGIN, 1, width - 210, 15, 13, ACCENT, CANVAS);
+                label(widgets, "ModMenuPath", crumb, MARGIN, 1, SAVE_X - MARGIN - 8, 15, 13, ACCENT, CANVAS);
             }
             label(widgets, "ModMenuTitle", pageTitle(), MARGIN, crumb.length() == 0 ? 2 : 16,
-                    width - MARGIN - 190, crumb.length() == 0 ? 32 : 25,
+                    SAVE_X - MARGIN - 8, crumb.length() == 0 ? 32 : 25,
                     crumb.length() == 0 ? 25 : 21, HEADER, CANVAS);
-            String status = settingsStatus();
+            String error = settingsError();
+            String status = error == null ? settingsStatus() : text(error);
+            if (error != null && error.equals(status)) status = text("ui.apply_failed");
             if (status.length() != 0) {
-                label(widgets, "ModMenuStatus", status, MARGIN, 40, width - 190, 18, 14, WARNING, CANVAS);
+                label(widgets, "ModMenuStatus", status, MARGIN, 41, SAVE_X - MARGIN - 8, 18, 14, WARNING, CANVAS);
             }
             label(widgets, "AccentLine", " ", MARGIN, 60, width - MARGIN * 2, 2, 1, ACCENT, ACCENT);
 
@@ -873,7 +894,6 @@ final class NativeModMenu implements ViewChangedListener {
                 renderHelp(widgets, width);
             } else if (page.item != null) {
                 renderEditor(widgets, width);
-                renderError(widgets, width - MARGIN - RIGHT_MARGIN, 392);
             } else if (MenuCatalog.ROOT.equals(page.id)) {
                 renderRoot(widgets, width);
             } else if ("identity".equals(page.id) || "installed".equals(page.id) || MenuService.detailPage(page.id)) {
@@ -883,15 +903,28 @@ final class NativeModMenu implements ViewChangedListener {
             }
 
             if (!"confirm".equals(page.id) && !"help".equals(page.id)) {
-                button(widgets, "Help", text("ui.help"), "", "", width - 183, 9, 100, 39,
+                button(widgets, "Help", "?", "", "", width - 122, 9, 44, 39,
                         ICON_NONE, false, !saving(), new Runnable() {
                             public void run() { open(new Page("help", "ui.instructions", page.item)); }
+                        });
+            }
+            if (!"confirm".equals(page.id)) {      // that page has the two in large
+                boolean changes = settings.isDirty() && !settings.locked();
+                button(widgets, "Save", text("ui.save"), "", "", SAVE_X, 9, SAVE_WIDTH, 39,
+                        ICON_NONE, false, changes, new Runnable() { public void run() { apply(); } });
+                button(widgets, "Discard", text("ui.discard"), "", "", SAVE_X + SAVE_WIDTH + 6, 9, SAVE_WIDTH, 39,
+                        ICON_NONE, false, changes, new Runnable() {
+                            public void run() {
+                                settings.discard();
+                                renderPage();
+                            }
                         });
             }
             button(widgets, "Back", text("ui.back"), "", "", width - 74, 9, 50, 39,
                     ICON_BACK, false, !saving(), new Runnable() {
                         public void run() { back(); }
                     });
+            }
             replacement = (WidgetModel[]) widgets.toArray(new WidgetModel[widgets.size()]);
         } catch (RuntimeException error) {
             disposePage((WidgetModel[]) widgets.toArray(new WidgetModel[widgets.size()]));
@@ -913,12 +946,171 @@ final class NativeModMenu implements ViewChangedListener {
         }
         root.repaint();
         MenuDiagnostics.log("PAGE_OPEN", page.id);
+        if (egg != null) eggShow = MenuBridge.egg(egg);
+    }
+
+    /* ---- the hidden page: five taps on the version ---- */
+
+    private static final String EGG = "egg";
+    private static final int EGG_WIDTH = 400;
+    private static final int EGG_HEIGHT = 272;
+
+    private void tapVersion() {
+        long now = System.currentTimeMillis();
+        versionTaps = now >= versionTap && now - versionTap < 3000 ? versionTaps + 1 : 1;
+        versionTap = now;
+        if (versionTaps >= 5) {
+            versionTaps = 0;
+            if (EggShow.there()) open(new Page(EGG, "page.status", null));
+        }
+    }
+
+    private void endEgg() {
+        if (eggShow != null) eggShow.stop();
+        eggShow = null;
+    }
+
+    private EggPicture renderEgg(ArrayList widgets, int width, int height) {
+        label(widgets, "EggBackground", " ", 0, 0, width, height, 15, Color.WHITE, Color.WHITE);
+        EggPicture picture = new EggPicture((width - EGG_WIDTH) / 2, (height - EGG_HEIGHT) / 2);
+        widgets.add(picture);
+        picture.init(root);
+        picture.activate();
+        Button all = pushButton("EggClose", 0, 0, width, height);
+        all.setChildren(new WidgetModel[] {
+                rowText("Nothing", " ", 0, 0, width, height, 1, TRANSPARENT, TRANSPARENT, false)});
+        widgets.add(all);
+        all.init(root);
+        attachButton(all, true, new Runnable() { public void run() { back(); } });
+        return picture;
+    }
+
+    /** One picture after the other, drawn by our own UI class from the memory of this page: nothing is loaded by the radio (its loader for picture files did not finish in the car).
+     *  Only pictures with four bytes per dot are shown; any other kind is refused by the radio without an error to us. That is why the log says what the radio holds after the first one. */
+    private final class EggPicture extends DynamicImage implements EggShow.Screen {
+        private static final int RGBA8888 = 4356;
+        private static final long PICTURE_ID = 0x6D73743265676700L;   // the radio keeps textures by this number
+        private volatile BufferImage[] images;
+        private volatile int asked = -1;
+        private volatile int drawn = -1;
+        private int wanted = -1;
+        private int paints;
+        private long opened = System.currentTimeMillis();
+        private long first = -1;
+        private String problem;
+        private String held = "nothing";
+
+        EggPicture(int x, int y) {
+            init(true, 255, true, TRANSPARENT, 0, null, TRANSPARENT, -1, new Insets(),
+                    Color.WHITE, Color.WHITE, false, Color.WHITE, Color.WHITE,
+                    new EasingParams[0], true, EGG_HEIGHT, null, null, null, null,
+                    true, "EggPicture", false, 0, null, 0, false, 0, false, new Insets(),
+                    0, 0, false, true, EGG_WIDTH, x, y, 0);
+            setUI(new EggUI(this));
+        }
+
+        private boolean onPage() {
+            WidgetModel[] page = pageChildren;
+            for (int i = 0; page != null && i < page.length; i++) if (page[i] == this) return true;
+            return false;
+        }
+
+        public void pictures(ByteBuffer[] pictures, int width, int height) {
+            BufferImage[] made = new BufferImage[pictures.length];
+            for (int i = 0; i < made.length; i++) {
+                made[i] = new BufferImage(PICTURE_ID + i, pictures[i], RGBA8888, width, height, true);
+            }
+            images = made;
+        }
+
+        public void show(final int picture) {
+            asked = picture;
+            host.enqueue(new Runnable() {
+                public void run() {
+                    if (!onPage()) return;
+                    wanted = picture;
+                    repaint();
+                }
+            });
+        }
+
+        public boolean ready() {
+            return asked == drawn;
+        }
+
+        public void over() {
+            host.enqueue(new Runnable() { public void run() { if (onPage()) back(); } });
+        }
+
+        public String report() {
+            return paints + " times painted, the first after " + first + " ms, the radio holds " + held + (problem == null ? "" : ", " + problem);
+        }
+
+        void paint(Graphics3D graphics, EggUI ui, float alpha) {
+            BufferImage[] all = images;
+            int picture = wanted;
+            if (all == null || picture < 0 || picture >= all.length || problem != null) return;
+            try {
+                ui.draw(graphics, all[picture], alpha);
+                drawn = picture;
+                if (paints++ == 0) {
+                    first = System.currentTimeMillis() - opened;
+                    held = ui.held();
+                }
+            } catch (RuntimeException error) {
+                problem = error.toString();
+            } catch (LinkageError error) {
+                problem = error.toString();
+            }
+        }
+    }
+
+    /** Draws one picture over the whole widget; the origin is the corner of the widget, like in StaticImageUI. */
+    private static final class EggUI extends AbstractWidgetUI {
+        private final EggPicture picture;
+        private ImageDrawable drawable;
+
+        EggUI(EggPicture picture) {
+            this.picture = picture;
+        }
+
+        public void paint(Graphics3D graphics, ViewModel view, WidgetModel widget, Rectangle first, Rectangle second, float alpha) {
+            picture.paint(graphics, this, alpha);
+        }
+
+        void draw(Graphics3D graphics, BufferImage image, float alpha) {
+            if (drawable == null) drawable = graphics.getDrawableManager().createImageDrawable();
+            drawable.setImage(image);
+            drawable.setSourceX(0);
+            drawable.setSourceY(0);
+            drawable.setSourceWidth(image.getWidth());
+            drawable.setSourceHeight(image.getHeight());
+            drawable.setDestinationX(0);
+            drawable.setDestinationY(0);
+            drawable.setDestinationWidth(EGG_WIDTH);
+            drawable.setDestinationHeight(EGG_HEIGHT);
+            drawable.setAlpha(alpha);
+            drawable.draw();
+        }
+
+        /** The drawable in its own words: "subTextures=[" and something behind it means that the picture is in the memory of the graphics chip. */
+        String held() {
+            String text = String.valueOf(drawable);
+            int at = text.indexOf("geometryValid");
+            if (at > 0) text = text.substring(at);
+            return text.length() > 240 ? text.substring(0, 240) : text;
+        }
+
+        public void deInit() {
+            ImageDrawable old = drawable;
+            drawable = null;
+            if (old != null) old.dispose();
+            super.deInit();
+        }
     }
 
     private void renderRoot(ArrayList widgets, int width) {
-        int footer = root.get_height() - FOOTER_PADDING - ROW_HEIGHT;
-        String error = settingsError();
-        int bottom = footer - FOOTER_PADDING - (error == null ? 0 : 27);
+        int bottom = root.get_height() - FOOTER_PADDING;
         int content = listWidth(width);
         String state = settings.applyState();
         boolean afterRestart = settings.savedAidChange() || MenuSettings.STAGED.equals(state)
@@ -944,21 +1136,7 @@ final class NativeModMenu implements ViewChangedListener {
         scrollList(widgets, rows, width, bottom);
         if (aidInstructions) {
             renderAidInstructions(widgets, content, bottom, afterRestart);
-            bottom += AID_INSTRUCTIONS_HEIGHT;
         }
-        renderError(widgets, content, bottom);
-
-        int half = (content - 10) / 2;
-        boolean changes = settings.isDirty() && !settings.locked();
-        button(widgets, "Save", text("ui.save"), "", "", MARGIN, footer, half, ROW_HEIGHT,
-                ICON_NONE, false, changes, new Runnable() { public void run() { apply(); } });
-        button(widgets, "Discard", text("ui.discard"), "", "", MARGIN + half + 10, footer, half, ROW_HEIGHT,
-                ICON_NONE, false, changes, new Runnable() {
-                    public void run() {
-                        settings.discard();
-                        renderPage();
-                    }
-                });
     }
 
     private String settingsStatus() {
@@ -1060,11 +1238,13 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private void apply() {
-        if (settings.requestApply() && !MenuCatalog.ROOT.equals(page.id)) {
-            history.clear();
-            page = new Page(MenuCatalog.ROOT, MenuCatalog.title(MenuCatalog.ROOT), null);
-        }
+        boolean saved = settings.requestApply();
+        if (settings.takeReconnect()) mst2.eu.cluster.MenuBridge.reconnect();
         observedApplyState = settings.applyState();
+        if (saved && "confirm".equals(page.id)) {      // asked on the way out: saved, so out
+            closeMenu("saved");
+            return;
+        }
         renderPage();
     }
 
@@ -1119,16 +1299,18 @@ final class NativeModMenu implements ViewChangedListener {
         final String id = item[3];
         final boolean aid = ACTIVE_VIDEO_PROFILE.equals(id);
         String[] choices = choices(id);
-        int content = width - MARGIN - RIGHT_MARGIN;
+        int content = listWidth(width);
         final String current = settings.get(id);
+        ArrayList rows = new ArrayList();
         for (int i = 0; i < choices.length; i++) {
             final String choice = choices[i];
             boolean selected = choice.equals(current);
             String label = choiceLabel(choice);
-            button(widgets, key("Choice.", choice), label, selected ? text("ui.selected") : "", "",
-                    MARGIN, rowY(i), content, ROW_HEIGHT, ICON_CHECK, selected, editable(id),
-                    new Runnable() { public void run() { change(id, choice); } });
+            rows.add(new PageRow(key("Choice.", choice), label, selected ? text("ui.selected") : "", "",
+                    content, ICON_CHECK, selected, editable(id),
+                    new Runnable() { public void run() { change(id, choice); } }));
         }
+        scrollList(widgets, rows, width, root.get_height() - FOOTER_PADDING);
         if (aid) renderAidInstructions(widgets, content, rowY(2) + 10, false);
     }
 
@@ -1199,19 +1381,47 @@ final class NativeModMenu implements ViewChangedListener {
             String[] item = MenuCatalog.ITEMS[i];
             if (!page.id.equals(item[0])) continue;
             String value = service == null ? value(item[3]) : serviceValue(service, item[3]);
-            rows.add(new PageRow(item[3], text(item[1]), value, content));
+            boolean version = "identity.installed".equals(item[3]) || "identity.hmi".equals(item[3]);
+            rows.add(new PageRow(item[3], text(item[1]), value, content, version
+                    ? new Runnable() { public void run() { tapVersion(); } } : null));
         }
         if ("installed".equals(page.id)) {
-            rows.add(new PageRow("installed.active_aid", text("ui.active_aid"), size(host.bootProfile), content));
+            rows.add(new PageRow("installed.active_aid", text("ui.active_aid"), size(host.bootProfile), content, null));
         }
         int bottom = root.get_height() - FOOTER_PADDING;
         if (service != null) {
             bottom -= ROW_HEIGHT;
-            button(widgets, "RefreshService", text("service.refresh"), "", "", MARGIN, bottom, content,
+            int half = (content - 8) / 2;
+            String logs = MenuBridge.logState();
+            button(widgets, "RefreshService", text("service.refresh"), "", "", MARGIN, bottom, half,
                     ROW_HEIGHT, ICON_NONE, false, !saving(), new Runnable() { public void run() { renderPage(); } });
+            button(widgets, "SaveLogs", text("service.logs"), "", "", MARGIN + half + 8, bottom, half,
+                    ROW_HEIGHT, ICON_NONE, false, !"saving".equals(logs), new Runnable() { public void run() { saveLogs(); } });
             bottom -= FOOTER_PADDING;
+            if (logs.length() != 0) {
+                String result = text(key("logs.", logs));
+                if ("saved".equals(logs)) {
+                    result = new StringBuffer(result).append(" ").append(MenuBridge.logEntry()).toString();
+                }
+                bottom -= 27;
+                label(widgets, "LogsResult", result, MARGIN, bottom, content, 27, 18, WARNING, CANVAS);
+            }
         }
         scrollList(widgets, rows, width, bottom);
+    }
+
+    private void saveLogs() {
+        final Page shown = page;
+        MenuBridge.saveLogs(new Runnable() {
+            public void run() {
+                host.enqueue(new Runnable() {
+                    public void run() {
+                        if (host.active == NativeModMenu.this && !detaching && pageChildren != null && page == shown) renderPage();
+                    }
+                });
+            }
+        });
+        renderPage();
     }
 
     private String serviceValue(Hashtable service, String id) {
@@ -1319,8 +1529,9 @@ final class NativeModMenu implements ViewChangedListener {
             this(name, title, "", "", width, height, ICON_NONE, false, false, fontSize, foreground, null);
         }
 
-        PageRow(String name, String title, String value, int width) {
-            this(name, title, value, "", width, ROW_HEIGHT, ICON_NONE, false, false, 20, TEXT, null);
+        /** A value to read; with a selection it looks the same and can be tapped. */
+        PageRow(String name, String title, String value, int width, Runnable selection) {
+            this(name, title, value, "", width, ROW_HEIGHT, ICON_NONE, false, selection != null, 20, TEXT, selection);
         }
 
         PageRow(String name, String title, String value, String description, int width, int icon,
@@ -1353,7 +1564,12 @@ final class NativeModMenu implements ViewChangedListener {
             set_selectable(selection != null);
             setUI(new ListItemUI());
             setController(new DefaultListItemController());
-            if (selection == null && icon != ICON_CHECK) {
+            if (selection != null && foreground != null) {
+                button = pushButton(name, 0, 0, width, height);
+                button.setChildren(valueTexts(name, title, value, width));
+                set_selectedButtonRefs(new AbstractButtonModel[] {button});
+                setChildren(new WidgetModel[] {button});
+            } else if (selection == null && icon != ICON_CHECK) {
                 button = null;
                 if (value.length() == 0) {
                     TextArea label = rowText(name, title, 12, 0, width - 24, height, fontSize,
@@ -1361,12 +1577,7 @@ final class NativeModMenu implements ViewChangedListener {
                     label.set_lineBreakMode(TextAreaModel.LINEBREAKMODE_WORD);
                     setChildren(new WidgetModel[] {label});
                 } else {
-                    setChildren(new WidgetModel[] {
-                            rowText("Background", " ", 0, ROW_PANEL_TOP, width, ROW_PANEL_HEIGHT,
-                                    1, PANEL, PANEL, false),
-                            rowText("Caption", title, 14, ROW_PANEL_TOP, width - 28, 26, 16, MUTED, PANEL, false),
-                            rowText(name, value, 14, ROW_PANEL_TOP + 26, width - 28, ROW_PANEL_HEIGHT - 26,
-                                    fontSize, foreground, PANEL, false)});
+                    setChildren(valueTexts(name, title, value, width));
                 }
             } else {
                 button = pageButton(name, title, value, description, 0, 0, width, height,
@@ -1375,6 +1586,14 @@ final class NativeModMenu implements ViewChangedListener {
                 if (selection != null) set_selectedButtonRefs(new AbstractButtonModel[] {button});
                 setChildren(new WidgetModel[] {button});
             }
+        }
+
+        private WidgetModel[] valueTexts(String name, String title, String value, int width) {
+            return new WidgetModel[] {
+                    rowText("Background", " ", 0, ROW_PANEL_TOP, width, ROW_PANEL_HEIGHT, 1, PANEL, PANEL, false),
+                    rowText("Caption", title, 14, ROW_PANEL_TOP, width - 28, 26, 16, MUTED, PANEL, false),
+                    rowText(name, value, 14, ROW_PANEL_TOP + 26, width - 28, ROW_PANEL_HEIGHT - 26,
+                            fontSize, foreground, PANEL, false)};
         }
 
         public void init(ViewModel view) {
@@ -1427,8 +1646,9 @@ final class NativeModMenu implements ViewChangedListener {
             int x, int y, int width, int height, int icon, boolean selected, boolean enabled, boolean header) {
         Button button = pushButton(name, x, y, width, height);
         ArrayList children = new ArrayList();
-        Color surface = header ? CANVAS : !enabled ? DISABLED : selected ? SELECTED : PANEL;
-        Color foreground = header ? HEADER : enabled ? TEXT : DISABLED_TEXT;
+        boolean save = header && ("Save".equals(name) || "Discard".equals(name));
+        Color surface = header && !save ? CANVAS : !enabled ? DISABLED : selected ? SELECTED : PANEL;
+        Color foreground = header && !save ? HEADER : enabled ? TEXT : DISABLED_TEXT;
         int panelY = header ? 0 : ROW_PANEL_TOP;
         int panelHeight = header ? height : ROW_PANEL_HEIGHT;
         children.add(rowText("Background", " ", 0, panelY, width, panelHeight, 1, surface, surface, false));
@@ -1548,6 +1768,7 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private boolean closeMenu(String reason) {
+        endEgg();
         host.visiblePage = null;
         openToken = null;
         closeReason = reason;

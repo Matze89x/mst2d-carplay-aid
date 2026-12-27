@@ -40,7 +40,7 @@ static unsigned unknown_ids(const DccMessage *m){
 }
 void dcc_route_init(DccRoute *r){
     if(!r)return;
-    memset(r,0,sizeof(*r));r->current_index=-1;r->lane_index=-1;r->maneuver_state=-1;
+    memset(r,0,sizeof(*r));r->current_index=-1;r->next_index=-1;r->lane_index=-1;r->maneuver_state=-1;
     r->distance_m=-1;r->destination_m=-1;r->remaining_s=-1;r->eta_s=-1;
 }
 static int maneuver_at(const DccRoute *r,int index){
@@ -77,16 +77,16 @@ static DccRouteLaneSet *new_lane_slot(DccRoute *r){
 }
 /* Everything a 0x5201 can change. It is worked on as a copy (about 300 bytes instead of the whole route with both caches) and stored on success. */
 typedef struct {
-    int state,current_index,lane_index,show_lanes,maneuver_state,distance_m,destination_m;
+    int state,current_index,next_index,lane_index,show_lanes,maneuver_state,distance_m,destination_m;
     int64_t remaining_s,eta_s;
     char road[DCC_ROUTE_TEXT];
 } Head;
 static void head_load(const DccRoute *r,Head *h){
-    h->state=r->state;h->current_index=r->current_index;h->lane_index=r->lane_index;h->show_lanes=r->show_lanes;h->maneuver_state=r->maneuver_state;
+    h->state=r->state;h->current_index=r->current_index;h->next_index=r->next_index;h->lane_index=r->lane_index;h->show_lanes=r->show_lanes;h->maneuver_state=r->maneuver_state;
     h->distance_m=r->distance_m;h->destination_m=r->destination_m;h->remaining_s=r->remaining_s;h->eta_s=r->eta_s;memcpy(h->road,r->road,sizeof(h->road));
 }
 static void head_store(DccRoute *r,const Head *h){
-    r->state=h->state;r->current_index=h->current_index;r->lane_index=h->lane_index;r->show_lanes=h->show_lanes;r->maneuver_state=h->maneuver_state;
+    r->state=h->state;r->current_index=h->current_index;r->next_index=h->next_index;r->lane_index=h->lane_index;r->show_lanes=h->show_lanes;r->maneuver_state=h->maneuver_state;
     r->distance_m=h->distance_m;r->destination_m=h->destination_m;r->remaining_s=h->remaining_s;r->eta_s=h->eta_s;memcpy(r->road,h->road,sizeof(r->road));
 }
 static DccResult apply_route(DccRoute *r,const DccMessage *m,unsigned *skipped){
@@ -114,7 +114,9 @@ static DccResult apply_route(DccRoute *r,const DccMessage *m,unsigned *skipped){
     memset(road,0,sizeof(road));result=text(m,3,road,skipped);if(result)return result;
     if(road[0])memcpy(h.road,road,sizeof(h.road));
     f=dcc_find(m,DCC_ROOT,13,0);
-    if(f){if(f->length%2)return DCC_FIELD;if(f->length)h.current_index=((int)m->bytes[f->offset]<<8)|m->bytes[f->offset+1];}
+    if(f){if(f->length%2)return DCC_FIELD;if(f->length){
+        h.current_index=((int)m->bytes[f->offset]<<8)|m->bytes[f->offset+1];
+        h.next_index=f->length>=4?((int)m->bytes[f->offset+2]<<8)|m->bytes[f->offset+3]:-1;}}
     result=number(m,DCC_ROOT,16,&n,&seen);if(result)return result;
     if(seen)h.lane_index=(int)n;
     result=number(m,DCC_ROOT,18,&n,&seen);if(result)return result;
@@ -195,8 +197,17 @@ void dcc_route_drop_older(DccRoute *r,unsigned mark){
         if(r->lane_sets[i].valid&&r->lane_sets[i].seq<=mark)r->lane_sets[i].valid=0;
     }
 }
+#define TYPE_START_ROUTE 11
+#define STATE_TO_ROUTE 6
+/* The entry behind the start entry; -1 = the current entry is no start entry, or nothing is known behind it. */
+static int behind_start(const DccRoute *r){
+    int at=maneuver_at(r,r->current_index);
+    if(at<0||r->maneuvers[at].type!=TYPE_START_ROUTE)return -1;
+    at=maneuver_at(r,r->next_index>=0?r->next_index:r->current_index+1);
+    return at>=0&&r->maneuvers[at].type>=0?at:-1;
+}
 const DccRouteManeuver *dcc_route_current_maneuver(const DccRoute *r){
-    int at;if(!r)return NULL;at=maneuver_at(r,r->current_index);return at<0?NULL:&r->maneuvers[at];
+    int at;if(!r)return NULL;at=behind_start(r);if(at<0)at=maneuver_at(r,r->current_index);return at<0?NULL:&r->maneuvers[at];
 }
 const DccRouteLaneSet *dcc_route_current_lanes(const DccRoute *r){
     int at;if(!r||!r->show_lanes)return NULL;at=lane_set_at(r,r->lane_index);return at<0?NULL:&r->lane_sets[at];
@@ -212,17 +223,21 @@ static uint64_t divide10(uint64_t value,unsigned *remainder){
 static void decimal(Writer *w,int64_t value){char digits[24];unsigned n=0;uint64_t magnitude;
     if(value<0){putc_safe(w,'-');magnitude=(uint64_t)(-(value+1))+1;}else magnitude=(uint64_t)value;
     do{unsigned remainder;magnitude=divide10(magnitude,&remainder);digits[n++]=(char)('0'+remainder);}while(magnitude&&n<sizeof(digits));while(n)putc_safe(w,digits[--n]);}
+static int same_text(const char *a,const char *b){while(*a&&*a==*b){++a;++b;}return *a==*b;}
 static void safe_text(Writer *w,const char *s){unsigned char c;while((c=(unsigned char)*s++)!=0)putc_safe(w,(char)(c<32||c==127?' ':c));}
 DccResult dcc_route_snapshot(const DccRoute *r,char *out,size_t cap,size_t *written){
     char temp[4096];Writer w={temp,0,sizeof(temp),1};const DccRouteManeuver *m;const DccRouteLaneSet *set;unsigned i,j;
     if(!r||!out||!written)return DCC_ARGUMENT;
-    literal(&w,"active=");decimal(&w,r->active?1:0);literal(&w,"\nstate=");decimal(&w,r->state);putc_safe(&w,'\n');
+    literal(&w,"active=");decimal(&w,r->active?1:0);literal(&w,"\nstate=");decimal(&w,r->active&&r->state==STATE_TO_ROUTE?1:r->state);   /* the HMI shows "on the way to the route" like a route that is set */
+    putc_safe(&w,'\n');
     if(r->active){m=dcc_route_current_maneuver(r);literal(&w,"type=");decimal(&w,m?m->type:-1);literal(&w,"\nangle=");decimal(&w,m?m->angle:1000);literal(&w,"\nlht=");decimal(&w,m?m->left_hand:0);literal(&w,"\nroads=");
         if(m)for(i=0;i<m->road_count;i++){if(i)putc_safe(&w,',');decimal(&w,m->roads[i]);}
-        literal(&w,"\ndist=");decimal(&w,r->distance_m);literal(&w,"\nstep=");decimal(&w,m?m->step_m:0);literal(&w,"\nstreet=");safe_text(&w,r->road);
+        literal(&w,"\ndist=");decimal(&w,behind_start(r)>=0&&r->distance_m<10?-1:r->distance_m);   /* Apple Maps: metres to the start point, not to the turn */
+        literal(&w,"\nstep=");decimal(&w,m?m->step_m:0);literal(&w,"\nstreet=");safe_text(&w,r->road);
         literal(&w,"\nafter=");if(m)safe_text(&w,m->street);
         literal(&w,"\nrtt=");decimal(&w,r->remaining_s);literal(&w,"\ndest=");decimal(&w,r->destination_m);
         literal(&w,"\neta=");decimal(&w,r->eta_s);literal(&w,"\nmstate=");decimal(&w,r->maneuver_state);literal(&w,"\njunction=");decimal(&w,m?m->junction:-1);putc_safe(&w,'\n');
+        if(m&&m->description[0]&&!same_text(m->description,m->street)){literal(&w,"say=");safe_text(&w,m->description);putc_safe(&w,'\n');}   /* AID2 build: the whole instruction, only when it says more than the street */
         set=dcc_route_current_lanes(r);literal(&w,"lanes=");decimal(&w,set?(int)set->count:0);putc_safe(&w,'\n');
         if(set)for(i=0;i<set->count;i++){literal(&w,"lane");decimal(&w,i);putc_safe(&w,'=');decimal(&w,set->lanes[i].index);putc_safe(&w,',');decimal(&w,set->lanes[i].status);putc_safe(&w,',');decimal(&w,set->lanes[i].highlight);for(j=0;j<set->lanes[i].angle_count;j++){putc_safe(&w,',');decimal(&w,set->lanes[i].angles[j]);}putc_safe(&w,'\n');}
     }

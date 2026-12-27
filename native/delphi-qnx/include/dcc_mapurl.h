@@ -17,18 +17,26 @@
  *   carplay.cluster the first three characters "off": the second display is NOT offered at all (/info stays the radio's own answer)
  * The URL:
  *   instruction cards: base?showETA=yes|no&maneuverLayout=topAligned|leftAligned|rightAligned&showSpeedLimit=yes|no   (no /map; the query is always there)
- *   map:               base/map, and a query only when the arrival time or the speed limit is on:
- *                      ?showETA=yes&showSpeedLimit=yes|no   (arrival time on)   or   ?showSpeedLimit=yes   (only the speed limit on)
+ *   map (AID2 build):  base/map and the same whole query. A phone that is told nothing about the arrival time draws its panel and moves the vehicle aside; with
+ *                      showETA=no the map stands alone and the vehicle in the middle (seen by tetesh/mst2-delphi-mod on the 10.25 inch cluster, Apple and Google).
  * WARNING (measured by other projects): maneuverLayout=topAligned in the instruction-card view can lower the phone's frame rate a lot; the reference behaviour uses the card view, which is the default; cards.mode = m gives the map. */
 
 #define DCC_MAPURL_BASE "maps:/car/instrumentcluster"
 #define DCC_MAPURL_DIR "/extbin/apps/mst2-eu-carplay-maps/"
 #define DCC_MAPURL_RAM "/dev/shmem/mst2-eu-"
-#define DCC_MAPURL_POLL_MS 2000u         /* how often the controller looks at the files while a session runs */
+#define DCC_MAPURL_POLL_MS 500u          /* how often the controller looks at the files while a session runs */
 #define DCC_MAPURL_RETRY_MS 3000u
 #define DCC_MAPURL_MAX_TRIES 4u
 #define DCC_MAPURL_SWITCH "/dev/shmem/mst2-eu-feat-mode"   /* first character 0 = the files are not read: the URL stays the old plain one */
-#define DCC_MAPURL_ACTION 5              /* the number the controller thread gives requestUI for a changed URL */
+#define DCC_MAPURL_ACTION 5              /* the number the controller thread gives showUI for a changed URL */
+/* AID2 build: a changed URL goes to the second display by its uuid ("showUI" with uuid and url). requestUI without a uuid was accepted by the phone, but it
+ * speaks to the main screen: only that one changed, the cluster kept its old layout until the cable was pulled. Seen in the car
+ * (2026-12-27): a plain showUI changes the layout at once, but on the way back to the instruction cards the card itself stays away until the next maneuver or the next
+ * announcement; only the arrival time is there. Ending the screen first (stopUI, then showUI), connecting the phone again, and a first showUI with another place of the
+ * cards were tried in the car and did worse (with the last one the arrival time of Waze stayed away). So: showUI, once.
+ * DCC_MAPURL_KEY_MS after the phone accepted it one forceKeyFrame follows. */
+#define DCC_MAPURL_KEY_ACTION 8
+#define DCC_MAPURL_KEY_MS 400u
 
 struct dcc_mapmode {
     char cards;        /* 'm' map, 'c' instruction cards */
@@ -44,6 +52,14 @@ static inline void dcc_mapurl_default(struct dcc_mapmode *m)
     m->cards = 'c';
     m->eta = 1;
     m->speed = 0;
+    m->layout = 't';
+}
+
+/* The map alone has no panel at the side: whatever the files say about the arrival time and the place of the cards counts only in the view with cards. */
+static inline void dcc_mapurl_settle(struct dcc_mapmode *m)
+{
+    if (m->cards == 'c') return;
+    m->eta = 0;
     m->layout = 't';
 }
 
@@ -119,7 +135,7 @@ static inline unsigned dcc_mapurl_put(char *out, unsigned cap, unsigned at, cons
     return at;
 }
 
-/* The URL for the mode, terminated; returns its length. The longest URL has 86 characters: a buffer under DCC_MAPURL_MIN_BUFFER gets an empty string and 0. */
+/* The URL for the mode, terminated; returns its length. The longest URL has 90 characters: a buffer under DCC_MAPURL_MIN_BUFFER gets an empty string and 0. */
 #define DCC_MAPURL_MIN_BUFFER 96u
 static inline unsigned dcc_mapurl_build(const struct dcc_mapmode *m, char *out, unsigned cap)
 {
@@ -129,20 +145,11 @@ static inline unsigned dcc_mapurl_build(const struct dcc_mapmode *m, char *out, 
     if (!out || !cap) return 0;
     if (cap < DCC_MAPURL_MIN_BUFFER) { out[0] = 0; return 0; }
     n = dcc_mapurl_put(out, cap, n, DCC_MAPURL_BASE);
-    if (m->cards == 'c') {
-        n = dcc_mapurl_put(out, cap, n, eta ? "?showETA=yes" : "?showETA=no");
-        n = dcc_mapurl_put(out, cap, n, "&maneuverLayout=");
-        n = dcc_mapurl_put(out, cap, n, layout);
-        n = dcc_mapurl_put(out, cap, n, speed ? "&showSpeedLimit=yes" : "&showSpeedLimit=no");
-    } else {
-        n = dcc_mapurl_put(out, cap, n, "/map");
-        if (eta) {
-            n = dcc_mapurl_put(out, cap, n, "?showETA=yes");
-            n = dcc_mapurl_put(out, cap, n, speed ? "&showSpeedLimit=yes" : "&showSpeedLimit=no");
-        } else if (speed) {
-            n = dcc_mapurl_put(out, cap, n, "?showSpeedLimit=yes");
-        }
-    }
+    if (m->cards != 'c') n = dcc_mapurl_put(out, cap, n, "/map");
+    n = dcc_mapurl_put(out, cap, n, eta ? "?showETA=yes" : "?showETA=no");
+    n = dcc_mapurl_put(out, cap, n, "&maneuverLayout=");
+    n = dcc_mapurl_put(out, cap, n, layout);
+    n = dcc_mapurl_put(out, cap, n, speed ? "&showSpeedLimit=yes" : "&showSpeedLimit=no");
     out[n] = 0;
     return n;
 }
@@ -156,6 +163,7 @@ struct dcc_urlwatch {
     uint32_t tries, last_try;
     uint32_t changes;       /* changes of the word seen while a session ran */
     uint32_t sent, refused, ok, failed, status;
+    uint32_t key_due, key_at, keys;     /* one forceKeyFrame after an accepted showUI */
 };
 
 static inline void dcc_urlwatch_init(struct dcc_urlwatch *w)
@@ -174,6 +182,7 @@ static inline void dcc_urlwatch_applied(struct dcc_urlwatch *w, uint32_t word)
     w->applied = word;
     w->pending = 0;
     w->tries = 0;
+    w->key_due = 0;
 }
 
 /* 1 = the word differs from the one in force: the caller builds the URL again. send_needed = 0 when the first requestUI of the session has not gone out
@@ -184,6 +193,7 @@ static inline int dcc_urlwatch_change(struct dcc_urlwatch *w, uint32_t word, int
     w->applied = word;
     ++w->changes;
     w->tries = 0;
+    w->key_due = 0;
     w->pending = send_needed ? 1u : 0u;
     return 1;
 }
@@ -197,6 +207,15 @@ static inline int dcc_urlwatch_step(struct dcc_urlwatch *w, uint32_t now, int re
     return 1;
 }
 
+/* 1 = the forceKeyFrame after an accepted showUI is due (told once). */
+static inline int dcc_urlwatch_key(struct dcc_urlwatch *w, uint32_t now, int ready)
+{
+    if (!w || !ready || !w->key_due || w->pending || (int32_t)(now - w->key_at) < 0) return 0;
+    w->key_due = 0;
+    ++w->keys;
+    return 1;
+}
+
 static inline void dcc_urlwatch_sent(struct dcc_urlwatch *w, uint32_t now, int32_t result)
 {
     if (!w) return;
@@ -205,13 +224,15 @@ static inline void dcc_urlwatch_sent(struct dcc_urlwatch *w, uint32_t now, int32
     if (result) { ++w->refused; w->status = (uint32_t)result; return; }
     ++w->sent;
     w->pending = 0;
+    w->key_due = 1;
+    w->key_at = now + DCC_MAPURL_KEY_MS;
 }
 
 static inline void dcc_urlwatch_done(struct dcc_urlwatch *w, int32_t status)
 {
     if (!w) return;
     w->status = (uint32_t)status;
-    if (status) { ++w->failed; if (w->tries < DCC_MAPURL_MAX_TRIES) w->pending = 1; }
+    if (status) { ++w->failed; w->key_due = 0; if (w->tries < DCC_MAPURL_MAX_TRIES) w->pending = 1; }
     else ++w->ok;
 }
 

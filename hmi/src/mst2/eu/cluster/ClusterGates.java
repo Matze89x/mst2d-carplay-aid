@@ -30,11 +30,15 @@ final class ClusterGates {
     static final String NAV_OFF="/dev/shmem/mst2-eu-navproxy.off",CP_OFF="/dev/shmem/mst2-eu-cpproxy.off",REC_OFF="/dev/shmem/mst2-eu-recovery.off";
     static final String MAP_OFF="/dev/shmem/mst2-eu-mapowner.off",MAP_EVENTS="/dev/shmem/mst2-eu-mapowner.events";
     static final String CLUSTER_RAM="/dev/shmem/mst2-eu-carplay.cluster",CLUSTER_FILE="/extbin/apps/mst2-eu-carplay-maps/carplay.cluster";
+    static final String ARROWS_SWITCH="/dev/shmem/mst2-eu-feat-arrows";
     static final String HEALTH="/dev/shmem/mst2-eu-output.health";
     static final long HEALTH_POLL_MS=1000,REFRESH_MS=1000,SAMPLE_MS=500;
 
     private static boolean started,navOn,cpOn,recOn,mapOn,recBroken,lastOwns,lastEarly,lastNav,lastWindow,haveOwns,lastSaturated,clusterOn=true;
     private static long satSince,healthRead,lastRefresh,lastSample;
+    private static final ClusterRules.GuidanceShown ARROWS=new ClusterRules.GuidanceShown();
+    private static boolean arrowsOn=true;
+    private static int notes;
     private static final ClusterRules.EarlyWindow WINDOW=new ClusterRules.EarlyWindow();
 
     private ClusterGates(){}
@@ -49,8 +53,10 @@ final class ClusterGates {
     static synchronized void stop(){
         started=false;
         apply(true);
+        try{ViewKey.stop();}catch(Throwable ignored){}
+        try{ScreenGate.stop();}catch(Throwable ignored){}
         haveOwns=false;lastOwns=false;lastEarly=false;lastNav=false;lastWindow=false;
-        WINDOW.reset();
+        WINDOW.reset();ARROWS.reset();
         MapSwitchOwner.shutdown();
     }
 
@@ -60,9 +66,13 @@ final class ClusterGates {
         if(bundleKilled)Stage.set(Stage.GATES_KILL_SEEN,1);
         boolean off=clusterSwitchOff();
         clusterOn=!off;
+        String arrows=firstText(ARROWS_SWITCH);
+        arrowsOn=arrows==null||!arrows.startsWith("0");
         Stage.set(Stage.CLUSTER_SWITCH_OFF,off?1:0);
         if(mapOn){try{KombiMapOwner.setForceEvents(exists(MAP_EVENTS));}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}}
         apply(bundleKilled);
+        try{ViewKey.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
+        try{ScreenGate.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
         try{
             if(navOn)ClusterNavigation.retry();   // the stock services are created by the stock code, maybe later than the first try; later they are looked at
             if(cpOn)ClusterCarPlay.retry();
@@ -116,7 +126,7 @@ final class ClusterGates {
             lastSaturated=saturated;
             boolean owns=ClusterRules.ownsCluster(phoneVideo,saturated,satSince,now);
             // the early phase of the CarPlay guidance may be held back unless the live phone video is not owning the cluster (saturated output)
-            boolean early=clusterOn&&(!phoneVideo||owns);
+            boolean early=(clusterOn||arrowsOn)&&(!phoneVideo||owns);
             if(now<lastSample||now-lastSample>=SAMPLE_MS){lastSample=now;ClusterCarPlay.sample();}
             int connection=ClusterCarPlay.connectedState();
             boolean disconnected=connection==ClusterCarPlay.CONN_NO,connected=connection==ClusterCarPlay.CONN_YES;
@@ -128,11 +138,13 @@ final class ClusterGates {
             if(early8&&!lastWindow)Stage.inc(Stage.NAV_EARLY_STARTS);
             lastWindow=early8;
             Stage.set(Stage.NAV_EARLY_NOW,early8?1:0);
-            boolean cpChanged=!haveOwns||owns!=lastOwns||early!=lastEarly;
+            boolean cpHidden=owns||ARROWS.update(Publisher.shown()!=null,connected,now);      // arrows of the radio: the same as with the picture of the phone
+            if(cpHidden&&!owns&&!lastOwns&&notes<10){notes++;Stage.event("arrows of the radio without a picture of the phone, map offered: "+clusterOn);}
+            boolean cpChanged=!haveOwns||cpHidden!=lastOwns||early!=lastEarly;
             boolean navChanged=!haveOwns||navMask!=lastNav;
-            haveOwns=true;lastOwns=owns;lastEarly=early;lastNav=navMask;
+            haveOwns=true;lastOwns=cpHidden;lastEarly=early;lastNav=navMask;
             if(navChanged&&navOn)ClusterNavigation.setPhoneOwnsCluster(navMask);
-            if(cpChanged&&cpOn){ClusterCarPlay.setPhoneOwnsCluster(owns);ClusterCarPlay.setEarlyReady(early);}
+            if(cpChanged&&cpOn){ClusterCarPlay.setPhoneOwnsCluster(cpHidden);ClusterCarPlay.setEarlyReady(early);}
             if(navChanged||cpChanged)lastRefresh=now;
             else if(cpOn&&(now<lastRefresh||now-lastRefresh>=REFRESH_MS)){
                 lastRefresh=now;

@@ -29,7 +29,7 @@ import java.util.Iterator;
 /* Title, artist and album of the phone in the media display of the instrument cluster (beta.30).
  *
  * Stock behaviour: while CarPlay is the audio source, the cluster function "current station info" (audio, function 21 of control unit 49) sends the fixed
- * text "Apple CarPlay". Here: a small thread reads the now-playing object of the radio (NowPlaying) once a second. The stock function object is left as it
+ * text "Apple CarPlay". Here: a small thread reads the now-playing object of the radio (NowPlaying) once a second, four times while the MEDIA screen shows it. The stock function object is left as it
  * is; only the object it hands its finished status to (its "context") is wrapped. When a status with the text "Apple CarPlay" passes by and the phone has a
  * title, the three text fields are replaced (title, artist, album with the stock type numbers 72, 73, 74). Every other status passes untouched, so radio,
  * USB, Bluetooth and Android Auto are as from the factory. No stock class is replaced and nothing is written to the radio.
@@ -47,12 +47,14 @@ final class TrackText implements Runnable {
     static final int USB_SOURCE=19,CARPLAY_SOURCE=37,COVER_HANDLE=1;
     static final String STOCK_TEXT="Apple CarPlay";
     static final int AUDIO_UNIT=49,ERROR_LIMIT=5,MAX_FILE=8192;
-    static final long PERIOD_MS=1000;
+    static final long PERIOD_MS=250;
+    static final int PARTS=4;                                    // after 4 periods everything is looked at, in between only the track while the MEDIA screen shows it
 
     private static volatile NowPlaying current=NowPlaying.NONE;   // written by the reader thread, read on the ASL thread
     private static volatile boolean enabled=true;
     private static volatile String coverFile;                     // the complete picture file of the current track, or null (reader thread)
-    private static boolean carplayAudio,projecting;               // ASL thread: the stock text of CarPlay passed last; source and handle are replaced now
+    private static volatile boolean carplayAudio;
+    private static boolean projecting;               // ASL thread: the stock text of CarPlay passed last; source and handle are replaced now
     private static int stockSource=-1;                            // ASL thread: the source type the radio sent last
     private static int errors,replaced;
     private static boolean told;
@@ -70,6 +72,8 @@ final class TrackText implements Runnable {
     static synchronized void stop(){
         if(running!=null){running.stop=true;running=null;}
         current=NowPlaying.NONE;enabled=false;coverFile=null;
+        Asl.enqueue(new Runnable(){public void run(){MediaKey.stop();}});
+        Asl.enqueue(new Runnable(){public void run(){media(false,NowPlaying.NONE,null,false,-1);}});
         Asl.enqueue(new Runnable(){public void run(){refresh(true);}});     // the stock text comes back with the next status
     }
 
@@ -118,9 +122,12 @@ final class TrackText implements Runnable {
 
     public void run(){
         while(!stop){
-            try{Thread.sleep(PERIOD_MS);}catch(InterruptedException ignored){}
+            long pause=screenBusy?clock.untilNext(PERIOD_MS):PERIOD_MS;            // while the MEDIA screen shows the track: awake when its second changes
+            try{Thread.sleep(pause);}catch(InterruptedException ignored){}
             if(stop)break;
             try{
+                if((waited+=pause)<PERIOD_MS*PARTS&&!news())continue;
+                waited=0;
                 rounds++;
                 boolean on=errors<ERROR_LIMIT&&!Guard.killed()&&!switchedOff(SWITCH);
                 NowPlaying now=on?read():NowPlaying.NONE;
@@ -130,9 +137,58 @@ final class TrackText implements Runnable {
                 // a change is told at once; every 10 rounds the wrapper is looked after (the stock side builds its functions anew at times)
                 final boolean send=changed;
                 if(changed||rounds%10==0)Asl.enqueue(new Runnable(){public void run(){refresh(send);}});
+                final boolean media=!Guard.killed()&&!switchedOff(MediaScreen.SWITCH);
+                screen(on&&media);
+                if(rounds%2==0)Asl.enqueue(new Runnable(){public void run(){MediaKey.tick(media);}});
             }catch(Throwable error){error("reader",error);}
         }
     }
+
+    private static boolean screenBroken;                         // ASL thread
+    /** Nothing may leave this method, also not a class of the radio that cannot be loaded: it runs on the radio's own thread. */
+    private static void media(boolean want,NowPlaying now,String cover,boolean look,long at){
+        if(screenBroken)return;
+        try{
+            MediaScreen.update(want,now,cover,at);
+            if(look)MediaScreen.note();
+        }catch(Throwable error){screenBroken=true;Stage.event("media screen: not possible here: "+error);}
+    }
+    private long waited;                                         // since the last round that looked at everything
+    private long second=-1;                                      // the second of the track that was handed to the screen last
+    /** A short round: true = another track or another state, everything is looked at now; else only the time on the MEDIA screen goes on. */
+    private boolean news(){
+        if(!screenBusy||!enabled||!carplayAudio)return false;
+        NowPlaying now=read();
+        if(!now.same(current))return true;
+        current=now;
+        final long at=clock.look(now,System.currentTimeMillis());
+        if(at>=0&&at/1000!=second){second=at/1000;Asl.enqueue(new Runnable(){public void run(){time(at);}});}
+        return false;
+    }
+    private static void time(long at){
+        if(screenBroken)return;
+        try{MediaScreen.time(at);}catch(Throwable error){screenBroken=true;Stage.event("media screen: not possible here: "+error);}
+    }
+    private boolean screenBusy;
+    private final TrackClock clock=new TrackClock();
+    /** AID2 build: the MEDIA screen of the radio follows (see MediaScreen); looked at every round while CarPlay plays, and once more when that ends. */
+    private void screen(boolean on){
+        final long at=clock.look(current,System.currentTimeMillis());
+        second=at<0?-1:at/1000;
+        final boolean want=on&&(carplayAudio||MediaKey.standsForPhone())&&current.usable();      // a paused track too, once the USB button stands for the phone
+        if(!want&&!screenBusy)return;
+        screenBusy=want;
+        final NowPlaying now=current;
+        final String cover=now.usable()?coverReady(now,new File(String.valueOf(now.artPath()))):null;
+        final boolean look=want&&rounds%3==0;
+        Asl.enqueue(new Runnable(){public void run(){media(want,now,cover,look,at);}});
+    }
+
+    /** true: the radio plays the sound of CarPlay (told by its own text for the cluster). */
+    static boolean carplayAudio(){return carplayAudio;}
+
+    /** true: the phone itself says that it plays. */
+    static boolean phonePlays(){NowPlaying now=current;return now!=null&&now.playback==NowPlaying.PLAYING;}
 
     /** For the status page of the menu: "title - artist" of what the phone plays, or an empty text. */
     static String shown(){
@@ -148,7 +204,7 @@ final class TrackText implements Runnable {
 
     private static Field contextField;
 
-    private static Field contextField()throws Exception{
+    static Field contextField()throws Exception{
         if(contextField!=null)return contextField;
         Field[] fields=Function.class.getDeclaredFields();
         Field found=null;
@@ -165,10 +221,12 @@ final class TrackText implements Runnable {
     }
 
     /** The stock function object of the given class, or null while the audio unit is not there yet. */
-    private static Function function(Class type)throws Exception{
+    private static Function function(Class type)throws Exception{return function(AUDIO_UNIT,type);}
+
+    static Function function(int number,Class type)throws Exception{
         Object dispatcher=new ServiceSwap(BAPDispatcher.class).current();
         if(!(dispatcher instanceof BAPDispatcher))return null;
-        Object unit=((BAPDispatcher)dispatcher).getLogicalControlUnit(AUDIO_UNIT);
+        Object unit=((BAPDispatcher)dispatcher).getLogicalControlUnit(number);
         if(!(unit instanceof BAPFunctionControlUnitExt))return null;
         AbstractBAPDataPool pool=((BAPFunctionControlUnitExt)unit).getContextDataPool();
         if(pool==null)return null;

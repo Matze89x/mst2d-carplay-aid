@@ -37,22 +37,22 @@ int main(void)
     /* ---- the URL ---- */
     dcc_mapurl_default(&m);
     CHECK(m.cards == 'c' && m.eta && !m.speed && m.layout == 't', "defaults: cards, ETA, no speed limit, top");
-    CHECK(same(url('m', 0, 0, 't'), "maps:/car/instrumentcluster/map"), "map, nothing on: the plain map URL, no query (the state before this version)");
-    CHECK(same(url('m', 1, 0, 't'), "maps:/car/instrumentcluster/map?showETA=yes&showSpeedLimit=no"), "map with ETA");
-    CHECK(same(url('m', 1, 1, 't'), "maps:/car/instrumentcluster/map?showETA=yes&showSpeedLimit=yes"), "map with ETA and speed limit");
-    CHECK(same(url('m', 0, 1, 't'), "maps:/car/instrumentcluster/map?showSpeedLimit=yes"), "map with the speed limit only");
-    CHECK(same(url('m', 0, 1, 'l'), "maps:/car/instrumentcluster/map?showSpeedLimit=yes"), "the maneuver layout is not part of the map URL");
+    CHECK(same(url('m', 0, 0, 't'), "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=topAligned&showSpeedLimit=no"), "map, nothing on: said to the phone in full");
+    CHECK(same(url('m', 1, 0, 't'), "maps:/car/instrumentcluster/map?showETA=yes&maneuverLayout=topAligned&showSpeedLimit=no"), "map with ETA");
+    CHECK(same(url('m', 1, 1, 't'), "maps:/car/instrumentcluster/map?showETA=yes&maneuverLayout=topAligned&showSpeedLimit=yes"), "map with ETA and speed limit");
+    CHECK(same(url('m', 0, 1, 't'), "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=topAligned&showSpeedLimit=yes"), "map with the speed limit only");
+    CHECK(same(url('m', 0, 1, 'l'), "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=leftAligned&showSpeedLimit=yes"), "the map with the layout left");
     CHECK(same(url('c', 0, 0, 't'), "maps:/car/instrumentcluster?showETA=no&maneuverLayout=topAligned&showSpeedLimit=no"), "cards: no /map, always the whole query");
     CHECK(same(url('c', 1, 1, 'l'), "maps:/car/instrumentcluster?showETA=yes&maneuverLayout=leftAligned&showSpeedLimit=yes"), "cards, left aligned");
     CHECK(same(url('c', 1, 0, 'r'), "maps:/car/instrumentcluster?showETA=yes&maneuverLayout=rightAligned&showSpeedLimit=no"), "cards, right aligned");
     CHECK(same(url('c', 0, 1, 'x'), "maps:/car/instrumentcluster?showETA=no&maneuverLayout=topAligned&showSpeedLimit=yes"), "an unknown layout is top");
-    CHECK(same(url('?', 0, 0, 't'), "maps:/car/instrumentcluster/map"), "an unknown view is the map");
+    CHECK(same(url('?', 0, 0, 't'), "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=topAligned&showSpeedLimit=no"), "an unknown view is the map");
     CHECK(same(DCC_MAPURL_BASE, "maps:/car/instrumentcluster"), "the base");
     {   char big[128];
         unsigned n;
-        m.cards = 'c'; m.eta = 1; m.speed = 1; m.layout = 'r';
+        m.cards = 'm'; m.eta = 1; m.speed = 1; m.layout = 'r';
         n = dcc_mapurl_build(&m, big, sizeof(big));
-        CHECK(n == 86u && DCC_MAPURL_MIN_BUFFER > n, "the longest URL has 86 characters and fits the smallest buffer");
+        CHECK(n == 90u && DCC_MAPURL_MIN_BUFFER > n, "the longest URL has 90 characters and fits the smallest buffer");
         CHECK(dcc_mapurl_build(&m, small, sizeof(small)) == 0 && small[0] == 0, "a buffer that is too small gets an empty string");
         CHECK(dcc_mapurl_build(&m, NULL, 100) == 0 && dcc_mapurl_build(&m, big, 0) == 0, "no buffer: nothing");
     }
@@ -113,12 +113,27 @@ int main(void)
     CHECK(!w.pending && w.valid, "a URL offered in /info clears what was pending");
     dcc_urlwatch_change(NULL, 1, 1); dcc_urlwatch_sent(NULL, 0, 0); dcc_urlwatch_done(NULL, 0); dcc_urlwatch_applied(NULL, 0); dcc_urlwatch_init(NULL);
     CHECK(!dcc_urlwatch_step(NULL, 0, 1), "NULL: nothing");
+    /* AID2 build: showUI once for a change, and one key frame after it */
+    dcc_urlwatch_init(&w); dcc_urlwatch_applied(&w, 1); dcc_urlwatch_change(&w, 2, 1);
+    dcc_urlwatch_sent(&w, 100, 0);
+    CHECK(!dcc_urlwatch_step(&w, 5000, 1), "sent once");
+    CHECK(!dcc_urlwatch_key(&w, 100 + DCC_MAPURL_KEY_MS - 1u, 1) && !dcc_urlwatch_key(&w, 100 + DCC_MAPURL_KEY_MS, 0) && dcc_urlwatch_key(&w, 100 + DCC_MAPURL_KEY_MS, 1) &&
+          !dcc_urlwatch_key(&w, 100 + DCC_MAPURL_KEY_MS, 1) && w.keys == 1, "one key frame a little later");
+    dcc_urlwatch_change(&w, 3, 1); dcc_urlwatch_sent(&w, 1700, -1);
+    CHECK(!w.key_due && w.pending, "refused: no key frame");
+    dcc_urlwatch_sent(&w, 5700, 0); dcc_urlwatch_done(&w, -6714);
+    CHECK(!w.key_due && w.pending && !dcc_urlwatch_key(&w, 9000, 1), "the phone said no: no key frame, tried again");
+    dcc_urlwatch_done(&w, 0); dcc_urlwatch_sent(&w, 9000, 0); dcc_urlwatch_change(&w, 4, 1);
+    CHECK(!w.key_due, "a new change: nothing left from the last one");
+    { struct dcc_mapmode q = { 'm', 1, 0, 'l' }; dcc_mapurl_settle(&q); CHECK(!q.eta && q.layout == 't', "the map alone: no arrival time, no place"); q.cards = 'c'; q.eta = 1; q.layout = 'r'; dcc_mapurl_settle(&q); CHECK(q.eta && q.layout == 'r', "with cards: as chosen"); }
+    CHECK(!dcc_urlwatch_key(NULL, 0, 1), "NULL: nothing again");
 
     /* ---- the instructions file: native for the map form, carplay for everything else (beta.25) ---- */
     CHECK(dcc_mapurl_is_map("maps:/car/instrumentcluster/map") && dcc_mapurl_is_map("maps:/car/instrumentcluster/map?showETA=yes&showSpeedLimit=no"), "the map form, with and without a query");
     CHECK(!dcc_mapurl_is_map("maps:/car/instrumentcluster") && !dcc_mapurl_is_map("maps:/car/instrumentcluster/instructioncard"), "the base alone and the card path are not the map form");
     CHECK(!dcc_mapurl_is_map("maps:/car/instrumentcluster?showETA=no&maneuverLayout=topAligned&showSpeedLimit=no") && !dcc_mapurl_is_map("maps:/car/instrumentcluster/mapx") && !dcc_mapurl_is_map("maps:/car/instrumentcluster/maps") && !dcc_mapurl_is_map("") && !dcc_mapurl_is_map(NULL), "cards with a query, a longer path, empty, NULL: not the map form");
     CHECK(same(dcc_mapurl_instructions_word("maps:/car/instrumentcluster/map"), "native\n") && same(dcc_mapurl_instructions_word("maps:/car/instrumentcluster"), "carplay\n"), "the words of the file");
+    CHECK(same(dcc_mapurl_instructions_word(DCC_MAPURL_BASE "/map"), "native\n"), "no display offered: the arrows are published");
     CHECK(same(DCC_MAPURL_INSTRUCTIONS_FILE, "/dev/shmem/mst2-eu-instructions"), "the file name");
     {   static const struct { char cards; uint32_t eta, speed; const char *word; } k[] = {
             { 'm', 0, 0, "native\n" }, { 'm', 1, 0, "native\n" }, { 'm', 0, 1, "native\n" }, { 'm', 1, 1, "native\n" },

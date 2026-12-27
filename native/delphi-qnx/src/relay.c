@@ -14,6 +14,11 @@
 #define ARROWS "/dev/shmem/mst2-eu-feat-arrows"   /* first character '0': the arrow chain is OFF (dcc_switch.h); no file or anything else: ON */
 #define TRACE "/dev/shmem/mst2-eu-rgi.trace"      /* numbers only, at most DCC_TRACE_LIMIT bytes (dcc_trace.h) */
 #define IDLE_MS 100u
+#ifndef IAP2_LOG_MOST
+#define IAP2_LOG_MOST 4194304l                    /* the driver log is emptied beyond this (log_trim()) */
+#endif
+#define IAP2_LOG_QUIET 3u                         /* passes without a new byte before that; beyond twice the size it does not wait for them */
+#define IAP2_LOG_FDS 128                          /* the file numbers that are looked through for the one of the writer */
 #define SESSION_LAST 999999999u                   /* the sender reads at most nine digits */
 #define SWITCH_EVENTS 6u                          /* lines of the shared event log that switching may use in one run of the relay */
 
@@ -23,6 +28,7 @@ typedef struct {
     uint32_t rx_5201,rx_5202,rx_5203,rx_5204,rx_other,own_5200;
     uint32_t last_state,loc_seen,session,hidden,ended,forgotten,new_route,max_gap_ms,ignored,first_rx_after_loc,state_seq;
     uint32_t switch_changes,marker_failed,trace_clears;
+    uint32_t trims,trim_failed;               /* the driver log was emptied; it could not be */
 } Stats;
 typedef struct {
     DccGuide guide;
@@ -39,13 +45,14 @@ typedef struct {
     unsigned marker_bad;                      /* MARK_* bits of the markers whose last write failed: written again in the idle pass */
     int trace_state,trace_index,trace_type,trace_force;   /* what the last trace line said: a line is written when one of them changes */
     unsigned switch_events_left;
+    unsigned quiet;off_t trim_at;             /* passes without a new byte; the size at which the log is emptied next */
 } Relay;
 static Relay relay;   /* one relay thread; static: the log reader alone is 64 KB, too much for a thread stack */
 
 static int shown(const Relay *rl){return !rl->sw.off&&rl->guide.route.active;}
 
 static void stage_flush(Relay *rl){
-    struct dcc_stage_item items[32];unsigned n=0;const Stats *s=&rl->st;
+    struct dcc_stage_item items[36];unsigned n=0;const Stats *s=&rl->st;
 #define ITEM(label,val) do{items[n].name=(label);items[n].value=(uint32_t)(val);++n;}while(0)
     ITEM("iap2_log_opened",s->opened);ITEM("iap2_log_open_failed",s->open_fail);ITEM("iap2_log_bytes_read",s->bytes);
     ITEM("route_messages_applied",s->applied);ITEM("route_messages_not_applied",s->rejected);ITEM("last_message_id",s->last_id);
@@ -55,6 +62,7 @@ static void stage_flush(Relay *rl){
     ITEM("hidden_by_silence",s->hidden);ITEM("ended_by_state0",s->ended);ITEM("forgotten_cache",s->forgotten);ITEM("new_route_detected",s->new_route);
     ITEM("max_gap_5201_ms",s->max_gap_ms);ITEM("fields_ignored",s->ignored);ITEM("first_rx_after_loc_ms",s->first_rx_after_loc);ITEM("state_seq",s->state_seq);
     ITEM("switch_off_active",rl->sw.off?1u:0u);ITEM("switch_changes",s->switch_changes);ITEM("marker_write_failed",s->marker_failed);ITEM("trace_clears",s->trace_clears);
+    ITEM("iap2_log_trims",s->trims);ITEM("iap2_log_trim_failed",s->trim_failed);
 #undef ITEM
     dcc_stage_write("rgi",dcc_stage_ms(),items,n);rl->dirty=0;rl->flushed_bytes=s->bytes;
 }
@@ -276,6 +284,49 @@ static void idle(Relay *rl){
     if(rl->dirty&&(rl->idle_ticks&15u)==0)stage_flush(rl);
     else if(rl->st.bytes!=rl->flushed_bytes&&(rl->idle_ticks&127u)==0)stage_flush(rl);
 }
+/* AID2 build: the log of the iAP2 driver. The radio starts mm-ipod with "-l/dev/shmem/iap2.log -vvvvvv" and nobody ever shortens that file; it only starts anew when the phone is
+ * connected again. In the car it took 5 MB within a minute while covers came over, 8 MB in a quarter of an hour. Hours of driving with one connection would fill the memory of the
+ * radio. The writer is this very process: its file number is found (same file, open for writing, standing at the end), put back to the start, and the file is emptied. First the
+ * position, then the size: a line written in between is lost, but no hole is left. Everything was read before, and the reader keeps its state, so no message is cut in two for us.
+ * When the writer is not found exactly once, nothing is touched. */
+static int same_file(const uint32_t *a,const uint32_t *b){return a[0]==b[0]&&a[1]==b[1]&&a[4]==b[4];}   /* struct stat of QNX 6.5: ino, ino_hi, size, size_hi, dev */
+static int log_writer(int own,off_t size){
+    uint32_t mine[32],other[32];int fd,found=-1;
+    memset(mine,0,sizeof(mine));
+    if(fstat(own,mine)<0)return -1;
+    for(fd=0;fd<IAP2_LOG_FDS;++fd){
+        int flags;
+        if(fd==own)continue;
+        memset(other,0,sizeof(other));
+        if(fstat(fd,other)<0||!same_file(mine,other))continue;
+        flags=fcntl(fd,F_GETFL);
+        if(flags==-1||!(flags&(O_WRONLY|O_RDWR))||lseek(fd,0,SEEK_CUR)!=size)continue;
+        if(found>=0)return -1;
+        found=fd;
+    }
+    return found;
+}
+/* 1 = the log was emptied, it is read from its start again */
+static int log_trim(Relay *rl,off_t size){
+    int writer,fd;off_t left;
+    if(!rl->trim_at)rl->trim_at=IAP2_LOG_MOST;
+    if(size<rl->trim_at||size!=rl->position||(rl->quiet<IAP2_LOG_QUIET&&size<2*IAP2_LOG_MOST))return 0;
+    writer=log_writer(rl->fd,size);
+    if(writer>=0&&lseek(writer,0,SEEK_SET)==0){
+        fd=open(INPUT,O_WRONLY|O_TRUNC);
+        if(fd>=0)close(fd);
+        left=lseek(rl->fd,0,SEEK_END);
+        if(left>=0&&left<size){
+            rl->position=0;rl->trim_at=IAP2_LOG_MOST;++rl->st.trims;rl->dirty=1;
+            if(rl->st.trims==1u)dcc_stage_event("rgi",dcc_stage_ms(),"the iAP2 driver log was emptied (it never stops growing), bytes",1,(uint32_t)size);
+            return 1;
+        }
+        lseek(writer,size,SEEK_SET);
+    }
+    rl->trim_at=size+IAP2_LOG_MOST/4;++rl->st.trim_failed;rl->dirty=1;      /* tried again when it has grown further */
+    if(rl->st.trim_failed==1u)dcc_stage_event("rgi",dcc_stage_ms(),"the iAP2 driver log could not be emptied, bytes",1,(uint32_t)size);
+    return 0;
+}
 /* One pass of the loop. Returns how long to wait before the next one (0: call again at once, there was data). */
 static unsigned relay_pump(Relay *rl){
     char chunk[2048];ssize_t bytes;size_t messages=0;off_t end;
@@ -290,16 +341,18 @@ static unsigned relay_pump(Relay *rl){
     }
     bytes=read(rl->fd,chunk,sizeof(chunk));
     if(bytes>0){
-        rl->position+=bytes;rl->st.bytes+=(uint32_t)bytes;
+        rl->position+=bytes;rl->st.bytes+=(uint32_t)bytes;rl->quiet=0;
         (void)dcc_log_feed_marked(&rl->reader,chunk,(size_t)bytes,received,marked,rl,&messages);
         if(rl->reader.other_52){rl->st.rx_other+=rl->reader.other_52;rl->reader.other_52=0;rl->dirty=1;}
         return 0;
     }
     if(bytes<0){close(rl->fd);rl->fd=-1;return IDLE_MS;}
     idle(rl);
+    ++rl->quiet;
     end=lseek(rl->fd,0,SEEK_END);
     if(end<0){close(rl->fd);rl->fd=-1;return IDLE_MS;}
-    if(end<rl->position){rl->position=0;dcc_log_init(&rl->reader);++rl->st.resets;session_next(rl);rl->fresh=1;}
+    if(log_trim(rl,end)){}
+    else if(end<rl->position){rl->position=0;dcc_log_init(&rl->reader);++rl->st.resets;session_next(rl);rl->fresh=1;}
     lseek(rl->fd,rl->position,SEEK_SET);
     return IDLE_MS;
 }

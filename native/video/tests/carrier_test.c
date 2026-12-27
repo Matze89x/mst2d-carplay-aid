@@ -1478,11 +1478,11 @@ static void test_beta26_ring_backlog(void)
         push_key(e, 3000);
         env_packets(e, 150);
         CHECK(e->car->state == DCC_CAR_TAKEOVER, "TAKEOVER");
-        for (i = 0; i < 40; ++i) CHECK(push_delta(e, 8000) == 0, "a delta frame is queued although the backlog grows beyond 1536 packets");
+        for (i = 0; i < 75; ++i) CHECK(push_delta(e, 8000) == 0, "a delta frame is queued although the backlog grows beyond DCC_CAR_BEHIND_MAX packets");
         CHECK(push_key(e, 3000) == 0, "the newest key frame is queued too");
         for (i = 0; i < 3; ++i) (void)push_delta(e, 1000);
         req = e->car->key_req;
-        CHECK(dcc_car_backlog_ring(e->car) > DCC_CAR_QUEUE_MAX, "ring backlog above 1536 packets");
+        CHECK(dcc_car_backlog_ring(e->car) > DCC_CAR_BEHIND_MAX + 100u, "ring backlog above the limit");
         env_packets(e, 100);
         CHECK(e->car->stats.leave_reason[DCC_CAR_R_BACKLOG] == 1 && e->car->stats.ring_jumps == 1 && e->car->dropped == 0 && e->car->key_req == req, "left for BACKLOG, the ring jumped to the key unit, nothing refused, no new key frame asked for");
         env_packets(e, 600);
@@ -1497,11 +1497,89 @@ static void test_beta26_ring_backlog(void)
         env_packets(e, 120);
         push_key(e, 3000);
         env_packets(e, 150);
-        for (i = 0; i < 40; ++i) (void)push_delta(e, 8000);        /* no newer key unit */
+        for (i = 0; i < 75; ++i) (void)push_delta(e, 8000);        /* no newer key unit */
         req = e->car->key_req;
         env_packets(e, 100);
         CHECK(e->car->stats.leave_reason[DCC_CAR_R_BACKLOG] == 1 && e->car->stats.ring_jumps == 0 && e->car->key_req == req + 1u && dcc_car_backlog_ring(e->car) == 0, "no newer key unit: the ring is emptied and a key frame is asked for");
         pushed_clear(); env_free(e);
+    }
+}
+
+/* AID2 build: a factory stream that is smaller than the phone's picture (values of the car log: 35 packets a picture, the phone's 55 to 110, key frames of 390). */
+static void test_extra(void)
+{
+    unsigned on;
+    SECTION("AID2 build: packets are added when the factory stream is smaller than the phone's picture");
+    for (on = 0; on < 2u; ++on) {
+        struct env *e = env_new();
+        unsigned i, k, late = 0, mism = 0, bad = 0, equal, pics = 400, cc = 0, have = 0, cc_bad = 0, others_in = 0, others_out = 0, same = 0, at = 0;
+        e->g.pic_pk = 35; e->g.idr_pk = 60; e->g.nulls = 1; e->step_ms = 2;
+        pushed_clear();
+        session(e);
+        e->car->extra_on = on;
+        env_packets(e, 200);
+        push_key(e, 71000);
+        for (i = 0; i < pics; ++i) {
+            env_packets(e, 38);
+            if (i % 60u == 59u) (void)push_key(e, 71000); else (void)push_delta(e, 9000u + rnd() % 6000u);
+            if (dcc_car_backlog_ring(e->car) > late) late = dcc_car_backlog_ring(e->car);
+        }
+        env_packets(e, 900); env_flush(e);
+        if (!on) { CHECK(e->car->stats.leave_reason[DCC_CAR_R_BACKLOG] >= 2u && e->car->stats.extra_made == 0, "without: TAKEOVER is left again and again (the fault of the car log)"); pushed_clear(); env_free(e); continue; }
+        CHECK(e->car->stats.leaves == 0 && e->car->stats.takeovers == 1 && e->car->dropped == 0 && e->car->state == DCC_CAR_TAKEOVER, "with: one TAKEOVER, never left, nothing refused");
+        CHECK(late < 900u && dcc_car_backlog_ring(e->car) == 0 && dcc_car_backlog_out(e->car) == 0, "the ring stays short and is empty at the end");
+        CHECK(e->car->stats.extra_made > 5000u && e->dev_n == e->in_n + (size_t)e->car->stats.extra_made * PKT, "the device got the factory's length plus the added packets, whole packets");
+        equal = verify_units(e, 0, &mism, &bad, 0);
+        CHECK(equal == pushed_n && mism == 0, "every picture of the phone arrived complete and in order");
+        for (i = 0; i < e->dev_n / PKT; ++i) {
+            const uint8_t *p = e->dev + (size_t)i * PKT;
+            if (p[0] != 0x47) { ++cc_bad; break; }
+            if (pid_of(p) == VPID) { if (have && (p[3] & 15u) != ((cc + 1u) & 15u)) ++cc_bad; cc = p[3] & 15u; have = 1; }
+            else if (pid_of(p) != 0x1fffu) ++others_out;
+        }
+        for (k = 0; k < e->pk_n; ++k) if (pid_of(e->pk_in + (size_t)k * PKT) != VPID && pid_of(e->pk_in + (size_t)k * PKT) != 0x1fffu) {
+            const uint8_t *q = e->pk_in + (size_t)k * PKT;
+            ++others_in;
+            while (at < e->dev_n / PKT && (pid_of(e->dev + (size_t)at * PKT) == VPID || pid_of(e->dev + (size_t)at * PKT) == 0x1fffu)) ++at;
+            if (at < e->dev_n / PKT && (pid_of(q) == PMTPID ? pid_of(e->dev + (size_t)at * PKT) == PMTPID : !memcmp(q, e->dev + (size_t)at * PKT, PKT))) ++same;
+            ++at;
+        }
+        CHECK(cc_bad == 0 && others_in == others_out && same == others_in, "video counter without a gap; PAT, PMT and PCR all there, in order, unchanged");
+        pushed_clear(); env_free(e);
+    }
+    {   struct env *e = env_new();      /* a device that takes nothing: nothing is added, the queue does not run over because of it */
+        unsigned i;
+        e->g.pic_pk = 35; e->g.idr_pk = 60; e->g.nulls = 1;
+        session(e); e->car->extra_on = 1;
+        env_packets(e, 200); push_key(e, 71000);
+        for (i = 0; i < 10; ++i) (void)push_delta(e, 14000);
+        env_packets(e, 60);
+        CHECK(e->car->state == DCC_CAR_TAKEOVER, "TAKEOVER");
+        e->accept_zero = 1; env_packets(e, 900);
+        CHECK(dcc_car_backlog_out(e->car) <= DCC_CAR_OUT_PACKETS && e->car->stats.out_overflow == 0, "a device that stands still: no overflow");
+        e->accept_zero = 0; env_packets(e, 60); env_flush(e);
+        CHECK(dcc_car_backlog_out(e->car) == 0 && e->dev_n % PKT == 0, "it goes on: the queue is emptied");
+        pushed_clear(); env_free(e);
+    }
+    {   struct env *e = env_new();      /* the bursts of the car at 15 pictures per second: 1046 KB within one second, every ten seconds, beside a small factory stream (800 packets per second) */
+        unsigned ms, frame = 0, acc = 0, longest = 0;
+        e->g.pic_pk = 35; e->g.idr_pk = 60; e->g.nulls = 0; e->step_ms = 0;
+        session(e); e->car->extra_on = 1;
+        env_packets(e, 200);
+        for (ms = 0; ms < 40000; ++ms) {
+            e->now++;
+            if (ms % 67u == 0) {
+                int burst = (ms / 1000u) % 10u == 5u, rc = frame % 150u == 0 ? push_key(e, 100000) : push_delta(e, burst ? 1046u * 1024u / 15u : 7000u + rnd() % 6000u);
+                if (rc) break;
+                ++frame; pushed_clear();
+            }
+            for (acc += 800u; acc >= 1000u; acc -= 1000u) env_packets(e, 1);
+            if (dcc_car_backlog_ring(e->car) > longest) longest = dcc_car_backlog_ring(e->car);
+            if (ms % 500u == 0) { e->in_n = e->dev_n = 0; e->pk_n = 0; }
+        }
+        CHECK(ms == 40000 && e->car->stats.leaves == 0 && e->car->stats.takeovers == 1 && e->car->dropped == 0, "bursts of 1 MB in a second: the picture never breaks off");
+        CHECK(longest > 600u && longest < DCC_CAR_BEHIND_MAX, "the ring took them");
+        env_free(e);
     }
 }
 
@@ -2102,6 +2180,7 @@ int main(void)
     test_pts_bump();
     test_beta26_timers();
     test_beta26_ring_backlog();
+    test_extra();
     test_beta26_profile_index();
     test_beta26_pmt();
     test_beta26_diagnosis();

@@ -592,6 +592,11 @@ public final class ClusterCheck {
         ok(g.update("carplay\n")==ClusterRules.InstructionsGate.ENTER_CARPLAY,"carplay once more");
         g.reset();
         ok(!g.carplay()&&g.update("carplay\n")==ClusterRules.InstructionsGate.ENTER_CARPLAY,"reset: the default again");
+        // arrows without a picture of the phone: the factory flag "CarPlay guides" is off as long as they are shown, short gaps included
+        ClusterRules.GuidanceShown shown=new ClusterRules.GuidanceShown();
+        ok(!shown.update(false,true,B)&&shown.update(true,true,B+1000)&&shown.update(false,true,B+2000)&&shown.update(false,true,B+6999)&&!shown.update(false,true,B+7000)&&!shown.update(false,true,B+7001),"shown, a gap, gone");
+        ok(shown.update(true,true,B+8000)&&!shown.update(true,false,B+8100)&&!shown.update(false,true,B+8200),"phone gone: at once");
+        ok(shown.update(true,true,B+9000)&&!shown.update(false,true,B),"a clock that went back");shown.update(true,true,B);shown.reset();ok(!shown.update(false,true,B+1),"reset");
         // the poll interval: first look at once, then every 2000 ms, a clock that went back looks again
         ok(InstructionsFile.due(0,1)&&InstructionsFile.due(0,B),"the first look is due at once");
         ok(!InstructionsFile.due(B,B)&&!InstructionsFile.due(B,B+1999)&&InstructionsFile.due(B,B+2000)&&InstructionsFile.due(B,B+5000),"every 2000 ms");
@@ -658,7 +663,7 @@ public final class ClusterCheck {
     }
 
     private static void stageNames(){
-        ok(Stage.NAMES.length==Stage.END_HELD+1&&Stage.END_HELD>Stage.PARADE_ERRORS&&Stage.PARADE_ERRORS>Stage.PROTECTION_TRIPPED_SEEN,"stage counter list ends at the last constant");
+        ok(Stage.NAMES.length==Stage.ZOOM_ERRORS+1&&Stage.END_HELD>Stage.PARADE_ERRORS&&Stage.PARADE_ERRORS>Stage.PROTECTION_TRIPPED_SEEN,"stage counter list ends at the last constant");
         ok("map_switch_available".equals(Stage.NAMES[Stage.SWITCH_AVAILABLE])&&"carrier_file_ok".equals(Stage.NAMES[Stage.CARRIER_READ_OK]),"stage names at the old/new border");
         ok("carrier_mode_now".equals(Stage.NAMES[Stage.CARRIER_MODE_NOW])&&"carrier_alive_now".equals(Stage.NAMES[Stage.CARRIER_ALIVE_NOW]),"carrier names");
         ok("video_lease_extended".equals(Stage.NAMES[Stage.VIDEO_LEASE_EXTENDED])&&"video_released_disconnected".equals(Stage.NAMES[Stage.VIDEO_RELEASED_DISCONNECTED]),"lease names");

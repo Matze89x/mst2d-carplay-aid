@@ -5,7 +5,7 @@ package mst2.eu.cluster;
  * attribute per line, "name:encoding:value" (encoding empty = text, "n" = number); a line may start with a flag in square brackets.
  * Read here: MediaItemTitle, MediaItemArtist, MediaItemAlbumTitle, PlaybackStatus (Playing, Paused, Stopped, SeekForward, SeekBackward), and for the
  * cover (beta.31) MediaItemArtworkFileTransferIdentifier and MediaItemArtworkSize: the radio's own CarPlay program stores the picture of the
- * track as /tmp/CarPlay_AlbumArt_<identifier>.jpeg.
+ * track as /tmp/CarPlay_AlbumArt_<identifier>.jpeg. AID2 build, for the progress bar: MediaItemPlaybackDurationInMilliseconds and PlaybackElapsedTimeInMilliseconds.
  * Pure: no file access, no factory class; the file is read by TrackText. Never throws. */
 final class NowPlaying {
     static final String FILE="/pps/iap2/nowplaying";
@@ -14,19 +14,21 @@ final class NowPlaying {
 
     final String title,artist,album;
     final int playback;
-    final long artId,artSize;          // -1 = not told
+    final long artId,artSize,duration,elapsed;          // -1 = not told; the last two in milliseconds
 
-    private NowPlaying(String title,String artist,String album,int playback,long artId,long artSize){
+    private NowPlaying(String title,String artist,String album,int playback,long artId,long artSize,long duration,long elapsed){
         this.title=title;this.artist=artist;this.album=album;this.playback=playback;this.artId=artId;this.artSize=artSize;
+        this.duration=duration;this.elapsed=elapsed;
     }
 
-    static final NowPlaying NONE=new NowPlaying("","","",UNKNOWN,-1,-1);
+    static final NowPlaying NONE=new NowPlaying("","","",UNKNOWN,-1,-1,-1,-1);
 
     /** Something worth showing: a title, and the phone has not stopped. A pause keeps the text. */
     boolean usable(){return title.length()>0&&playback!=STOPPED;}
 
+    /** The position does not count: it changes all the time. */
     boolean same(NowPlaying other){
-        return other!=null&&playback==other.playback&&artId==other.artId&&artSize==other.artSize&&title.equals(other.title)&&artist.equals(other.artist)&&album.equals(other.album);
+        return other!=null&&duration==other.duration&&playback==other.playback&&artId==other.artId&&artSize==other.artSize&&title.equals(other.title)&&artist.equals(other.artist)&&album.equals(other.album);
     }
 
     private static String clean(String value){
@@ -64,7 +66,7 @@ final class NowPlaying {
         if(text==null)return NONE;
         String title="",artist="",album="";
         int state=UNKNOWN;
-        long artId=-1,artSize=-1;
+        long artId=-1,artSize=-1,duration=-1,elapsed=-1;
         boolean head=false;
         int at=0;
         while(at<text.length()){
@@ -86,8 +88,10 @@ final class NowPlaying {
             else if(name.equals("PlaybackStatus"))state=playback(value.trim());
             else if(name.equals("MediaItemArtworkFileTransferIdentifier"))artId=number(value);
             else if(name.equals("MediaItemArtworkSize"))artSize=number(value);
+            else if(name.equals("MediaItemPlaybackDurationInMilliseconds"))duration=number(value);
+            else if(name.equals("PlaybackElapsedTimeInMilliseconds"))elapsed=number(value);
         }
         if(!head)return NONE;
-        return new NowPlaying(title,artist,album,state,artId,artSize);
+        return new NowPlaying(title,artist,album,state,artId,artSize,duration,elapsed);
     }
 }

@@ -39,7 +39,7 @@ static volatile int feed_on;
 /* Three picture buffers: the decoder side writes one that is neither the newest nor the one being read, so the hook never sees a half-written picture. */
 static uint8_t pic[3][PIC_BYTES];
 static uint32_t pic_w[3], pic_h[3];
-static uint8_t pic_fitted[3];      /* 1 = the buffer already holds the window picture (NV12, 800 x 480, rows of 800 bytes), 0 = the phone picture as decoded */
+static uint8_t pic_fitted[3];      /* 1 = the buffer already holds the window picture (NV12, the window size, rows without padding), 0 = the phone picture as decoded */
 static volatile int ready = -1, reading = -1, held = -1;
 /* Options (dcc_vefeed_options): fit the picture on the decoder side so that the encoder thread only copies; limit for the coded data to the cluster. */
 static volatile int opt_prescale = 1;
@@ -53,6 +53,12 @@ static volatile int putting;
 static struct dcc_decshare *volatile share;
 static uint32_t share_seen, share_ms;
 static uint32_t last_new_ms;
+static volatile uint32_t alive_ms;      /* the phone said "I am here, nothing has changed" (0 = never) */
+static uint32_t fresh(uint32_t picture_ms)
+{
+    uint32_t alive = alive_ms;
+    return alive && picture_ms && (int32_t)(alive - picture_ms) > 0 ? alive : picture_ms;
+}
 static volatile uint32_t gap_recent;
 
 /* An iPhone sends full range (luma 0..255) and says so in its stream; the cluster is coded for limited range (16..235 luma, 16..240 chroma). Unchanged,
@@ -135,7 +141,7 @@ static void try_put_share(uint32_t *req, struct dcc_decshare *s)
         if (idx != s->ready) { idx = s->ready; s->reading = idx; __sync_synchronize(); }
     }
     if (idx < 0 || idx > 2) idx = -1;
-    verdict = dcc_feed_decide(feed_on, idx >= 0, share_ms, now, req[2], &stride);
+    verdict = dcc_feed_decide(feed_on, idx >= 0, fresh(share_ms), now, req[2], &stride);
     if (!clock_fn || !now) verdict = feed_on ? DCC_FEED_PASS_OLD : DCC_FEED_PASS_OFF;
     switch (verdict) {
     case DCC_FEED_PASS_OFF: ++stats.pass_off; break;
@@ -167,7 +173,7 @@ static void try_put(uint32_t *req)
         if (idx != ready) { idx = ready; reading = idx; }
         last_put_new = 1;
     }
-    verdict = dcc_feed_decide(feed_on, idx >= 0, pic_ms, now, req[2], &stride);
+    verdict = dcc_feed_decide(feed_on, idx >= 0, fresh(pic_ms), now, req[2], &stride);
     if (!clock_fn || !now) verdict = feed_on ? DCC_FEED_PASS_OLD : DCC_FEED_PASS_OFF;
     switch (verdict) {
     case DCC_FEED_PASS_OFF: ++stats.pass_off; break;
@@ -194,6 +200,33 @@ static void try_put(uint32_t *req)
     reading = -1;
 }
 
+/* Eight colour bars in limited range and one white stripe that moves with every picture. It needs neither a phone nor the decoder: when it is seen in the
+ * cluster, everything from the factory encoder on works with pictures of this project. 1 = drawn. */
+static volatile int test_on;
+static int put_test(uint32_t *req)
+{
+    static const uint8_t bar[8][3] = { {235, 128, 128}, {210, 16, 146}, {170, 166, 16}, {145, 54, 34}, {106, 202, 222}, {81, 90, 240}, {41, 240, 110}, {16, 128, 128} };
+    static uint8_t luma[DCC_FEED_WIDTH], chroma[DCC_FEED_WIDTH];
+    static uint32_t at;
+    uint32_t stride = dcc_feed_stride(req[2], DCC_FEED_HEIGHT), x, y, b = 0, edge = DCC_FEED_WIDTH / 8u;
+    uint8_t *to;
+    if (!stats.first_bytes) { stats.first_bytes = req[2]; stats.first_stride = stride; }
+    if (!stride) return 0;
+    for (x = 0; x < DCC_FEED_WIDTH; x += 2u) {
+        const uint8_t *c;
+        if (x >= edge && b < 7u) { ++b; edge += DCC_FEED_WIDTH / 8u; }
+        c = x - at < 16u ? bar[0] : bar[b];
+        luma[x] = c[0]; luma[x + 1u] = c[0]; chroma[x] = c[1]; chroma[x + 1u] = c[2];
+    }
+    at += 8u;
+    if (at + 16u > DCC_FEED_WIDTH) at = 0;
+    to = BUFFER_POINTER(req[1]);
+    for (y = 0; y < DCC_FEED_HEIGHT; ++y) memcpy(to + (size_t)y * stride, luma, DCC_FEED_WIDTH);
+    for (; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, chroma, DCC_FEED_WIDTH);
+    ++stats.put_test;
+    return 1;
+}
+
 static int ve_encode_hook(void *ctx, uint32_t *req, void *rsp, uint32_t timeout)
 {
     int mine, rc;
@@ -202,7 +235,7 @@ static int ve_encode_hook(void *ctx, uint32_t *req, void *rsp, uint32_t timeout)
     /* one thread at a time: a second caller that arrives meanwhile leaves its buffer as the factory wrote it */
     mine = req && req[1] && req[2] && __sync_bool_compare_and_swap(&putting, 0, 1);
     before = stats.put;
-    if (mine) try_put(req);
+    if (mine && !(test_on && put_test(req))) try_put(req);
     rc = real_ve_encode(ctx, req, rsp, timeout);
     if (mine) { if (!rc && stats.put != before) count(req, (const uint32_t *)rsp); __sync_synchronize(); putting = 0; }
     return rc;
@@ -229,6 +262,8 @@ int dcc_vefeed_install(uint32_t (*clock_ms)(void))
 #endif
 
 void dcc_vefeed_enable(int on) { feed_on = on; if (!on) held = -1; }
+void dcc_vefeed_test(int on) { test_on = on; }
+void dcc_vefeed_alive(uint32_t now_ms) { alive_ms = now_ms; }
 /* NULL = the decoder inside this process (pic[]); otherwise the shared block of the decoder program. Set by the video part's worker only. */
 void dcc_vefeed_share(struct dcc_decshare *block) { share = block; share_seen = block ? block->published : 0u; share_ms = 0u; }
 void dcc_vefeed_options(int prescale, uint32_t limit_kbit)

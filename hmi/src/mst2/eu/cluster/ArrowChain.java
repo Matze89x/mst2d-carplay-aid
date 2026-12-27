@@ -21,7 +21,7 @@ package mst2.eu.cluster;
  * clears_* count those withdrawals by reason (see Stage); the Publisher writes the empty values at most once for them.
  */
 final class ArrowChain {
-    static final String ARROWS_SWITCH="/dev/shmem/mst2-eu-feat-arrows",TURNTO_SWITCH="/dev/shmem/mst2-eu-feat-turnto";
+    static final String ARROWS_SWITCH="/dev/shmem/mst2-eu-feat-arrows",TURNTO_SWITCH="/dev/shmem/mst2-eu-feat-turnto",FULLTEXT_SWITCH="/dev/shmem/mst2-eu-feat-fulltext",LINES_SWITCH="/dev/shmem/mst2-eu-feat-lines";
     static final long FEATURE_POLL_MS=2000;
 
     /** Why something is not shown (the word in the trace is whyName). */
@@ -47,6 +47,10 @@ final class ArrowChain {
         void clear(int why);
         /** The street line rule: true = the current street first. */
         void turnTo(boolean currentFirst);
+        /** AID2 build: true = the whole instruction of the phone in the street line. */
+        void fullText(boolean on);
+        /** AID2 build: what happens to a long text (see Snapshot.Plan.lines). */
+        void lines(char way);
         /** What the ASL thread wrote last (null = nothing shown) and why it is not shown. */
         Snapshot.Frame shown();
         int shownWhy();
@@ -83,7 +87,8 @@ final class ArrowChain {
     private final Snapshot.Watch watch=new Snapshot.Watch();
     private final ErrorWindow errors=new ErrorWindow();
     private long featuresAt;
-    private boolean featuresRead,switchOff,turnToSet,currentFirst;
+    private boolean featuresRead,switchOff,turnToSet,currentFirst,fullText=true;
+    private char lines='a';
     private boolean selfOff,armed,firstState;
     private int mode=MODE_PUBLISH;
 
@@ -222,6 +227,11 @@ final class ArrowChain {
         Stage.set(Stage.SWITCH_OFF_ACTIVE,switchOff?1:0);
         boolean current=currentFirst(env.firstText(TURNTO_SWITCH));
         if(!turnToSet||current!=currentFirst){turnToSet=true;currentFirst=current;env.turnTo(current);Stage.set(Stage.TURNTO_MODE,current?1:0);}
+        boolean full=!arrowsOff(env.firstText(FULLTEXT_SWITCH));   // the same rule: only a leading 0 switches off
+        if(full!=fullText){fullText=full;env.fullText(full);}
+        String text=env.firstText(LINES_SWITCH);
+        char way=text!=null&&text.length()>0&&text.charAt(0)=='e'?'e':'a';
+        if(way!=lines){lines=way;env.lines(way);}
     }
 
     /** An exception of the chain: counted; the fifth within 60 s switches the chain off for good, and what was shown is taken back once. */

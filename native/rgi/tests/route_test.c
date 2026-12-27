@@ -30,6 +30,9 @@ static void route_and_maneuver(void){
     CHECK(m->road_count==2&&m->roads[0]==-90&&m->roads[1]==0);
     r.active=1;
     CHECK(!strcmp(snap(&r,text,sizeof(text)),"active=1\nstate=1\ntype=2\nangle=90\nlht=0\nroads=-90,0\ndist=500\nstep=1000\nstreet=Main St\nafter=Broadway\nrtt=900\ndest=12000\neta=1700000900\nmstate=2\njunction=1\nlanes=0\n"));
+    /* AID2: the instruction text, left out when it is the street itself */
+    n=begin(b,0x5202);add16(b,&n,1,7);add(b,&n,2,"Broadway",8);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&!strstr(snap(&r,text,sizeof(text)),"say="));
+    n=begin(b,0x5202);add16(b,&n,1,7);add(b,&n,2,"Turn right\tonto Broadway",24);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&strstr(snap(&r,text,sizeof(text)),"\nafter=Broadway\n")&&strstr(text,"\njunction=1\nsay=Turn right onto Broadway\nlanes=0\n"));
     r.active=0;CHECK(!strcmp(snap(&r,text,sizeof(text)),"active=0\nstate=1\n"));
     n=begin(b,0x5201);add(b,&n,3,"",0);add(b,&n,13,"",0);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&r.current_index==7&&!strcmp(r.road,"Main St"));
     /* a message without the maneuver index is a real error: refused, nothing changed */
@@ -37,6 +40,24 @@ static void route_and_maneuver(void){
     /* a second 0x5202 for a cached index adds to it: what it does not carry stays */
     n=begin(b,0x5202);add16(b,&n,1,7);add32(b,&n,5,700);done(b,n);CHECK(apply(&r,b,n)==DCC_OK);m=dcc_route_current_maneuver(&r);CHECK(m->step_m==700&&m->type==2&&m->road_count==2);
     puts("PASS route model: fields, state kept, snapshot lines, atomic refusal");
+}
+/* AID2 build: values as the car log shows them for Apple Maps (state 6, start entry, 0..6 m) and Google Maps (start entry and first turn, 50 m to both) */
+static void start_entry_is_skipped(void){
+    uint8_t b[256],pair[4]={0,0,0,1},far[4]={0,0,0,3},one[2]={0,0},second[4]={0,1,0,2};DccRoute r;size_t n;char text[1024];
+    dcc_route_init(&r);r.active=1;
+    n=begin(b,0x5201);add8(b,&n,1,6);add32(b,&n,7,4205);add32(b,&n,10,0);add(b,&n,13,pair,4);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&r.current_index==0&&r.next_index==1);
+    CHECK(!dcc_route_current_maneuver(&r));
+    n=begin(b,0x5202);add16(b,&n,1,0);add8(b,&n,3,11);done(b,n);CHECK(apply(&r,b,n)==DCC_OK);
+    CHECK(dcc_route_current_maneuver(&r)->type==11&&strstr(snap(&r,text,sizeof(text)),"state=1\ntype=11\n")&&strstr(text,"\ndist=0\n"));   /* nothing known behind it yet */
+    n=begin(b,0x5202);add16(b,&n,1,1);add8(b,&n,3,2);add(b,&n,4,"Broadway",8);done(b,n);CHECK(apply(&r,b,n)==DCC_OK);
+    CHECK(dcc_route_current_maneuver(&r)->type==2&&strstr(snap(&r,text,sizeof(text)),"state=1\ntype=2\n")&&strstr(text,"\ndist=-1\n")&&strstr(text,"\nafter=Broadway\n"));
+    n=begin(b,0x5201);add8(b,&n,1,1);add32(b,&n,10,50);add(b,&n,13,one,2);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&r.next_index==-1);   /* only one entry in the list: the next index */
+    CHECK(dcc_route_current_maneuver(&r)->type==2&&strstr(snap(&r,text,sizeof(text)),"\ndist=50\n"));
+    n=begin(b,0x5202);add16(b,&n,1,3);add8(b,&n,3,1);done(b,n);CHECK(apply(&r,b,n)==DCC_OK);
+    n=begin(b,0x5201);add(b,&n,13,far,4);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&dcc_route_current_maneuver(&r)->type==1);   /* the list decides, not the number */
+    n=begin(b,0x5201);add32(b,&n,10,5);add(b,&n,13,second,4);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&dcc_route_current_maneuver(&r)->type==2&&strstr(snap(&r,text,sizeof(text)),"\ndist=5\n"));   /* an ordinary entry is shown as it is */
+    r.active=0;r.state=6;CHECK(!strcmp(snap(&r,text,sizeof(text)),"active=0\nstate=6\n"));
+    puts("PASS start entry: the maneuver behind it is shown, metres to the start point are not");
 }
 static void state_zero_and_placeholders(void){
     uint8_t b[256];DccRoute r;size_t n;char text[1024];
@@ -178,7 +199,7 @@ static void check_domain(const char *text){
         else if(!strncmp(line,"lanes=",6)){CHECK(in_range(line,"lanes",0,8)==1);lanes=atoi(line+6);}
         else if(!strncmp(line,"roads=",6)){const char *c=line+6;int count=0;while(*c!='\n'){char *end;long v=strtol(c,&end,10);CHECK(end!=c&&v>=-1000&&v<=1000);count++;c=end;if(*c==',')c++;}CHECK(count<=16);}
         else if(!strncmp(line,"lane",4)){CHECK(line[4]>='0'&&line[4]<='7'&&line[5]=='=');}
-        else CHECK(!strncmp(line,"street=",7)||!strncmp(line,"after=",6));
+        else CHECK(!strncmp(line,"street=",7)||!strncmp(line,"after=",6)||!strncmp(line,"say=",4));
         p=e+1;
     }
     (void)lanes;
@@ -222,4 +243,4 @@ static void snapshot_size(void){
     check_domain(text);
     puts("PASS the longest possible snapshot fits with room to spare and stays inside the HMI ranges");
 }
-int main(void){route_and_maneuver();state_zero_and_placeholders();tolerance();lanes_and_addressing();caches();fuzz();snapshot_size();puts("ROUTE MODEL TESTS PASSED");return 0;}
+int main(void){route_and_maneuver();start_entry_is_skipped();state_zero_and_placeholders();tolerance();lanes_and_addressing();caches();fuzz();snapshot_size();puts("ROUTE MODEL TESTS PASSED");return 0;}

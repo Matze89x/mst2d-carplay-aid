@@ -129,6 +129,6 @@ test('uninstall.sh removes the option files of the owner and everything else in 
   assert.match(uninstall, /eigener-ordner/);
   assert.match(uninstall, /MountPathSync "\$PERSIST_DIR"/);
   assert.match(uninstall, /remove_new_leftovers/);
-  assert.match(uninstall, /"\$AP_LOG_OLD" "\$PERSIST_DIR\/mst2-eu-off"; do[\s\S]*"\$AP_LOG_OLD" "\$PERSIST_DIR\/mst2-eu-off"; do/, 'the persistent kill file is removed and checked at the end');
+  assert.match(uninstall, /"\$AP_LOG_OLD" "\$PERSIST_DIR\/mst2-eu-off" "\$PERSIST_DIR\/mst2-eu-drive\.log" "\$PERSIST_DIR\/mst2-eu-drive\.log\.1" "\$PERSIST_DIR\/mst2-eu-drive\.log\.tmp"; do[\s\S]*"\$AP_LOG_OLD" "\$PERSIST_DIR\/mst2-eu-off" "\$PERSIST_DIR\/mst2-eu-drive\.log" "\$PERSIST_DIR\/mst2-eu-drive\.log\.1" "\$PERSIST_DIR\/mst2-eu-drive\.log\.tmp"; do/, 'the persistent kill file and the record of the last drives are removed and checked at the end');
   assert.doesNotMatch(uninstall, /rm\s+-rf/);
 });

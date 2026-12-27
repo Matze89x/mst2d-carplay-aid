@@ -20,7 +20,9 @@ typedef unsigned pthread_t;
 #define O_TRUNC 0x0200
 #define O_EXCL 0x0400   /* QNX 6.5 <fcntl.h>; the same value is used by the other MST2 projects' QNX headers */
 #define SEEK_SET 0
+#define SEEK_CUR 1
 #define SEEK_END 2
+#define F_GETFL 3
 #define PROT_READ 0x00000100
 #define PROT_WRITE 0x00000200
 #define PROT_EXEC 0x00000400
@@ -41,6 +43,8 @@ struct iovec;
 ssize_t writev(int, const struct iovec *, int);
 ssize_t read(int, void *, size_t);
 off_t lseek(int, off_t, int);
+int fstat(int, void *);
+int fcntl(int, int, ...);
 int ftruncate(int, off_t);
 void *mmap(void *, size_t, int, int, int, off_t);
 int mprotect(void *, size_t, int);

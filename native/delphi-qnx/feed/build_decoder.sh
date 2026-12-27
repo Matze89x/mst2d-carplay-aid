@@ -28,8 +28,10 @@ ls -l "$OUT/dcc_decoder.o"
 CF="-Os -marm -mfloat-abi=soft -mno-unaligned-access -Wall -Werror -I$HERE/../../video/include"
 ${P}gcc $CF -c "$HERE/ve_program.c" -o "$OUT/ve_program.o"
 ${P}gcc $CF -std=gnu99 -c "$HERE/../../video/src/dcc_nv12.c" -o "$OUT/prog_nv12.o"
+# AID2 build: the only file of the program with vector instructions of its own; called only when the decoder uses its vector routines too
+${P}gcc -O2 -marm -mfpu=neon -mfloat-abi=softfp -mno-unaligned-access -Wall -Werror -std=gnu99 -I"$HERE" -c "$HERE/ve_limit.c" -o "$OUT/prog_limit.o"
 ${P}gcc $CF -std=gnu99 -c "$HERE/../../video/src/dcc_video_slot.c" -o "$OUT/prog_slot.o"
-${P}gcc -marm -mfloat-abi=soft -o "$OUT/mst2-eu-decoder" "$OUT/ve_program.o" "$OUT/prog_nv12.o" "$OUT/prog_slot.o" "$OUT/dcc_decoder.o" -lm
+${P}gcc -marm -mfloat-abi=soft -o "$OUT/mst2-eu-decoder" "$OUT/ve_program.o" "$OUT/prog_nv12.o" "$OUT/prog_limit.o" "$OUT/prog_slot.o" "$OUT/dcc_decoder.o" -lm
 ${P}strip "$OUT/mst2-eu-decoder"
 if ${P}readelf -sW "$OUT/mst2-eu-decoder" | grep -q ' \$t'; then echo "THUMB code in the decoder program"; exit 1; fi
 ${P}readelf -d "$OUT/mst2-eu-decoder" | grep NEEDED

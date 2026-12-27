@@ -114,7 +114,9 @@ static void test_resolve(void)
     fill(); missing_night = 1;
     CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == -1 && info.code == 2 && n.stock == NULL && n.got.slot == 0, "SetNightMode not found: code 2, nothing left in the result");
     fill(); shift_night = 16;
-    CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == -1 && info.code == 3 && info.delta == 16u, "SetNightMode 16 bytes elsewhere: code 3, delta 16");
+    CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == 0 && info.code == 0 && info.delta == 16u && n.stock == (void *)(lib + DCC_AIRPLAY_NIGHT_OFFSET), "the name is found 16 bytes elsewhere (in the car: the stub of the program): the library's own address is taken");
+    fill(); shift_night = 16; LW(DCC_AIRPLAY_NIGHT_OFFSET)[1] = 0xdeadbeefu;
+    CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == -1 && info.code == 4 && n.stock == NULL, "and refused when the words there differ");
     fill(); LW(DCC_AIRPLAY_NIGHT_OFFSET)[1] = 0xdeadbeefu;
     CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == -1 && info.code == 4 && info.word0 == 0xe92d4ff0u && info.word1 == 0xdeadbeefu, "its words differ: code 4, the words found are reported");
     fill(); missing_anchor = 1;
@@ -236,6 +238,9 @@ static void test_real(const char *car_path, const char *lib_path)
     CHECK(CW(DCC_CARPLAY_ANCHOR_OFFSET)[0] == 0xe92d4010u && CW(DCC_CARPLAY_ANCHOR_OFFSET)[1] == 0xe24dd020u, "real file: the words of the exported function of the program");
     CHECK(CW(CAR_STUB)[0] == 0xe28fc600u && CW(CAR_STUB)[1] == 0xe28cca95u && CW(CAR_STUB)[2] == 0xe5bcfedcu, "real file: the three words of the PLT stub at 0x107adc");
     CHECK(*CW(CAR_SLOT) == 0x00107684u, "real file: the slot 0x19d9c0 starts as the program's PLT0 (0x107684)");
+    shift_night = car32() + CAR_STUB - (lib32() + DCC_AIRPLAY_NIGHT_OFFSET);   /* what the lookup gave in the car: the stub of the program */
+    CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == 0 && info.code == 0 && n.stock == (void *)(lib + DCC_AIRPLAY_NIGHT_OFFSET), "real files, the name found at the stub: the function of the library is taken");
+    shift_night = 0;
     CHECK(dcc_airplay_night_resolve(&tg, &n, &info) == 0 && info.code == 0, "real files: the whole check passes");
     for (state = 0; state < 2u; ++state) {   /* 0 = lazy loader (PLT0 rebased to the program's address), 1 = slot bound to the stock function of the library */
         *CW(CAR_SLOT) = state ? lib32() + 0x17e84u : car32() + DCC_CARPLAY_PLT_RESOLVER;

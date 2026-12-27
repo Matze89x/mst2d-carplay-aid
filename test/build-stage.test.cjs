@@ -256,7 +256,7 @@ test('night mode, option files, rate limiter and key frame pace of the working D
   assert.match(night, /#define DCC_NIGHT_FILE "\/dev\/shmem\/mst2-eu-feat-night"/);
   assert.match(night, /return !exists \|\| first != '0';/, 'no file = on, a file = on unless its first character is 0');
   assert.match(hook, /"setNightMode"/);
-  assert.match(body(hook, 'static CFMutableDictionaryRef control_request('), /"uuid", CLUSTER_UUID\);\s*dict_set_string\(params, "displayUUID", CLUSTER_UUID\);\s*dict_set\(params, "nightMode", \*flag\);/);
+  assert.match(body(hook, 'static CFMutableDictionaryRef control_request('), /"uuid", CLUSTER_UUID\);\s*dict_set_string\(params, "displayUUID", CLUSTER_UUID\);\s*\}\s*dict_set\(params, "nightMode", \*flag\);/);
   const nightInfo = body(hook, 'static void night_info(');
   assert.match(nightInfo, /dict_get\(info, "nightMode"\)/);
   assert.match(nightInfo, /value == \*cf_true/);
@@ -266,7 +266,7 @@ test('night mode, option files, rate limiter and key frame pace of the working D
   assert.ok(infoImpl.indexOf('add_display(') < infoImpl.indexOf('night_info('), 'the night value is read from the answer that goes out');
   assert.match(body(hook, 'static void start_control('), /dcc_night_begin\(&night\);/);
   assert.match(body(hook, 'static void control_extra('), /dcc_night_step\(&night, now, ready\)/, 'beta.26: setNightMode from the first step of the controller, not after showUI');
-  assert.match(body(hook, 'static void *control_thread('), /control_extra\(now, night_on\);/);
+  assert.match(body(hook, 'static void *control_thread('), /control_extra\(now, night_on, recv_connected && progress\.key_frames\);/);
 
   // option files and the URL: names, the persistent copy, the default (the map), level 3 only, a changed file is noticed while a session runs
   const url = src('include/dcc_mapurl.h');
@@ -283,11 +283,11 @@ test('night mode, option files, rate limiter and key frame pace of the working D
   assert.match(body(hook, 'static void control_extra('), /dcc_urlwatch_step\(&urlwatch, now, ready && ctl\.show_sent > 0u\)/);
   assert.match(body(hook, 'static CFMutableDictionaryRef control_request('), /is_request_ui\(action\) \? "requestUI"/);
 
-  // rate limiter: 800..12000, default OFF (as in the working system; a budget file with a number switches it on), budget file, state file, the receiver waits in steps and counts what it reads
+  // rate limiter: 800..12000, default 6000 in the AID2 build (a budget file with a number changes it, 0 switches it off), budget file, state file, the receiver waits in steps and counts what it reads
   const rate = src('include/dcc_ratelimit.h');
   assert.match(rate, /#define DCC_RATE_MIN_KBPS 800u/);
   assert.match(rate, /#define DCC_RATE_MAX_KBPS 12000u/);
-  assert.match(rate, /#define DCC_RATE_DEFAULT_KBPS 0u/, 'the limiter is off by default since beta.25');
+  assert.match(rate, /#define DCC_RATE_DEFAULT_KBPS 6000u/, 'AID2 build: the limiter is on by default (6000 kbit/s)');
   assert.match(rate, /#define DCC_RATE_WINDOW_MS 250u/);
   assert.match(rate, /#define DCC_RATE_BUDGET_FILE "\/dev\/shmem\/mst2-eu-rate\.budget"/);
   assert.match(rate, /#define DCC_RATE_STATE_FILE "\/dev\/shmem\/mst2-eu-rate\.state"/);
@@ -327,7 +327,7 @@ test('night mode, option files, rate limiter and key frame pace of the working D
   assert.ok(read.size >= 35, 'the diagnosis reads the new counters');
   for (const key of read) assert.ok(hook.includes(`ITEM("${key}"`), `${key} is written by the hook`);
   const written = [...hook.matchAll(/ITEM\("((?:night|mode|rate)_[a-z0-9_]+)"/g)].map((m) => m[1]);
-  for (const key of written) assert.ok(read.has(key) || /^(mode_url_watch_valid|mode_polls|night_info_written_back|night_last_status|mode_url_last_status)$/.test(key), `${key} is read by the diagnosis (or is a plain counter)`);
+  for (const key of written) assert.ok(read.has(key) || /^(mode_url_watch_valid|mode_polls|night_info_written_back|night_last_status|mode_url_last_status|night_radio_value|night_decided_by|night_kicks|night_in_display|mode_url_keys)$/.test(key), `${key} is read by the diagnosis (or is a plain counter)`);
 });
 
 test('the public repository does not mention the private reference package', () => {

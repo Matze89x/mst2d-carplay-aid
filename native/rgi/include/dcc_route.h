@@ -30,7 +30,7 @@ typedef struct {
  * RouteGuidanceState of the last 0x5201 (0 no route, 1 route set, 2 arrived, 3 loading, 4 locating, 5 rerouting, 6 proceed to route).
  * Unknown values are -1 (remaining_s, eta_s, maneuver_state, distance_m, destination_m). `seq` counts the cached 0x5202/0x5204 messages. */
 typedef struct {
-    int active,state,current_index,lane_index,show_lanes,maneuver_state;
+    int active,state,current_index,next_index,lane_index,show_lanes,maneuver_state;   /* next_index: the second entry of the maneuver list, -1 = none */
     int distance_m,destination_m;
     int64_t remaining_s,eta_s;
     char road[DCC_ROUTE_TEXT];
@@ -49,11 +49,13 @@ DccResult dcc_route_apply(DccRoute *route,const DccMessage *message,uint16_t com
 DccResult dcc_route_apply_ex(DccRoute *route,const DccMessage *message,uint16_t component,unsigned *ignored);
 /* Forget every cached maneuver and lane set that was stored with seq <= mark (a new route replaced the old one). Nothing else changes. */
 void dcc_route_drop_older(DccRoute *route,unsigned mark);
+/* AID2 build: while the current entry is "start of the route" (type 11, Apple Maps and Google Maps stand on it until the car moves on the route), this is the entry behind it. */
 const DccRouteManeuver *dcc_route_current_maneuver(const DccRoute *route);
 const DccRouteLaneSet *dcc_route_current_lanes(const DccRoute *route);
 /* Stable line protocol consumed by the optional HMI bundle (keys in this order):
  *   active=0|1 and state=0..6, then, only while active=1:
- *   type angle lht roads dist step street after rtt dest eta mstate junction lanes lane0..lane7
+ *   type angle lht roads dist step street after rtt dest eta mstate junction [say] lanes lane0..lane7
+ * say (AID2 build) = the instruction text of the phone, left out when there is none or when it is the same as after.
  * Control characters in phone text are replaced with spaces. Output is unchanged on failure. */
 DccResult dcc_route_snapshot(const DccRoute *route,char *output,size_t capacity,size_t *written);
 

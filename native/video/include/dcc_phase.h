@@ -21,7 +21,8 @@ struct dcc_phase {
 
 static inline enum dcc_phase_way dcc_phase_way_for(uint32_t connections)
 {
-    return connections == 2u ? DCC_WAY_CARRY : DCC_WAY_FACTORY;
+    (void)connections;          /* AID2 build: no test sequence, every connection takes the way through the factory encoder */
+    return DCC_WAY_FACTORY;
 }
 
 /* Call for every phone picture (access unit) with a millisecond clock; returns the way to use for it. */

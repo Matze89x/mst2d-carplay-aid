@@ -36,9 +36,10 @@ int main(void)
     CHECK(dcc_rate_budget_from_text(TEXT("12000")) == DCC_RATE_MAX_KBPS && dcc_rate_budget_from_text(TEXT("999999999999")) == DCC_RATE_MAX_KBPS, "clamped down to the maximum");
     CHECK(dcc_rate_budget_from_text(TEXT("0")) == 0u && dcc_rate_budget_from_text(TEXT("00\n")) == 0u, "0 = limiter off");
     CHECK(dcc_rate_budget_from_text(TEXT("off")) == 0u && dcc_rate_budget_from_text(TEXT("OFF\n")) == 0u, "off = limiter off");
-    CHECK(dcc_rate_budget_from_text("", 0) == DCC_RATE_DEFAULT_KBPS && dcc_rate_budget_from_text(TEXT("abc")) == DCC_RATE_DEFAULT_KBPS, "empty or no number = the default (which is off)");
-    CHECK(DCC_RATE_DEFAULT_KBPS == 0u && DCC_RATE_MIN_KBPS == 800u && DCC_RATE_MAX_KBPS == 12000u, "the numbers of the working system: 800..12000, default 0 = off (only a budget file switches it on)");
-    CHECK(dcc_rate_budget_from_text(TEXT("6000")) == 6000u && dcc_rate_budget_from_text(TEXT("\n")) == 0u, "a file with a number still switches it on; an empty line is the default, off");
+    CHECK(dcc_rate_budget_from_text("", 0) == DCC_RATE_DEFAULT_KBPS && dcc_rate_budget_from_text(TEXT("abc")) == DCC_RATE_DEFAULT_KBPS, "empty or no number = the default");
+    CHECK(DCC_RATE_DEFAULT_KBPS == 6000u && DCC_RATE_MIN_KBPS == 800u && DCC_RATE_MAX_KBPS == 12000u, "800..12000, without a file 6000");
+    CHECK(dcc_rate_capacity(DCC_RATE_DEFAULT_KBPS) > 105 * 1024, "the largest picture seen in the car (105 KB) goes through at once");
+    CHECK(dcc_rate_budget_from_text(TEXT("6000")) == 6000u && dcc_rate_budget_from_text(TEXT("\n")) == DCC_RATE_DEFAULT_KBPS, "a file with a number counts; an empty line is the default");
     CHECK(dcc_rate_clamp(1) == 800u && dcc_rate_clamp(799) == 800u && dcc_rate_clamp(11999) == 11999u && dcc_rate_clamp(12001) == 12000u, "clamp");
 
     /* the bucket: budget/8 bytes per ms, 250 ms of it at most, full at the start */

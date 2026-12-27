@@ -6,9 +6,9 @@
 
 /* Decisions for putting the phone picture into the factory encoder's input buffer. Everything here is plain arithmetic so it can be tested on a
  * computer; the radio side only supplies the numbers. The rule that matters for the picture: whenever anything is doubtful, the factory map stays. */
-#define DCC_FEED_MAX_AGE_MS 2000u      /* a phone picture older than this is not shown (the map of the factory stands instead) */
-#define DCC_FEED_WIDTH 800u            /* the factory map window the cluster is coded for */
-#define DCC_FEED_HEIGHT 480u
+#define DCC_FEED_MAX_AGE_MS 3000u      /* a phone picture older than this is not shown (the map of the factory stands instead) */
+#define DCC_FEED_WIDTH 1010u           /* the factory map window this cluster is coded for (AID2 10.25", measured: 577536 bytes = 1024 x 376 x 1.5, SPS 1010 x 376) */
+#define DCC_FEED_HEIGHT 376u
 
 enum dcc_feed_verdict { DCC_FEED_PASS_OFF = 0, DCC_FEED_PASS_NO_PICTURE, DCC_FEED_PASS_OLD, DCC_FEED_PASS_GEOMETRY, DCC_FEED_PUT };
 

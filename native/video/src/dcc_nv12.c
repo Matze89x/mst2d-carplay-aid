@@ -41,6 +41,20 @@ int dcc_nv12_fit(const struct dcc_nv12_target *dst, const struct dcc_i420_source
         cx = ((src->width - cw) / 2u) & ~1u;
         cy = ((src->height - ch) / 2u) & ~1u;
         uv = dst->data + (size_t)dst->stride * dst->buffer_rows;
+        if (cw == dst->width && ch == dst->height) {      /* the phone picture already has the size of the window: copied, nothing is computed */
+            uint32_t x, half = cw / 2u;
+            if (dst->stride != dst->width || dst->buffer_rows != dst->height) {
+                for (y = 0; y < dst->buffer_rows; ++y) memset(dst->data + (size_t)y * dst->stride, 16, dst->stride);
+                memset(uv, 128, (size_t)dst->stride * dst->buffer_rows / 2u);
+            }
+            for (y = 0; y < ch; ++y) memcpy(dst->data + (size_t)y * dst->stride, src->y + (size_t)(cy + y) * src->y_stride + cx, cw);
+            for (y = 0; y < ch / 2u; ++y) {
+                const uint8_t *u = src->u + (size_t)(cy / 2u + y) * src->u_stride + cx / 2u, *v = src->v + (size_t)(cy / 2u + y) * src->v_stride + cx / 2u;
+                uint8_t *d = uv + (size_t)y * dst->stride;
+                for (x = 0; x < half; ++x) { d[0] = u[x]; d[1] = v[x]; d += 2; }
+            }
+            return 0;
+        }
         /* the padding (below the visible rows and right of them) stays black */
         for (y = 0; y < dst->buffer_rows; ++y) memset(dst->data + (size_t)y * dst->stride, 16, dst->stride);
         memset(uv, 128, (size_t)dst->stride * dst->buffer_rows / 2u);

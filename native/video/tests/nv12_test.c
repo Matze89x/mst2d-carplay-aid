@@ -10,7 +10,7 @@ int main(void)
     size_t total = dcc_nv12_bytes(STRIDE, ROWS), i;
     uint8_t *buf = malloc(total + 64);
     struct dcc_nv12_target t = {buf, STRIDE, ROWS, 800, 480};
-    struct dcc_i420_source s = {y, u, v, SW, SW / 2, SW / 2, SW, SH};
+    struct dcc_i420_source s = {y, u, v, SW, SW / 2, SW / 2, SW, SH, 0};
     uint32_t xx, yy;
     if (!buf) return 1;
     memset(buf + total, 0xa5, 64);

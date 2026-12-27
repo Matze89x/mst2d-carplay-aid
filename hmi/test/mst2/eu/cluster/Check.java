@@ -24,9 +24,9 @@ public final class Check {
         Stage.set(Stage.STARTED,1);Stage.inc(Stage.TICKS);Stage.inc(Stage.TICKS);Stage.inc(Stage.MAP_HIDE_SENT);Stage.inc(Stage.NAMES.length+5);Stage.set(-1,5);
         String stage=Stage.render(1234);
         ok(stage.startsWith("# mst2-eu stage v1 hmi t=1234\nbundle_started=1\nreader_rounds=2\n"),"stage file head");
-        ok(stage.indexOf("\nmap_hide_sent=1\n")>0&&stage.indexOf("\nmap_switch_available=0\ncarrier_file_ok=0\n")>0&&stage.indexOf("\nvideo_keepalive_bits=0\ninstructions_reads=0\ninstructions_carplay_now=0\ninstructions_clears=0\nboot_confirm_tries=0\nboot_confirm_gave_up=0\nprotection_tripped_seen=0\nstate_fields_ignored=0\n")>0&&stage.endsWith("\nhmi_trace_errors=0\nend_held=0\n")&&stage.indexOf("\nparade_done=0\nparade_aborts=0\nparade_errors=0\nswitch_off_active=0\nturnto_mode=0\n")>0&&stage.indexOf("\ngates_errors=0\nmap_switch_gate=0\n")>0,"stage file counters");
+        ok(stage.indexOf("\nmap_hide_sent=1\n")>0&&stage.indexOf("\nmap_switch_available=0\ncarrier_file_ok=0\n")>0&&stage.indexOf("\nvideo_keepalive_bits=0\ninstructions_reads=0\ninstructions_carplay_now=0\ninstructions_clears=0\nboot_confirm_tries=0\nboot_confirm_gave_up=0\nprotection_tripped_seen=0\nstate_fields_ignored=0\n")>0&&stage.endsWith("\nend_held=0\nzoom_calls=0\nzoom_last_steps=0\nzoom_in_count=0\nzoom_out_count=0\nzoom_errors=0\n")&&stage.indexOf("\nparade_done=0\nparade_aborts=0\nparade_errors=0\nswitch_off_active=0\nturnto_mode=0\n")>0&&stage.indexOf("\ngates_errors=0\nmap_switch_gate=0\n")>0,"stage file counters");
         ok(stage.indexOf("\nmap_switch_errors=0\nnav_proxy_state=0\n")>0&&stage.indexOf("\nrecovery_state=0\n")>0,"cluster counters follow the map switch counters");
-        ok(Stage.NAMES.length==Stage.END_HELD+1&&Stage.STATE_FIELDS_IGNORED==Stage.PROTECTION_TRIPPED_SEEN+1&&Stage.INSTRUCTIONS_READS==Stage.VIDEO_KEEPALIVE_BITS+1&&Stage.get(Stage.TICKS)==2&&Stage.get(Stage.NAMES.length+5)==0,"stage index range");
+        ok(Stage.NAMES.length==Stage.ZOOM_ERRORS+1&&Stage.STATE_FIELDS_IGNORED==Stage.PROTECTION_TRIPPED_SEEN+1&&Stage.INSTRUCTIONS_READS==Stage.VIDEO_KEEPALIVE_BITS+1&&Stage.get(Stage.TICKS)==2&&Stage.get(Stage.NAMES.length+5)==0,"stage index range");
         ok(Stage.line(7,"x y").equals("t=7 hmi x y\n"),"stage event line");
         ok(Stage.BOOT_CONFIRM_TRIES==Stage.INSTRUCTIONS_CLEARS+1&&Stage.BOOT_CONFIRM_GAVE_UP==Stage.BOOT_CONFIRM_TRIES+1&&Stage.PROTECTION_TRIPPED_SEEN==Stage.BOOT_CONFIRM_GAVE_UP+1,"the boot protection counters are appended after the old last one");
         ok(Stage.BOOT_CONFIRM_TRIES==85&&Stage.BOOT_CONFIRM_GAVE_UP==86&&Stage.PROTECTION_TRIPPED_SEEN==87,"fixed numbers of the boot protection counters");
@@ -209,12 +209,13 @@ public final class Check {
         return "active=1\nstate="+state+"\ntype="+type+"\nangle="+angle+"\nlht="+(lht?1:0)+"\nroads=-90,0\ndist="+dist+"\nstep=1000\nstreet="+street+"\nafter="+after+"\nrtt="+rtt+"\ndest="+dest+"\neta=-1\nmstate=3\njunction=-1\n"+laneBlock;
     }
     private static Snapshot snap(int state,int type,int angle,boolean lht,int dist,String street,String after,long rtt,int dest)throws Exception{return Snapshot.parse(route(state,type,angle,lht,dist,street,after,rtt,dest,"lanes=0\n"));}
+    private static Snapshot said(String say,String after)throws Exception{return Snapshot.parse(route(1,2,90,false,100,"Teststrasse",after,900,12000,"say="+say+"\nlanes=0\n"));}
     private static Snapshot snap(int type,int dist)throws Exception{return snap(1,type,1000,false,dist,"Teststrasse","",900,12000);}
     private static void is(String expected,String actual,String message){if(!expected.equals(actual))throw new RuntimeException(message+": expected <"+expected+"> got <"+actual+">");}
 
     private static void stageCounters(){
         for(int i=0;i<Stage.NAMES.length;i++){ok(Stage.NAMES[i]!=null&&Stage.NAMES[i].length()>0,"stage name "+i);for(int j=0;j<i;j++)ok(!Stage.NAMES[i].equals(Stage.NAMES[j]),"stage name unique "+Stage.NAMES[i]);}
-        ok(Stage.STATE_FIELDS_IGNORED==88&&Stage.PARADE_ERRORS==104&&Stage.SWITCH_OFF_ACTIVE==105&&Stage.END_HELD==120&&Stage.NAMES.length==121,"the new counters are appended after number 87, nothing before them moved");
+        ok(Stage.STATE_FIELDS_IGNORED==88&&Stage.PARADE_ERRORS==104&&Stage.SWITCH_OFF_ACTIVE==105&&Stage.END_HELD==120&&Stage.ZOOM_CALLS==121&&Stage.ZOOM_ERRORS==125&&Stage.NAMES.length==126,"the new counters are appended after number 87, nothing before them moved");
         ok("switch_off_active".equals(Stage.NAMES[Stage.SWITCH_OFF_ACTIVE])&&"turnto_mode".equals(Stage.NAMES[Stage.TURNTO_MODE])&&"clears_state0".equals(Stage.NAMES[Stage.CLEARS_STATE0])&&"clears_silence".equals(Stage.NAMES[Stage.CLEARS_SILENCE])
             &&"clears_switch".equals(Stage.NAMES[Stage.CLEARS_SWITCH])&&"clears_instructions".equals(Stage.NAMES[Stage.CLEARS_INSTRUCTIONS])&&"clears_disconnect".equals(Stage.NAMES[Stage.CLEARS_DISCONNECT])&&"clears_other".equals(Stage.NAMES[Stage.CLEARS_OTHER])
             &&"guidance_errors".equals(Stage.NAMES[Stage.GUIDANCE_ERRORS])&&"guidance_selfoff".equals(Stage.NAMES[Stage.GUIDANCE_SELFOFF])&&"arrows_sent".equals(Stage.NAMES[Stage.ARROWS_SENT])&&"values_clamped".equals(Stage.NAMES[Stage.VALUES_CLAMPED])
@@ -506,6 +507,44 @@ public final class Check {
         // arrival keeps the street line, too
         p=new Snapshot.Plan();p.apply(snap(1,2,90,false,100,"Teststrasse","",900,12000),false,false,0,r);r.take();
         p.apply(Snapshot.parse(route(2,-1,1000,false,-1,"","",0,0,"lanes=0\n")),false,false,1000,r);ok(r.take().indexOf("street(Teststrasse)")>0,"arrival: the last street");
+
+        // AID2: the whole instruction of the phone (say)
+        p=new Snapshot.Plan();ok(p.fullText,"whole instruction by default");
+        p.apply(said("kierunek: Beispielweg","Beispielweg"),false,false,0,r);ok(r.take().indexOf("street(kierunek: Beispielweg) ")>0,"the instruction instead of the street it names");
+        p.apply(said("W prawo","Beispielweg"),false,false,1000,r);ok(r.take().indexOf("street(W prawo, Beispielweg) ")>0,"the street behind an instruction that does not name it");
+        p.apply(said("W prawo",""),false,false,2000,r);ok(r.take().indexOf("street(W prawo) ")>0,"only the instruction is known");
+        p.apply(snap(1,2,90,false,100,"","",900,12000),false,false,3000,r);ok(r.take().indexOf("street(Teststrasse) ")>0,"no text at all: the last street, never the old instruction");
+        p.apply(said("Beispiel","Beispielweg"),false,false,4000,r);ok(r.take().indexOf("street(Beispielweg) ")>0,"an instruction that says less than the street");
+        p.fullText=false;p.apply(said("kierunek: Neuweg","Neuweg"),false,false,5000,r);ok(r.take().indexOf("street(Neuweg) ")>0,"switched off: the street");
+        p.fullText=true;p.currentFirst=true;p.apply(said("kierunek: Neuweg","Neuweg"),false,false,6000,r);ok(r.take().indexOf("street(Teststrasse) ")>0,"current street first wins");
+        String longText="Na rondzie zjed\u017a trzecim zjazdem w kierunku: ulica Ksi\u0119cia J\u00f3zefa Poniatowskiego i \u015ar\u00f3dmie\u015bcie",cut=Snapshot.Plan.fit(longText);
+        ok(cut.endsWith("...")&&cut.getBytes("UTF-8").length<=76&&cut.getBytes("UTF-8").length>60&&longText.startsWith(cut.substring(0,cut.length()-3))&&longText.charAt(cut.length()-3)==' ',"a long text is cut at a word: "+cut);
+        StringBuffer row=new StringBuffer();for(int i=0;i<76;i++)row.append('x');ok(Snapshot.Plan.fit(row.toString()).length()==76,"76 bytes fit");
+        row.append('x');ok(Snapshot.Plan.fit(row.toString()).equals(row.substring(0,73)+"..."),"77 bytes without a blank");
+        row.setLength(0);for(int i=0;i<30;i++)row.append("\ud83d\ude00");ok(Snapshot.Plan.fit(row.toString()).getBytes("UTF-8").length==75,"no half character");
+        // long texts: the parts in turn in the same line
+        String turn="Skr\u0119\u0107 w prawo w kierunku: ulica Ksi\u0119cia J\u00f3zefa Poniatowskiego";
+        p=new Snapshot.Plan();ok(p.lines=='a',"parts in turn by default");
+        String[] parts=Snapshot.Plan.split(turn);
+        ok(parts.length==3&&(parts[0]+" "+parts[1]+" "+parts[2]).equals(turn),"parts: "+java.util.Arrays.asList(parts));
+        for(int i=0;i<parts.length;i++)ok(parts[i].length()<=28&&parts[i].length()>=12,"no part is too long or a stump: "+parts[i]);
+        long t=100000;
+        for(int i=0;i<13;i++){p.apply(said(turn,""),false,false,t+i*1000,r);String now=r.take();ok(now.indexOf("street("+parts[i/3%3]+") ")>0,"second "+i+": "+now);}
+        p.apply(said("W prawo","Neuweg"),false,false,t+13000,r);ok(r.take().indexOf("street(W prawo, Neuweg) ")>0,"a short text stays as it is");
+        p.apply(said(turn,""),false,false,t+14000,r);ok(r.take().indexOf("street("+parts[0]+") ")>0,"a new text starts with its first part");
+        p.apply(said(turn,""),false,false,t-5000,r);ok(r.take().indexOf("street("+parts[0]+") ")>0,"clock set back");
+        // two calls inside one second: the same part is not written twice, the next part is written at once
+        p=new Snapshot.Plan();p.apply(said(turn,""),false,false,t,r);r.take();
+        ok(p.apply(said(turn,""),false,false,t+300,r)==Snapshot.Plan.UNCHANGED,"same part, not written again");
+        ok(p.apply(said(turn,""),false,false,t+3000,r)==Snapshot.Plan.WRITTEN&&r.take().indexOf("street("+parts[1]+") ")>0,"next part");
+        parts=Snapshot.Plan.split("kierunek: Modrakowa, Szpitalna");ok(parts.length==2&&parts[0].equals("kierunek: Modrakowa")&&parts[1].equals("Szpitalna"),"comma at the cut goes: "+java.util.Arrays.asList(parts));
+        ok(Snapshot.Plan.split("").length==1&&Snapshot.Plan.split("")[0].equals("")&&Snapshot.Plan.split("  ").length==1,"empty text");
+        row.setLength(0);for(int i=0;i<40;i++)row.append('x');ok(Snapshot.Plan.split(row.toString()).length==1&&Snapshot.Plan.split(row.toString())[0].equals(row.toString()),"one long word");
+        parts=Snapshot.Plan.split(row+" Neuweg");ok(parts.length==2&&parts[0].equals(row.toString())&&parts[1].equals("Neuweg"),"a long word and a short one");
+        row.setLength(0);for(int i=0;i<30;i++)row.append("Beispiel ");parts=Snapshot.Plan.split(row.toString());ok(parts.length==4&&parts[3].endsWith("..."),"at most four parts");
+        for(int i=0;i<parts.length;i++)ok(parts[i].getBytes("UTF-8").length<=76,"a part fits into the message");
+        p=new Snapshot.Plan();p.lines='e';p.apply(said(turn,""),false,false,0,r);ok(r.take().indexOf("street("+turn+") ")>0,"one line: the whole text");
+        p.apply(said(longText,""),false,false,1000,r);ok(r.take().indexOf("street("+cut+") ")>0,"one line: cut to what the message holds");
 
         // SWITCH currentFirst: the current street, else the street after, else the last one
         p=new Snapshot.Plan();p.currentFirst=true;used=Stage.get(Stage.STREET_FALLBACK_USED);

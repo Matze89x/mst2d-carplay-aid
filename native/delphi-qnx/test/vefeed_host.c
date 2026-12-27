@@ -33,7 +33,7 @@ static size_t next_au(const uint8_t *d, size_t n, size_t from)
 
 int main(int argc, char **argv)
 {
-    enum { STRIDE = 1024, ROWS = 480 };
+    enum { STRIDE = 1024, ROWS = 376 };
     FILE *f;
     uint8_t *d, *buf, *want, *orig;
     size_t n, pos = 0, bytes = (size_t)STRIDE * ROWS * 3 / 2;
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
         int r = dcc_dec_decode(d + pos, end - pos, &src);
         pos = end;
         if (r > 0) {
-            struct dcc_nv12_target t = {want, STRIDE, ROWS, 800, 480};
+            struct dcc_nv12_target t = {want, STRIDE, ROWS, 1010, 376};
             src.full = 0;      /* the range change has its own test (vefeed_range_host.c) */
             dcc_vefeed_publish(&src, clk);
             memcpy(buf, orig, bytes); dcc_vefeed_host_call(0, req, 0, 0);

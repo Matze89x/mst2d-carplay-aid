@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
  * The confirmation of a boot (the radio stayed up) is tried again until it works (Confirmation: first try after 480 reader rounds, then every 40 rounds
  * (10 s), at most 12 tries in all, so no permanent writing): a single failed write must not leave a good boot unconfirmed. "Nothing to do" (already
  * confirmed, breaker tripped, no journal by design, the native parts stayed off this boot) is told apart from a failure and ends the tries at once.
+ * AID2 build: a boot that the driver ended by switching the radio off is taken back from the count (takeBack, PowerOff), so short trips no longer trip the breaker.
  * A tripped breaker (journal phase T) is made visible with one event line, see reportTrip().
  */
 final class Guard {
@@ -116,6 +117,32 @@ final class Guard {
         }catch(Throwable error){return CONFIRM_RETRY;}
         Object[] back=parse(readAll(journalPath));
         return back!=null&&((Character)back[0]).charValue()=='O'&&((Integer)back[1]).intValue()==0?CONFIRM_DONE:CONFIRM_RETRY;
+    }
+
+    /** At most this many boots in a row may be taken back (counted in the "reason" character of the journal, which the C side keeps and a confirmed boot clears). */
+    static final int TAKE_BACKS=9;
+
+    /**
+     * The driver switched the radio off before the boot was confirmed (PowerOff): this boot is no sign of a crash and is taken back from the count. Only when the native parts
+     * decided to run this boot, only a valid journal with an open boot, never a tripped one, never creates one. After TAKE_BACKS in a row without one confirmed boot the
+     * boots count again: a radio that crashes and starts with the ignition off must not go on for ever. True: written and read back.
+     */
+    static boolean takeBack(){return !confirmed&&takeBack(STATE,JOURNAL,NO_JOURNAL);}
+
+    static boolean takeBack(String statePath,String journalPath,String noJournalPath){
+        String state=readAll(statePath);
+        if(state==null||!state.startsWith("1")||new File(noJournalPath).exists())return false;
+        Object[] record=parse(readAll(journalPath));
+        if(record==null)return false;
+        char phase=((Character)record[0]).charValue(),reason=((Character)record[2]).charValue();
+        int boots=((Integer)record[1]).intValue(),before=reason>='1'&&reason<='9'?reason-'0':0;
+        if(phase=='T'||boots<=0||before>=TAKE_BACKS)return false;
+        String wanted=format(phase,boots-1,(char)('1'+before));
+        try{
+            FileOutputStream out=new FileOutputStream(journalPath);
+            try{out.write(wanted.getBytes("US-ASCII"));out.flush();out.getFD().sync();}finally{out.close();}
+        }catch(Throwable error){return false;}
+        return wanted.equals(readAll(journalPath));
     }
 
     /** true: the text is a valid journal record of phase T (the breaker tripped: every part stays off until the install is renewed). */

@@ -39,6 +39,7 @@ const PLACEHOLDER_TEXTS = new Set([
   'Zielweg Nordring',                  // the same leak probe (a destination)
   'Beispielweg', 'Neuweg', 'T-99', 'T1', 'Zielort',
   'Main St', 'Short Rd', 'Test Rd', 'Broadway', 'Somewhere', 'After',   // generic English placeholders of the decoder's own test (route_test.c, from the MIT original)
+  'Turn right\\tonto Broadway',         // AID2 build: the spoken instruction of the decoder's own test, with an escaped control character inside
   'hauptstrasse nr 7 geheim',          // leak probe of the relay test ("geheim" = secret): it asserts that the text never reaches a trace or a counter
   'ZIELSTRASSE-GEHEIM', 'Strasse 12345 und 67890',   // leak probes of the trace test, the same idea
 ]);

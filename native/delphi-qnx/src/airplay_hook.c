@@ -7,7 +7,12 @@
 #include "dcc_got_hook.h"
 #include "dcc_guard.h"
 #include "dcc_mapurl.h"
+#include "dcc_zoom.h"
+#include "dcc_playkey.h"
 #include "dcc_night.h"
+#include "dcc_appear.h"
+#include "dcc_colour.h"
+#include "dcc_silence.h"
 #include "dcc_phone_sps.h"
 #include "dcc_qnx.h"
 #include "dcc_ratelimit.h"
@@ -70,6 +75,9 @@ static CFMutableArrayRef (*cf_array_new)(void *, CFIndex, const void *);
 static CFMutableArrayRef (*cf_array_copy)(void *, CFIndex, CFArrayRef);
 static CFTypeRef (*cf_retain)(CFTypeRef);
 static Boolean (*cf_string_get)(CFStringRef, char *, CFIndex, uint32_t);
+static CFTypeRef (*cf_data_new)(void *, const uint8_t *, CFIndex);      /* these three are optional: without them the buttons of the radio stay as they are */
+static const uint8_t *(*cf_data_bytes)(CFTypeRef);
+static CFIndex (*cf_data_length)(CFTypeRef);
 static const void *dict_key_callbacks;
 static const void *dict_value_callbacks;
 static const void *array_callbacks;
@@ -150,6 +158,7 @@ static uint32_t st_mode_switch_off;
 /* beta.25: what the HMI is told about the URL the second display was offered: the RAM file DCC_MAPURL_INSTRUCTIONS_FILE holds "native" for the map form
  * (.../map) and "carplay" for everything else. Written when the answer to /info is built (always: a new connection is a new situation, the file may be gone)
  * and when the option files change the URL (only when the word changed). A failed write is counted and nothing else happens. */
+#define NO_DISPLAY_URL DCC_MAPURL_BASE "/map"   /* no display offered: the phone draws no cards, the same word as for the map alone */
 static int instr_state = -1;           /* -1 nothing written yet, 0 "carplay", 1 "native" */
 static uint32_t st_instr_writes, st_instr_errors, st_instr_native;
 static void instructions_write(const char *url, int force)
@@ -207,6 +216,7 @@ static void read_modes(struct dcc_mapmode *m)
     if (n > 0) { int f = dcc_mapurl_parse_flag(t, (unsigned)n); if (f >= 0) m->speed = (uint32_t)f; }
     n = read_option("layout.mode", t, sizeof(t));
     if (n > 0) { char c = dcc_mapurl_parse_layout(t, (unsigned)n); if (c) m->layout = c; }
+    dcc_mapurl_settle(m);
 }
 
 static void note_modes(const struct dcc_mapmode *m)
@@ -370,6 +380,18 @@ static uint32_t st_key_sent, st_key_refused, st_key_ok, st_key_failed, st_key_st
 /* Night mode of the second display (dcc_night.h), the rate limiter of the receiver (dcc_ratelimit.h), and the commands the controller sends besides those of
  * dcc_altctl.h (setNightMode, requestUI for a changed URL): one at a time, each given up after DCC_ALTCTL_PENDING_MS. */
 static struct dcc_night night;
+static struct dcc_appear appear;               /* AID2 build: light or dark for the map of the second display, apart from setNightMode (dcc_appear.h) */
+static uint32_t st_appear_display;
+static struct dcc_colour colour;               /* AID2 build: the colour test of the menu (dcc_colour.h) */
+static uint32_t colour_form;                   /* the form in which this connection was offered the display */
+static int colour_want;                         /* the menu says "test" (looked at once a second) */
+static int colour_wait;                        /* the action of the test whose answer is awaited */
+static char colour_file[] = DCC_COLOUR_PICTURE;
+static int appear_on = 1;
+static struct dcc_night radio_night;           /* AID2 build: what the radio itself says; `night` holds the value that counts (night_decide()) */
+static uint32_t st_night_by, st_night_told, st_night_shown, st_night_display;
+static struct dcc_silence silence;             /* AID2 build: is a picture that stands still lost? (dcc_silence.h) */
+static uint32_t st_silence_file;
 static uint32_t st_night_nocf, st_night_unreadable, st_night_norm, st_night_switch_off, st_night_events;
 /* beta.25: the fifth hook, AirPlayReceiverSessionSetNightMode (dcc_airplay_night.h), GOT layer only, in the slot of the CarPlay program. Bit 4 of the mask. */
 static struct dcc_night_hook_target night_target;
@@ -377,6 +399,14 @@ static struct dcc_night_resolve_info night_res;
 static uint32_t hg_step_n, hg_value_n, hg_err_n, hg_kind_n;
 static uint32_t st_night_hook_calls, st_night_hook_off, st_night_hook_events, st_night_hook_changes, st_night_hook_last;
 static struct dcc_rate rate;
+/* AID2 build: the zoom keys of the steering wheel for the phone's map (dcc_zoom.h) */
+static struct dcc_zoom zoom;
+static char zoom_mode = 'n';
+static uint32_t st_zoom_last;
+/* AID2 build: play and pause for the phone (dcc_playkey.h) */
+static struct dcc_playkey playkey;
+static char playkey_uuid[64];                 /* the button device whose descriptor was changed in the last /info; empty = none */
+static uint32_t st_playkey_info, st_playkey_unlike, st_playkey_nocf, st_playkey_off;
 static volatile uint32_t extra_busy;
 static uint32_t extra_sent_at;
 /* beta.18: the levels and the attempt journal (dcc_ap.h). run.level is the level the running connection acts at: '0' the answers stay the stock ones,
@@ -397,7 +427,7 @@ static uint32_t level_number(char level) { return level == DCC_AP_LEVEL_OFF ? 9u
 static void stage_flush(void)
 {
     struct dcc_alt111_stats g;
-    struct dcc_stage_item items[256];
+    struct dcc_stage_item items[300];
     unsigned n = 0;
 #define ITEM(label, val) do { if (n < sizeof(items) / sizeof(items[0])) { items[n].name = (label); items[n].value = (uint32_t)(val); ++n; } } while (0)   /* bounded since beta.25 */
     dcc_alt111_ingress_stats(&g);
@@ -494,13 +524,19 @@ static void stage_flush(void)
     /* night mode of the second display: the value of the radio's /info, and the setNightMode commands (dcc_night.h) */
     ITEM("night_switch_off_seen", st_night_switch_off);
     ITEM("night_known", night.known); ITEM("night_value", night.value);
-    ITEM("night_info_seen", night.seen); ITEM("night_info_written_back", st_night_norm);
+    ITEM("night_info_seen", radio_night.seen); ITEM("night_radio_value", radio_night.value); ITEM("night_decided_by", st_night_by); ITEM("night_kicks", night.kicks); ITEM("night_in_display", st_night_display); ITEM("night_info_written_back", st_night_norm);
     ITEM("night_info_unreadable", st_night_unreadable); ITEM("night_no_boolean_constants", st_night_nocf);
     ITEM("night_changes", night.changes);
     ITEM("hook_night_calls", st_night_hook_calls); ITEM("hook_night_last_value", st_night_hook_last); ITEM("hook_night_changes", st_night_hook_changes);
     ITEM("hook_night_switch_off_seen", st_night_hook_off);
     ITEM("night_sent", night.sent); ITEM("night_refused", night.refused); ITEM("night_completed_ok", night.ok);
     ITEM("night_completed_failed", night.failed); ITEM("night_last_status", night.status); ITEM("night_given_up", night.gave_up);
+    ITEM("appear_in_display", st_appear_display); ITEM("appear_sent", appear.sent); ITEM("appear_refused", appear.refused); ITEM("appear_completed_ok", appear.ok);
+    ITEM("appear_completed_failed", appear.failed); ITEM("appear_map_last_status", appear.status[0]); ITEM("appear_ui_last_status", appear.status[1]);
+    ITEM("colour_form", colour_form); ITEM("colour_round", colour.round); ITEM("colour_step", colour.step); ITEM("colour_sent", colour.sent); ITEM("colour_refused", colour.refused);
+    ITEM("colour_failed", colour.failed); ITEM("colour_pictures", colour.pictures); ITEM("colour_rounds_done", colour.rounds_done);
+    ITEM("silence_questions", silence.questions); ITEM("silence_answers", silence.answers); ITEM("silence_shows", silence.shows); ITEM("silence_losses", silence.losses);
+    ITEM("silence_lost_now", silence.lost); ITEM("silence_longest_ms", silence.longest_ms); ITEM("silence_file_errors", st_silence_file);
     /* map options of the display (dcc_mapurl.h): the files, the state word, the URL changes while connected */
     ITEM("mode_cards_view", st_mode_cards); ITEM("mode_eta", st_mode_eta); ITEM("mode_speed_limit", st_mode_speed); ITEM("mode_layout", st_mode_layout);
     ITEM("mode_state_word", st_mode_word); ITEM("mode_urls_built", st_mode_built);
@@ -508,7 +544,12 @@ static void stage_flush(void)
     ITEM("mode_cluster_off_info", st_mode_off_info); ITEM("mode_cluster_off_setup", st_mode_off_setup);
     ITEM("mode_url_watch_valid", urlwatch.valid); ITEM("mode_url_changes", urlwatch.changes);
     ITEM("mode_url_sent", urlwatch.sent); ITEM("mode_url_refused", urlwatch.refused); ITEM("mode_url_completed_ok", urlwatch.ok);
-    ITEM("mode_url_completed_failed", urlwatch.failed); ITEM("mode_url_last_status", urlwatch.status);
+    ITEM("mode_url_completed_failed", urlwatch.failed); ITEM("mode_url_last_status", urlwatch.status); ITEM("mode_url_keys", urlwatch.keys);
+    ITEM("zoom_steps_seen", zoom.steps_seen); ITEM("zoom_sent", zoom.sent); ITEM("zoom_refused", zoom.refused); ITEM("zoom_completed_ok", zoom.ok);
+    ITEM("zoom_completed_failed", zoom.failed); ITEM("zoom_last_status", zoom.status); ITEM("zoom_given_up", zoom.given_up); ITEM("zoom_last_direction", st_zoom_last);
+    ITEM("playkey_described", st_playkey_info); ITEM("playkey_not_the_known_device", st_playkey_unlike); ITEM("playkey_no_data_calls", st_playkey_nocf); ITEM("playkey_switch_off", st_playkey_off);
+    ITEM("playkey_seen", playkey.seen); ITEM("playkey_sent", playkey.sent); ITEM("playkey_refused", playkey.refused); ITEM("playkey_completed_ok", playkey.ok);
+    ITEM("playkey_completed_failed", playkey.failed); ITEM("playkey_last_status", playkey.status); ITEM("playkey_given_up", playkey.given_up);
     /* rate limiter of the receiver (the same four numbers are in /dev/shmem/mst2-eu-rate.state) */
     ITEM("rate_budget_kbps", rate.budget_kbps); ITEM("rate_waits", rate.waits); ITEM("rate_waited_ms", rate.waited_ms);
     ITEM("rate_read_kb", rate.read_kb); ITEM("rate_streams", rate.begins);
@@ -948,6 +989,122 @@ done:
     if (displays) cf_release(displays);
 }
 
+/* AID2 build: day or night for the map of the second display: the menu, the clock of the car, or the radio's own value (dcc_night_choose()). Told once per change. */
+static void night_decide(void)
+{
+    uint32_t value = 0, by;
+    if (!switch_on(DCC_NIGHT_FILE)) return;
+    by = dcc_night_choose(first_char_of(DCC_NIGHT_FILE), first_char_of(DCC_NIGHT_CLOCK_FILE), radio_night.known, radio_night.value, &value);
+    if (!by) return;
+    (void)dcc_night_set(&night, value);
+    st_night_by = by;
+    if (st_night_told != by * 2u + value && st_night_shown < 12u) {
+        ++st_night_shown;
+        air_event(dcc_stage_ms(), value ? "map colours: night, decided by (1 menu, 2 clock of the car, 3 radio)" : "map colours: day, decided by (1 menu, 2 clock of the car, 3 radio)", 1, by);
+    }
+    st_night_told = by * 2u + value;
+}
+
+static uint32_t appear_value(void) { return dcc_appear_value(night.value, dcc_appear_setting(st_night_by == DCC_NIGHT_BY_MENU)); }
+
+/* AID2 build: the second display says itself whether it is night (a real boolean; a phone reads nothing else). It is the last one of the list, a dictionary of ours. */
+static void night_display(CFMutableDictionaryRef info)
+{
+    CFArrayRef displays = (CFArrayRef)dict_get(info, "displays");
+    CFIndex n = displays ? cf_array_count(displays) : 0;
+    if (n < 2 || !night.known) return;
+    dict_set((CFMutableDictionaryRef)cf_array_get(displays, n - 1), "nightMode", night.value ? *cf_true : *cf_false);
+    ++st_night_display;
+    if (!switch_on(DCC_APPEAR_FILE)) return;
+    {   /* the display knows the separate appearance of the map: without these four the phone ignores mapAppearanceUpdate */
+        CFMutableDictionaryRef display = (CFMutableDictionaryRef)cf_array_get(displays, n - 1);
+        uint32_t v = appear_value();
+        dict_set_i64(display, "uiAppearanceMode", dcc_appear_mode(v));
+        dict_set_i64(display, "uiAppearanceSetting", dcc_appear_set(v));
+        dict_set_i64(display, "mapAppearanceMode", dcc_appear_mode(v));
+        dict_set_i64(display, "mapAppearanceSetting", dcc_appear_set(v));
+        ++st_appear_display;
+    }
+}
+
+/* ---- the colour test (dcc_colour.h) ---- */
+static int colour_wanted(void) { char c = first_char_of(DCC_NIGHT_FILE); return c == 't' || c == 'T'; }
+
+static uint32_t colour_round(void)
+{
+    char c = first_char_of(DCC_COLOUR_ROUND_FILE);
+    return c >= '0' && c <= '9' ? (uint32_t)(c - '0') : 0u;
+}
+
+static void colour_fields(CFMutableDictionaryRef display)
+{
+    dict_set_i64(display, "uiAppearanceMode", 0);
+    dict_set_i64(display, "uiAppearanceSetting", 1);
+    dict_set_i64(display, "mapAppearanceMode", 0);
+    dict_set_i64(display, "mapAppearanceSetting", 1);
+}
+
+static void colour_note(const char *text, int have_number, uint32_t number)
+{
+    static uint32_t lines;
+    char line[200];
+    unsigned n = 0;
+    int fd;
+    if (++lines > DCC_COLOUR_LOG_LINES) return;
+    n = dcc_stage_number(line, sizeof(line), n, dcc_stage_ms());
+    n = dcc_stage_text(line, sizeof(line), n, " form ");
+    n = dcc_stage_number(line, sizeof(line), n, colour_form);
+    n = dcc_stage_text(line, sizeof(line), n, " round ");
+    n = dcc_stage_number(line, sizeof(line), n, colour.round);
+    n = dcc_stage_text(line, sizeof(line), n, " step ");
+    n = dcc_stage_number(line, sizeof(line), n, colour.step);
+    n = dcc_stage_text(line, sizeof(line), n, ": ");
+    n = dcc_stage_text(line, sizeof(line), n, text);
+    if (have_number) { n = dcc_stage_text(line, sizeof(line), n, " "); n = dcc_stage_number(line, sizeof(line), n, number); }
+    if (n + 1u >= sizeof(line)) n = (unsigned)sizeof(line) - 2u;
+    line[n++] = '\n';
+    fd = open(DCC_COLOUR_LOG, O_WRONLY | O_CREAT, 0666);
+    if (fd < 0) return;
+    if (lseek(fd, 0, SEEK_END) >= 0) (void)write(fd, line, n);
+    close(fd);
+}
+
+/* 1 = this connection gets form 1 or 2: the display is finished here and night_display() has nothing to add. */
+static int colour_info(CFMutableDictionaryRef info)
+{
+    CFArrayRef displays = (CFArrayRef)dict_get(info, "displays");
+    CFIndex n = displays ? cf_array_count(displays) : 0;
+    colour_form = colour_wanted() ? dcc_colour_form(colour_round()) : 0u;
+    if (n < 2) colour_form = 0;
+    if (colour_wanted()) colour_note("the phone asked /info; the clock of the car says (48 = day, 49 = night)", 1, (uint32_t)(uint8_t)first_char_of(DCC_NIGHT_CLOCK_FILE));
+    if (!colour_form) return 0;
+    dict_set(info, "nightMode", *cf_false);
+    if (colour_form == 1u) {
+        CFMutableArrayRef list = cf_array_new(NULL, 0, array_callbacks), none = cf_array_new(NULL, 0, array_callbacks);
+        CFMutableDictionaryRef main_display = dict_clone((CFDictionaryRef)cf_array_get(displays, 0));
+        CFMutableDictionaryRef cluster = dict_clone((CFDictionaryRef)cf_array_get(displays, n - 1));
+        CFIndex i;
+        if (list && none && main_display && cluster) {
+            colour_fields(main_display);
+            colour_fields(cluster);
+            dict_set_i64(cluster, "features", 10);
+            dict_set_i64(cluster, "primaryInputDevice", 3);
+            dict_set(cluster, "cornerMasks", *cf_false);
+            dict_set(cluster, "adjacentViewAreas", none);
+            cf_array_append(list, main_display);
+            for (i = 1; i < n - 1; ++i) cf_array_append(list, cf_array_get(displays, i));
+            cf_array_append(list, cluster);
+            dict_set(info, "displays", list);
+        } else colour_form = 2;
+        if (cluster) cf_release(cluster);
+        if (main_display) cf_release(main_display);
+        if (none) cf_release(none);
+        if (list) cf_release(list);
+    }
+    air_event(dcc_stage_ms(), "colour test: the display was offered in form", 1, colour_form);
+    return 1;
+}
+
 /* The radio's day/night state: the top-level boolean nightMode of the stock /info answer is read, remembered (dcc_night.h) and written back as the plain
  * boolean constant (the value does not change). A changed value is what makes the controller send setNightMode for the second display. Off with the
  * RAM switch DCC_NIGHT_FILE. */
@@ -962,12 +1119,67 @@ static void night_info(CFMutableDictionaryRef info)
     value = dict_get(info, "nightMode");
     if (value == *cf_true) night_now = 1u;
     else if (value == *cf_false) night_now = 0u;
-    else { ++st_night_unreadable; return; }
-    changed = dcc_night_observe(&night, night_now);
-    dict_set(info, "nightMode", night_now ? *cf_true : *cf_false);
+    else { ++st_night_unreadable; night_decide(); if (!colour_info(info)) night_display(info); return; }
+    changed = dcc_night_observe(&radio_night, night_now);
+    night_decide();
+    if (!colour_info(info)) {
+        night_display(info);
+        dict_set(info, "nightMode", night_now ? *cf_true : *cf_false);
+    }
     ++st_night_norm;
-    if (night.seen == 1u) air_event(dcc_stage_ms(), "night mode: the radio's /info says (1 = night)", 1, night_now);
+    if (radio_night.seen == 1u) air_event(dcc_stage_ms(), "night mode: the radio's /info says (1 = night)", 1, night_now);
     else if (changed && st_night_events < 6u) { ++st_night_events; air_event(dcc_stage_ms(), "night mode: the value in /info changed, now (1 = night)", 1, night_now); }
+}
+
+/* The button device of the radio gets the keys play, pause and play/pause (dcc_playkey.h): a changed copy of the list hidDevices of this /info answer. The list is only
+ * in it when the phone's session exists. Everything that is not exactly the known device stays as it is. */
+static void playkey_info(CFMutableDictionaryRef info)
+{
+    uint8_t described[DCC_PLAYKEY_DESCRIPTOR_BYTES];
+    char uuid[sizeof(playkey_uuid)];
+    CFArrayRef devices;
+    CFMutableArrayRef list;
+    CFIndex i, count;
+    unsigned j;
+    int found = 0;
+    if (!info) return;
+    if (!switch_on(DCC_PLAYKEY_SWITCH)) { ++st_playkey_off; playkey_uuid[0] = 0; return; }
+    if (!cf_data_new || !cf_data_bytes || !cf_data_length || !cf_string_get) { ++st_playkey_nocf; return; }
+    devices = (CFArrayRef)dict_get(info, "hidDevices");
+    if (!devices) return;
+    count = cf_array_count(devices);
+    if (count <= 0 || count > 32) return;
+    list = cf_array_new(NULL, 0, array_callbacks);
+    if (!list) return;
+    for (i = 0; i < count; ++i) {
+        CFDictionaryRef device = (CFDictionaryRef)cf_array_get(devices, i);
+        CFTypeRef data = !found && device ? dict_get(device, "hidDescriptor") : NULL;
+        CFStringRef name = data ? (CFStringRef)dict_get(device, "uuid") : NULL;
+        if (name && dcc_playkey_describe(cf_data_bytes(data), (long)cf_data_length(data), described) && cf_string_get(name, uuid, (CFIndex)sizeof(uuid), CF_UTF8) && uuid[0]) {
+            CFMutableDictionaryRef copy = dict_clone(device);
+            CFTypeRef changed = copy ? cf_data_new(NULL, described, (CFIndex)sizeof(described)) : NULL;
+            if (changed) {
+                dict_set(copy, "hidDescriptor", changed);
+                cf_release(changed);
+                cf_array_append(list, copy);
+                cf_release(copy);
+                found = 1;
+                continue;
+            }
+            if (copy) cf_release(copy);
+        }
+        cf_array_append(list, device);
+    }
+    if (found && cf_array_count(list) == count) {
+        dict_set(info, "hidDevices", list);
+        for (j = 0; j < sizeof(uuid) - 1u && uuid[j]; ++j) playkey_uuid[j] = uuid[j];
+        playkey_uuid[j] = 0;
+        if (++st_playkey_info <= 3u) air_event(dcc_stage_ms(), "play keys: the buttons play and pause were offered to the phone, devices in the list", 1, (uint32_t)count);
+    } else {
+        playkey_uuid[0] = 0;
+        if (++st_playkey_unlike <= 3u) air_event(dcc_stage_ms(), "play keys: no device with the known buttons in the list, nothing changed, devices", 1, (uint32_t)count);
+    }
+    cf_release(list);
 }
 
 static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session,
@@ -983,12 +1195,17 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
         int disp_news;
         ap_connection_begin();
         if (!ap_acts()) {   /* level 0 or off: the stock answer goes out untouched */
+            instructions_write(NO_DISPLAY_URL, 1);
             if (st_info <= 3u) air_event(dcc_stage_ms(), "phone asked /info: stock answer sent unchanged, level (9 = off)", 1, level_number(run.level));
             return result;
         }
         if (cluster_off()) {   /* carplay.cluster says off: the second display is not offered, the stock /info goes out as it is */
             if (!st_mode_off_info) air_event(dcc_stage_ms(), "carplay.cluster says off: /info answered as the radio made it (no second display)", 0, 0);
             ++st_mode_off_info;
+            /* AID2 build: without a picture of the phone the cluster shows the arrows and texts of the radio: they are published, and the phone is asked for its
+             * guidance here too. In the car (2026-12-27) the word "carplay" of the connection before was left in the file and held them back. */
+            instructions_write(NO_DISPLAY_URL, 1);
+            if (ap_sender_ok()) start_sender_once();
             return result;
         }
         disp_news = display_load();   /* beta.26: the numbers of the display (the standard of dcc_display.h unless mst2-eu-display.conf says otherwise) */
@@ -1042,6 +1259,7 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
             ++st_info_added;
         }
         night_info((CFMutableDictionaryRef)result);
+        playkey_info((CFMutableDictionaryRef)result);
     }
     return result;
 }
@@ -1287,10 +1505,29 @@ static void ctl_leave(void) { __sync_lock_release(&ctl_lock); }
 static volatile int show_busy;   /* the receiver thread is inside show_by_receiver(): stop_control() waits for it before it gives the session back */
 
 /* The commands of the controller. showUI (requestUI) and the key frame requests are those of dcc_altctl.h; DCC_NIGHT_ACTION is setNightMode for the second
- * display (arg = 1 night), DCC_MAPURL_ACTION is requestUI again for a URL that changed while the phone was connected. */
+ * display (arg = 1 night), DCC_MAPURL_ACTION is showUI with the uuid of the second display for a URL that changed while the phone was connected (AID2 build). */
 static int is_request_ui(int action)
 {
-    return action == DCC_ALTCTL_SHOW || action == DCC_MAPURL_ACTION;
+    return action == DCC_ALTCTL_SHOW;
+}
+
+/* One report of the button device, the way the CarPlay library itself sends it: type, uuid and hidReport stand at the top, there are no params. */
+static CFMutableDictionaryRef playkey_request(uint32_t bits)
+{
+    uint8_t report[2];
+    CFMutableDictionaryRef request;
+    CFTypeRef data;
+    if (!cf_data_new || !playkey_uuid[0]) return NULL;
+    report[0] = (uint8_t)bits;
+    report[1] = 0;
+    request = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
+    data = request ? cf_data_new(NULL, report, 2) : NULL;
+    if (!data) { if (request) cf_release(request); return NULL; }
+    dict_set_string(request, "type", "hidSendReport");
+    dict_set_string(request, "uuid", playkey_uuid);
+    dict_set(request, "hidReport", data);
+    cf_release(data);
+    return request;
 }
 
 static CFMutableDictionaryRef control_request(int action, uint32_t arg)
@@ -1304,21 +1541,29 @@ static CFMutableDictionaryRef control_request(int action, uint32_t arg)
     }
     /* beta.21: the stock code's own request for a screen UI is {type: requestUI, params: {url}} (AirPlayReceiverSessionRequestUI in libAirPlay.so builds exactly that,
      * without a uuid); the string "showUI" does not occur in the library at all. Our showUI was accepted with status 0 in beta.19 but cannot have assigned anything. */
-    dict_set_string(request, "type", is_request_ui(action) ? "requestUI" : action == DCC_NIGHT_ACTION ? "setNightMode" : "forceKeyFrame");
+    dict_set_string(request, "type", is_request_ui(action) ? "requestUI" : action == DCC_MAPURL_ACTION ? "showUI" : action == DCC_NIGHT_ACTION || action == DCC_COLOUR_MAIN_ACTION ? "setNightMode" : action == DCC_APPEAR_MAP_ACTION ? "mapAppearanceUpdate" : action == DCC_APPEAR_UI_ACTION ? "uiAppearanceUpdate" : action == DCC_ZOOM_ACTION ? "changeMapZoomLevel" : "forceKeyFrame");
     if (is_request_ui(action)) {
         dict_set_string(params, "url", alt_url_now);
-    } else if (action == DCC_NIGHT_ACTION) {
+    } else if (action == DCC_NIGHT_ACTION || action == DCC_COLOUR_MAIN_ACTION) {
         const CFTypeRef *flag = arg ? cf_true : cf_false;
         if (!flag || !*flag) {   /* no boolean constant: nothing can be sent (the caller counts a refusal) */
             cf_release(params);
             cf_release(request);
             return NULL;
         }
-        dict_set_string(params, "uuid", CLUSTER_UUID);
-        dict_set_string(params, "displayUUID", CLUSTER_UUID);
+        if (action == DCC_NIGHT_ACTION) {
+            dict_set_string(params, "uuid", CLUSTER_UUID);
+            dict_set_string(params, "displayUUID", CLUSTER_UUID);
+        }
         dict_set(params, "nightMode", *flag);
+    } else if (action == DCC_APPEAR_MAP_ACTION || action == DCC_APPEAR_UI_ACTION) {
+        dict_set_string(params, "uuid", CLUSTER_UUID);
+        dict_set_i64(params, "appearanceMode", dcc_appear_mode(arg));
+        dict_set_i64(params, "appearanceSetting", dcc_appear_set(arg));
     } else {
         dict_set_string(params, "uuid", CLUSTER_UUID);
+        if (action == DCC_MAPURL_ACTION) dict_set_string(params, "url", alt_url_now);
+        if (action == DCC_ZOOM_ACTION) dict_set_i64(params, "zoomDirection", (int64_t)arg);
     }
     dict_set(request, "params", params);
     cf_release(params);
@@ -1329,14 +1574,39 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
 {
     int action = (int)(uintptr_t)context;
     (void)response;
-    if (action == DCC_NIGHT_ACTION || action == DCC_MAPURL_ACTION) {
+    if (action == DCC_MAPURL_KEY_ACTION) {
         extra_busy = 0;
-        if (action == DCC_NIGHT_ACTION) {
+        return;
+    }
+    if (colour_wait == action) {      /* a command of the colour test */
+        colour_wait = 0;
+        extra_busy = 0;
+        if (status) { ++colour.failed; colour_note("the phone refused the command, status", 1, (uint32_t)status); }
+        return;
+    }
+    if (action == DCC_PLAYKEY_PRESS_ACTION || action == DCC_PLAYKEY_RELEASE_ACTION) {
+        extra_busy = 0;
+        dcc_playkey_done(&playkey, (int32_t)status);
+        if (playkey.ok + playkey.failed <= 8u) air_event(dcc_stage_ms(), "play keys: report answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        return;
+    }
+    if (action == DCC_APPEAR_MAP_ACTION || action == DCC_APPEAR_UI_ACTION) {
+        extra_busy = 0;
+        dcc_appear_done(&appear, action, (int32_t)status);
+        if (appear.ok + appear.failed <= 12u) air_event(dcc_stage_ms(), action == DCC_APPEAR_MAP_ACTION ? "mapAppearanceUpdate answered, status (0 = the phone accepted)" : "uiAppearanceUpdate answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        return;
+    }
+    if (action == DCC_NIGHT_ACTION || action == DCC_MAPURL_ACTION || action == DCC_ZOOM_ACTION) {
+        extra_busy = 0;
+        if (action == DCC_ZOOM_ACTION) {
+            dcc_zoom_done(&zoom, (int32_t)status);
+            if (zoom.ok + zoom.failed == 1u) air_event(dcc_stage_ms(), "changeMapZoomLevel answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        } else if (action == DCC_NIGHT_ACTION) {
             dcc_night_done(&night, (int32_t)status);
             if (night.ok + night.failed == 1u) air_event(dcc_stage_ms(), "setNightMode answered, status (0 = the phone accepted)", 1, (uint32_t)status);
         } else {
             dcc_urlwatch_done(&urlwatch, (int32_t)status);
-            if (urlwatch.ok + urlwatch.failed == 1u) air_event(dcc_stage_ms(), "requestUI for a changed URL answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+            if (urlwatch.ok + urlwatch.failed <= 12u) air_event(dcc_stage_ms(), "showUI for the cluster answered, status (0 = the phone accepted)", 1, (uint32_t)status);
         }
         return;
     }
@@ -1359,7 +1629,7 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
 /* Hands one command to the SDK. Returns its result (0 = queued; the completion follows), -1 when it could not be built or sent. */
 static OSStatus control_send(int action, uint32_t arg)
 {
-    CFMutableDictionaryRef request = control_request(action, arg);
+    CFMutableDictionaryRef request = action == DCC_PLAYKEY_PRESS_ACTION || action == DCC_PLAYKEY_RELEASE_ACTION ? playkey_request(arg) : control_request(action, arg);
     OSStatus e = -1;
     if (request && send_command && ctl_session)
         e = send_command(ctl_session, request, control_completion, (void *)(uintptr_t)action);
@@ -1452,31 +1722,166 @@ static void url_poll(void)
     if (!dcc_urlwatch_change(&urlwatch, word, ctl.show_sent > 0u)) return;
     note_modes(&m);
     if (dcc_mapurl_build(&m, url_live, sizeof(url_live))) { alt_url_now = url_live; instructions_write(url_live, 0); }
-    if (urlwatch.changes <= 6u) air_event(dcc_stage_ms(), "option file changed while connected, URL built again, state word", 1, word);
+    if (urlwatch.changes <= 12u) air_event(dcc_stage_ms(), "option file changed while connected, URL built again, state word", 1, word);
 }
 
-/* The two commands besides those of dcc_altctl.h, at most one per call and only when nothing else is in flight: night mode first, then a changed URL. */
-static void control_extra(uint32_t now, int night_on)
+/* What the zoom keys of the steering wheel have counted since the last look; no file yet = nothing pressed so far. */
+static void zoom_poll(void)
 {
-    int e, ready;
+    char text[DCC_ZOOM_FILE_BYTES + 1u];
+    uint32_t in = 0, out = 0;
+    int n;
+    if (zoom_mode == 'x') { zoom.valid = 0; zoom.pending = 0; return; }
+    n = read_text(DCC_ZOOM_FILE, text, sizeof(text));
+    if (n < 0 || dcc_zoom_parse(text, (unsigned)n, &in, &out)) dcc_zoom_observe(&zoom, in, out);
+}
+
+static void playkey_poll(uint32_t now)
+{
+    char text[DCC_PLAYKEY_FILE_BYTES + 1u], letter = 0;
+    uint32_t count = 0;
+    int n = read_text(DCC_PLAYKEY_FILE, text, sizeof(text));
+    if (n < 0 || dcc_playkey_parse(text, (unsigned)n, &count, &letter)) dcc_playkey_observe(&playkey, now, count, letter);
+}
+
+/* Play and pause: 1 = a report went out in this turn. */
+static int playkey_turn(uint32_t now, int ready)
+{
+    int report, e;
+    playkey_poll(now);
+    report = dcc_playkey_step(&playkey, now, ready, playkey_uuid[0] != 0);
+    if (report < 0) return 0;
+    e = control_send(report ? DCC_PLAYKEY_PRESS_ACTION : DCC_PLAYKEY_RELEASE_ACTION, (uint32_t)report);
+    dcc_playkey_sent(&playkey, now, report, e);
+    if (!e) { extra_busy = 1; extra_sent_at = now; }
+    if (report && playkey.sent + playkey.refused <= 12u) {
+        air_event(dcc_stage_ms(), "play keys: pressed (32 = play, 64 = pause, 128 = play/pause)", 1, (uint32_t)report);
+        if (e) air_event(dcc_stage_ms(), "play keys: SendCommand refused it, result", 1, (uint32_t)e);
+        stage_flush();
+    }
+    return 1;
+}
+
+/* AID2 build: a picture that stands still is asked after (dcc_silence.h). 1 = a command went out. */
+static int silence_turn(uint32_t now, int ready)
+{
+    struct dcc_alt111_stats g;
+    uint32_t was = silence.lost;
+    int what, e;
+    dcc_alt111_ingress_stats(&g);
+    what = dcc_silence_step(&silence, now, g.frames - ctl_base_frames, g.keepalives, ready && recv_connected && !ctl.rec_open);
+    if (silence.lost != was) {
+        int fd = open(DCC_SILENCE_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (fd < 0 || write(fd, silence.lost ? "1\n" : "0\n", 2) != 2) ++st_silence_file;
+        if (fd >= 0) close(fd);
+        if (silence.losses <= 6u) air_event(dcc_stage_ms(), silence.lost ? "the phone does not send the map any more and does not answer: factory map, times so far" : "the phone sends the map again, times lost so far", 1, silence.losses);
+        stage_flush();
+    }
+    if (what == DCC_SILENCE_NONE) return 0;
+    e = control_send(what == DCC_SILENCE_SHOW ? DCC_MAPURL_ACTION : DCC_MAPURL_KEY_ACTION, 0);
+    if (!e) { extra_busy = 1; extra_sent_at = now; }
+    if (what == DCC_SILENCE_SHOW) {
+        dcc_urlwatch_sent(&urlwatch, now, e);
+        if (silence.shows <= 6u) air_event(dcc_stage_ms(), "no answer to two key frame requests: the phone is asked to draw the map anew, SendCommand result (0 = queued)", 1, (uint32_t)e);
+        stage_flush();
+    }
+    return 1;
+}
+
+/* AID2 build: the colour test. 1 = it has the connection for itself: no other command for the colours goes out. */
+static int colour_turn(uint32_t now, int ready, int map)
+{
+    static int noted;
+    uint32_t round;
+    int e;
+    if (!colour_want) { if (colour.on) { colour.on = 0; dcc_alt111_ingress_picture(NULL); } return 0; }
+    if (!colour.on) {
+        round = colour_round();
+        if (round >= DCC_COLOUR_ROUNDS || dcc_colour_form(round) != colour_form) return 0;
+        dcc_colour_begin(&colour, round);
+        noted = -1;
+    }
+    e = dcc_colour_next(&colour, now, ready, map, dcc_alt111_ingress_pictures());
+    if (colour.phase == 1u && noted != (int)colour.step) {
+        noted = (int)colour.step;
+        colour_note("begins, pictures stored so far", 1, dcc_alt111_ingress_pictures());
+    }
+    if (e == DCC_COLOUR_SEND) {
+        colour_wait = colour.action;
+        extra_busy = 1; extra_sent_at = now;
+        e = control_send(colour.action, colour.arg);
+        if (e) { colour_wait = 0; extra_busy = 0; ++colour.refused; colour_note("SendCommand refused it, result", 1, (uint32_t)e); } else ++colour.sent;
+    } else if (e == DCC_COLOUR_TAKE) {
+        colour_file[DCC_COLOUR_DIGITS] = (char)('0' + colour.round);
+        colour_file[DCC_COLOUR_DIGITS + 1u] = (char)('0' + colour.step);
+        dcc_alt111_ingress_picture(colour_file);
+        extra_busy = 1; extra_sent_at = now;
+        if (control_send(DCC_MAPURL_KEY_ACTION, 0)) extra_busy = 0;
+    } else if (e == DCC_COLOUR_END) {
+        char text[2];
+        int fd = open(DCC_COLOUR_ROUND_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        text[0] = (char)('1' + colour.round); text[1] = '\n';
+        if (fd >= 0) { (void)write(fd, text, 2); close(fd); }
+        dcc_alt111_ingress_picture(NULL);
+        colour_note("round over, pictures stored so far", 1, dcc_alt111_ingress_pictures());
+        stage_flush();
+    }
+    return 1;
+}
+
+/* The commands besides those of dcc_altctl.h, at most one per call and only when nothing else is in flight: night mode first, then play and pause, a changed URL, zoom. */
+static void control_extra(uint32_t now, int night_on, int map)
+{
+    int e, ready, test;
     if (extra_busy && now - extra_sent_at >= DCC_ALTCTL_PENDING_MS) extra_busy = 0;   /* a completion that never came */
     ready = !extra_busy && !ctl.pending && ctl_session && send_command;
+    test = colour_turn(now, ready, map);
+    if (test) { ready = !extra_busy && !ctl.pending && ctl_session && send_command; night_on = 0; }
     if (night_on && dcc_night_step(&night, now, ready)) {   /* beta.26: from the first step of the controller (the SETUP that accepted stream 111), not only after the phone connected and showUI went out */
-        uint32_t value = night.value;
+        uint32_t value = night.next;
         e = control_send(DCC_NIGHT_ACTION, value);
         dcc_night_sent(&night, now, value, e);
         if (!e) { extra_busy = 1; extra_sent_at = now; }
         if (night.tries == 1u) air_event(dcc_stage_ms(), "setNightMode sent to the phone (1 = night), SendCommand result follows", 1, value);
         if (night.sent + night.refused == 1u) air_event(dcc_stage_ms(), "setNightMode: first SendCommand result (0 = queued)", 1, (uint32_t)e);
+        if (night.kick == 2u) air_event(dcc_stage_ms(), "map colours: night for a moment, then day again (for map programs that only react to a change)", 0, 0);
         stage_flush();
         return;
     }
-    if (dcc_urlwatch_step(&urlwatch, now, ready && ctl.show_sent > 0u)) {
+    e = dcc_appear_step(&appear, now, ready && night_on && appear_on && night.known && !night.kick, appear_value());
+    if (e) {
+        int action = e;
+        uint32_t value = appear_value();
+        e = control_send(action, value);
+        dcc_appear_sent(&appear, action, now, e);
+        if (!e) { extra_busy = 1; extra_sent_at = now; }
+        if (appear.sent + appear.refused <= 12u) air_event(dcc_stage_ms(), action == DCC_APPEAR_MAP_ACTION ? "mapAppearanceUpdate sent, mode + 2 * setting (mode 1 = dark)" : "uiAppearanceUpdate sent, mode + 2 * setting (mode 1 = dark)", 1, value);
+        stage_flush();
+        return;
+    }
+    if (playkey_turn(now, ready)) return;
+    if (silence_turn(now, ready)) return;
+    e = dcc_urlwatch_step(&urlwatch, now, ready && ctl.show_sent > 0u);
+    if (dcc_urlwatch_key(&urlwatch, now, ready)) {
+        if (!control_send(DCC_MAPURL_KEY_ACTION, 0)) { extra_busy = 1; extra_sent_at = now; }
+        return;
+    }
+    if (e) {
         e = control_send(DCC_MAPURL_ACTION, 0);
         dcc_urlwatch_sent(&urlwatch, now, e);
         if (!e) { extra_busy = 1; extra_sent_at = now; }
-        if (urlwatch.sent + urlwatch.refused == 1u) air_event(dcc_stage_ms(), "requestUI for a changed URL: first SendCommand result (0 = queued)", 1, (uint32_t)e);
+        if (urlwatch.sent + urlwatch.refused <= 12u) air_event(dcc_stage_ms(), "showUI for the cluster sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
         stage_flush();
+        return;
+    }
+    zoom_poll();
+    e = dcc_zoom_step(&zoom, now, ready && ctl.show_sent > 0u);
+    if (e) {
+        st_zoom_last = dcc_zoom_direction(e, zoom_mode);
+        e = control_send(DCC_ZOOM_ACTION, st_zoom_last);
+        dcc_zoom_sent(&zoom, now, e);
+        if (!e) { extra_busy = 1; extra_sent_at = now; }
+        if (zoom.sent + zoom.refused == 1u) air_event(dcc_stage_ms(), "changeMapZoomLevel sent, SendCommand result (0 = queued)", 1, (uint32_t)e);
     }
 }
 
@@ -1484,7 +1889,7 @@ static void *control_thread(void *unused)
 {
     uint32_t tick = 0, pause_ms = DCC_ALTCTL_TICK_SHOW_MS;
     int32_t to_switch = 0, to_poll = 0;   /* milliseconds until the switches / the option files are looked at again (beta.25: the pause is no longer a fixed 100) */
-    int night_on = 1, night_rearmed = 0;
+    int night_on = 1, night_rearmed = 0, night_kicked = 0;
     (void)unused;
     while (!ctl_stop) {
         struct dcc_alt111_stats g;
@@ -1501,6 +1906,7 @@ static void *control_thread(void *unused)
             night_rearmed = 1;
             if (night.known && !night.sent_valid) { night.tries = 0; night.gave_up_flag = 0; }
         }
+        if (!night_kicked && night_on && progress.key_frames && night.known) { night_kicked = 1; dcc_night_kick(&night, now); dcc_appear_again(&appear, now + DCC_NIGHT_KICK_WAIT_MS + DCC_NIGHT_KICK_GAP_MS + 700u); }   /* AID2 build: the map is there now */
         ctl_enter();
         action = dcc_altctl_step(&ctl, now, &progress);
         if (action == DCC_ALTCTL_SHOW) { ctl.pending = DCC_ALTCTL_SHOW; ctl.last_sent = now; }   /* reserved: the receiver thread sends no requestUI of its own now */
@@ -1522,11 +1928,16 @@ static void *control_thread(void *unused)
             }
             stage_flush();
         } else {
-            if (to_switch <= 0) { night_on = switch_on(DCC_NIGHT_FILE); to_switch = 1000; }   /* the night switch once a second, the option files every DCC_MAPURL_POLL_MS */
+            if (to_switch <= 0) {
+                char z = first_char_of(DCC_ZOOM_SWITCH);
+                zoom_mode = (z == 'u' || z == 'U') ? 'u' : (z == 'x' || z == 'X' || z == '0') ? 'x' : 'n';
+                night_on = switch_on(DCC_NIGHT_FILE); colour_want = colour_wanted(); to_switch = 1000;
+                if (night_on) night_decide();
+            }   /* the night switch once a second, the option files every DCC_MAPURL_POLL_MS */
             if (to_poll <= 0) { url_poll(); to_poll = (int32_t)DCC_MAPURL_POLL_MS; }
             to_switch -= (int32_t)pause_ms;
             to_poll -= (int32_t)pause_ms;
-            control_extra(now, night_on);
+            control_extra(now, night_on, recv_connected && progress.key_frames);
         }
         pause_ms = dcc_altctl_pause_ms(&ctl, progress.key_frames);   /* 20 ms until showUI went out, 50 ms while an episode is open or no key frame exists, else 100 ms */
         delay(pause_ms);
@@ -1558,6 +1969,16 @@ static void start_control(AirPlayReceiverSessionRef session)
     ctl_base_loss = g.need_events + g.loss_events;
     dcc_altctl_begin(&ctl, dcc_stage_ms());
     dcc_night_begin(&night);
+    dcc_appear_begin(&appear);
+    appear_on = switch_on(DCC_APPEAR_FILE);
+    colour.on = 0;
+    colour_wait = 0;
+    colour_want = colour_wanted();
+    dcc_alt111_ingress_picture(NULL);
+    if (first_char_of(DCC_SILENCE_FILE) == '1') { int fd = open(DCC_SILENCE_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666); if (fd >= 0) { (void)write(fd, "0\n", 2); close(fd); } }
+    dcc_silence_begin(&silence);
+    dcc_zoom_begin(&zoom);
+    dcc_playkey_begin(&playkey);
     extra_busy = 0;
     ctl_session = (AirPlayReceiverSessionRef)cf_retain((CFTypeRef)session);
     ctl_stop = 0;
@@ -1759,7 +2180,8 @@ static OSStatus hooked_night_mode_got(AirPlayReceiverSessionRef session, uint32_
     value = dcc_night_flag(night_flag);
     st_night_hook_last = value;
     if (!switch_on(DCC_NIGHT_FILE)) { ++st_night_hook_off; return e; }
-    changed = dcc_night_call(&night, night_flag);
+    changed = dcc_night_call(&radio_night, night_flag);
+    night_decide();
     if (changed) ++st_night_hook_changes;
     if (st_night_hook_calls == 1u || (changed && st_night_hook_events < 6u)) {   /* the first call and the first changes: the log must not fill up */
         ++st_night_hook_events;
@@ -1882,6 +2304,9 @@ static int resolve_cf(void)
     cf_false = (const CFTypeRef *)dcc_airplay_find("libAirPlaySupport.so", "kCFLBooleanFalse", NULL);   /* optional: schema C leaves two flags out without it */
     cf_retain = (CFTypeRef (*)(CFTypeRef))dcc_airplay_find("libAirPlaySupport.so", "CFRetain", NULL);   /* optional: without it no controller runs */
     cf_string_get = (Boolean (*)(CFStringRef, char *, CFIndex, uint32_t))dcc_airplay_find("libAirPlaySupport.so", "CFStringGetCString", NULL);   /* optional */
+    cf_data_new = (CFTypeRef (*)(void *, const uint8_t *, CFIndex))dcc_airplay_find("libAirPlaySupport.so", "CFDataCreate", NULL);   /* these three: optional */
+    cf_data_bytes = (const uint8_t *(*)(CFTypeRef))dcc_airplay_find("libAirPlaySupport.so", "CFDataGetBytePtr", NULL);
+    cf_data_length = (CFIndex (*)(CFTypeRef))dcc_airplay_find("libAirPlaySupport.so", "CFDataGetLength", NULL);
     send_command = NULL;
     {   /* AirPlayReceiverSessionSendCommand: found, then checked against its exact address and first words; anything else = no controller */
         void *function = dcc_airplay_find("libAirPlay.so", "AirPlayReceiverSessionSendCommand", NULL);

@@ -2,6 +2,7 @@
 #define DCC_DECSHARE_H
 
 #include <stdint.h>
+#include "dcc_video_slot.h"
 
 /* The decoder as a program of its own (feed/ve_program.c, from beta.34). The video part inside the NavigationServer starts it, hands it the phone's
  * access units through a second latest-frame slot (DCC_DECIN_PATH, a struct dcc_video_slot) and takes the finished window pictures out of this
@@ -12,10 +13,15 @@
 #define DCC_DECIN_PATH "/dev/shmem/mst2_eu_dec_in"
 #endif
 #define DCC_DECSHARE_MAGIC 0x31434544u
-#define DCC_DECSHARE_VERSION 1u
-#define DCC_DECSHARE_WIDTH 800u
-#define DCC_DECSHARE_HEIGHT 480u
-#define DCC_DECSHARE_PIC (DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT * 3u / 2u)   /* NV12, rows of 800 bytes */
+#define DCC_DECSHARE_VERSION 2u
+#define DCC_DECSHARE_WIDTH 1010u
+#define DCC_DECSHARE_HEIGHT 376u
+#define DCC_DECSHARE_PIC (DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT * 3u / 2u)   /* NV12, rows of DCC_DECSHARE_WIDTH bytes */
+
+/* AID2 build: the units for the decoder program stand in a short queue instead of a single slot, so two units that arrive close together are both decoded.
+ * Unit number n (counted from 0 at every start of the program) lies in q[n % DCC_DECIN_UNITS]; in_count is raised after the unit is complete. */
+#define DCC_DECIN_UNITS 8u
+struct dcc_decin { struct dcc_video_slot q[DCC_DECIN_UNITS]; };
 
 struct dcc_decshare {
     uint32_t magic, version;
@@ -36,6 +42,7 @@ struct dcc_decshare {
     volatile uint32_t faults, fault_signal;   /* a fault caught inside the decoder: counted, then the program ends itself */
     volatile uint32_t neon;         /* 1 = the decoder in use runs the NEON routines */
     volatile uint32_t work_ms_sum, work_ms_max;   /* time for decoding and fitting one picture */
+    volatile uint32_t in_count;     /* written by the video part: units put into the queue since this start of the program */
     uint8_t pic[3][DCC_DECSHARE_PIC];
 };
 

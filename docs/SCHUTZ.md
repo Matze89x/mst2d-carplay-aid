@@ -46,6 +46,10 @@ nach mehreren Starts ohne Laufzeit aus dem Start. Wir übernehmen die **Idee**, 
 - **Ohne brauchbares Journal** (Partition nicht beschreibbar, Rücklesen scheitert): die Teile laufen wie vor beta.14 (nur Arbeitsspeicher-Marken und SD-Kill-Switch) und
   `/dev/shmem/mst2-eu-boot-nojournal` sagt das. Ein Start wird dann **nie** bestätigt oder ausgelöst.
 
+- **Kurze normale Starts (AID2-Bau):** schaltet der Fahrer Zündung und Radio vor den 2 Minuten aus, war das kein Absturz. Das HMI-Bündel sieht das am Zustand des Radios („aus“ und Zündung aus: 1,5 s lang, wenn das Radio
+  vorher an war, sonst 10 s) und nimmt die Zählung **dieses** Starts zurück (`PowerOff.java`, `Guard.takeBack`). Höchstens **9** Rücknahmen in Folge; jede Bestätigung setzt sie auf null. Phase `T` wird nie angefasst. Ein Absturz oder ein hängendes Radio
+  erreicht diese Stelle nicht und zählt wie bisher. Nur am Rechner geprüft.
+
 Beispiel: Installation → Start 1 (P, 1) hängt → Start 2 (P, 2) hängt → Start 3 (P, 3 > 2) löst aus: das Radio startet mit dem dritten Start **ohne** unsere Teile.
 Bleibt dagegen ein Start 2 Minuten oben, steht danach `O 00` im Journal.
 
@@ -54,7 +58,7 @@ Bleibt dagegen ein Start 2 Minuten oben, steht danach `O 00` im Journal.
 Ein ausgelöster Schutz darf nicht still bleiben: dann sähe ein Fahrer nur, dass die Funktion fehlt, und niemand wüsste warum. Seit beta.25 gilt (alle Zeilen beginnen mit `PROTECTION TRIPPED:`; die Schwellen und das Journalformat sind unverändert):
 
 - **Boot-Schutz ausgelöst (Phase `T`), native Teile:** **eine** Zeile je Prozess und Start (nicht bei jedem Durchlauf; die Teile laufen in mehreren Prozessen, es stehen also mehrere Zeilen je Start da), im Protokoll `/dev/shmem/mst2-eu-rgi.log` (dort mit dem Vorsatz `guard boot:`) und im
-  gemeinsamen Ereignisprotokoll `/dev/shmem/mst2-eu-stage-events.log` (das bei 7000 Byte aufhört; im Protokoll des Boot-Schutzes steht die Zeile in jedem Fall); der SD-Logger kopiert beide (`hook_mst2-eu-rgi.log`, `hook_mst2-eu-stage-events.log`). Der Prozess, der entscheidet, nennt den Grund: „boot N in a row did not stay up: every part off now, journal phase T (reinstall or rearm file ends it)"
+  gemeinsamen Ereignisprotokoll `/dev/shmem/mst2-eu-stage-events.log` (das bei 24000 Byte aufhört; im Protokoll des Boot-Schutzes steht die Zeile in jedem Fall); der SD-Logger kopiert beide (`hook_mst2-eu-rgi.log`, `hook_mst2-eu-stage-events.log`). Der Prozess, der entscheidet, nennt den Grund: „boot N in a row did not stay up: every part off now, journal phase T (reinstall or rearm file ends it)"
   (beim Auslösen; ließ sich das Journal nicht schreiben, steht dort „every part off for THIS boot (journal not written)": nur dieser Start bleibt aus) beziehungsweise „journal phase T (earlier boot, boots counted: N): every part stays off, reinstall or rearm file ends it" (jeder spätere Start); die anderen Prozesse: „the boot-loop breaker holds every part off in this boot (decided by the first process, journal phase T)". **Diese Zeilen liegen im Arbeitsspeicher**
   (nach dem Ausschalten weg), entstehen aber in **jedem** Start mit Phase `T` neu.
 - **Boot-Schutz ausgelöst, HMI-Bündel (Java):** eine Ereigniszeile „PROTECTION TRIPPED: boot-loop breaker, all parts off" je Lauf des Bündels im Ereignisprotokoll, dazu der Zähler `protection_tripped_seen=1` in `hook_mst2-eu-stage-hmi.txt`. Das Bündel liest dafür nur das Journal.
@@ -106,6 +110,7 @@ Dass es solche Kindprozesse gibt und sie früher falsche Strikes auslösten, ist
 | Journal (15 Byte) | `/persistence/mst2-eu-boot.dat` | je Start 1 Schreibvorgang, bei der Bestätigung noch einer (ab beta.25 nur bei einem Fehlschlag bis zu 12 Versuche im Abstand von 10 s, danach nichts mehr); vom Installer und Deinstaller **entfernt** |
 | Stufen-Journal (19 Byte, ab beta.18) | `/persistence/mst2-eu-ap.dat` | je Start des Prozesses 1 Schreibvorgang, je Verbindung des Telefons 2 (`fsync`, Rücklesen); vom Installer und Deinstaller **entfernt** |
 | Stufen-Protokoll (Text, ab beta.18) | `/persistence/mst2-eu-ap.log`, `…log.1` | angehängt, höchstens 12 000 Byte je Datei (ab beta.25 dazu höchstens 400 Byte für die Zeile `PROTECTION TRIPPED`, wenn die Stufe auf `X` fällt); vom Deinstaller **entfernt** (der Installer lässt es stehen) |
+| Fahrtaufzeichnung (AID2-Bau) | `/persistence/mst2-eu-drive.log`, `….log.1` | höchstens 200 KB zusammen; beim Ausschalten der Zündung und bei Abbrüchen, höchstens alle 5 Minuten und 6-mal je Start; vom Deinstaller **entfernt** |
 | Aus-Schalter (ab beta.25 auch in Java) | `/persistence/mst2-eu-off` | **nur geprüft** (öffnen und schließen), nie angelegt oder geschrieben; vom Deinstaller **entfernt**, falls vorhanden |
 | Probedatei | `/persistence/.mst2-write-test` | nur im Installer, sofort wieder gelöscht |
 | Arbeitsspeicher | `/dev/shmem/mst2-eu-boot-lock`, `-state`, `-nojournal`, `mst2-eu-disable` (und die Zeilen `PROTECTION TRIPPED` in `mst2-eu-rgi.log` und `mst2-eu-stage-events.log`) | je Start |
@@ -145,6 +150,8 @@ wird in Stufen zugeschaltet, und jede Stufe muss erst eine echte Verbindung übe
   - **offen:** ein Prozess startet und findet „offen" im Journal: der letzte Versuch ist nie zu Ende gegangen (Absturz, Reset, Strom weg): ein Fehlpunkt.
   - **zwei Fehlpunkte in Folge** nehmen die Stufe um **eine** zurück (3 → 2 → 1 → 0 → X; nach jedem Schritt zählen die Fehlpunkte wieder von null), und diese Stufe wird die neue Obergrenze (`dcc_ap_apply` in `dcc_ap.h`). Von Stufe 3 bis X
     sind das also **acht schlechte Versuche in Folge** ohne eine gute Verbindung dazwischen. Nichts geht von allein wieder hoch außer nach einem guten Versuch unterhalb der Obergrenze; eine Neuinstallation (oder `mst2-eu-rearm`) fängt wieder bei der Startstufe an.
+  - **Heilung (AID2-Bau):** unter einer gesenkten Obergrenze werden gute Verbindungen gezählt (`DCC_AP_HEAL` in `dcc_ap.h`); die **sechste** hebt Stufe und Obergrenze um eins, auf Probe: **ein** schlechter Versuch dort nimmt sie sofort wieder
+    zurück. `X` (aus) heilt nicht von allein. Nur am Rechner geprüft.
   - **Eine Stufe gilt immer erst für die nächste Verbindung,** nie mitten in einer.
 - **Eine frische Installation beginnt seit beta.22 auf Stufe 3** (`DCC_AP_START_LEVEL '3'` in `dcc_ap.h`), nicht mehr auf Stufe 0. In beta.18 bis beta.21 begann sie auf Stufe 0 (die erste Verbindung beobachtete nur) und stieg mit jeder guten Verbindung
   um eine Stufe, damit ein Fehler immer zu genau einer Stufe gehörte; in beta.19 ist das im Auto so gelaufen (0 → 1 → 2 → 3, jede Verbindung gut). Seit beta.22 läuft schon die **erste** Verbindung mit allen Eingriffen (Schema A, Strom 111, Sender 0x5200, Karten-Optionen).
@@ -255,6 +262,10 @@ uptime. We take the **idea**, no code.
 - **Without a usable journal** (partition not writable, read-back fails): the parts run as before beta.14 (RAM marks and the SD kill switch only) and `/dev/shmem/mst2-eu-boot-nojournal` says so.
   A boot is then **never** confirmed or tripped.
 
+- **Short normal boots (AID2 build):** when the driver switches the ignition and the radio off before the 2 minutes are over, that was no crash. The HMI bundle sees it from the state of the radio ("off" and ignition off: for 1.5 s when the
+  radio was on before, otherwise 10 s) and takes the count of **this** boot back (`PowerOff.java`, `Guard.takeBack`). At most **9** in a row; every confirmation sets them to zero. Phase `T` is never touched. A crash or a hanging radio does not
+  get that far and counts as before. Checked on a computer only.
+
 Example: install → boot 1 (P, 1) hangs → boot 2 (P, 2) hangs → boot 3 (P, 3 > 2) trips: the radio starts the third time **without** our parts. If a boot stays up for 2 minutes instead, `O 00` is in the journal afterwards.
 
 ## Seeing the tripping (from beta.25)
@@ -262,7 +273,7 @@ Example: install → boot 1 (P, 1) hangs → boot 2 (P, 2) hangs → boot 3 (P, 
 A tripped protection must not stay silent: otherwise a driver would only see that the function is missing and nobody would know why. Since beta.25 (all lines begin with `PROTECTION TRIPPED:`; the thresholds and the journal format are unchanged):
 
 - **Boot protection tripped (phase `T`), native parts:** **one** line per process and boot (not at every pass; the parts run in several processes, so there are several lines per boot), in the log `/dev/shmem/mst2-eu-rgi.log` (there with the prefix `guard boot:`) and in the
-  shared event log `/dev/shmem/mst2-eu-stage-events.log` (which stops at 7000 bytes; the line is in the breaker's own log in any case); the SD logger copies both (`hook_mst2-eu-rgi.log`, `hook_mst2-eu-stage-events.log`). The process that decides names the reason: "boot N in a row did not stay up: every part off now, journal phase T (reinstall or rearm file ends it)"
+  shared event log `/dev/shmem/mst2-eu-stage-events.log` (which stops at 24000 bytes; the line is in the breaker's own log in any case); the SD logger copies both (`hook_mst2-eu-rgi.log`, `hook_mst2-eu-stage-events.log`). The process that decides names the reason: "boot N in a row did not stay up: every part off now, journal phase T (reinstall or rearm file ends it)"
   (at the tripping; if the journal could not be written it says "every part off for THIS boot (journal not written)": only this boot stays off) or "journal phase T (earlier boot, boots counted: N): every part stays off, reinstall or rearm file ends it" (every later boot); the other processes: "the boot-loop breaker holds every part off in this boot (decided by the first process, journal phase T)". **These lines live in RAM**
   (gone after switch-off) but come into being again at **every** boot with phase `T`.
 - **Boot protection tripped, HMI bundle (Java):** one event line "PROTECTION TRIPPED: boot-loop breaker, all parts off" per run of the bundle in the event log, plus the counter `protection_tripped_seen=1` in `hook_mst2-eu-stage-hmi.txt`. The bundle only reads the journal for it.
@@ -300,6 +311,7 @@ right one (behaviour as before). Escape: a file `mst2-eu-any-process` in the mai
 
 ## What is touched
 
+The record of the last drive (AID2 build: `/persistence/mst2-eu-drive.log` and `….log.1`, at most 200 KB together, written when the ignition goes off and at breaks, at most every 5 minutes and 6 times per start; **removed** by the uninstaller).
 The journal (15 bytes, `/persistence/mst2-eu-boot.dat`; one write per boot plus one on confirmation, from beta.25 only on a failure up to 12 attempts 10 s apart, then nothing more; **removed** by the installer and the uninstaller), the level journal (19 bytes, `/persistence/mst2-eu-ap.dat`, from beta.18;
 one write per process start and two per phone connection, with `fsync` and read-back; **removed** by the installer and the uninstaller), the level log (text, `/persistence/mst2-eu-ap.log` and `….log.1`, from beta.18; appended, at most 12,000 bytes per file (from beta.25 plus at most 400 bytes for the line `PROTECTION TRIPPED` when the level falls to `X`);
 **removed** by the uninstaller, the installer leaves it), the persistent off switch (`/persistence/mst2-eu-off`, from beta.25 also on the Java side; **only checked** by opening and closing, never created or written; **removed** by the uninstaller if present), a probe file `/persistence/.mst2-write-test` (installer only, deleted at once) and RAM files (`/dev/shmem/mst2-eu-boot-lock`, `-state`, `-nojournal`, `mst2-eu-disable`, and the `PROTECTION TRIPPED` lines in `mst2-eu-rgi.log` and `mst2-eu-stage-events.log`).
@@ -338,6 +350,8 @@ to survive a real connection first.
   - **open:** a process starts and finds "open" in the journal: the last attempt never ended (crash, reset, power lost): one strike.
   - **two strikes in a row** take the level down by **one** (3 → 2 → 1 → 0 → X; after every step the strikes count from zero again), and that level becomes the new ceiling (`dcc_ap_apply` in `dcc_ap.h`). From level 3 to X
     that is **eight bad attempts in a row** with no good connection in between. Nothing goes back up by itself except after a good attempt below the ceiling; a reinstall (or `mst2-eu-rearm`) starts at the start level again.
+  - **Healing (AID2 build):** below a lowered ceiling good connections are counted (`DCC_AP_HEAL` in `dcc_ap.h`); the **sixth** raises level and ceiling by one, on probation: **one** bad attempt there takes them back at once.
+    `X` (off) never heals by itself. Checked on a computer only.
   - **A level always applies to the next connection,** never in the middle of one.
 - **A fresh installation has started at level 3 since beta.22** (`DCC_AP_START_LEVEL '3'` in `dcc_ap.h`), no longer at level 0. In beta.18 to beta.21 it started at level 0 (the first connection only watched) and rose by one level with every good
   connection so that a failure always belonged to exactly one level; in beta.19 that ran like this in the car (0 → 1 → 2 → 3, every connection good). Since beta.22 even the **first** connection runs with all interventions (schema A, stream 111, sender 0x5200, map options).

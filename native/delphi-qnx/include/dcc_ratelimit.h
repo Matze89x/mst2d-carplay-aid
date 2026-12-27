@@ -11,13 +11,14 @@
  *   - dcc_rate_gate() says 0 (read now) or DCC_RATE_STEP_MS (wait that long, then ask again) - the caller does the delay();
  *   - counted: waits (each time the receiver had to start waiting), waited_ms (time spent waiting), read_kb (what went through the port).
  * Budget file DCC_RATE_BUDGET_FILE: a number in kbit/s switches the limiter on (clamped); "0" or "off" switches it off; no file or no number =
- * DCC_RATE_DEFAULT_KBPS, which is 0 = OFF (beta.25: the working Delphi system starts with the budget at 0 and only a budget file turns it on; a limiter
- * that holds the phone back is one more thing that can slow the picture, and our stream is only about 1.8 Mbit/s). The state file is written either way.
+ * DCC_RATE_DEFAULT_KBPS. That was 0 = OFF until the version mapa13. In the car the phone sent up to 1046 KB within one second at 15 pictures per second (18 breaks of the direct way in
+ * 21 minutes, at 10 pictures at most 418 KB and no break): more than the way to the cluster takes. Now 6000: far above the mean of the stream (about 2 Mbit/s), a key frame (about
+ * 100 KB) still goes through at once (the bucket holds 183 KB), and only a burst is held back. The state file is written either way.
  * Nothing here reads a clock or a file. */
 
 #define DCC_RATE_MIN_KBPS 800u
 #define DCC_RATE_MAX_KBPS 12000u
-#define DCC_RATE_DEFAULT_KBPS 0u      /* 0 = off: only a budget file switches the limiter on */
+#define DCC_RATE_DEFAULT_KBPS 6000u   /* without a budget file; 0 would be off */
 #define DCC_RATE_WINDOW_MS 250u
 #define DCC_RATE_STEP_MS 5u
 #define DCC_RATE_REFRESH_MS 2000u     /* how often the receiver looks at the budget file and writes the state file */

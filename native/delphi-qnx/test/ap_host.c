@@ -187,7 +187,30 @@ void test_main(void){
     connection(&s,5);
     check(st(&s,'2','2',0,0,1),"second short connection at level 3: level 2 and the cap 2 (level 3 is not tried again)");
     connection(&s,60);
-    check(st(&s,'2','2',0,0,1),"good connection at level 2 with cap 2: stays at 2");
+    check(st(&s,'2','2',5,0,1),"good connection at level 2 with cap 2: stays at 2, counted");
+    for(i=0;i<4;i++)connection(&s,60);
+    check(st(&s,'2','2',9,0,1),"five good ones at the lowered cap: still 2");
+    connection(&s,60);
+    check(st(&s,'3','3',1,0,1),"the sixth: level 3 is tried again, on probation");
+    connection(&s,5);
+    check(st(&s,'2','2',0,0,1),"one short connection there: straight back to 2");
+    for(i=0;i<3;i++)connection(&s,60);
+    connection(&s,5);
+    check(st(&s,'2','2',1,0,1),"a short one ends the count of the good ones and is one strike");
+    connection(&s,60);
+    check(st(&s,'2','2',5,0,1),"and the count begins again");
+    connection(&s,5);connection(&s,5);
+    check(st(&s,'1','1',0,0,1),"two short ones in a row: down again");
+    for(i=0;i<6;i++)connection(&s,60);
+    check(st(&s,'2','2',1,0,1),"six good ones: one level up");
+    for(i=0;i<6;i++)connection(&s,60);
+    check(st(&s,'3','3',1,0,1),"six more: the top");
+    connection(&s,60);
+    check(st(&s,'3','3',0,0,1),"a good one at the top: no strike left, as after an installation");
+    for(i=0;i<2;i++)connection(&s,5);
+    for(i=0;i<3;i++)connection(&s,60);
+    dcc_ap_begin(&s);(void)dcc_ap_store(&s);process_start(&s);
+    check(st(&s,'2','2',1,0,2),"power gone in the first seconds of a connection: one strike, the count is over");
 
     /* a connection that the phone ended after 5 seconds: one strike, level unchanged; the second one takes the level down */
     reset_all();process_start(&s);
@@ -197,7 +220,7 @@ void test_main(void){
     connection(&s,5);
     check(st(&s,'0','0',0,0,1),"second short connection in a row: level 0, cap 0, strikes start again");
     connection(&s,300);
-    check(st(&s,'0','0',0,0,1),"good connection at level 0 with cap 0: stays at 0 (no promotion above the cap)");
+    check(st(&s,'0','0',5,0,1),"good connection at level 0 with cap 0: stays at 0 (counted)");
     connection(&s,5);connection(&s,5);
     check(st(&s,'X','0',0,0,1),"two short connections at level 0: off");
     connection(&s,300);

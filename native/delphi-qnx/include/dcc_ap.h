@@ -22,8 +22,9 @@
  *
  * Journal (19 bytes of ASCII, "A1 1 3 0 0 07 3F2A\n"): format tag, level, cap, strikes, open, process starts, 16-bit check value.
  *   level   the level the NEXT connection runs at
- *   cap     the level promotion may reach, '0'..'3' (a level that failed is not tried again until the install is renewed)
- *   strikes attempts in a row that did not end well at this level (0..9)
+ *   cap     the level promotion may reach, '0'..'3' (a level that failed is not tried again until the install is renewed, or, in the AID2 build, until six
+ *           connections in a row went well at the lowered one: a cable that was pulled twice right after the start must not take the map away for good)
+ *   strikes attempts in a row that did not end well at this level (0..4); 5..9 = good connections in a row at a lowered cap (AID2 build)
  *   open    1 = an attempt has begun and has not been judged yet
  *   starts  how many times a process started with the hooks (0..99, wraps), repeated in every log line so lines can be told apart
  *
@@ -36,7 +37,7 @@
  *   bad    the phone ended the connection sooner than that: one strike
  *   open   a process that starts and finds "open" in the journal: the last attempt never ended (crash, reset, power off in the first seconds): one strike
  * DCC_AP_STRIKES_MAX strikes in a row take the level one down ('0' goes to 'X') and set the cap to the new level. Nothing here goes back up by
- * itself except after a good attempt; a renewed installation removes the journal and starts again at level '0'.
+ * itself except after good attempts; 'X' stays off; a renewed installation removes the journal and starts afresh.
  *
  * Log (text, "s07 t=123456 L1 text 42"): the start count, the radio's monotonic time in ms (0 in the start code), the level in the journal, the event.
  * Appended, never read by the mod, moved to the same name + ".1" at the start of a process once it is bigger than DCC_AP_LOG_LIMIT, and no line is
@@ -62,6 +63,7 @@
 #define DCC_AP_LOG_OLD DCC_AP_LOG ".1"
 #define DCC_AP_RECORD 19u
 #define DCC_AP_STRIKES_MAX 2u
+#define DCC_AP_HEAL 5u            /* the strikes digit from here to 9: good connections in a row at a lowered cap (AID2 build) */
 #define DCC_AP_STABLE_MS 15000u
 #define DCC_AP_LOG_LIMIT 6000
 #define DCC_AP_LOG_HARD 12000
@@ -182,6 +184,13 @@ static inline int dcc_ap_sync_file(const char *path)
     return ok;
 }
 
+/* One more bad attempt in a row. A count of good connections (the digits from DCC_AP_HEAL on) ends with it. */
+static inline void dcc_ap_strike(struct dcc_ap_state *s)
+{
+    if (s->level != DCC_AP_LEVEL_OFF && s->strikes >= DCC_AP_HEAL) s->strikes = 0;
+    s->strikes = s->strikes < 9u ? s->strikes + 1u : 9u;
+}
+
 /* DCC_AP_STRIKES_MAX strikes: one level down ('0' goes to 'X'), the cap follows, the strikes start again. 1 = the level went down. */
 static inline int dcc_ap_apply(struct dcc_ap_state *s)
 {
@@ -199,7 +208,7 @@ static inline unsigned dcc_ap_start(struct dcc_ap_state *s)
     unsigned r = 0;
     if (s->open) {
         s->open = 0;
-        s->strikes = s->strikes < 9u ? s->strikes + 1u : 9u;
+        dcc_ap_strike(s);
         r |= 1u;
         if (dcc_ap_apply(s)) r |= 2u;
     }
@@ -212,11 +221,18 @@ static inline void dcc_ap_begin(struct dcc_ap_state *s)
     s->open = 1;
 }
 
-/* The attempt ended well. 1 = the level went one up (for the next connection). */
+/* The attempt ended well. 1 = the level went one up (for the next connection). Below the top and at the cap the good ones are counted (digits 5 to 9); the one after
+ * that lifts cap and level by one, with one strike already on it: a single bad attempt there leads straight back down. */
 static inline int dcc_ap_good(struct dcc_ap_state *s)
 {
     int up = 0;
     s->open = 0;
+    if (s->level != DCC_AP_LEVEL_OFF && s->level == s->cap && s->cap < DCC_AP_TOP_LEVEL) {
+        if (s->strikes < DCC_AP_HEAL) s->strikes = DCC_AP_HEAL;
+        else if (s->strikes < 9u) ++s->strikes;
+        else { s->cap = (char)(s->cap + 1); s->level = s->cap; s->strikes = DCC_AP_STRIKES_MAX - 1u; up = 1; }
+        return up;
+    }
     s->strikes = 0;
     if (s->level != DCC_AP_LEVEL_OFF && s->level < s->cap) { s->level = (char)(s->level + 1); up = 1; }
     return up;
@@ -226,7 +242,7 @@ static inline int dcc_ap_good(struct dcc_ap_state *s)
 static inline int dcc_ap_bad(struct dcc_ap_state *s)
 {
     s->open = 0;
-    s->strikes = s->strikes < 9u ? s->strikes + 1u : 9u;
+    dcc_ap_strike(s);
     return dcc_ap_apply(s);
 }
 

@@ -75,8 +75,8 @@ final class NavigationGate implements NavigationService {
     public void setxUrgentTMCMessageToRead(){stock.setxUrgentTMCMessageToRead();}
     public void setAlternativeRouteCalcSetting(boolean p0){stock.setAlternativeRouteCalcSetting(p0);}
     public void setActiveMapOrientation(int p0){stock.setActiveMapOrientation(p0);}
-    public void setMapScaleSteps(int p0){stock.setMapScaleSteps(p0);}
-    public void setMapScaleSteps(int p0, int p1){stock.setMapScaleSteps(p0, p1);}
+    public void setMapScaleSteps(int p0){WheelZoom.asked(p0);stock.setMapScaleSteps(p0);}
+    public void setMapScaleSteps(int p0, int p1){WheelZoom.asked(p0);stock.setMapScaleSteps(p0, p1);}
     public void setActiveMapType(int p0){stock.setActiveMapType(p0);}
     public void setActiveMapView(int p0){stock.setActiveMapView(p0);}
     public boolean isMapTemporarilyInABT(){return stock.isMapTemporarilyInABT();}

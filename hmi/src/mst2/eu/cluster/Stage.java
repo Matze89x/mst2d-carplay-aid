@@ -10,6 +10,7 @@ import java.io.FileOutputStream;
  *   /dev/shmem/mst2-eu-stage-events.log   shared with the native parts, one line per event, append only, stops at EVENT_LIMIT bytes
  *                                         ("t=&lt;ms since the bundle started&gt; hmi &lt;text&gt;": the time base differs from the native parts, the ORDER of the
  *                                         lines in the file is the common timeline)
+ *   /dev/shmem/mst2-eu-hmi-events.log     the same lines of this bundle alone, stops at OWN_LIMIT bytes
  *
  * Values of the beta.25 counters: carrier_mode_now / carrier_alive_now 0 or 1; cp_connected_state 0 unknown, 1 CarPlay not connected, 2 connected;
  * map_owner_mode 0 idle, 1 hides the cluster map renderer through the map DSI, 2 hides it through the stock events (fall back); map_owner_hidden_now 0 or 1.
@@ -51,7 +52,10 @@ import java.io.FileOutputStream;
 final class Stage {
     static final String FILE="/dev/shmem/mst2-eu-stage-hmi.txt";
     static final String EVENTS="/dev/shmem/mst2-eu-stage-events.log";
-    static final int EVENT_LIMIT=7000;
+    static final int EVENT_LIMIT=24000;
+    /* The events of this bundle alone, so that a full shared file does not hide them; the native parts write a lot in the first minutes. */
+    static final String OWN_EVENTS="/dev/shmem/mst2-eu-hmi-events.log";
+    static final int OWN_LIMIT=60000;
 
     static final int STARTED=0,TICKS=1,STATE_READ_OK=2,STATE_READ_FAILED=3,STATE_CHANGES=4,STATE_PUBLISHED=5,STATE_STALE_RESETS=6,PUBLISH_OK=7,PUBLISH_ERRORS=8,
         VIDEO_HEADER_OK=9,VIDEO_HEADER_BAD=10,VIDEO_SEQUENCE_CHANGES=11,VIDEO_ACTIVE_NOW=12,VIDEO_STALE_RESETS=13,MAP_HIDE_SENT=14,MAP_SHOW_SENT=15,
@@ -79,7 +83,9 @@ final class Stage {
         PARADE_FILE_NOW=99,PARADE_RUNS=100,PARADE_STEP_NOW=101,PARADE_DONE=102,PARADE_ABORTS=103,PARADE_ERRORS=104,
         /* appended: the arrow chain of the reader (switches, withdrawals by reason, own error window, trace) */
         SWITCH_OFF_ACTIVE=105,TURNTO_MODE=106,CLEARS_STATE0=107,CLEARS_SILENCE=108,CLEARS_SWITCH=109,CLEARS_INSTRUCTIONS=110,CLEARS_DISCONNECT=111,CLEARS_OTHER=112,
-        GUIDANCE_ERRORS=113,GUIDANCE_SELFOFF=114,ARROWS_SENT=115,VALUES_CLAMPED=116,HMI_TRACE_LINES=117,HMI_TRACE_RESETS=118,HMI_TRACE_ERRORS=119,END_HELD=120;
+        GUIDANCE_ERRORS=113,GUIDANCE_SELFOFF=114,ARROWS_SENT=115,VALUES_CLAMPED=116,HMI_TRACE_LINES=117,HMI_TRACE_RESETS=118,HMI_TRACE_ERRORS=119,END_HELD=120,
+        /* appended: the zoom keys of the steering wheel for the phone's map (WheelZoom) */
+        ZOOM_CALLS=121,ZOOM_LAST=122,ZOOM_IN=123,ZOOM_OUT=124,ZOOM_ERRORS=125;
     static final String[] NAMES={"bundle_started","reader_rounds","state_reads_ok","state_reads_failed","state_changes","state_published","state_stale_resets",
         "publish_ok","publish_errors","video_header_ok","video_header_bad","video_sequence_changes","video_active_now","video_stale_resets","map_hide_sent",
         "map_show_sent","map_dispatch_errors","kill_switch_seen","boot_confirmed","map_switch_sent","map_switch_override","map_switch_state","map_switch_errors",
@@ -100,7 +106,8 @@ final class Stage {
         "rtt_invalidated","street_fallback_used","maneuver_unmapped","gate_far_publishes","reroute_held","arrival_shown",
         "parade_file_now","parade_runs","parade_step_now","parade_done","parade_aborts","parade_errors",
         "switch_off_active","turnto_mode","clears_state0","clears_silence","clears_switch","clears_instructions","clears_disconnect","clears_other",
-        "guidance_errors","guidance_selfoff","arrows_sent","values_clamped","hmi_trace_lines","hmi_trace_resets","hmi_trace_errors","end_held"};
+        "guidance_errors","guidance_selfoff","arrows_sent","values_clamped","hmi_trace_lines","hmi_trace_resets","hmi_trace_errors","end_held",
+        "zoom_calls","zoom_last_steps","zoom_in_count","zoom_out_count","zoom_errors"};
     private static final int[] VALUES=new int[NAMES.length];
     private static final long START=System.currentTimeMillis();
 
@@ -128,11 +135,16 @@ final class Stage {
     static String line(long ms,String text){return "t="+ms+" hmi "+text+"\n";}
 
     static void event(String text){
+        String line=line(System.currentTimeMillis()-START,text);
+        append(EVENTS,EVENT_LIMIT,line);
+        append(OWN_EVENTS,OWN_LIMIT,line);
+    }
+
+    private static void append(String path,int limit,String line){
         try{
-            File file=new File(EVENTS);
-            if(file.length()>=EVENT_LIMIT)return;
-            FileOutputStream out=new FileOutputStream(EVENTS,true);
-            try{out.write(line(System.currentTimeMillis()-START,text).getBytes("US-ASCII"));}finally{out.close();}
+            if(new File(path).length()>=limit)return;
+            FileOutputStream out=new FileOutputStream(path,true);
+            try{out.write(line.getBytes("US-ASCII"));}finally{out.close();}
         }catch(Throwable ignored){}
     }
 }

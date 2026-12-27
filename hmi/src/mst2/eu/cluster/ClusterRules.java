@@ -98,6 +98,24 @@ final class ClusterRules {
         synchronized boolean armed(){return armed;}
     }
 
+    /**
+     * The guidance of the phone is shown as arrows and texts of the radio. The factory flag "CarPlay guides" makes the cluster say that the navigation runs on the
+     * phone (InfoStates of the navigation, value 6), so it must be off then as well, also without a picture of the phone. Short gaps between two maneuvers count
+     * as shown.
+     */
+    static final class GuidanceShown {
+        static final long HOLD_MS=6000;
+        private boolean seen;
+        private long last;
+        synchronized boolean update(boolean shown,boolean connected,long now){
+            if(!connected){seen=false;return false;}
+            if(shown){seen=true;last=now;return true;}
+            if(seen&&(now<last||now-last>=HOLD_MS))seen=false;
+            return seen;
+        }
+        synchronized void reset(){seen=false;}
+    }
+
     /** The switch file carplay.cluster: the first three characters (after blanks, any case) are "off" = the second display is not offered, no phone picture will come. */
     static boolean clusterOff(String text){
         if(text==null)return false;

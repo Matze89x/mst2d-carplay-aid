@@ -4,6 +4,7 @@
 #include "dcc_vefeed.h"
 #include "dcc_feed.h"
 #include "dcc_decshare.h"
+#include "dcc_egg.h"
 int dcc_dec_open(void);
 void dcc_dec_flush(void);
 int dcc_dec_decode(const uint8_t *au, size_t length, struct dcc_i420_source *out);
@@ -23,12 +24,15 @@ int dcc_dec_decode_guarded(const uint8_t *au, size_t length, struct dcc_i420_sou
 #include "dcc_tsconf.h"
 #include "dcc_video_slot.h"
 #include "dcc_video_gop.h"
+#include "dcc_recent.h"
 #include "dcc_carrier.h"
 #include "dcc_guard.h"
 #include "dcc_fcap.h"
 #include "dcc_health.h"
 #include "dcc_syncreq.h"
+#include "dcc_silence.h"
 #include "dcc_stage.h"
+#include "dcc_mapurl.h"
 #include <stdarg.h>
 
 #define ISO_TX "/dev/transport_server/spawn/isoTX"
@@ -512,14 +516,15 @@ static void boot_service(void)
 #define WAIT_KEY_MS 5000u   /* a picture that cannot continue without a key frame is not held longer than this: the factory has the map again */
 #define STAGE_PERIOD_MS 1000u
 
-enum { STOP_NONE = 0, STOP_SLOT = 1, STOP_INACTIVE = 2, STOP_STALE = 3, STOP_WRITE = 4, STOP_MUX = 5, STOP_KILL = 6, STOP_NOFD = 7, STOP_NOKEY = 8, STOP_CARRIER = 9, STOP_KINDS = 10 };
+enum { STOP_NONE = 0, STOP_SLOT = 1, STOP_INACTIVE = 2, STOP_STALE = 3, STOP_WRITE = 4, STOP_MUX = 5, STOP_KILL = 6, STOP_NOFD = 7, STOP_NOKEY = 8, STOP_CARRIER = 9, STOP_LOST = 10, STOP_KINDS = 11 };
 static const char *const stop_text[STOP_KINDS] = {
     "?", "map stream ended, the factory has the map again: the shared slot was reset", "map stream ended, the factory has the map again: the phone stopped the video",
     "map stream ended, the factory has the map again: no new video frame for 2 s", "map stream ended, the factory has the map again: writing to isoTX failed",
     "map stream ended, the factory has the map again: packetizer error", "map stream ended, the factory has the map again: kill switch",
     "map stream ended, the factory has the map again: isoTX closed",
     "map stream ended, the factory has the map again: no key frame came after the request",
-    "map stream ended, the factory has the map again: carrier mode was switched off"
+    "map stream ended, the factory has the map again: carrier mode was switched off",
+    "map stream ended, the factory has the map again: the phone sends no picture and does not answer"
 };
 
 static struct dcc_tsf tsf;
@@ -566,8 +571,15 @@ static int sw_prescale = 1, sw_guard = 1, sw_neon, sw_guard_stands, feed_dead, n
 static uint32_t sw_limit, sw_looked_ms, st_feed_faults, st_feed_fault_signal;
 /* The decoder as a program of its own (feed/ve_program.c, dcc_decshare.h) and the test stages (docs/SCHALTER.md). */
 static struct dcc_decshare *ext;
-static struct dcc_video_slot *ext_in;
+static struct dcc_decin *ext_in;
+static uint32_t st_fill_events, st_fill_units, st_fill_misses;     /* AID2 build: gaps closed from the last units (dcc_recent.h) */
+static int feed_test_on, feed_first_told;
 static int sw_extern = 1, ext_running, ext_dead, ext_pid, ext_seen_alive;
+static int ext_prio_normal, ext_prio_now;   /* AID2 build, see ext_priority() */
+static uint32_t st_ext_prio_changes, st_ext_prio_fail;
+static int direct_gave_up, rest_now, map_lost;
+static uint32_t st_map_lost;
+static uint32_t st_rest_off, st_rest_unseen;
 static uint32_t sw_stage, ext_gen, ext_alive_last, ext_stall, ext_need_last, ext_tick_ms, ext_start_ms;
 static uint32_t st_ext_starts, st_ext_start_fail, st_ext_deaths, st_ext_faults, st_ext_fault_signal, st_ext_decoded, st_ext_errors, st_ext_lost, st_ext_work_ms;
 static uint32_t st_ext_work_max;
@@ -575,7 +587,7 @@ static uint32_t st_ext_work_max;
 #endif
 static void stage_flush_gate(uint32_t ms)
 {
-    static struct dcc_stage_item items[128];
+    static struct dcc_stage_item items[160];
     unsigned n = 0;
 #define ITEM(label, val) do { if (n < sizeof(items) / sizeof(items[0])) { items[n].name = (label); items[n].value = (uint32_t)(val); ++n; } } while (0)
     ITEM("iso_opens", st_iso_opens);
@@ -632,6 +644,8 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_guard", sw_guard_stands); ITEM("feed_neon", dcc_dec_neon()); ITEM("feed_neon_blocked", neon_blocked);
     ITEM("feed_faults", st_feed_faults); ITEM("feed_fault_signal", st_feed_fault_signal); ITEM("feed_dead", feed_dead);
     ITEM("feed_stage", sw_stage); ITEM("feed_extern", sw_extern); ITEM("feed_ext_running", ext_running); ITEM("feed_ext_dead", ext_dead);
+    ITEM("feed_way_now", (uint32_t)feed_way_last); ITEM("feed_ext_prio_now", (uint32_t)ext_prio_now); ITEM("feed_ext_prio_changes", st_ext_prio_changes); ITEM("feed_ext_prio_fail", st_ext_prio_fail);
+    ITEM("feed_rest_now", rest_now); ITEM("map_lost_now", map_lost); ITEM("map_lost", st_map_lost); ITEM("feed_rest_off", st_rest_off); ITEM("feed_rest_unseen", st_rest_unseen); ITEM("feed_direct_gave_up", direct_gave_up);
     ITEM("feed_ext_starts", st_ext_starts); ITEM("feed_ext_start_fail", st_ext_start_fail); ITEM("feed_ext_deaths", st_ext_deaths);
     ITEM("feed_ext_faults", st_ext_faults + EXT_NOW(faults)); ITEM("feed_ext_fault_signal", EXT_NOW(faults) ? EXT_NOW(fault_signal) : st_ext_fault_signal);
     ITEM("feed_ext_decoded", st_ext_decoded + EXT_NOW(decoded)); ITEM("feed_ext_errors", st_ext_errors + EXT_NOW(errors)); ITEM("feed_ext_lost", st_ext_lost + EXT_NOW(lost));
@@ -639,6 +653,8 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_ext_work_ms_max", st_ext_work_max > EXT_NOW(work_ms_max) ? st_ext_work_max : EXT_NOW(work_ms_max));
     ITEM("feed_put_extern", dcc_vefeed_get_stats()->put_extern); ITEM("feed_gap_count", dcc_vefeed_get_stats()->gap_count); ITEM("feed_gap_sum_ms", dcc_vefeed_get_stats()->gap_sum);
     ITEM("feed_gap_max_ms", dcc_vefeed_get_stats()->gap_max); ITEM("feed_gaps_over_200ms", dcc_vefeed_get_stats()->gap_over_200);
+    ITEM("feed_test_picture_now", feed_test_on); ITEM("feed_put_test", dcc_vefeed_get_stats()->put_test);
+    ITEM("feed_fill_events", st_fill_events); ITEM("feed_fill_units", st_fill_units); ITEM("feed_fill_misses", st_fill_misses);
 #endif
     ITEM("stop_carrier_off", st_stops[STOP_CARRIER]);
     ITEM("carrier_enabled", car.enabled);
@@ -703,7 +719,7 @@ static void car_state_flush(uint32_t ms)
     CI("pmt_without_descriptor", c->pmt_nodesc); CI("pmt_changed", c->pmt_changed); CI("pmt_multi_section", c->pmt_multi);
     CI("pcr_seen", c->pcr_seen); CI("pcr_on_video_pid", c->pcr_on_video);
     CI("engages", c->engages); CI("takeovers", c->takeovers); CI("retakes", c->retakes); CI("returns", c->returns); CI("returns_without_idr", c->returns_no_idr);
-    CI("idr_seen_while_held", c->idr_seen_hold); CI("leaves", c->leaves); CI("hard_exits", c->hard_exits); CI("gaps", c->gaps);
+    CI("idr_seen_while_held", c->idr_seen_hold); CI("leaves", c->leaves); CI("extra_made", c->extra_made); CI("hard_exits", c->hard_exits); CI("gaps", c->gaps);
     for (i = 1; i < DCC_CAR_R_KINDS; ++i) CI(leave_name[i], c->leave_reason[i]);
     CI("slots_video", c->slots_video); CI("slots_null", c->slots_null); CI("null_made", c->null_made);
     CI("units_out", c->units_out); CI("key_units_out", c->key_units_out); CI("pes_rewritten", c->pes_rewritten); CI("pes_failed", c->pes_failed);
@@ -1046,11 +1062,84 @@ static int switch_file(const char *path, int fallback, uint32_t *number)
     return text[0] != '0';
 }
 
+/* AID2 build: the phone's stream goes to the cluster as it is, without decoding and coding again (the carrier). Asked for with a RAM file, looked at once a second;
+ * after a restart of the radio the file is gone and the way through the encoder is back. */
+#define DIRECT_FILE "/dev/shmem/mst2-eu-feat-direct"
+static int direct_wanted(uint32_t now)
+{
+    static uint32_t looked, since, leaves;
+    static int wanted;
+    if (looked && (uint32_t)(now - looked) < 1000u) return wanted;
+    looked = now ? now : 1u;
+    if (!switch_file(DIRECT_FILE, 0, NULL)) { wanted = 0; direct_gave_up = 0; since = 0; return 0; }
+    if (direct_gave_up) return wanted;
+    if (!since || (uint32_t)(now - since) > 60000u) { since = looked; leaves = car.stats.leaves; }
+    else if (car.stats.leaves - leaves >= 6u) {      /* the picture comes and goes: the decoder is the better way; the switch off and on tries again */
+        direct_gave_up = 1; wanted = 0;
+        gate_event("direct way: six breaks within a minute, back to the decoder (breaks so far)", 1, car.stats.leaves);
+        return 0;
+    }
+    wanted = 1;
+    return wanted;
+}
+
+/* AID2 build: why nothing has to be decoded now. 1 = the owner switched the cluster off (the phone goes on sending until the next connection), 2 = the cluster does not show the map
+ * (the factory codes no picture for it), 0 = the picture is wanted. */
+#define CLUSTER_FILE "/dev/shmem/mst2-eu-carplay.cluster"
+#define UNSEEN_MS 4000u
+/* AID2 build: 1 = the phone neither sends the map nor answers (dcc_silence.h, written by the phone side): what stands in the cluster is old. */
+static void lost_look(uint32_t now)
+{
+    static uint32_t looked;
+    int lost;
+    if (looked && (uint32_t)(now - looked) < 500u) return;
+    looked = now ? now : 1u;
+    lost = switch_file(DCC_SILENCE_FILE, 0, NULL);
+    if (lost && !map_lost) { ++st_map_lost; custom_stop(STOP_LOST); }
+    map_lost = lost;
+}
+static int rest_wanted(uint32_t now)
+{
+    static uint32_t looked, calls_seen, calls_ms;
+    static int off;
+    uint32_t calls;
+    if (!now) return 0;
+    if (!looked || (uint32_t)(now - looked) >= 500u) {
+        char t[8];
+        int fd = open(CLUSTER_FILE, O_RDONLY), n = 0;
+        looked = now;
+        if (fd >= 0) { n = (int)read(fd, t, sizeof t); close(fd); }
+        off = n >= 3 && dcc_mapurl_cluster_off(t, (unsigned)n);
+    }
+    if (off) return 1;
+    calls = dcc_vefeed_get_stats()->calls;
+    if (calls != calls_seen || !calls_ms) { calls_seen = calls; calls_ms = now; }
+    return st_feed_hooked && calls && (uint32_t)(now - calls_ms) > UNSEEN_MS ? 2 : 0;
+}
+
 /* ---- the decoder as a program of its own ---- */
 #define DECODER_PROGRAM "/extbin/apps/mst2-eu-carplay-maps/mst2-eu-decoder"
 #define P_NOWAITO 3          /* QNX 6.5 <process.h>: start and do not wait, no exit status kept */
 int spawnle(int, const char *, const char *, ...);
 char *getenv(const char *);
+int getprio(int);
+int setprio(int, int);
+
+/* AID2 build: the decoder runs one priority below CarPlay and the rest of the radio, so the phone's screen comes first; when units pile up it gets the normal
+ * priority back until it has caught up. Decided here, with every unit: a program that gets no time could not raise itself. */
+
+
+static void ext_priority(uint32_t waiting)
+{
+    int want;
+    if (ext_pid <= 0) return;
+    if (!ext_prio_normal) ext_prio_normal = getprio(0);
+    if (ext_prio_normal < 3) return;
+    want = waiting >= 2u ? ext_prio_normal : ext_prio_normal - 1;
+    if (want == ext_prio_now) return;
+    if (setprio(ext_pid, want) == -1) { ++st_ext_prio_fail; ext_prio_now = 0; return; }
+    ext_prio_now = want; ++st_ext_prio_changes;
+}
 
 static void *ext_object(const char *path, size_t size)
 {
@@ -1087,7 +1176,7 @@ static int ext_start(uint32_t now)
     unsigned n;
     ext_start_ms = now ? now : 1u;
     if (!ext) ext = (struct dcc_decshare *)ext_object(DCC_DECSHARE_PATH, sizeof *ext);
-    if (!ext_in) ext_in = (struct dcc_video_slot *)ext_object(DCC_DECIN_PATH, sizeof *ext_in);
+    if (!ext_in) ext_in = (struct dcc_decin *)ext_object(DCC_DECIN_PATH, sizeof *ext_in);
     if (!ext || !ext_in) { ++st_ext_start_fail; return -1; }
     ext_gen = ext_gen ? ext_gen + 1u : (now | 1u);
     ext->generation = ext_gen;                    /* a program of an earlier start, should one still run, ends itself */
@@ -1096,7 +1185,8 @@ static int ext_start(uint32_t now)
     ext->alive = 0; ext->pid = 0; ext->published = 0; ext->need = 0; ext->units = 0; ext->open_fail = 0; ext->neon = 0;
     ext->want_neon = (uint32_t)(sw_neon && !neon_blocked);
     ext->quit = 0;
-    dcc_video_slot_init(ext_in);
+    for (n = 0; n < DCC_DECIN_UNITS; ++n) dcc_video_slot_init(&ext_in->q[n]);
+    ext->in_count = 0;
     __sync_synchronize();
     env[0] = NULL; env[1] = NULL;
     path = getenv("LD_LIBRARY_PATH");
@@ -1108,7 +1198,7 @@ static int ext_start(uint32_t now)
     ++st_ext_starts;
     ext_pid = spawnle(P_NOWAITO, DECODER_PROGRAM, "mst2-eu-decoder", number, (char *)0, env);
     if (ext_pid <= 0) { ext_pid = 0; ++st_ext_start_fail; return -1; }
-    ext_running = 1; ext_seen_alive = 0; ext_alive_last = 0; ext_stall = 0; ext_need_last = 0;
+    ext_running = 1; ext_seen_alive = 0; ext_alive_last = 0; ext_stall = 0; ext_need_last = 0; ext_prio_now = 0;
     dcc_vefeed_share(ext);
     gate_event("decoder program started (the number is its process id)", 1, (uint32_t)ext_pid);
     return 0;
@@ -1253,7 +1343,9 @@ static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t n
             }
         }
         if (lost && !(flags & DCC_VIDEO_FLAG_IDR)) ++ext->epoch;
-        if (dcc_video_slot_publish(ext_in, au, length, 0, (flags & DCC_VIDEO_FLAG_MASK) | DCC_VIDEO_FLAG_ACTIVE) != 0) ++ext->epoch;
+        if (dcc_video_slot_publish(&ext_in->q[ext->in_count % DCC_DECIN_UNITS], au, length, 0, (flags & DCC_VIDEO_FLAG_MASK) | DCC_VIDEO_FLAG_ACTIVE) != 0) ++ext->epoch;
+        else { __sync_synchronize(); ++ext->in_count; }
+        if (ext_seen_alive) ext_priority(ext->in_count - ext->units);
         if ((flags & DCC_VIDEO_FLAG_IDR) && need_open) need_open = 0;
         if (ext->need != ext_need_last) { ext_need_last = ext->need; ++st_feed_waits; raise_need(DCC_VIDEO_NEED_WAIT, now); }
         return;
@@ -1283,6 +1375,54 @@ static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t n
     }
     if (rc > 0) { dcc_vefeed_publish(&src, now); ++st_feed_decoded; }
     else if (rc < 0) { ++st_feed_errors; feed_key = 0; dcc_dec_flush(); raise_need(DCC_VIDEO_NEED_WAIT, now); }
+}
+#endif
+
+#ifdef DCC_FEED
+/* The slot jumped over the units from_seq .. to_seq: they are fetched from the last units of the phone side and decoded in their order. 1 = the chain is
+ * whole again; 0 = something is gone, the caller goes on as with every loss. */
+static int feed_fill(uint32_t from_seq, uint32_t to_seq, uint32_t now)
+{
+    static const struct dcc_recent *recent;
+    static uint32_t tried_ms;
+    static uint8_t fill_unit[DCC_RECENT_CAPACITY];
+    uint32_t s;
+    if (!recent) {
+        int fd;
+        void *p;
+        if (tried_ms && (uint32_t)(now - tried_ms) < 1000u) return 0;
+        tried_ms = now ? now : 1u;
+        fd = open(DCC_RECENT_FILE, O_RDONLY);
+        if (fd < 0) return 0;
+        if (lseek(fd, 0, SEEK_END) < (off_t)sizeof(struct dcc_recent)) { close(fd); return 0; }
+        p = mmap(NULL, sizeof(struct dcc_recent), PROT_READ, MAP_SHARED, fd, 0);
+        close(fd);
+        if (p == MAP_FAILED) return 0;
+        recent = (const struct dcc_recent *)p;
+    }
+    if ((to_seq - from_seq) / 2u + 1u > DCC_RECENT_UNITS - 1u) { ++st_fill_misses; return 0; }
+    for (s = from_seq; s != to_seq + 2u; s += 2u) {
+        size_t length = 0;
+        uint32_t flags = 0;
+        if (!dcc_recent_get(recent, s, fill_unit, sizeof fill_unit, &length, &flags)) { ++st_fill_misses; return 0; }
+        feed_au(fill_unit, length, flags & DCC_VIDEO_FLAG_MASK, now, 0);
+        ++st_fill_units;
+    }
+    ++st_fill_events;
+    return 1;
+}
+
+/* Once a second, with or without a phone: the test picture of the menu (colour bars drawn into the factory encoder's buffer), and one line in the log
+ * when the first phone picture has gone into the encoder. */
+static void feed_test_look(uint32_t now, int off)
+{
+    static uint32_t looked_ms;
+    int fd, on = 0;
+    if (looked_ms && now && (uint32_t)(now - looked_ms) < 1000u) return;
+    looked_ms = now ? now : 1u;
+    if (!off) { fd = open("/dev/shmem/mst2-eu-testbild", O_RDONLY); if (fd >= 0) { close(fd); on = 1; } }
+    if (on != feed_test_on) { feed_test_on = on; dcc_vefeed_test(on); gate_event("test picture in the factory encoder (1 = on)", 1, (uint32_t)on); }
+    if (!feed_first_told && dcc_vefeed_get_stats()->put) { feed_first_told = 1; gate_event("first phone picture went into the factory encoder (row length follows)", 1, dcc_vefeed_get_stats()->first_stride); }
 }
 #endif
 
@@ -1341,6 +1481,68 @@ static void stats_tick(uint32_t now)
     st_win_t0 = now; st_win_au = 0; st_win_bytes = 0;
 }
 
+#ifdef DCC_FEED
+/* AID2 build: the film of the hidden page of the menu in place of the phone's map (dcc_egg.h). The phone goes on sending, its pictures are read and dropped meanwhile; at the
+ * end a key frame is asked for and the map goes on. The film takes the way the map takes (carried or through the decoder), nothing behind this function knows the difference. */
+static struct dcc_egg egg;
+static int egg_on, egg_over;
+
+static int egg_load(void)
+{
+    size_t n = 0;
+    int fd = open(DCC_EGG_FILE, O_RDONLY);
+    if (fd < 0) return 0;
+    while (n < sizeof(egg.data)) {
+        ssize_t r = read(fd, egg.data + n, sizeof(egg.data) - n);
+        if (r <= 0) break;
+        n += (size_t)r;
+    }
+    close(fd);
+    return dcc_egg_open(&egg, n);
+}
+
+/* result, length, pts90k, flags: what dcc_video_slot_read() gave; the same afterwards, or the next unit of the film in access_unit, or "nothing" while a phone unit is dropped. */
+static int egg_step(int result, int active, uint32_t now, size_t *length, uint64_t *pts90k, uint32_t *flags, uint32_t *prev_sequence)
+{
+    static uint32_t looked, since, due;
+    static uint64_t pts_from;
+    static unsigned next;
+    size_t n;
+    if (!clock_ok || !now) return result;
+    if ((uint32_t)(now - looked) >= DCC_EGG_LOOK_MS) {
+        int there = dcc_guard_exists(DCC_EGG_MARK);
+        looked = now;
+        if (!there) egg_over = 0;
+        if (egg_on && (!there || (uint32_t)(now - since) >= DCC_EGG_MOST_MS)) {
+            egg_on = 0; egg_over = there;
+            have_idr = 0; feed_key = 0;
+            if (feed_open) dcc_dec_flush();
+            if (ext_running) ++ext->epoch;
+            raise_need(DCC_VIDEO_NEED_WAIT, now);
+            gate_event("hidden page: over, the map goes on with the next key frame", 0, 0);
+        } else if (there && !egg_on && !egg_over && active) {
+            if (egg_load()) { egg_on = 1; since = due = now; next = 0; pts_from = *pts90k; gate_event("hidden page: the film runs in place of the map, units", 1, egg.count); }
+            else { egg_over = 1; gate_event("hidden page: no usable film", 0, 0); }
+        }
+    }
+    if (!egg_on) return result;
+    if (!active) { next = 0; return result; }                 /* the phone has ended its map: that comes first */
+    if ((int32_t)(now - due) < 0) return 0;
+    if ((uint32_t)(now - due) > 500u) due = now;
+    if (feed_way_known && feed_way_last == DCC_WAY_CARRY && !have_idr) next = 0;        /* the chain was cut: from the key unit on */
+    n = egg.begin[next + 1u] - egg.begin[next];
+    if (n > sizeof(access_unit)) return 0;
+    memcpy(access_unit, egg.data + egg.begin[next], n);
+    *length = n;
+    *flags = DCC_VIDEO_FLAG_ACTIVE | (egg.key[next] ? DCC_VIDEO_FLAG_IDR : 0u);
+    *pts90k = pts_from + (uint64_t)(uint32_t)(now - since) * 90u;
+    *prev_sequence = 0;                                       /* a gap in the phone's units does not matter here */
+    due += egg.ms;
+    if (++next >= egg.count) next = 0;
+    return 1;
+}
+#endif
+
 static void *video_worker(void *unused)
 {
     const struct dcc_video_slot *slot = NULL;
@@ -1372,6 +1574,7 @@ static void *video_worker(void *unused)
         }
 #ifdef DCC_FEED
         ext_service(now);
+        feed_test_look(now, killed);
 #endif
         if ((clock_ok && (uint32_t)(now - last_kill) >= 500u) || (!clock_ok && (spin & 63u) == 1u)) {
             last_kill = now;
@@ -1379,6 +1582,24 @@ static void *video_worker(void *unused)
             else killed = 0;
         }
         if (killed) { delay(250); continue; }
+#ifdef DCC_FEED
+        {   int rest = rest_wanted(now);
+            if (rest != rest_now) {
+                rest_now = rest;
+                gate_event("decoding rests (1 = cluster switched off, 2 = the cluster does not show the map, 0 = goes on)", 1, (uint32_t)rest);
+                if (rest) {
+                    if (rest == 1) ++st_rest_off; else ++st_rest_unseen;
+                    custom_stop(STOP_INACTIVE);
+                    dcc_vefeed_enable(0);
+                    if (ext_running) { ext_leave(); ext_start_ms = 0; }
+                    if (feed_open) dcc_dec_flush();
+                    need_open = 0;
+                } else { prev_sequence = 0; sequence = 0; have_idr = 0; feed_key = 0; if (slot) raise_need(DCC_VIDEO_NEED_WAIT, now); }
+            }
+            if (rest) { delay(200); continue; }
+            lost_look(now);
+        }
+#endif
         stats_tick(now);
         if (car_mode && !car.enabled) { custom_stop(STOP_CARRIER); continue; }   /* switched off while a picture runs: the carrier gives it back */
         if (need_open && (custom_active || car_mode) && clock_ok && (uint32_t)(now - need_since_ms) > WAIT_KEY_MS) {
@@ -1393,7 +1614,14 @@ static void *video_worker(void *unused)
         {   uint32_t ka = dcc_video_slot_keepalive(slot);   /* a plain read of one word: it never waits and never disturbs the phone side */
             if (ka != ka_last) {
                 ka_last = ka;   /* 0 = the counter was reset (a new process on the phone side): the next 1 counts again */
-                if (ka) { ++st_ka_seen; if (car_mode) dcc_car_note_alive(&car, now); }
+                if (ka) {
+                    ++st_ka_seen;
+                    if (car_mode) dcc_car_note_alive(&car, now);
+#ifdef DCC_FEED
+                    /* AID2 build: a map that stands still is not sent again; without this the factory map would come back after DCC_FEED_MAX_AGE_MS */
+                    if (last_au_ms && !need_open && !map_lost && (uint32_t)(now - last_au_ms) > 500u) dcc_vefeed_alive(now);
+#endif
+                }
             }
         }
         prev_sequence = sequence;
@@ -1403,6 +1631,10 @@ static void *video_worker(void *unused)
             custom_stop(STOP_SLOT); sequence = 0; slot = NULL; slot_w = NULL;
             delay(200); continue;
         }
+#ifdef DCC_FEED
+        if (result == 0 || (flags & DCC_VIDEO_FLAG_ACTIVE))
+            result = egg_step(result, (((const volatile struct dcc_video_slot *)slot)->flags & DCC_VIDEO_FLAG_ACTIVE) != 0, now, &length, &pts90k, &flags, &prev_sequence);
+#endif
         if (result == 0) {
             if (custom_active) {
                 if (clock_ok) { if ((uint32_t)(now - last_au_ms) > STALE_MS) custom_stop(STOP_STALE); }
@@ -1410,6 +1642,7 @@ static void *video_worker(void *unused)
             }
             if (tsf_on) { pace(now); delay(2); }
             else if (car.enabled && !session_open && !(((const volatile struct dcc_video_slot *)slot)->flags & DCC_VIDEO_FLAG_ACTIVE)) delay(100);   /* nothing to carry: look less often */
+            else if (!session_open && !(((const volatile struct dcc_video_slot *)slot)->flags & DCC_VIDEO_FLAG_ACTIVE)) delay(40);   /* AID2 build: no phone picture at all: the same */
             else delay(5);
             continue;
         }
@@ -1425,6 +1658,7 @@ static void *video_worker(void *unused)
         if (clock_ok && now) {
             enum dcc_phase_way way = dcc_phase_on_picture(&phase, now);
             int lost_here = prev_sequence && ((sequence - prev_sequence) & 0x80000000u) == 0u && sequence - prev_sequence > 2u;
+            if (direct_wanted(now)) way = DCC_WAY_CARRY;
             if (phase.connections != feed_conn_seen) {
                 feed_conn_seen = phase.connections;
                 feed_key = 0;
@@ -1436,9 +1670,15 @@ static void *video_worker(void *unused)
                 feed_way_known = 1; feed_way_last = (int)way;
                 gate_event(way == DCC_WAY_FACTORY ? "way: phone picture through the factory encoder (connection number follows)" : "way: phone stream carried as before (connection number follows)", 1, phase.connections);
                 if (way == DCC_WAY_FACTORY && (session_open || custom_active || car_mode)) custom_stop(STOP_INACTIVE);   /* the carrier gives the map back to the factory */
+                feed_key = 0;
+                if (way == DCC_WAY_CARRY) {      /* the decoder is not needed; the stream can only start with a key frame */
+                    if (ext_running) { ext_leave(); ext_start_ms = 0; }
+                    have_idr = 0; raise_need(DCC_VIDEO_NEED_WAIT, now);
+                }
             }
             feed_look(now);
             dcc_vefeed_enable(way == DCC_WAY_FACTORY && st_feed_hooked && !feed_dead);
+            if (lost_here && way == DCC_WAY_FACTORY && st_feed_hooked && feed_fill(prev_sequence + 2u, sequence - 2u, now)) lost_here = 0;
             if (way == DCC_WAY_FACTORY && st_feed_hooked) { feed_au(access_unit, length, flags, now, lost_here); continue; }
         }
 #endif
@@ -1591,6 +1831,7 @@ void dcc_video_gate_init(void)
     if (guarded && clock_ok) st_feed_hooked = dcc_vefeed_install(now_ms) == 0;
 #endif
     dcc_car_init(&car);
+    car.extra_on = 1u;         /* AID2 build: see DCC_CAR_EXTRA_LOW */
     dcc_syncreq_init(&syncreq);
     dcc_health_init(&health);
     if (guarded) dcc_health_written(&health, now_ms(), health_write());   /* "ok": a "sat" left behind by an earlier run of this process must not stay */

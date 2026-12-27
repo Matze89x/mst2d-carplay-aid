@@ -36,6 +36,10 @@ public final class ChainCheck {
         public void send(Snapshot s,int why){if(failSend!=null)throw failSend;sends++;log.append(s.publishable()?"S":"s").append(why).append(' ');}
         public void clear(int why){clears++;log.append('C').append(why).append(' ');}
         public void turnTo(boolean currentFirst){turnCalls++;lastTurnTo=currentFirst?1:0;}
+        int fullCalls;boolean lastFull=true;
+        public void fullText(boolean on){fullCalls++;lastFull=on;}
+        String ways="";
+        public void lines(char way){ways+=way;}
         public Snapshot.Frame shown(){return shown;}
         public int shownWhy(){return shownWhy;}
         String take(){String text=log.toString().trim();log.setLength(0);return text;}
@@ -165,7 +169,7 @@ public final class ChainCheck {
         // the clock going back: the files are looked at again
         e=new Fake();c=new ArrowChain(e,null);e.state=live(150);c.round(100000);e.files.put(ArrowChain.ARROWS_SWITCH,"0");c.round(50000);ok(e.take().indexOf("C3")>=0,"the clock went back: looked at again at once");
         // only the arrows: the chain never asks anything about the video (the Env has no such call), and the clock of the chain is the only input
-        ok(ArrowChain.Env.class.getMethods().length==10,"the seam to the outside has ten calls, none for the video path");
+        ok(ArrowChain.Env.class.getMethods().length==12,"the seam to the outside has twelve calls, none for the video path");
     }
 
     // ---- the street line switch ----
@@ -181,6 +185,11 @@ public final class ChainCheck {
         e.files.put(ArrowChain.TURNTO_SWITCH,"c");c.round(14000);e.files.remove(ArrowChain.TURNTO_SWITCH);c.round(16000);ok(e.lastTurnTo==0,"the file gone: the default");
         // the street switch does not depend on the arrow switch: with the arrows off the file is still followed (nothing is published, but the rule is ready)
         e.files.put(ArrowChain.ARROWS_SWITCH,"0");e.files.put(ArrowChain.TURNTO_SWITCH,"c");c.round(18000);ok(e.lastTurnTo==1,"the rule follows the file also while the arrows are off");
+        ok(e.fullCalls==0,"whole instruction: on without a file, nothing to tell");
+        e.files.put(ArrowChain.FULLTEXT_SWITCH,"0");c.round(20000);ok(e.fullCalls==1&&!e.lastFull,"0: the street name only");
+        e.files.put(ArrowChain.FULLTEXT_SWITCH,"1\n");c.round(22000);ok(e.fullCalls==2&&e.lastFull,"1: the whole instruction again");
+        ok(e.ways.length()==0,"parts in turn without a file");
+        e.files.put(ArrowChain.LINES_SWITCH,"e\n");c.round(24000);c.round(26000);e.files.put(ArrowChain.LINES_SWITCH,"a");c.round(28000);e.files.put(ArrowChain.LINES_SWITCH,"f");c.round(30000);ok(e.ways.equals("ea"),"the way of long texts: "+e.ways);
     }
 
     // ---- CarPlay not connected ----

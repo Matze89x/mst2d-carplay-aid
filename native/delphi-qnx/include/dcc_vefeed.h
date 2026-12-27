@@ -21,11 +21,15 @@ struct dcc_vefeed_stats {
     uint32_t out_frames, out_bytes, out_max;   /* what the factory encoder produced from phone pictures */
     uint32_t limit_kbit, prescale;             /* the options in force */
     uint32_t put_extern;     /* of put: pictures that came from the decoder program */
+    uint32_t put_test;       /* test pictures (colour bars) put into the buffer */
     uint32_t gap_count, gap_sum, gap_max, gap_over_200;   /* time between two new pictures at the encoder (ms; pauses over 3 s are left out) */
 };
 
 int dcc_vefeed_install(uint32_t (*clock_ms)(void));
 void dcc_vefeed_enable(int on);
+/* The phone is there but its picture has not changed (it sends sign-of-life packets only): the last picture stays valid. */
+void dcc_vefeed_alive(uint32_t now_ms);
+void dcc_vefeed_test(int on);   /* 1 = colour bars instead of any other picture, with or without a phone */
 /* prescale: 1 = fit the picture on the decoder side (default), 0 = fit it inside the encoder call as before beta.33.
  * limit_kbit: 0 = no limit (default), otherwise the coded data to the cluster is held to about this many kbit/s by showing a picture longer. */
 void dcc_vefeed_options(int prescale, uint32_t limit_kbit);

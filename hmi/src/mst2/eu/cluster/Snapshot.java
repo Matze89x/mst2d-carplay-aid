@@ -20,7 +20,7 @@ final class Snapshot {
     boolean active,leftHand;
     int state,type=-1,angle=1000,distance=-1,step=0,destination=-1,maneuverState=-1,junction=-1;
     long remaining=-1,eta=-1;
-    String road="",after="";
+    String road="",after="",say="";
     int[] roads=new int[0];
     LaneData[] lanes=new LaneData[0];
     /** true: parsed from the file (false: the empty snapshot of Publisher.clear()) */
@@ -51,6 +51,7 @@ final class Snapshot {
             else if(key.equals("step"))s.step=(int)s.number(value,0,Integer.MAX_VALUE,0);
             else if(key.equals("street"))s.road=s.text(value);
             else if(key.equals("after"))s.after=s.text(value);
+            else if(key.equals("say"))s.say=s.text(value);
             else if(key.equals("rtt"))s.remaining=s.number(value,-1,2147483647L,-1);
             else if(key.equals("dest"))s.destination=(int)s.number(value,-1,Integer.MAX_VALUE,-1);
             else if(key.equals("eta"))s.eta=s.number(value,-1,99999999999L,-1);
@@ -111,13 +112,13 @@ final class Snapshot {
         boolean barOn;
         /** true: the "follow the road" symbol is shown only because the maneuver is still far away (the distance gate) */
         boolean gated;
-        String sides="",street="";
+        String sides="",street="",sign="";
         long remaining=-1;
         LaneData[] lanes=new LaneData[0];
 
         boolean same(Frame o){
             if(o==null||main!=o.main||direction!=o.direction||distance!=o.distance||bar!=o.bar||barOn!=o.barOn||destination!=o.destination||routeState!=o.routeState||remaining!=o.remaining||gated!=o.gated)return false;
-            if(!sides.equals(o.sides)||!street.equals(o.street)||lanes.length!=o.lanes.length)return false;
+            if(!sides.equals(o.sides)||!street.equals(o.street)||!sign.equals(o.sign)||lanes.length!=o.lanes.length)return false;
             for(int i=0;i<lanes.length;i++)if(!lanes[i].same(o.lanes[i]))return false;
             return true;
         }
@@ -125,7 +126,7 @@ final class Snapshot {
         void writeTo(Sink sink){
             sink.maneuverRow(main,direction,sides);
             sink.distanceToNextManeuver(distance,barOn,bar);
-            sink.turnToInfo(street,"");
+            sink.turnToInfo(street,sign);
             if(remaining>=0)sink.remainingTime(remaining);else sink.remainingTimeUnknown();
             sink.distanceToDestination(destination);
             sink.laneGuidance(lanes,lanes.length>0);
@@ -168,6 +169,19 @@ final class Snapshot {
         final Maneuver.Gate gate=new Maneuver.Gate();
         /** The street line rule: false = the street the maneuver leads into first (default), true = the current street first (ASL thread only; the Publisher sets it before each job). */
         boolean currentFirst;
+        /** AID2 build: true = the whole instruction of the phone in the street line when it gave one (not with currentFirst); the file mst2-eu-feat-fulltext "0" switches it off. */
+        boolean fullText=true;
+        /**
+         * AID2 build, the file mst2-eu-feat-lines: what happens to a text longer than PART_CHARS characters. a = its parts one after the other in the same line, PART_MS each,
+         * e = the whole text at once (cut at LINE_BYTES). Seen in the car: the cluster has one line only; a second text is put behind the first with a "/", a line
+         * break is ignored.
+         */
+        char lines='a';
+        static final int PART_CHARS=28,MAX_PARTS=4;
+        static final long PART_MS=3000;
+        private String partsOf="";
+        private String[] parts={""};
+        private long partsAt;
         private boolean written;
         private Frame last,held;
         private long lastAt,clearedAt;
@@ -247,6 +261,8 @@ final class Snapshot {
             f.distance=meters(s.distance);
             if(m!=null&&!far&&f.distance>0&&Maneuver.barAllowed(f.main)){f.barOn=true;f.bar=Maneuver.barPercent(f.distance);}
             f.street=street(s,now);
+            if(fullText&&!currentFirst){String all=instruction(s);if(all.length()>0)f.street=all;}
+            f.street=lines=='a'?part(f.street,now):fit(f.street);
             f.remaining=timeKnown(s)?seconds(s.remaining):-1;
             f.destination=meters(s.destination);
             f.lanes=s.lanes;
@@ -272,6 +288,74 @@ final class Snapshot {
         private static long seconds(long value){
             if(value>MAX_SECONDS){Stage.inc(Stage.VALUES_CLAMPED);return -1;}
             return value;
+        }
+
+        /** What the radio passes on of the street line (TurnToInfo_Status: 76 bytes of UTF-8, the rest is cut off). */
+        static final int LINE_BYTES=76;
+
+        /**
+         * The instruction of the phone for the street line: its text, with the street behind it when the text does not name it; "" = the phone gave nothing that says
+         * more than the street. The memory of the street line is not touched: an old instruction must never stand next to a new arrow.
+         */
+        static String instruction(Snapshot s){
+            if(s.say.length()==0||s.after.indexOf(s.say)>=0)return "";
+            return s.after.length()==0||s.say.indexOf(s.after)>=0?s.say:s.say+", "+s.after;
+        }
+
+        /** The part of the text that is due now. A text that was not shown before starts with its first part; the part changes with the next write (about one a second). */
+        private String part(String text,long now){
+            if(!text.equals(partsOf)||now<partsAt){partsOf=text;partsAt=now;parts=split(text);}
+            return parts[(int)((now-partsAt)/PART_MS%parts.length)];
+        }
+
+        /** The text in parts of up to PART_CHARS characters, cut at words and about equally long; one long word stays whole, more than MAX_PARTS parts are cut off. */
+        static String[] split(String text){
+            String[] best=split(text,PART_CHARS);
+            for(int most=PART_CHARS-1;most>0&&best.length>1;most--){
+                String[] next=split(text,most);
+                if(next.length>best.length)break;
+                best=next;
+            }
+            if(best.length<=MAX_PARTS)return best;
+            String[] cut=new String[MAX_PARTS];
+            System.arraycopy(best,0,cut,0,MAX_PARTS);
+            cut[MAX_PARTS-1]+="...";
+            return cut;
+        }
+        private static String[] split(String text,int most){
+            java.util.Vector out=new java.util.Vector();
+            String rest=text.trim();
+            while(rest.length()>most){
+                int at=rest.lastIndexOf(' ',most);
+                if(at<=0)at=rest.indexOf(' ');
+                if(at<=0)break;
+                String first=rest.substring(0,at).trim();
+                if(first.endsWith(","))first=first.substring(0,first.length()-1);
+                if(first.length()>0)out.addElement(fit(first));
+                rest=rest.substring(at+1).trim();
+            }
+            if(rest.length()>0||out.size()==0)out.addElement(fit(rest));
+            String[] parts=new String[out.size()];
+            out.copyInto(parts);
+            return parts;
+        }
+
+        /** Cut at a word so that the text and three dots fit into LINE_BYTES. */
+        static String fit(String text){
+            final int most=LINE_BYTES;
+            if(bytes(text,text.length())<=most)return text;
+            int end=text.length();
+            while(end>0&&bytes(text,end)>most-3)end--;
+            if(end>0&&text.charAt(end-1)>=0xd800&&text.charAt(end-1)<0xdc00)end--;   // never half a character
+            int word=text.lastIndexOf(' ',end);
+            if(word>end/2)end=word;
+            while(end>0&&(text.charAt(end-1)==' '||text.charAt(end-1)==','))end--;
+            return text.substring(0,end)+"...";
+        }
+        private static int bytes(String text,int end){
+            int n=0;
+            for(int i=0;i<end;i++){char c=text.charAt(i);n+=c<0x80?1:c<0x800?2:c>=0xd800&&c<0xe000?2:3;}
+            return n;
         }
 
         /**

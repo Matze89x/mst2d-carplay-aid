@@ -4,6 +4,7 @@
 #include "dcc_screen.h"
 #include "dcc_screen_session.h"
 #include "dcc_video_gop.h"
+#include "dcc_recent.h"
 #include "dcc_avc.h"
 
 #define VIDEO_SLOT_PATH "/dev/shmem/mst2_eu_alt111"
@@ -258,11 +259,48 @@ static void map_gop(void)
     stats.gop_mapped = 1;
 }
 
+/* The last units one by one (dcc_recent.h), emptied at every begin; anything that goes wrong leaves it out, the slot is not affected. */
+static struct dcc_recent *recent;
+static void map_recent(void)
+{
+    int fd;
+    void *mapping;
+    if (!recent) {
+        fd = open(DCC_RECENT_FILE, O_RDWR | O_CREAT, 0666);
+        if (fd < 0) return;
+        if (ftruncate(fd, (off_t)sizeof(struct dcc_recent))) { close(fd); return; }
+        mapping = mmap(NULL, sizeof(struct dcc_recent), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        close(fd);
+        if (mapping == MAP_FAILED) return;
+        recent = (struct dcc_recent *)mapping;
+    }
+    dcc_recent_init(recent);
+}
+
+/* AID2 build: one key frame as a file (the colour test, dcc_colour.h) */
+static const char *volatile picture_path;
+static volatile uint32_t picture_count;
+void dcc_alt111_ingress_picture(const char *path) { picture_path = path; }
+uint32_t dcc_alt111_ingress_pictures(void) { return picture_count; }
+static void picture_write(const uint8_t *au, size_t length)
+{
+    const char *path = picture_path;
+    int fd = path ? open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666) : -1;
+    int whole;
+    picture_path = NULL;
+    if (fd < 0) return;
+    whole = write(fd, au, length) == (ssize_t)length;
+    close(fd);
+    if (whole) ++picture_count;
+}
+
 /* What reaches the slot also goes into the history (called by the screen session right after the publish). */
 static void gop_tap(void *opaque, int event, const uint8_t *au, size_t length, uint64_t pts90k, uint32_t flags, uint32_t slot_seq)
 {
     int r;
     (void)opaque;
+    if (recent && event == DCC_SCREEN_TAP_UNIT) dcc_recent_put(recent, au, length, flags, slot_seq);
+    if (picture_path && event == DCC_SCREEN_TAP_UNIT && (flags & DCC_VIDEO_FLAG_IDR)) picture_write(au, length);
     if (!gop) return;
     if (event == DCC_SCREEN_TAP_STOP) { dcc_gop_reset(gop); ++stats.gop_resets; return; }
     if (event != DCC_SCREEN_TAP_UNIT) return;
@@ -326,6 +364,7 @@ int dcc_alt111_ingress_begin(const uint8_t master_key[16],
     dcc_screen_session_init(&session, slot, annexb, sizeof(annexb),
                             decrypt_frame, NULL, 2000u);
     map_gop();
+    map_recent();
     session.tap = gop_tap;
     session.tap_opaque = NULL;
     dcc_screen_parser_init(&parser, body, sizeof(body), on_packet, NULL);

@@ -9,9 +9,9 @@ int main(void)
         if (dcc_phase_on_picture(&p, t) != DCC_WAY_FACTORY || p.connections != 1u) { printf("c1\n"); return 1; }
     t += 2000u;                                               /* drop-out of 2 s inside the connection: still the first */
     if (dcc_phase_on_picture(&p, t) != DCC_WAY_FACTORY || p.connections != 1u) { printf("dropout counted\n"); return 1; }
-    t += 10000u;                                              /* unplugged for 10 s: second connection, the earlier way */
+    t += 10000u;                                              /* unplugged for 10 s: second connection, the factory encoder as well (AID2 build) */
     for (i = 0; i < 50u; ++i, t += 50u)
-        if (dcc_phase_on_picture(&p, t) != DCC_WAY_CARRY || p.connections != 2u) { printf("c2\n"); return 1; }
+        if (dcc_phase_on_picture(&p, t) != DCC_WAY_FACTORY || p.connections != 2u) { printf("c2\n"); return 1; }
     t += 10000u;                                              /* third: factory again */
     for (i = 0; i < 50u; ++i, t += 50u)
         if (dcc_phase_on_picture(&p, t) != DCC_WAY_FACTORY || p.connections != 3u) { printf("c3\n"); return 1; }

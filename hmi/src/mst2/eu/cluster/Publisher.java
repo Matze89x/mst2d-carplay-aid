@@ -30,12 +30,18 @@ final class Publisher {
     private static volatile boolean paradeOn;
     /** the street line rule (see Snapshot.Plan.currentFirst); set by the reader thread, copied into the Plan by every job */
     private static volatile boolean currentFirst;
+    /** the whole instruction in the street line (see Snapshot.Plan.fullText) */
+    private static volatile boolean fullText=true;
+    /** what happens to a long text (see Snapshot.Plan.lines) */
+    private static volatile char lines='a';
     /** what the ASL thread wrote last: the frame (null = nothing shown) and, when nothing is shown, why (ArrowChain.WHY_*) */
     private static volatile Snapshot.Frame shownFrame;
     private static volatile int shownWhy;
     static void suppress(boolean on){suppressed=on;}
     static boolean suppressed(){return suppressed;}
     static void turnToCurrentFirst(boolean on){currentFirst=on;}
+    static void fullText(boolean on){fullText=on;}
+    static void lines(char way){lines=way;}
     static Snapshot.Frame shown(){return shownFrame;}
     static int shownWhy(){return shownWhy;}
 
@@ -73,7 +79,7 @@ final class Publisher {
     private static void enqueue(final Snapshot state,final int why){
         post(new Runnable(){public void run(){try{
             if(state.publishable()&&suppressed)return;   // suppressed after this job was queued
-            PLAN.currentFirst=currentFirst;
+            PLAN.currentFirst=currentFirst;PLAN.fullText=fullText;PLAN.lines=lines;
             int result=PLAN.apply(state,suppressed,factoryGuides(),System.currentTimeMillis(),new StockSink());
             count(result);
             record(result,why);

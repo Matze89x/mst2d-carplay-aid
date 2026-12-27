@@ -49,6 +49,11 @@ final class StateReader implements Runnable {
             else if(!killed&&off){off=false;}
             ClusterGates.poll(killed);   // kill files of the three cluster parts, installs and removals
         }
+        if(ticks%PowerOff.LOOK_TICKS==0)pollPower();
+        CarState.poll(ticks);
+        if(ticks%DriveLog.EVERY==11){
+            try{if(drive.look(ClusterCarPlay.connectedState()==ClusterCarPlay.CONN_YES,CarState.clock(),CarState.ignition(),now))Stage.event("record of the drive written");}catch(Throwable ignored){}
+        }
         if(confirmation.due(ticks)){try{confirmation.attempt(ticks);}catch(Throwable ignored){}}
         if(off){try{Thread.sleep(250);}catch(InterruptedException ignored){}return;}
         pollInstructions(now);   // before the first guidance state is published
@@ -56,6 +61,30 @@ final class StateReader implements Runnable {
         parade.update(now,off||arrow.switchedOff(),arrow.active());   // only does something while the marker file of the parade exists
         pollVideo(now);
         pause();
+    }
+    private final DriveLog drive=new DriveLog(DriveLog.FILE,DriveLog.RAM);
+    private static final int POWER_TICKS=20;     // the first 5 s nothing is asked: the radio is still building its services
+    private final PowerOff power=new PowerOff();
+    private volatile int powerState=-1;private volatile boolean ignition=true,powerAsked;
+    private boolean powerTold;                   // ASL thread
+    private final Runnable powerTask=new Runnable(){public void run(){
+        try{
+            de.vw.mib.asl.api.system.ASLSystemAPI system=de.vw.mib.asl.api.system.ASLSystemFactory.getSystemApi();
+            ignition=system.getClampSignalService().isCurrentClamp15Activated();
+            powerState=system.getPowerStateService().getPowerState();
+        }catch(Throwable error){
+            powerState=-1;
+            if(!powerTold){powerTold=true;Stage.event("power state: not known here: "+error);}
+        }
+        powerAsked=false;
+    }};
+    /** Until the boot is confirmed: was the radio switched off normally? Then this boot does not count for the boot-loop breaker (see PowerOff). The radio is only asked, on its
+     *  own thread; an answer that does not come counts as "not known". */
+    private void pollPower(){
+        if(confirmation.ended()||ticks<POWER_TICKS)return;
+        boolean fresh=!powerAsked;
+        if(fresh&&power.look(powerState,ignition)&&Guard.takeBack())Stage.event("radio switched off after "+ticks/4+" s: this start does not count for the boot-loop breaker");
+        if(fresh){powerAsked=true;if(!Asl.enqueue(powerTask))powerAsked=false;}
     }
     /**
      * Every 2 s: what the native video part says about the display offer (/dev/shmem/mst2-eu-instructions, max. 16 bytes). "carplay" = the phone shows
@@ -109,6 +138,8 @@ final class StateReader implements Runnable {
         public void send(Snapshot state,int why){Publisher.send(state,why);}
         public void clear(int why){Publisher.clear(why);}
         public void turnTo(boolean currentFirst){Publisher.turnToCurrentFirst(currentFirst);}
+        public void fullText(boolean on){Publisher.fullText(on);}
+        public void lines(char way){Publisher.lines(way);}
         public Snapshot.Frame shown(){return Publisher.shown();}
         public int shownWhy(){return Publisher.shownWhy();}
     }

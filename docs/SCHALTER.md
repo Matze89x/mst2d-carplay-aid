@@ -20,16 +20,16 @@ nachgewiesen. Das Projekt verändert Startdateien des Radios; die Deinstallation
 
 ## Optionsdateien für die Anzeige im Kombi (Arbeitsspeicher zuerst, dann dauerhafte Kopie)
 
-Gelesen bei jeder `/info`-Anfrage und alle 2 Sekunden, solange eine Sitzung läuft; eine Änderung baut die Adresse neu und schickt sie dem iPhone (requestUI). **Zuerst** wird
+Gelesen bei jeder `/info`-Anfrage und alle 0,5 Sekunden, solange eine Sitzung läuft; eine Änderung baut die Adresse neu und schickt sie dem iPhone (showUI mit der Kennung der Kombi-Anzeige, danach ein Vollbild; nach der Karte allein zeichnet das iPhone die Anweisungskarte mit der nächsten Ansage). **Zuerst** wird
 `/dev/shmem/mst2-eu-<name>` gelesen (auch wenn der Inhalt nicht verstanden wird), **sonst** `/extbin/apps/mst2-eu-carplay-maps/<name>`. Eine Datei, die es nicht gibt, heißt: Voreinstellung.
 
 | Name | Inhalt (erstes Zeichen zählt, Groß/Klein egal) | Voreinstellung |
 |---|---|---|
 | `cards.mode` | `c` = Anweisungskarten, `m` = Karte (auch die Wörter `cards`, `map`) | Anweisungskarten |
-| `eta.mode` | `1`/`y`/`j`/`t`/`on` = Ankunftszeit zeigen, `0`/`n`/`f`/`off` = nicht | an |
+| `eta.mode` | `1`/`y`/`j`/`t`/`on` = Ankunftszeit zeigen, `0`/`n`/`f`/`off` = nicht (nur bei Anweisungskarten wirksam) | an |
 | `speedlimit.mode` | wie `eta.mode`, für die Geschwindigkeitsbegrenzung | aus |
 | `layout.mode` | `t` = oben, `l` = links, `r` = rechts (nur bei Anweisungskarten wirksam) | oben |
-| `carplay.cluster` | beginnt mit `off`: das zweite Display wird dem iPhone **gar nicht angeboten**, das Radio antwortet wie ab Werk | angeboten |
+| `carplay.cluster` | beginnt mit `off`: das zweite Display wird dem iPhone **gar nicht angeboten**, das Radio antwortet wie ab Werk. Pfeile und Texte des Radios kommen trotzdem ins Kombi (`mst2-eu-feat-arrows`), `mst2-eu-instructions` steht dann auf `native` (im Fahrzeug geprüft, 27.12.2026) | angeboten |
 
 Voreinstellung sind die Anweisungskarten (Referenzverhalten). Sie können die Bildrate des iPhones stark senken (von anderen Projekten gemessen); `cards.mode` = `m` stellt auf die Karte um. Bei Karten steht in `mst2-eu-instructions` `carplay`: das HMI veröffentlicht dann keine eigenen Pfeile.
 
@@ -43,7 +43,7 @@ Die Datei heißt `mst2-eu-display.conf` (im dauerhaften Ordner `display.conf`). 
 2. `/sdc1/mst2d-carplay-aid/mst2-eu-display.conf`, sonst `/sdc0/mst2d-carplay-aid/mst2-eu-display.conf` (derselbe Ordner wie `mst2-eu-ts.conf`)
 3. `/extbin/apps/mst2-eu-carplay-maps/display.conf` (bleibt im Radio)
 
-Gelesen wird sie bei **jeder `/info`-Anfrage**, also zu Beginn jeder Verbindung; eine Änderung gilt ab der nächsten Verbindung.
+Gelesen wird sie bei **jeder `/info`-Anfrage**, also zu Beginn jeder Verbindung; eine Änderung gilt ab der nächsten Verbindung. Speichern im Menü des AID2-Baus lässt das Radio CarPlay von selbst neu verbinden.
 
 Aufbau wie bei `mst2-eu-ts.conf`: eine Zeile `schlüssel=wert`, `#` beginnt einen Kommentar, Leerzeichen um Schlüssel und Wert sind egal, Schlüssel klein geschrieben, Werte nur **einfache Dezimalzahlen** (kein Vorzeichen, keine Hex-Zahl, kein Kommentar hinter dem Wert):
 
@@ -77,9 +77,10 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 
 | Datei in `/dev/shmem/` | Wirkung | Voreinstellung |
 |---|---|---|
-| `mst2-eu-feat-night` | Tag/Nacht des Radios an das zweite Display weitergeben. Gibt es die Datei: **an**, außer das erste Zeichen ist `0` | an (ohne Datei) |
+| `mst2-eu-feat-night` | Farben der Karte (AID2-Bau; Menü „Farben der Karte“): `day` = immer Tag, `night` = immer Nacht, `auto` oder keine Datei = nach Sonnenstand und Uhr des Autos (`mst2-eu-night.clock`), ohne gültige Uhr nach dem Wert des Radios; `0` = nichts senden; `test` = Farbtest (`dcc_colour.h`): jede Verbindung bietet die Anzeige in einer anderen Form an, probiert sieben Schritte und legt je ein Bild der Karte ab (`mst2-eu-colour-<Runde><Schritt>.h264`, Ablauf in `mst2-eu-colour.log`), höchstens sechs Runden je Start des Radios. Im Fahrzeug nicht geprüft | automatisch |
+| `mst2-eu-feat-appear` | Eigenes Aussehen der Karte auf der zweiten Anzeige (AID2-Bau, `dcc_appear.h`): vier Felder in der Anzeigebeschreibung von `/info` (`uiAppearanceMode`, `uiAppearanceSetting`, `mapAppearanceMode`, `mapAppearanceSetting`) und die Befehle `mapAppearanceUpdate` und `uiAppearanceUpdate`, Wert wie bei `mst2-eu-feat-night`. `0` = beides aus. Grund: im Auto nahm das iPhone `setNightMode` Tag an (Status 0) und zeichnete die Karte trotzdem dunkel. Im Auto (2026-12-27, abends) nahm es auch diese Befehle an, und die Karte blieb dunkel | an |
 | `mst2-eu-feat-mode` | erstes Zeichen `0`: die Optionsdateien oben werden **nicht** gelesen, die Adresse bleibt die einfache alte | an (ohne Datei) |
-| `mst2-eu-rate.budget` | eine Zahl (kbit/s, 800 bis 12000) **schaltet** die Begrenzung des Empfangs **ein**; `0` oder `off` schaltet sie aus | aus (ohne Datei) |
+| `mst2-eu-rate.budget` | eine Zahl (kbit/s, 800 bis 12000) setzt die Begrenzung des Empfangs; `0` oder `off` schaltet sie aus | 6000 (AID2-Bau, ohne Datei; vorher aus) |
 | `mst2-eu-carrier.off` | Datei vorhanden: der Videoteil nimmt den eigenen Strom statt des Werksstroms mit ausgetauschten Paketen | Werksstrom als Träger |
 | `mst2-eu-gop.off` | Datei vorhanden: der Bildverlauf (er füllt verlorene Bilder aus dem Verlauf nach) wird weder geschrieben noch gelesen; es gilt wieder: Schlüsselbild anfordern | an (ohne Datei) |
 | `mst2-eu-navproxy.off`, `-cpproxy.off`, `-recovery.off`, `-mapowner.off` | Datei vorhanden: der jeweilige Teil des HMI-Bündels (Navigations-Sperre, CarPlay-Sperre, Kombi-Wiederherstellung, Kartenbesitzer) tritt binnen etwa 2 s zurück | Teile arbeiten |
@@ -131,10 +132,22 @@ Nur am Rechner geprüft, in keinem Radio gelaufen.
 |---|---|
 | `/dev/shmem/mst2-eu-feat-nowplaying` | erstes Zeichen `0`: Titel/Interpret/Album werden nicht ins Kombi geschrieben (es bleibt „Apple CarPlay“); damit ist auch das Titelbild aus. Fehlt die Datei: an. |
 | `/dev/shmem/mst2-eu-feat-cover` | erstes Zeichen `0`: kein Titelbild; Quelle und Kennung gehen ans Kombi, wie das Radio sie erzeugt. Fehlt die Datei: an. |
+| `/dev/shmem/mst2-eu-feat-lines` | erstes Zeichen `e`: langer Ansagetext in einer Zeile, abgeschnitten nach 76 Byte. Sonst: in Teilen von höchstens 28 Zeichen, jeder 3 s in derselben Zeile. |
+| `/dev/shmem/mst2-eu-feat-mediascreen` | erstes Zeichen `0`: das Bild MEDIA und die Taste MEDIA bleiben, wie sie sind. Sonst, nur solange CarPlay verbunden ist: Titel, Interpret, Album und Titelbild vom iPhone, Fortschrittsbalken und der richtige Stand der Taste Wiedergabe/Pause (im Fahrzeug geprüft, 27.12.2026); die Taste MEDIA nimmt CarPlay den Ton nicht weg; ein USB-Knopf ohne Stick ist wählbar und steht für das iPhone (so kommt man von CD oder SD zurück); vor, zurück, Pause und Wiedergabe im Bild MEDIA gehen an das iPhone. SD, CD, Bluetooth und ein echter Stick bleiben Sache des Radios. |
+| `/dev/shmem/mst2-eu-feat-playkey` | erstes Zeichen `0`: die Tasten bleiben, wie das Radio sie dem iPhone beschreibt. Sonst (im Fahrzeug geprüft, 27.12.2026): das Tastengerät des Radios bekommt Start, Pause und Start/Pause, und MEDIA/USB sowie die Knöpfe des Bildes MEDIA schicken sie. Gilt ab der nächsten Verbindung. |
+| `/dev/shmem/mst2-eu-feat-autoscreen` | wann das CarPlay-Bild aufgeht: `o` (Vorgabe) = nur beim Verbinden und mit der Taste APP, mit der Kachel des Hauptmenüs und zurück von Klima oder Fahrzeug, auch nicht, wenn die Tonquelle von CD oder Radio auf USB (CarPlay) wechselt (`ScreenDoor`: jeder Wechsel des Hauptbildes läuft dort durch und steht als `screen door` im Ereignisprotokoll); `i` = auch bei Siri und Anrufen, `f` = wie ab Werk. Im Fahrzeug geprüft (27.12.2026). Beginnt das iPhone zu spielen, während das Radio läuft, kommt statt des Radios das Bild MEDIA mit USB für das iPhone (geprüft). Läuft eine CD oder Karte, bleibt das Bild MEDIA und USB steht für das iPhone; hält das iPhone den Ton, ohne dass das Radio eine Tonverbindung dafür hat, nimmt das Radio ihn nach 4 s zurück (im Fahrzeug geprüft, 27.12.2026: das Umschalten geht, gelegentlich mit kurzer Unruhe). |
+| `/dev/shmem/mst2-eu-feat-viewkey` | Taste OK am Lenkrad wechselt zwischen Karte mit Anweisungen und Karte allein: `h` (auch ohne Datei) = OK halten, `d` = OK zweimal, `x` = aus. Nur mit verbundenem iPhone. Alle Tasten, die das Radio erreichen, stehen in `/dev/shmem/mst2-eu-keys.log`. |
+| `/dev/shmem/mst2-eu-night.clock` | nur vom HMI-Teil geschrieben: `0` = Tag, `1` = Nacht, `-` = keine gültige Uhr (Sonnenstand für 52° N, 19° O, Zeitzone des Autos mit EU-Sommerzeit). |
+| `/dev/shmem/mst2-eu-map.lost` | nur vom CarPlay-Teil geschrieben: `1` = das iPhone schickt trotz sechs Nachfragen kein Kartenbild (das Kombi zeigt dann wieder die Werkskarte), `0` = Bild da. |
+| `/persistence/mst2-eu-drive.log`, `.1` | nur geschrieben: Aufzeichnung der letzten Fahrt und der davor, höchstens 200 KB zusammen. Geschrieben beim Ausschalten der Zündung und bei Abbrüchen, höchstens alle 5 Minuten und 6-mal je Start. Die Deinstallation entfernt sie. |
+| `/dev/shmem/mst2-eu-hmi-events.log` | nur geschrieben: die Ereignisse des HMI-Teils allein, bis 60000 Byte. |
+| `/dev/shmem/mst2-eu-menu-language` | Sprache des Menüs: `auto` (die des Radios), `pl`, `en`, `de`. |
 | `/dev/shmem/mst2-eu-menu.off` | Datei vorhanden: die Kachel „CarPlay AID“ wird aus dem Hauptmenü genommen und nicht wieder eingesetzt. |
 | `/persistence/mst2-eu-menu.conf` | die im Menü gespeicherten Einstellungen; beim Start der Bedienoberfläche werden sie in den Arbeitsspeicher zurückgelegt. Die Deinstallation entfernt die Datei. |
 
 Das Menü schreibt nur Dateien im Arbeitsspeicher (`/dev/shmem/mst2-eu-*`) und die eine Datei oben, nie in den eigenen Ordner unter `/extbin`. Nach 5 Fehlern schaltet sich das Menü selbst ab, ebenso Titel und Titelbild (eigener Zähler). Der Aus-Schalter auf der SD-Karte schaltet alles drei ab.
+
+Ausnahme: der Knopf „Protokolle auf Karte“ (Seite „Information“) kopiert die Dateien `mst2-eu-*` nach `<Karte>/logi-z-menu/zapis-N`, ohne Neustart. Ist die Karte nur lesbar, versucht er einmal `mount -uw`; das Ergebnis steht im Menü. Im Fahrzeug nicht geprüft.
 
 ## Schalter auf der SD-Karte (Wurzel der Karte, nicht im Unterordner)
 
@@ -223,16 +236,16 @@ in a vehicle for every single one. The project modifies startup files of the rad
 
 ## Option files for the cluster display (RAM first, then the persistent copy)
 
-Read at every `/info` request and every 2 seconds while a session runs; a change builds the address again and sends it to the iPhone (requestUI). `/dev/shmem/mst2-eu-<name>` is read
+Read at every `/info` request and every 0.5 seconds while a session runs; a change builds the address again and sends it to the iPhone (showUI with the id of the cluster display, then one key frame; after the map alone the iPhone draws the instruction card with its next announcement). `/dev/shmem/mst2-eu-<name>` is read
 **first** (even if its content is not understood), **otherwise** `/extbin/apps/mst2-eu-carplay-maps/<name>`. A file that does not exist means: default.
 
 | Name | Content (the first character counts, case does not) | Default |
 |---|---|---|
 | `cards.mode` | `c` = instruction cards, `m` = map (also the words `cards`, `map`) | instruction cards |
-| `eta.mode` | `1`/`y`/`j`/`t`/`on` = show the arrival time, `0`/`n`/`f`/`off` = do not | on |
+| `eta.mode` | `1`/`y`/`j`/`t`/`on` = show the arrival time, `0`/`n`/`f`/`off` = do not (only effective with instruction cards) | on |
 | `speedlimit.mode` | like `eta.mode`, for the speed limit | off |
 | `layout.mode` | `t` = top, `l` = left, `r` = right (only effective with instruction cards) | top |
-| `carplay.cluster` | starts with `off`: the second display is **not offered at all** to the iPhone, the radio answers as from the factory | offered |
+| `carplay.cluster` | starts with `off`: the second display is **not offered at all** to the iPhone, the radio answers as from the factory. The arrows and texts of the radio reach the cluster all the same (`mst2-eu-feat-arrows`), `mst2-eu-instructions` says `native` then (checked in the car, 2026-12-27) | offered |
 
 The instruction cards are the default (reference behaviour). They can lower the frame rate of the iPhone a lot (measured by other projects); `cards.mode` = `m` switches to the map. With cards `mst2-eu-instructions` says `carplay`: the HMI then publishes no arrows of its own.
 
@@ -246,7 +259,7 @@ The file is called `mst2-eu-display.conf` (`display.conf` in the persistent fold
 2. `/sdc1/mst2d-carplay-aid/mst2-eu-display.conf`, else `/sdc0/mst2d-carplay-aid/mst2-eu-display.conf` (the same folder as `mst2-eu-ts.conf`)
 3. `/extbin/apps/mst2-eu-carplay-maps/display.conf` (stays in the radio)
 
-It is read at **every `/info` request**, so at the start of every connection; a change applies from the next connection.
+It is read at **every `/info` request**, so at the start of every connection; a change applies from the next connection. Saving in the menu of the AID2 build makes the radio connect CarPlay again by itself.
 
 Format as for `mst2-eu-ts.conf`: one line `key=value`, `#` starts a comment, blanks around key and value do not matter, keys are lower case, values are **plain decimal numbers only** (no sign, no hex number, no comment behind the value):
 
@@ -280,9 +293,10 @@ What the iPhone then really sends as video stream is shown, at the first picture
 
 | File in `/dev/shmem/` | Effect | Default |
 |---|---|---|
-| `mst2-eu-feat-night` | pass the radio's day/night on to the second display. If the file exists: **on**, unless its first character is `0` | on (no file) |
+| `mst2-eu-feat-night` | colours of the map (AID2 build; menu "Map colours"): `day` = always day, `night` = always night, `auto` or no file = by the position of the sun and the clock of the car (`mst2-eu-night.clock`), without a valid clock by the value of the radio; `0` = send nothing; `test` = colour test (`dcc_colour.h`): every connection offers the display in another form, tries seven steps and stores one picture of the map for each (`mst2-eu-colour-<round><step>.h264`, what happened in `mst2-eu-colour.log`), at most six rounds per start of the radio. Not checked in a vehicle | automatic |
+| `mst2-eu-feat-appear` | separate appearance of the map on the second display (AID2 build, `dcc_appear.h`): four fields in the display description of `/info` (`uiAppearanceMode`, `uiAppearanceSetting`, `mapAppearanceMode`, `mapAppearanceSetting`) and the commands `mapAppearanceUpdate` and `uiAppearanceUpdate`, value as for `mst2-eu-feat-night`. `0` = both off. Reason: in the car the iPhone accepted `setNightMode` day (status 0) and drew the map dark all the same. In the car (2026-12-27, in the evening) it accepted these commands too, and the map stayed dark | on |
 | `mst2-eu-feat-mode` | first character `0`: the option files above are **not** read, the address stays the plain old one | on (no file) |
-| `mst2-eu-rate.budget` | a number (kbit/s, 800 to 12000) **switches the receive limiter on**; `0` or `off` switches it off | off (no file) |
+| `mst2-eu-rate.budget` | a number (kbit/s, 800 to 12000) sets the receive limiter; `0` or `off` switches it off | 6000 (AID2 build, no file; off before) |
 | `mst2-eu-carrier.off` | file exists: the video part uses its own stream instead of the factory stream with exchanged packets | factory stream as carrier |
 | `mst2-eu-gop.off` | file exists: the picture history (it fills lost pictures from the history) is neither written nor read; the old way applies again: ask for a key frame | on (no file) |
 | `mst2-eu-navproxy.off`, `-cpproxy.off`, `-recovery.off`, `-mapowner.off` | file exists: the respective part of the HMI bundle (navigation gate, CarPlay gate, cluster recovery, map owner) stands down within about 2 s | parts work |
@@ -334,10 +348,22 @@ Checked on a computer only, never run in a radio.
 |---|---|
 | `/dev/shmem/mst2-eu-feat-nowplaying` | first character `0`: title/artist/album are not written to the cluster (it stays "Apple CarPlay"); this also switches the cover art off. File missing: on. |
 | `/dev/shmem/mst2-eu-feat-cover` | first character `0`: no cover art; source and handle go to the cluster as the radio made them. File missing: on. |
+| `/dev/shmem/mst2-eu-feat-lines` | first character `e`: a long instruction in one line, cut after 76 bytes. Otherwise: in parts of at most 28 characters, each for 3 s in the same line. |
+| `/dev/shmem/mst2-eu-feat-mediascreen` | first character `0`: the MEDIA screen and the MEDIA key stay as they are. Otherwise, only while CarPlay is connected: title, artist, album and cover from the iPhone, the progress bar and the right state of the play/pause button (checked in the car, 2026-12-27); the MEDIA key does not take the sound away from CarPlay; a USB button without a stick can be chosen and stands for the iPhone (the way back from CD or SD); next, back, pause and play of the MEDIA screen go to the iPhone. SD, CD, Bluetooth and a real stick stay with the radio. |
+| `/dev/shmem/mst2-eu-feat-playkey` | first character `0`: the keys stay as the radio describes them to the iPhone. Otherwise (checked in the car, 2026-12-27): the button device of the radio gets play, pause and play/pause, and MEDIA/USB and the buttons of the MEDIA screen send them. Counts from the next connection. |
+| `/dev/shmem/mst2-eu-feat-autoscreen` | when the CarPlay screen opens: `o` (default) = only when connecting and with the APP key, with the tile of the main menu and back from climate or vehicle, also not when the sound source changes from CD or radio to USB (CarPlay) (`ScreenDoor`: every change of the main screen goes through it and is in the event log as `screen door`); `i` = with Siri and calls too, `f` = as from the factory. Checked in the car (2026-12-27). When the iPhone begins to play while the radio is heard, the MEDIA screen with USB for the iPhone comes instead of the radio (checked). While a CD or card is heard, the MEDIA screen stays and USB stands for the iPhone; when the iPhone holds the sound and the radio has no sound connection for it, the radio takes it back after 4 s (checked in the car, 2026-12-27: switching works, now and then with a short moment of confusion). |
+| `/dev/shmem/mst2-eu-feat-viewkey` | the OK key on the steering wheel changes between the map with instructions and the map alone: `h` (also without a file) = hold OK, `d` = OK twice, `x` = off. Only with the iPhone connected. All keys that reach the radio are in `/dev/shmem/mst2-eu-keys.log`. |
+| `/dev/shmem/mst2-eu-night.clock` | only written by the HMI part: `0` = day, `1` = night, `-` = no valid clock (position of the sun for 52° N, 19° E, time zone of the car with EU summer time). |
+| `/dev/shmem/mst2-eu-map.lost` | only written by the CarPlay part: `1` = the iPhone sends no map picture in spite of six questions (the cluster then shows the factory map again), `0` = the picture is there. |
+| `/persistence/mst2-eu-drive.log`, `.1` | only written: record of the last drive and of the one before, at most 200 KB together. Written when the ignition goes off and at breaks, at most every 5 minutes and 6 times per start. The uninstall removes them. |
+| `/dev/shmem/mst2-eu-hmi-events.log` | only written: the events of the HMI part alone, up to 60000 bytes. |
+| `/dev/shmem/mst2-eu-menu-language` | language of the menu: `auto` (the one of the radio), `pl`, `en`, `de`. |
 | `/dev/shmem/mst2-eu-menu.off` | file present: the tile "CarPlay AID" is taken out of the main menu and not put back. |
 | `/persistence/mst2-eu-menu.conf` | the settings saved in the menu; they are put back into RAM when the user interface starts. The uninstall removes the file. |
 
 The menu writes only files in RAM (`/dev/shmem/mst2-eu-*`) and the one file above, never into the own folder under `/extbin`. After 5 errors the menu switches itself off, and so do title and cover art (own counter). The off switch on the SD card switches all three off.
+
+Exception: the button "Save logs to card" (page "Information") copies the files `mst2-eu-*` to `<card>/logi-z-menu/zapis-N` without a restart. When the card is read-only it tries `mount -uw` once; the menu shows the result. Not checked in a vehicle.
 
 ## Switches on the SD card (root of the card, not the subfolder)
 

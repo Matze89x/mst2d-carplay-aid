@@ -24,7 +24,8 @@
 #define DCC_CARPLAY_TEXT_SIZE 0x0009bea0u           /* size of the first LOAD segment of bin/CarPlay */
 #define DCC_CARPLAY_PLT_RESOLVER 0x00007684u        /* PLT0 of bin/CarPlay: what an unbound slot holds (relative to the image base) */
 
-/* why the check failed: 1 = no target or no libAirPlay base, 2 = SetNightMode not found, 3 = it is at another address (delta), 4 = its first two words differ
+/* why the check failed: 1 = no target or no libAirPlay base, 2 = SetNightMode not found, (3 = not used any more: the name was found at another address, `delta` says how far from the
+ * library's; AID2 build: that is the stub of the program and the library's own address is taken), 4 = its first two words differ
  * (word0/word1), 5 = the exported function of the program was not found, 6 = its first two words differ (word0/word1). 0 = ok. */
 struct dcc_night_resolve_info {
     uint32_t code;

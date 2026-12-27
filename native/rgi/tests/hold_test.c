@@ -52,7 +52,7 @@ static void state_zero(void){
         dcc_hold_init(&h);dcc_hold_message(&h,T(0),1,DCC_LIST_FULL);dcc_hold_message(&h,T(1000),0,DCC_LIST_ABSENT);
         ev=dcc_hold_message(&h,T(3000),1,DCC_LIST_FULL);CHECK(!(ev&(DCC_HOLD_ENDED|DCC_HOLD_HIDDEN|DCC_HOLD_FORGET))&&dcc_hold_active(&h));
         /* a state 0 that begins while hidden is not shown for 3 s either */
-        dcc_hold_init(&h);dcc_hold_message(&h,T(0),6,DCC_LIST_ABSENT);dcc_hold_message(&h,T(100),0,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h));
+        dcc_hold_init(&h);dcc_hold_message(&h,T(0),4,DCC_LIST_ABSENT);dcc_hold_message(&h,T(100),0,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h));
         /* the very first message of a session is a state 0: nothing to hold, nothing to forget */
         dcc_hold_init(&h);ev=dcc_hold_message(&h,T(0),0,DCC_LIST_ABSENT);CHECK(ev==0&&!dcc_hold_active(&h));CHECK(dcc_hold_tick(&h,T(40000))==0);
         /* state 0 after a flicker every 5 s (0 for 2 s, 1 for 3 s) never ends and never forgets */
@@ -66,13 +66,15 @@ static void other_states(void){
     unsigned k;
     for(k=0;k<3;k++){
         DccHold h;unsigned ev;base=bases[k];dcc_hold_init(&h);
-        /* 3, 4, 6: never shown, nothing forgotten, no matter how long */
+        /* 3, 4: never shown, nothing forgotten, no matter how long; 6 (on the way to the route): shown like 1 (AID2 build) */
         dcc_hold_message(&h,T(0),3,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h)&&h.known);
         dcc_hold_message(&h,T(100),4,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h));
-        dcc_hold_message(&h,T(200),6,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h));
+        dcc_hold_message(&h,T(150),6,DCC_LIST_ABSENT);CHECK(dcc_hold_active(&h));
+        dcc_hold_message(&h,T(200),4,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h));
         CHECK(dcc_hold_tick(&h,T(40000))==0&&h.known);
         ev=dcc_hold_message(&h,T(41000),1,DCC_LIST_FULL);CHECK(ev==DCC_HOLD_CHANGED&&dcc_hold_active(&h));
-        ev=dcc_hold_message(&h,T(42000),6,DCC_LIST_ABSENT);CHECK(ev==DCC_HOLD_CHANGED&&!dcc_hold_active(&h)&&h.known);   /* leaving 1 for 6 is no "hidden", no "ended" */
+        ev=dcc_hold_message(&h,T(41500),6,DCC_LIST_ABSENT);CHECK(ev==0&&dcc_hold_active(&h));
+        ev=dcc_hold_message(&h,T(42000),4,DCC_LIST_ABSENT);CHECK(ev==DCC_HOLD_CHANGED&&!dcc_hold_active(&h)&&h.known);   /* leaving 1 for 4 is no "hidden", no "ended" */
         /* 5 (reroute): kept for REROUTE_HOLD_MS after the LAST state 1 */
         dcc_hold_init(&h);dcc_hold_message(&h,T(0),5,DCC_LIST_ABSENT);CHECK(!dcc_hold_active(&h));   /* never a state 1: nothing to hold */
         dcc_hold_message(&h,T(1000),1,DCC_LIST_FULL);dcc_hold_message(&h,T(2000),1,DCC_LIST_FULL);

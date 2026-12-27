@@ -15,6 +15,9 @@ final class MenuService {
 
     static Hashtable read(String id) {
         Hashtable values = new Hashtable();
+        String[] fixed = {"identity.installed", "identity.hmi", "identity.skin"};
+        MenuInformation.Snapshot about = MenuInformation.read();
+        for (int i = 0; i < fixed.length; i++) if (about.value(fixed[i]) != null) values.put(fixed[i], about.value(fixed[i]));
         try {
             String[] pairs = mst2.eu.cluster.MenuBridge.status();
             for (int i = 0; i + 1 < pairs.length; i += 2) {

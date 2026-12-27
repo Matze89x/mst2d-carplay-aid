@@ -36,7 +36,7 @@
 #define DCC_CAR_PACKET 188u
 #define DCC_CAR_RING 4096u                   /* packets of the ring (power of two) */
 #define DCC_CAR_RING_MASK (DCC_CAR_RING - 1u)
-#define DCC_CAR_QUEUE_MAX 1536u              /* backlog limit at the OUTPUT: TAKEOVER is left (and the ring jumps to the newest key unit) when the output queue or the ring behind the next unit holds more, packets */
+#define DCC_CAR_QUEUE_MAX 1536u              /* backlog limit at the OUTPUT: TAKEOVER is left (and the ring jumps to the newest key unit) when the output queue holds more, packets (the ring: DCC_CAR_BEHIND_MAX) */
 #define DCC_CAR_RING_LIMIT DCC_CAR_RING      /* the producer refuses a unit only when it does not fit into the ring any more (beta.26: it used to refuse above DCC_CAR_QUEUE_MAX) */
 #define DCC_CAR_OUT_PACKETS (DCC_CAR_QUEUE_MAX + 64u)   /* capacity of the output queue */
 #define DCC_CAR_CHUNK_PACKETS 512u           /* packets per real write: 96256 bytes */
@@ -65,6 +65,18 @@
 #define DCC_CAR_GAP_MS 1000u                 /* a pause of the factory writes this long ends TAKEOVER */
 #define DCC_CAR_IDLE_MS 100000u              /* no ring packet consumed for this long ends TAKEOVER (unless the phone side has shown a sign of life since: dcc_car_note_alive) */
 #define DCC_CAR_PTS_BUMP_WINDOW 44999u       /* beta.25: a new TAKEOVER whose first time stamp would fall up to this far (0.5 s at 90 kHz) behind the last one sent before is moved up to just after it */
+/* AID2 build: the factory stream is not constant-rate, it carries as many packets as its own picture needs (car log: 420 to 1900 per second), and a quiet factory map leaves less room
+ * than the phone's picture takes (650 to 1000): the ring filled up, TAKEOVER was left every few seconds. With extra_on, packets of the phone are added behind a factory video packet
+ * while the ring holds more than DCC_CAR_EXTRA_LOW packets (one each), more than DCC_CAR_EXTRA_HIGH (four each) or more than DCC_CAR_EXTRA_FULL (eight each); at most DCC_CAR_EXTRA_MAX
+ * in DCC_CAR_EXTRA_WINDOW_MS (7 Mbit/s; it was 480 = 2.8 Mbit/s: too little for the bursts of 15 pictures per second, while the device itself never had anything waiting). */
+#define DCC_CAR_EXTRA_LOW 48u
+#define DCC_CAR_EXTRA_HIGH 256u
+#define DCC_CAR_EXTRA_FULL 1024u
+#define DCC_CAR_EXTRA_WINDOW_MS 256u
+#define DCC_CAR_EXTRA_MAX 1200u
+/* AID2 build: so much may wait in the ring behind the next unit before the carrier gives up and jumps to the newest key unit (it was DCC_CAR_QUEUE_MAX, which stays the limit of the output
+ * queue). 3000 packets are gone after about half a second with the extra packets; a jump is a picture that stands for 0.2 to 0.3 s. */
+#define DCC_CAR_BEHIND_MAX 3000u
 #define DCC_CAR_SKIP_MAX 64u                 /* stale units skipped per look at the ring */
 #define DCC_CAR_TRANS 16u
 
@@ -157,6 +169,7 @@ struct dcc_car_stats {
     uint32_t pts_bumps;             /* beta.25: TAKEOVERs whose time stamp offset was raised so that the first picture does not fall behind the last one sent before */
     /* phone path */
     uint32_t au_in, au_key, au_waiting, au_refused_full, au_refused_big, au_invalid, sps_found, sps_missing, cfg_gen, au_pk_max, au_bytes_kb;
+    uint32_t extra_made;            /* AID2 build: phone packets sent in addition to the factory's own */
     uint32_t alive_notes;           /* beta.25: signs of life of the phone side that are not pictures (a changed keepalive counter in the slot) */
     uint32_t sps_width, sps_height; /* beta.25: the size of the picture in the last SPS that could be read (after cropping; 0 = none yet): diagnosis only */
     uint32_t sps_unreadable;        /* beta.25: SPS that were found in a key frame but could not be read down to the cropping fields */
@@ -217,6 +230,7 @@ struct dcc_car {
     uint32_t factory_pts_have;
     uint32_t pcr_have, pcr_last_ms, idr_last_ms, idr_have, win_t0, win_units;
     uint32_t out_r, out_w;           /* byte offsets in out[] */
+    uint32_t extra_on, extra_ms, extra_n;   /* AID2 build: packets may be added (set by the controller after dcc_car_init), the window of the limit and what went out in it */
     struct dcc_car_stats stats;
     struct dcc_car_trans trans[DCC_CAR_TRANS];
 

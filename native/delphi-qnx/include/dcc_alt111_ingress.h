@@ -40,6 +40,9 @@ int dcc_alt111_ingress_poll(uint64_t now_ms);
 void dcc_alt111_ingress_stop(void);
 /* beta.19: why the last dcc_alt111_ingress_begin failed (bit mask, see alt111_ingress.c); 0 = it did not fail. */
 uint32_t dcc_alt111_ingress_last_error(void);
+/* AID2 build: the next key frame of the phone is written to this file as well (one picture, H.264 with start codes; the text must stay where it is). NULL = not any more. */
+void dcc_alt111_ingress_picture(const char *path);
+uint32_t dcc_alt111_ingress_pictures(void);      /* how many were written */
 
 /* Counters of the current process for the diagnosis (beta.15, see dcc_stage.h). Nothing here touches the stream. */
 struct dcc_alt111_stats {
