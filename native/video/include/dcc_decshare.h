@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "dcc_video_slot.h"
+#include "dcc_feed.h"
 
 /* The decoder as a program of its own (feed/ve_program.c, from beta.34). The video part inside the NavigationServer starts it, hands it the phone's
  * access units through a second latest-frame slot (DCC_DECIN_PATH, a struct dcc_video_slot) and takes the finished window pictures out of this
@@ -13,10 +14,10 @@
 #define DCC_DECIN_PATH "/dev/shmem/mst2_eu_dec_in"
 #endif
 #define DCC_DECSHARE_MAGIC 0x31434544u
-#define DCC_DECSHARE_VERSION 2u
-#define DCC_DECSHARE_WIDTH 800u
+#define DCC_DECSHARE_VERSION 3u
+#define DCC_DECSHARE_WIDTH 800u     /* the window used when the video part has not named one (width, height below) */
 #define DCC_DECSHARE_HEIGHT 480u
-#define DCC_DECSHARE_PIC (DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT * 3u / 2u)   /* NV12, rows of DCC_DECSHARE_WIDTH bytes */
+#define DCC_DECSHARE_PIC DCC_FEED_MAX_PIC   /* room for the larger of the two window pictures; NV12, rows of the window's width, no padding */
 
 /* AID2 build: the units for the decoder program stand in a short queue instead of a single slot, so two units that arrive close together are both decoded.
  * Unit number n (counted from 0 at every start of the program) lies in q[n % DCC_DECIN_UNITS]; in_count is raised after the unit is complete. */
@@ -43,6 +44,8 @@ struct dcc_decshare {
     volatile uint32_t neon;         /* 1 = the decoder in use runs the NEON routines */
     volatile uint32_t work_ms_sum, work_ms_max;   /* time for decoding and fitting one picture */
     volatile uint32_t in_count;     /* written by the video part: units put into the queue since this start of the program */
+    volatile uint32_t width, height;   /* written by the video part: the window of the cluster in this car (800 x 480 or 1010 x 376), may change once after the start */
+    volatile uint32_t pic_w[3], pic_h[3];   /* written by the program before a picture is named in ready: the window that picture was fitted to */
     uint8_t pic[3][DCC_DECSHARE_PIC];
 };
 

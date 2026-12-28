@@ -63,6 +63,19 @@ static inline void dcc_display_default(struct dcc_display *d)
     d->fps = 20u;
 }
 
+/* Both clusters in one package (beta.36): the numbers without a file follow the cluster of the car (dcc_aid.h). Kind 2 (10.25") gets the numbers driven in
+ * a Polo with that cluster, every other value (kind 1, or not known yet) the numbers driven with the 12.3" cluster. */
+static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
+{
+    if (kind == 2u) {
+        d->width = 1010u; d->height = 376u; d->mm_w = 244u; d->mm_h = 91u;
+        d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 10u;
+    } else {
+        d->width = 800u; d->height = 480u; d->mm_w = 193u; d->mm_h = 116u;
+        d->safe_x = 127u; d->safe_y = 52u; d->safe_w = 546u; d->safe_h = 346u; d->fps = 20u;
+    }
+}
+
 /* The numbers offered until beta.25 (what a file can set to get them back). */
 static inline void dcc_display_earlier(struct dcc_display *d)
 {

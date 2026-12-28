@@ -49,35 +49,40 @@ static uint32_t now_ms(void)
 static int leave(struct dcc_decshare *share, const struct dcc_i420_source *src)
 {
     struct dcc_nv12_target t;
-    size_t i, n = (size_t)DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT;
+    uint32_t W = share->width, H = share->height;      /* the window of this car's cluster, named by the video part */
+    size_t i, n;
     int idx;
+    if (!((W == 800u && H == 480u) || (W == 1010u && H == 376u))) { W = DCC_DECSHARE_WIDTH; H = DCC_DECSHARE_HEIGHT; }
+    n = (size_t)W * H;
     for (idx = 0; idx < 3; ++idx) if (idx != share->ready && idx != share->reading && idx != share->held) break;
     if (idx == 3) return 0;
-    if (src->full && src->width == DCC_DECSHARE_WIDTH && src->height == DCC_DECSHARE_HEIGHT) {      /* AID2 build: the usual case, in one go */
+    if (src->full && src->width == W && src->height == H) {      /* AID2 build: the usual case, in one go */
         uint8_t *to = share->pic[idx];
         const int neon = dcc_dec_neon();
         uint32_t y, x;
-        for (y = 0; y < DCC_DECSHARE_HEIGHT; ++y, to += DCC_DECSHARE_WIDTH) {
+        for (y = 0; y < H; ++y, to += W) {
             const uint8_t *from = src->y + (size_t)y * src->y_stride;
-            if (neon) dcc_limit_y(to, from, DCC_DECSHARE_WIDTH, limit_y);
-            else for (x = 0; x < DCC_DECSHARE_WIDTH; ++x) to[x] = limit_y[from[x]];
+            if (neon) dcc_limit_y(to, from, W, limit_y);
+            else for (x = 0; x < W; ++x) to[x] = limit_y[from[x]];
         }
-        for (y = 0; y < DCC_DECSHARE_HEIGHT / 2u; ++y, to += DCC_DECSHARE_WIDTH) {
+        for (y = 0; y < H / 2u; ++y, to += W) {
             const uint8_t *u = src->u + (size_t)y * src->u_stride, *v = src->v + (size_t)y * src->v_stride;
-            if (neon) dcc_limit_uv(to, u, v, DCC_DECSHARE_WIDTH / 2u, limit_c);
-            else for (x = 0; x < DCC_DECSHARE_WIDTH / 2u; ++x) { to[2u * x] = limit_c[u[x]]; to[2u * x + 1u] = limit_c[v[x]]; }
+            if (neon) dcc_limit_uv(to, u, v, W / 2u, limit_c);
+            else for (x = 0; x < W / 2u; ++x) { to[2u * x] = limit_c[u[x]]; to[2u * x + 1u] = limit_c[v[x]]; }
         }
+        share->pic_w[idx] = W; share->pic_h[idx] = H;
         __sync_synchronize();
         share->ready = idx;
         ++share->published;
         return 1;
     }
-    t.data = share->pic[idx]; t.stride = DCC_DECSHARE_WIDTH; t.buffer_rows = DCC_DECSHARE_HEIGHT; t.width = DCC_DECSHARE_WIDTH; t.height = DCC_DECSHARE_HEIGHT;
+    t.data = share->pic[idx]; t.stride = W; t.buffer_rows = H; t.width = W; t.height = H;
     if (dcc_nv12_fit(&t, src) != 0) return 0;
     if (src->full) {          /* an iPhone sends full range, the cluster is coded for limited range */
         for (i = 0; i < n; ++i) share->pic[idx][i] = limit_y[share->pic[idx][i]];
         for (i = n; i < n + n / 2u; ++i) share->pic[idx][i] = limit_c[share->pic[idx][i]];
     }
+    share->pic_w[idx] = W; share->pic_h[idx] = H;
     __sync_synchronize();
     share->ready = idx;
     ++share->published;

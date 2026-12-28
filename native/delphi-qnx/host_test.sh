@@ -111,6 +111,9 @@ ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -o "$OUT.vemem" "$HERE/feed
 "$OUT.vemem"
 ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -DDCC_VEFEED_HOST -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.vefeed_range" "$HERE/src/ve_feed.c" "$HERE/../video/src/dcc_nv12.c" "$HERE/test/vefeed_range_host.c"
 "$OUT.vefeed_range"
+# both clusters in one package (beta.36): the encoder buffer names the cluster, the window follows, a picture for the other window is never shown
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -DDCC_VEFEED_HOST -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.window" "$HERE/src/ve_feed.c" "$HERE/../video/src/dcc_nv12.c" "$HERE/test/window_host.c"
+"$OUT.window"
 # the decoder program with a stand-in decoder: units in through the slot, window pictures out through the shared block, and its ways to end
 ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -pthread -Dmain=program_main "-Ddelay(ms)=usleep((ms) * 1000)" \
   "-DDCC_DECSHARE_PATH=\"$OUT.decshare\"" "-DDCC_DECIN_PATH=\"$OUT.decin\"" -I"$HERE/../video/include" -c -o "$OUT.veprogram.o" "$HERE/feed/ve_program.c"

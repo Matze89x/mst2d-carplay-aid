@@ -17,6 +17,7 @@ void dcc_vefeed_alive(uint32_t now){(void)now;}
 void dcc_vefeed_test(int on){(void)on;}
 void dcc_vefeed_options(int prescale,uint32_t limit){(void)prescale;(void)limit;}
 void dcc_vefeed_share(struct dcc_decshare *b){(void)b;}
+void dcc_vefeed_window(uint32_t kind){(void)kind;}
 void dcc_vefeed_publish(const struct dcc_i420_source *s,uint32_t now){(void)s;(void)now;}
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void){return &fk_ve;}
 int dcc_dec_open(void){return 0;}

@@ -105,7 +105,7 @@ final class MenuCatalog {
         {"choice.10", "10", "10", "10"},
         {"choice.12", "12", "12", "12"},
         {"choice.15", "15", "15", "15"},
-        {"choice.20", "20 (Normal)", "20 (normal)", "20 (normalnie)"},
+        {"choice.20", "20", "20", "20"},
         {"setting.cluster", "CarPlay im Kombi anbieten", "Offer CarPlay to the cluster", "CarPlay w zegarach"},
         {"setting.view", "Kartenausschnitt", "Map view", "Wycinek mapy"},
         {"choice.w", "Normal", "Normal", "Normalny"},

@@ -422,12 +422,10 @@ t_have MountPathSync && MountPathSync "$APP_ROOT"
 # the removal of the journals in /persistence should also arrive when the radio loses power right afterwards (errors are swallowed)
 t_have MountPathSync && [ -d "$PERSIST_DIR" ] && MountPathSync "$PERSIST_DIR" >/dev/null 2>&1
 
-# Voreinstellungen fuer das 12,3-Zoll-Kombi (beta.29), nur wenn der Besitzer keine eigene Datei hat; ein Fehler hier bricht nichts ab.
+# Voreinstellungen (beta.29), nur wenn der Besitzer keine eigene Datei hat; ein Fehler hier bricht nichts ab.
 #   cards.mode = m: das iPhone zeichnet die Karte, das HMI veroeffentlicht die Fuehrungsdaten (Pfeile) selbst.
-#   display.conf: dem iPhone wird die Bildgroesse des Kombis angeboten (800 x 480), kein Zuschnitt noetig.
-# Defaults for the 12.3 inch cluster (beta.29), only when the owner has no file of their own; a failure here aborts nothing.
+# Defaults (beta.29), only when the owner has no file of their own; a failure here aborts nothing.
 #   cards.mode = m: the iPhone draws the map, the HMI publishes the guidance data (arrows) itself.
-#   display.conf: the phone is offered the picture size of the cluster (800 x 480), no cropping needed.
 if [ ! -f "$INSTALL_DIR/cards.mode" ]; then
     echo m > "$INSTALL_DIR/cards.mode" && echo "Voreinstellung geschrieben / default written: cards.mode = m"
 fi
@@ -435,9 +433,23 @@ fi
 [ -f "$INSTALL_DIR/eta.mode" ] || echo 0 > "$INSTALL_DIR/eta.mode"
 [ -f "$INSTALL_DIR/speedlimit.mode" ] || echo 0 > "$INSTALL_DIR/speedlimit.mode"
 [ -f "$INSTALL_DIR/layout.mode" ] || echo t > "$INSTALL_DIR/layout.mode"
-if [ ! -f "$INSTALL_DIR/display.conf" ]; then
-    { echo width=800; echo height=480; echo mm_w=193; echo mm_h=116; echo safe_x=127; echo safe_y=52; echo safe_w=546; echo safe_h=346; echo fps=20; } > "$INSTALL_DIR/display.conf" \
-        && echo "Voreinstellung geschrieben / default written: display.conf = 800 x 480"
+# beta.36, beide Kombis in einem Paket: es wird keine display.conf mehr vorbelegt. Ohne Datei waehlt die Erweiterung die Werte nach dem Kombi des
+# Fahrzeugs (12,3 Zoll: 800 x 480; 10,25 Zoll: 1010 x 376), erkannt an der Puffergroesse des Werks-Encoders. Eine Datei, die genau einer frueheren
+# Voreinstellung entspricht, wird entfernt (sonst wuerde sie die Erkennung ueberstimmen); eine selbst geaenderte Datei bleibt und gilt weiter.
+# beta.36, both clusters in one package: no display.conf is written by default any more. Without a file the mod picks the numbers for the cluster of
+# the car (12.3 inch: 800 x 480; 10.25 inch: 1010 x 376), recognised by the buffer size of the factory encoder. A file that equals an earlier default
+# exactly is removed (it would overrule the recognition); a file the owner changed stays and keeps deciding.
+if [ -f "$INSTALL_DIR/display.conf" ]; then
+    display_now="$(cat "$INSTALL_DIR/display.conf" 2>/dev/null)"
+    for display_known in \
+        "width=800 height=480 mm_w=193 mm_h=116 safe_x=127 safe_y=52 safe_w=546 safe_h=346 fps=20" \
+        "width=1010 height=376 mm_w=244 mm_h=91 safe_x=0 safe_y=38 safe_w=1010 safe_h=298 fps=10" \
+        "width=1010 height=376 mm_w=244 mm_h=91 safe_x=0 safe_y=38 safe_w=1010 safe_h=262 fps=10"; do
+        if [ "$display_now" = "$(for v in $display_known; do echo "$v"; done)" ]; then
+            rm -f "$INSTALL_DIR/display.conf" && echo "Fruehere Voreinstellung entfernt / earlier default removed: display.conf (die Werte folgen jetzt dem Kombi / the numbers now follow the cluster)"
+            break
+        fi
+    done
 fi
 t_sync
 

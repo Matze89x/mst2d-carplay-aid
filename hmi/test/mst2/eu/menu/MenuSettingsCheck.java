@@ -105,6 +105,20 @@ public final class MenuSettingsCheck {
         s.set("settings.layout","t");ok(s.requestApply()&&!s.takeReconnect(),"and back");
         s.set("settings.arrows","false");ok(s.requestApply()&&!s.takeReconnect(),"arrows are not a matter of the phone");s.set("settings.arrows","true");s.requestApply();s.takeReconnect();
         ok(MenuSettings.display("w","20").indexOf("width=800\nheight=480\nmm_w=193\nmm_h=116\nsafe_x=127\nsafe_y=52\nsafe_w=546\nsafe_h=346\n")>0&&MenuSettings.display("v","20").indexOf("safe_w=546\n")>0&&MenuSettings.display("k","20").indexOf("safe_x=270\nsafe_y=52\nsafe_w=260\n")>0,"the views keep the window of the 12.3 inch cluster");
+        // both clusters in one package: the numbers follow the kind the video part wrote
+        {
+            String[] real=MenuSettings.aidFiles;
+            File now=new File(ram,"aid-now"),kept=new File(ram,"aid-kept");
+            MenuSettings.aidFiles=new String[]{now.getPath(),kept.getPath()};
+            ok(MenuSettings.aid()==1&&"20".equals(MenuSettings.rate()),"no file: the 12.3 inch cluster");
+            java.io.FileOutputStream o=new java.io.FileOutputStream(kept);o.write('2');o.close();
+            ok(MenuSettings.aid()==2&&"10".equals(MenuSettings.rate()),"kept from before: the 10.25 inch cluster, 10 pictures");
+            ok(MenuSettings.display("w","10").indexOf("width=1010\nheight=376\nmm_w=244\nmm_h=91\nsafe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\nfps=10")>0,"its numbers");
+            ok(MenuSettings.display("z","12").indexOf("mm_w=317\nmm_h=118\nsafe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\nfps=12")>0,"more map and centred for it");
+            o=new java.io.FileOutputStream(now);o.write('1');o.write('\n');o.close();
+            ok(MenuSettings.aid()==1&&MenuSettings.display("w","20").indexOf("width=800\n")>0,"what was recognised now wins over what was kept");
+            now.delete();kept.delete();MenuSettings.aidFiles=real;
+        }
         // the key of the steering wheel changes the same setting as the menu, and it is kept
         File cards=new File(ram,"mst2-eu-cards.mode"),eta=new File(ram,"mst2-eu-eta.mode");
         s.set("settings.map_view","c");s.set("settings.eta","true");s.set("settings.layout","l");s.requestApply();

@@ -35,6 +35,9 @@ static ve_encode_fn real_ve_encode;
 static uint32_t (*clock_fn)(void);
 static struct dcc_vefeed_stats stats;
 static volatile int feed_on;
+/* The window of the cluster in this car (dcc_feed.h): it starts with what the video part names (the kind seen at an earlier start, else the 12.3" one) and
+ * follows the size of the encoder's input buffer as soon as a known one is seen. Written by the encoder thread only. */
+static struct dcc_feed_window win = { 1u, DCC_FEED_WIDTH, DCC_FEED_HEIGHT, DCC_FEED_WIDTH };
 
 /* Three picture buffers: the decoder side writes one that is neither the newest nor the one being read, so the hook never sees a half-written picture. */
 static uint8_t pic[3][PIC_BYTES];
@@ -141,6 +144,8 @@ static void try_put_share(uint32_t *req, struct dcc_decshare *s)
     if (idx < 0 || idx > 2) idx = -1;
     verdict = dcc_feed_decide(feed_on, idx >= 0, fresh(share_ms), now, req[2], &stride);
     if (!clock_fn || !now) verdict = feed_on ? DCC_FEED_PASS_OLD : DCC_FEED_PASS_OFF;
+    /* a picture fitted to the other window (only right after the cluster was recognised): the factory map stays until the next picture */
+    if (verdict == DCC_FEED_PUT && (s->pic_w[idx] != win.width || s->pic_h[idx] != win.height)) verdict = DCC_FEED_PASS_GEOMETRY;
     switch (verdict) {
     case DCC_FEED_PASS_OFF: ++stats.pass_off; break;
     case DCC_FEED_PASS_NO_PICTURE: ++stats.pass_no_picture; break;
@@ -148,12 +153,28 @@ static void try_put_share(uint32_t *req, struct dcc_decshare *s)
     case DCC_FEED_PASS_GEOMETRY: ++stats.pass_geometry; break;
     case DCC_FEED_PUT: {
         uint8_t *to = BUFFER_POINTER(req[1]);
-        for (y = 0; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, s->pic[idx] + (size_t)y * DCC_FEED_WIDTH, DCC_FEED_WIDTH);
+        for (y = 0; y < win.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, s->pic[idx] + (size_t)y * win.width, win.width);
         ++stats.put; ++stats.put_fitted; ++stats.put_extern; s->held = idx;
         gap(now, idx);
         break; }
     }
     s->reading = -1;
+}
+
+/* The size of the encoder's input buffer names the cluster. A change (at most once after a start, when the kind kept from before was the other one, or
+ * none was kept) is passed on to the decoder program; pictures fitted to the other window are not shown. */
+static void window_look(uint32_t bytes)
+{
+    struct dcc_feed_window seen;
+    int known = dcc_feed_window(bytes, &seen);
+    struct dcc_decshare *ext = share;
+    if (!stats.first_bytes) { stats.first_bytes = bytes; stats.first_stride = known ? seen.stride : 0u; }
+    if (!known) return;
+    stats.window_kind = seen.kind;
+    if (seen.kind == win.kind) return;
+    win = seen;
+    ++stats.window_changes;
+    if (ext) { ext->width = seen.width; ext->height = seen.height; __sync_synchronize(); }
 }
 
 static void try_put(uint32_t *req)
@@ -162,7 +183,7 @@ static void try_put(uint32_t *req)
     int idx = ready;
     enum dcc_feed_verdict verdict;
     struct dcc_decshare *ext = share;
-    if (!stats.first_bytes) { stats.first_bytes = req[2]; stats.first_stride = dcc_feed_stride(req[2], DCC_FEED_HEIGHT); }
+    window_look(req[2]);
     if (ext) { try_put_share(req, ext); return; }
     /* limit used up: the picture already on show is handed over again (it costs the encoder next to nothing), the newer one waits */
     if (idx >= 0 && held >= 0 && held != idx && !room(now)) { idx = held; ++stats.held; last_put_new = 0; }
@@ -184,12 +205,13 @@ static void try_put(uint32_t *req)
         uint32_t w = pic_w[idx], h = pic_h[idx], y;
         if (pic_fitted[idx]) {
             uint8_t *to = BUFFER_POINTER(req[1]);
-            for (y = 0; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, pic[idx] + (size_t)y * DCC_FEED_WIDTH, DCC_FEED_WIDTH);
+            if (w != win.width || h != win.height) { ++stats.pass_geometry; break; }   /* fitted to the other window: wait for the next picture */
+            for (y = 0; y < win.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, pic[idx] + (size_t)y * win.width, win.width);
             ++stats.put; ++stats.put_fitted; held = idx;
             gap(now, idx);
             break;
         }
-        t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = DCC_FEED_HEIGHT; t.width = DCC_FEED_WIDTH; t.height = DCC_FEED_HEIGHT;
+        t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = win.height; t.width = win.width; t.height = win.height;
         s.y = pic[idx]; s.u = pic[idx] + (size_t)w * h; s.v = s.u + (size_t)(w / 2u) * (h / 2u);
         s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h; s.full = 0;
         if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; gap(now, idx); } else ++stats.pass_geometry;
@@ -204,23 +226,25 @@ static volatile int test_on;
 static int put_test(uint32_t *req)
 {
     static const uint8_t bar[8][3] = { {235, 128, 128}, {210, 16, 146}, {170, 166, 16}, {145, 54, 34}, {106, 202, 222}, {81, 90, 240}, {41, 240, 110}, {16, 128, 128} };
-    static uint8_t luma[DCC_FEED_WIDTH], chroma[DCC_FEED_WIDTH];
+    static uint8_t luma[DCC_FEED_MAX_WIDTH], chroma[DCC_FEED_MAX_WIDTH];
     static uint32_t at;
-    uint32_t stride = dcc_feed_stride(req[2], DCC_FEED_HEIGHT), x, y, b = 0, edge = DCC_FEED_WIDTH / 8u;
+    struct dcc_feed_window w;
+    uint32_t stride, x, y, b = 0, edge;
     uint8_t *to;
-    if (!stats.first_bytes) { stats.first_bytes = req[2]; stats.first_stride = stride; }
-    if (!stride) return 0;
-    for (x = 0; x < DCC_FEED_WIDTH; x += 2u) {
+    window_look(req[2]);
+    if (!dcc_feed_window(req[2], &w)) return 0;
+    stride = w.stride; edge = w.width / 8u;
+    for (x = 0; x < w.width; x += 2u) {
         const uint8_t *c;
-        if (x >= edge && b < 7u) { ++b; edge += DCC_FEED_WIDTH / 8u; }
+        if (x >= edge && b < 7u) { ++b; edge += w.width / 8u; }
         c = x - at < 16u ? bar[0] : bar[b];
         luma[x] = c[0]; luma[x + 1u] = c[0]; chroma[x] = c[1]; chroma[x + 1u] = c[2];
     }
     at += 8u;
-    if (at + 16u > DCC_FEED_WIDTH) at = 0;
+    if (at + 16u > w.width) at = 0;
     to = BUFFER_POINTER(req[1]);
-    for (y = 0; y < DCC_FEED_HEIGHT; ++y) memcpy(to + (size_t)y * stride, luma, DCC_FEED_WIDTH);
-    for (; y < DCC_FEED_HEIGHT * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, chroma, DCC_FEED_WIDTH);
+    for (y = 0; y < w.height; ++y) memcpy(to + (size_t)y * stride, luma, w.width);
+    for (; y < w.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, chroma, w.width);
     ++stats.put_test;
     return 1;
 }
@@ -263,7 +287,13 @@ void dcc_vefeed_enable(int on) { feed_on = on; if (!on) held = -1; }
 void dcc_vefeed_test(int on) { test_on = on; }
 void dcc_vefeed_alive(uint32_t now_ms) { alive_ms = now_ms; }
 /* NULL = the decoder inside this process (pic[]); otherwise the shared block of the decoder program. Set by the video part's worker only. */
-void dcc_vefeed_share(struct dcc_decshare *block) { share = block; share_seen = block ? block->published : 0u; share_ms = 0u; }
+void dcc_vefeed_share(struct dcc_decshare *block)
+{
+    if (block) { block->width = win.width; block->height = win.height; }
+    share = block; share_seen = block ? block->published : 0u; share_ms = 0u;
+}
+/* The kind of cluster seen at an earlier start (1 or 2; anything else = the 12.3" one). Called once, before the hook is installed. */
+void dcc_vefeed_window(uint32_t kind) { dcc_feed_window_of(kind, &win); }
 void dcc_vefeed_options(int prescale, uint32_t limit_kbit)
 {
     opt_prescale = prescale ? 1 : 0;
@@ -285,15 +315,16 @@ void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
     if (opt_prescale) {
         /* fitted here, on the decoder's thread: the encoder thread of the factory then only copies 800 x 480 */
         struct dcc_nv12_target t;
-        size_t i, n = (size_t)DCC_FEED_WIDTH * DCC_FEED_HEIGHT;
-        t.data = pic[idx]; t.stride = DCC_FEED_WIDTH; t.buffer_rows = DCC_FEED_HEIGHT; t.width = DCC_FEED_WIDTH; t.height = DCC_FEED_HEIGHT;
+        const uint32_t ww = win.width, wh = win.height;      /* one reading: the encoder thread may change the window meanwhile */
+        size_t i, n = (size_t)ww * wh;
+        t.data = pic[idx]; t.stride = ww; t.buffer_rows = wh; t.width = ww; t.height = wh;
         if (dcc_nv12_fit(&t, source) != 0) return;
         if (source->full) {
             if (!limit_ready) limit_tables();
             for (i = 0; i < n; ++i) pic[idx][i] = limit_y[pic[idx][i]];
             for (i = n; i < n + n / 2u; ++i) pic[idx][i] = limit_c[pic[idx][i]];
         }
-        pic_fitted[idx] = 1; pic_w[idx] = DCC_FEED_WIDTH; pic_h[idx] = DCC_FEED_HEIGHT;
+        pic_fitted[idx] = 1; pic_w[idx] = ww; pic_h[idx] = wh;
         pic_ms = now_ms;
         __sync_synchronize();
         ready = idx;

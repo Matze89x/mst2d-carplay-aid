@@ -30,7 +30,20 @@ public final class MenuSettings {
     private static final String[] VIEWS = {"w", "k", "v", "z"};
     /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". */
     private static final String[] RATES = {"10", "12", "15", "20"};
-    static final String RATE = "20";      // the installed file says the same
+    static final String RATE = "20";      // the rate without a file for the 12.3" cluster; the 10.25" one has 10 (rate())
+    /* Which cluster the car has, written by the video part once the factory encoder has run (dcc_aid.h): "1" = 12.3", "2" = 10.25". The first file that
+     * holds a digit decides; none = not known yet, treated as the 12.3" one (the same rule as in the CarPlay part). */
+    static String[] aidFiles = {"/dev/shmem/mst2-eu-aid", "/persistence/mst2-eu-aid"};
+    static int aid() {
+        for (int i = 0; i < aidFiles.length; i++) {
+            String text = head(new File(aidFiles[i]));
+            if ("1".equals(text)) return 1;
+            if ("2".equals(text)) return 2;
+        }
+        return 1;
+    }
+    /** Pictures per second that apply without a file, for the cluster of this car. */
+    static String rate() { return aid() == 2 ? "10" : RATE; }
     /* Long texts in the cluster: their parts in turn, or one line. */
     private static final String[] LONG_TEXTS = {"a", "e"};
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the
@@ -158,12 +171,15 @@ public final class MenuSettings {
         }
         String value = meaning(row, head(ram(row)));
         if (value == null && ((Boolean) row[6]).booleanValue()) value = meaning(row, head(new File(fixedDir, (String) row[1])));
-        return value == null ? (String) row[5] : value;
+        return value == null ? (kind(row) == FPS ? rate() : (String) row[5]) : value;
     }
 
-    /** The display file for a view and a rate. */
+    /** The display file for a view and a rate, for the cluster of this car. */
     static String display(String value, String rate) {
         boolean middle = "k".equals(value) || "z".equals(value), more = "v".equals(value) || "z".equals(value);
+        if (aid() == 2)      // 10.25" cluster (AID 2): the numbers of the fork that was driven with it
+            return "# view=" + value + " fps=" + rate + "\nwidth=1010\nheight=376\n" + (more ? "mm_w=317\nmm_h=118\n" : "mm_w=244\nmm_h=91\n")
+                + (middle ? "safe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\n" : "safe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\n") + "fps=" + rate;
         // 12.3" cluster (AID 1): window 800 x 480, 193 x 116 mm, the part of it that is seen 127/52/546/346. "more" and "middle" are computed from that, not tried in a car.
         return "# view=" + value + " fps=" + rate + "\nwidth=800\nheight=480\n" + (more ? "mm_w=251\nmm_h=151\n" : "mm_w=193\nmm_h=116\n")
             + (middle ? "safe_x=270\nsafe_y=52\nsafe_w=260\nsafe_h=346\n" : "safe_x=127\nsafe_y=52\nsafe_w=546\nsafe_h=346\n") + "fps=" + rate;
@@ -231,7 +247,7 @@ public final class MenuSettings {
         }
         if (kind(row) == VIEW || kind(row) == FPS) {      // two rows, one file: the other value is what the file says now
             String view = kind(row) == VIEW ? value : effective(row("settings.view")), rate = kind(row) == FPS ? value : effective(row("settings.fps"));
-            if (!"w".equals(view) || !RATE.equals(rate)) write(file, display(view, rate) + "\n");
+            if (!"w".equals(view) || !rate().equals(rate)) write(file, display(view, rate) + "\n");
             else if (file.exists() && !file.delete()) throw new Exception("cannot remove " + file.getName());
             return;
         }

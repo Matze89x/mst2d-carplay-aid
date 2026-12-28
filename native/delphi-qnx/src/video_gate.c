@@ -2,6 +2,7 @@
 #ifdef DCC_FEED
 #include "dcc_phase.h"
 #include "dcc_vefeed.h"
+#include "dcc_aid.h"
 #include "dcc_feed.h"
 #include "dcc_decshare.h"
 int dcc_dec_open(void);
@@ -637,6 +638,7 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_published", dcc_vefeed_get_stats()->published); ITEM("feed_encode_calls", dcc_vefeed_get_stats()->calls); ITEM("feed_put", dcc_vefeed_get_stats()->put);
     ITEM("feed_pass_off", dcc_vefeed_get_stats()->pass_off); ITEM("feed_pass_no_picture", dcc_vefeed_get_stats()->pass_no_picture);
     ITEM("feed_pass_old", dcc_vefeed_get_stats()->pass_old); ITEM("feed_pass_geometry", dcc_vefeed_get_stats()->pass_geometry);
+    ITEM("feed_window_kind", dcc_vefeed_get_stats()->window_kind); ITEM("feed_window_changes", dcc_vefeed_get_stats()->window_changes);
     ITEM("feed_buffer_bytes", dcc_vefeed_get_stats()->first_bytes); ITEM("feed_buffer_stride", dcc_vefeed_get_stats()->first_stride);
     ITEM("feed_prescale", dcc_vefeed_get_stats()->prescale); ITEM("feed_put_fitted", dcc_vefeed_get_stats()->put_fitted);
     ITEM("feed_limit_kbit", dcc_vefeed_get_stats()->limit_kbit); ITEM("feed_held", dcc_vefeed_get_stats()->held);
@@ -1231,8 +1233,18 @@ static void ext_service(uint32_t now)
  * the decoder inside this process when the program cannot be kept alive. */
 static void feed_look(uint32_t now)
 {
+    static uint32_t aid_told;
+    uint32_t aid;
     if (sw_looked_ms && (uint32_t)(now - sw_looked_ms) < 1000u) return;
     sw_looked_ms = now ? now : 1u;
+    /* the cluster named by the encoder buffer: written once for the other parts and kept for the next start */
+    aid = dcc_vefeed_get_stats()->window_kind;
+    if (aid && aid != aid_told) {
+        aid_told = aid;
+        dcc_aid_write_file(DCC_AID_RAM, aid);
+        if (dcc_aid_read_file(DCC_AID_KEEP) != aid) dcc_aid_write_file(DCC_AID_KEEP, aid);
+        gate_event("cluster recognised by the encoder buffer (1 = 12.3 inch 800x480, 2 = 10.25 inch 1010x376)", 1, aid);
+    }
     if (!sw_extern) { sw_extern = 1; gate_event("decoder program wanted (1) or not (0)", 1, 1u); }
     sw_prescale = 1; sw_limit = 0;
     dcc_vefeed_options(sw_prescale, sw_limit);
@@ -1675,6 +1687,7 @@ void dcc_video_gate_init(void)
     guarded = dcc_guard_start("gate");
     clock_ok = now_ms() != 0;
 #ifdef DCC_FEED
+    dcc_vefeed_window(dcc_aid_read_file(DCC_AID_KEEP));   /* the cluster seen at an earlier start; without one the 12.3" window until the encoder runs */
     if (guarded && clock_ok) st_feed_hooked = dcc_vefeed_install(now_ms) == 0;
 #endif
     dcc_car_init(&car);

@@ -6,6 +6,32 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.36 – 2026-12-28 – beide Kombis in einem Paket (AID 1 und AID 2) / both clusters in one package (AID 1 and AID 2)
+
+**Nur am Rechner geprüft, in keinem Auto gelaufen.**
+
+- **Erkennung:** Der Videoteil erkennt das Kombi an der Größe des Eingabepuffers des Werks-Encoders: 576.000 Byte = 12,3 Zoll (AID 1, Fenster 800×480), 577.536 Byte = 10,25 Zoll (AID 2, Fenster 1010×376 in Zeilen zu 1024 Byte). Beide Größen sind in Autos gemessen (Issue 7 und unsere Fahrt mit beta.28). Bei jeder anderen Größe wird nichts geschrieben, die Werkskarte bleibt.
+- **Fenster zur Laufzeit:** Decoder-Programm und Videoteil arbeiten mit dem erkannten Fenster. Jedes fertige Bild trägt die Größe, für die es eingepasst wurde; ein Bild für das andere Fenster wird nie gezeigt (das kommt höchstens einmal direkt nach der ersten Erkennung vor).
+- **Gemerkt:** Das Ergebnis steht in `/dev/shmem/mst2-eu-aid` und bleibt in `/persistence/mst2-eu-aid` (eine Ziffer, 1 oder 2). Der nächste Start beginnt damit gleich richtig. Die Deinstallation entfernt die Datei.
+- **Bildgröße fürs Telefon:** Ohne eigene `display.conf` bietet der CarPlay-Teil dem Telefon die Werte des erkannten Kombis an (12,3 Zoll: 800×480, 20 Bilder/s; 10,25 Zoll: 1010×376, 10 Bilder/s, die im Polo gefahrenen Werte). Der Installer schreibt deshalb keine `display.conf` mehr vor und entfernt eine, die genau einer früheren Voreinstellung entspricht. Eine selbst geänderte Datei bleibt und gilt.
+- **Menü:** „Ansicht" und „Bilder pro Sekunde" schreiben die Werte des erkannten Kombis.
+- **Vor der ersten Erkennung** (Neuinstallation, bis die Karte einmal im Kombi lief) gilt das 12,3-Zoll-Fenster. In einem Auto mit 10,25-Zoll-Kombi ist das Bild der ersten Verbindung deshalb eingepasst statt genau passend; ab der nächsten Verbindung stimmt es.
+- **Neue Zähler:** `feed_window_kind` (0 = noch nichts erkannt, 1, 2), `feed_window_changes`, `display_cluster_kind`.
+- **README:** Liste der geeigneten Radios und Kombis neu geschrieben.
+- **Test korrigiert:** `native/video/tests/feed_test.c` prüfte in beta.35 noch die Puffergröße des 10,25-Zoll-Kombis und schlug fehl (gemeldet von @Hates1209 in Issue 7). Er prüft jetzt beide Größen. Der Fehler lag nur im Test, nicht im Programm.
+
+**Checked on a computer only, not run in any car.**
+
+- **Recognition:** the video part recognises the cluster by the size of the factory encoder's input buffer: 576,000 bytes = 12.3 inch (AID 1, window 800×480), 577,536 bytes = 10.25 inch (AID 2, window 1010×376 in rows of 1024 bytes). Both sizes were measured in cars (issue 7 and our drive with beta.28). With any other size nothing is written and the factory map stays.
+- **Window at run time:** the decoder program and the video part work with the recognised window. Every finished picture carries the size it was fitted to; a picture for the other window is never shown (this can happen once at most, right after the first recognition).
+- **Kept:** the result is in `/dev/shmem/mst2-eu-aid` and stays in `/persistence/mst2-eu-aid` (one digit, 1 or 2). The next start begins right. The uninstaller removes the file.
+- **Picture size for the phone:** without a `display.conf` of the owner the CarPlay part offers the phone the numbers of the recognised cluster (12.3 inch: 800×480, 20 pictures/s; 10.25 inch: 1010×376, 10 pictures/s, the numbers driven in the Polo). The installer therefore no longer writes a `display.conf` and removes one that equals an earlier default exactly. A file the owner changed stays and decides.
+- **Menu:** "View" and "Pictures per second" write the numbers of the recognised cluster.
+- **Before the first recognition** (fresh installation, until the map has run in the cluster once) the 12.3 inch window applies. In a car with the 10.25 inch cluster the picture of the first connection is therefore fitted instead of exact; from the next connection on it is right.
+- **New counters:** `feed_window_kind` (0 = nothing recognised yet, 1, 2), `feed_window_changes`, `display_cluster_kind`.
+- **README:** the list of suitable radios and clusters is rewritten.
+- **Test corrected:** `native/video/tests/feed_test.c` still checked the buffer size of the 10.25 inch cluster in beta.35 and failed (reported by @Hates1209 in issue 7). It now checks both sizes. The fault was in the test only, not in the program.
+
 ## beta.35 – 2026-12-28 – eine Fassung: der im Auto erprobte Stand, Pfeil-Startpfad als Standard / one version: the state that drove in cars, arrow start path as default
 
 **Deutsch:** Diese Fassung ist am Rechner gebaut und geprüft. Im Auto gelaufen ist **nicht dieses Paket**, sondern der Quelltext, aus dem es besteht: in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), Stand `784a7e9`) und, mit dem Fenster 800×480, in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). Im Auto des Projekteigners (`5NA 920 791 B`) ist beta.35 noch nicht gelaufen.

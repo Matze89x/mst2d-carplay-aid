@@ -95,6 +95,17 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 Zum Ausprobieren über Telnet zum Beispiel: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (wirkt beim nächsten Auffrischen, etwa alle 2 s) oder `: > /dev/shmem/mst2-eu-carrier.off`.
 Nach dem nächsten Einschalten ist alles wieder wie vorher.
 
+## Kombi-Erkennung: AID 1 oder AID 2 (ab beta.36)
+
+Es gibt dafür keinen Schalter, die Erweiterung erkennt das Kombi selbst.
+
+- **Woran:** an der Größe des Eingabepuffers des Werks-Encoders im Radio. 576.000 Byte = 12,3 Zoll (Fenster 800×480), 577.536 Byte = 10,25 Zoll (Fenster 1010×376, Zeilen zu 1024 Byte). Jede andere Größe: nichts wird geschrieben, die Werkskarte bleibt.
+- **Wo das Ergebnis steht:** `/dev/shmem/mst2-eu-aid` (für die laufenden Teile) und `/persistence/mst2-eu-aid` (bleibt über das Ausschalten). Inhalt: eine Ziffer, `1` oder `2`.
+- **Was davon abhängt:** das Fenster von Decoder-Programm und Videoteil; die Werte, die dem Telefon ohne `display.conf` angeboten werden; die Werte, die das Menü bei „Ansicht" und „Bilder pro Sekunde" schreibt.
+- **Von Hand übersteuern:** eine eigene `mst2-eu-display.conf` (siehe oben) gilt weiter vor allem anderen, aber nur für die Werte ans Telefon. Das Fenster im Kombi richtet sich immer nach dem Puffer.
+- **Prüfen:** Zähler `feed_buffer_bytes`, `feed_window_kind`, `feed_window_changes` (Videoteil) und `display_cluster_kind` (CarPlay-Teil); dafür muss die Debug-Datei auf der Karte liegen.
+- Quelltext: `native/video/include/dcc_feed.h`, `native/delphi-qnx/include/dcc_aid.h`, `native/delphi-qnx/src/ve_feed.c`. Nur am Rechner geprüft.
+
 ## Debug-Schalter: Protokolle nur mit Markierungsdatei (ab beta.35)
 
 Ohne Markierung schreibt die Erweiterung **keine Debug-Daten**: keine Zähler-Dateien (`mst2-eu-stage-*.txt`), kein Ereignisprotokoll, keine Spuren, keine Fahrt-Aufzeichnung.
@@ -296,6 +307,17 @@ What the iPhone then really sends as video stream is shown, at the first picture
 
 For trying things over Telnet, for example: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (acts at the next refresh, about every 2 s) or `: > /dev/shmem/mst2-eu-carrier.off`.
 After the next switch-on everything is as before.
+
+## Cluster recognition: AID 1 or AID 2 (from beta.36)
+
+There is no switch for this, the mod recognises the cluster by itself.
+
+- **By what:** the size of the factory encoder's input buffer in the radio. 576,000 bytes = 12.3 inch (window 800×480), 577,536 bytes = 10.25 inch (window 1010×376, rows of 1024 bytes). Any other size: nothing is written, the factory map stays.
+- **Where the result is:** `/dev/shmem/mst2-eu-aid` (for the running parts) and `/persistence/mst2-eu-aid` (kept over switch-off). Content: one digit, `1` or `2`.
+- **What depends on it:** the window of the decoder program and the video part; the numbers offered to the phone without a `display.conf`; the numbers the menu writes for "View" and "Pictures per second".
+- **Overruling by hand:** an own `mst2-eu-display.conf` (see above) still comes first, but only for the numbers sent to the phone. The window in the cluster always follows the buffer.
+- **Checking:** counters `feed_buffer_bytes`, `feed_window_kind`, `feed_window_changes` (video part) and `display_cluster_kind` (CarPlay part); the debug file must be on the card for that.
+- Source: `native/video/include/dcc_feed.h`, `native/delphi-qnx/include/dcc_aid.h`, `native/delphi-qnx/src/ve_feed.c`. Checked on a computer only.
 
 ## Debug switch: logs only with a marker file (from beta.35)
 

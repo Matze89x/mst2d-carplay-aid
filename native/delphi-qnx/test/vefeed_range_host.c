@@ -47,7 +47,7 @@ static int from_program(void)
     dcc_vefeed_share(&block);
     dcc_vefeed_host_call(0, req, rsp, 0);                                   /* no picture yet: the factory buffer stays */
     if (buf[STRIDE * 200 + 400] != 0x77) { printf("program: buffer touched without a picture\n"); ++bad; }
-    memset(block.pic[1], 99, sizeof block.pic[1]); block.ready = 1; block.published = 1;
+    memset(block.pic[1], 99, sizeof block.pic[1]); block.pic_w[1] = W; block.pic_h[1] = H; block.ready = 1; block.published = 1;
     dcc_vefeed_host_call(0, req, rsp, 0);
     if (buf[STRIDE * 200 + 400] != 99 || buf[STRIDE * 200 + W - 1] != 99 || (STRIDE > W && buf[STRIDE * 200 + W] != 0x77)) { printf("program: picture not copied row by row\n"); ++bad; }
     if (block.held != 1 || block.reading != -1 || dcc_vefeed_get_stats()->put_extern != before + 1u) { printf("program: marks wrong\n"); ++bad; }

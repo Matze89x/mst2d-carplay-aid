@@ -8,14 +8,9 @@
 > andere Geräte oder andere Züge gedacht – auch nicht für andere EU-Züge. Der Installer lehnt jedes abweichende Gerät ab.
 > **Für US-Geräte bitte das Original-Repository verwenden:** <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 >
-> **Und nur mit dem Kombi der 1. Generation (Active Info Display, AID 1):** 12,3 Zoll, 1440×540 Pixel, verbaut von Produktionsstart 2016
-> bis Kalenderwoche 47/2018. **Nicht geeignet** ist das **AID 2 / „Digital Cockpit Pro"** (10,25 Zoll, 1280×480 Pixel, ab Kalenderwoche
-> 48/2018 und im Facelift ab 2020). **Ebenfalls nicht geeignet:** das Zwischenmodell **3G0 920 790 E** (ab 2020, kam zwischen AID 1 und AID 2 heraus; Angabe des Projekteigners). Der Installer kann die Kombi-Generation nicht prüfen – das musst du selbst sicherstellen.
+> **Beide Kombis in einem Paket (ab beta.36):** das **AID 1** (12,3 Zoll) und das **AID 2 / „Digital Cockpit Pro"** (10,25 Zoll). Die Erweiterung erkennt das Kombi selbst, an der Puffergröße des Werks-Encoders im Radio (576.000 Byte = AID 1, 577.536 Byte = AID 2), und wählt danach das Kartenfenster. Bei jeder anderen Größe schreibt sie nichts, die Werkskarte bleibt. **Nicht getestet:** das Zwischenmodell **3G0 920 790 E** (ab 2020) und jedes andere Kombi.
 >
-> **Vorgesehene Hardware** (Teilenummern, Angabe des Projekteigners): Radio **3Q0 035 864** (ohne Index-Buchstabe oder A, B, C;
-> Delphi-MST2, Softwarestand `MST2_EU_VW_P0879D`) und Kombi **AID 1: 5NA 920 791** (ohne Index-Buchstabe oder A, B). Die Index-Buchstaben
-> sind eine Annahme des Projekteigners; entwickelt wurde mit einem Gerät dieser Teilenummern, welche Indizes im Einzelnen passen, ist nicht geprüft. Der Installer kann Teilenummern nicht prüfen – er erkennt das Gerät
-> nur an den Dateien der Firmware. **Von einem Tester gemeldet** (Installation und Start in Ordnung): ein Radio mit MU 0879 (`H29.319.115_STD2Nav_EU`) und einem 12,3"-AID (Teilenummern des Testers hier nicht genannt).
+> **Radio:** **3Q0 035 864 C** (Delphi-MST2 mit Navigation, „STD2 Nav"), Softwarestand `MST2_EU_VW_P0879D`, MU 0879. Der Installer erkennt das Gerät nur an den Dateien der Firmware, nicht an Teilenummern. Welche Radios und Kombis bisher mit Bild gefahren sind, steht im Abschnitt „Kombi (Active Info Display)".
 
 > [!CAUTION]
 > **Unfertige Beta – derzeit nur für Tests auf dem Tisch geeignet.** (Neuester Stand und erster Fahrzeugerfolg: Abschnitt „Wo wir stehen".) Fünf frühere Fahrzeugtests: Beta 4 und Beta 6 (zwei verschiedene Fahrzeuge) sowie beta.15, beta.16 und beta.17 (Fernprüfer). Installation und Deinstallation liefen jedes Mal sauber. **Mit Beta 4 und 6** ging das Radio kurz nach dem Anschluss eines iPhones (bei Beta 6 nach etwa 1,5 Minuten) aus bzw. startete neu und zeigte danach den blauen „EMERGENCY UPDATE"-Bildschirm (nach einem Neustart war das Radio jeweils wieder normal). **Mit beta.15 bis beta.17** blieb das Radio auch mit iPhone stabil (die Ursache der früheren Ausfälle ist nicht belegt). **CarPlay und die Karte im Kombi haben bisher nicht funktioniert:** in beta.15 und beta.16 wurde der CarPlay-Haken nicht eingebaut, in beta.17 saß er zum ersten Mal, danach brach die CarPlay-Verbindung ab (Ursache nicht belegt, die Zähler jenes Laufs gingen verloren). Beta.18 schaltet die Haken in Stufen zu („Werks-CarPlay zuerst") und hält die Beweise dauerhaft fest; es ist **nur am Rechner geprüft** und in keinem Radio gelaufen (siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). Das Projekt verändert Startdateien des Infotainment-Geräts und kann eine
@@ -26,7 +21,7 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-28, beta.35)
+## Wo wir stehen (Stand 2026-12-28, beta.36)
 
 **Kurz:** Die CarPlay-Karte läuft inzwischen in drei Autos im Kombi. Bei uns mit beta.28 (wackelig), in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 Fahrten) und in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 fasst das zu einer Fassung zusammen:** der Quelltext des Forks mit dem Fenster des 12,3-Zoll-Kombis (800×480), ein fester Weg über den Werks-Encoder, keine Testfolge mehr. Das Paket beta.35 selbst ist am Rechner gebaut und geprüft und in keinem Auto gelaufen; im Auto des Projekteigners (`5NA 920 791 B`) steht der Test noch aus. Die Werks-Pfeile fehlten bisher, weil das Paket ohne den Startpfad `kette` gebaut war (Einzelheiten in [`CHANGELOG.md`](CHANGELOG.md)); das ist jetzt der Standard. Das 10,25-Zoll-Kombi bedient diese Fassung nicht.
 
@@ -40,6 +35,8 @@
 | Titel, Interpret, Album statt „Apple CarPlay“ | beta.30 | `/pps/iap2/nowplaying` gelesen; der Status der Werksfunktion wird auf dem Weg zum Kombi ersetzt, keine Werksklasse wird ausgetauscht (`hmi/src/mst2/eu/cluster/TrackText.java`) | nein |
 | Einstellmenü im Radio, Kachel „CarPlay AID“ | beta.31 | zusätzliche Kachel im Hauptmenü; speichert nur im Arbeitsspeicher und in `/persistence/mst2-eu-menu.conf` ([`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/)) | nein |
 | Titelbild im Kombi (Versuch) | beta.31 | solange CarPlay spielt, wird die Quelle dem Kombi als USB gemeldet; der Werks-Anwendungsfall für Titelbilder bekommt die Bilddatei des CarPlay-Programms (`CoverBridge.java`) | nein, Ausgang offen |
+
+**Beide Kombis in einem Paket (ab beta.36):** Die Erweiterung erkennt selbst, ob das Auto das 12,3-Zoll-Kombi (AID 1) oder das 10,25-Zoll-Kombi (AID 2) hat, und wählt das passende Kartenfenster. Nur am Rechner geprüft.
 
 **Protokolle nur auf Wunsch (ab beta.35):** Debug-Daten schreibt die Erweiterung nur, wenn auf der SD-Karte eine Datei `mst2-eu-debug` liegt; ohne sie schreibt sie keine. Die Teststufen des Bild-Decoders sind entfernt, es gibt eine feste Einstellung.
 
@@ -87,32 +84,25 @@ Es gibt **genau ein** Ziel. Der Installer akzeptiert nur ein Gerät, dessen Date
 
 | Zug (Train) | MU | Variante | Kombi | Kartenfenster (Video) | Stand |
 |---|---|---|---|---|---|
-| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **nur AID 1:** 12,3″, 1440×540 | 1010×376 (siehe unten) | gebaut und im Container geprobt; erstes Telefonbild im Kombi in der Fahrt mit beta.28, noch instabil |
+| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **AID 1** (12,3″) und **AID 2** (10,25″), selbst erkannt | 800×480 bzw. 1010×376 | Bild im Kombi in drei Autos gefahren (siehe unten); beta.36 selbst nur am Rechner geprüft |
 
-Nicht geeignet: **Kombi der 2. Generation (AID 2)**, das **Zwischenmodell 3G0 920 790 E (ab 2020)**, alle anderen Züge (auch andere EU-Züge), US-/NAR-Geräte, Geräte ohne Navigation, TechniSat/Preh-Geräte (Zug endet auf `T`).
-
-Vorgesehene Hardware (Teilenummern, Angabe des Projekteigners – nicht aus der Firmware ableitbar und vom Installer nicht prüfbar; Index-Buchstaben: Annahme des Projekteigners, nicht geprüft):
+Nicht geeignet: alle anderen Züge (auch andere EU-Züge, zum Beispiel P0867D, P0890D, P0891D), US-/NAR-Geräte, Geräte für China, Geräte ohne Navigation, TechniSat/Preh-Geräte (Zug endet auf `T`). Nicht getestet: das Zwischenmodell 3G0 920 790 E (ab 2020).
 
 | Bauteil | Teilenummer | Hinweis |
 |---|---|---|
-| Radio (Delphi-MST2, Navigation) | **3Q0 035 864** (ohne Index oder A, B, C) | Softwarestand `MST2_EU_VW_P0879D` (MU 0879) |
-| Kombi, Active Info Display 1. Generation | **5NA 920 791** (ohne Index oder A, B) | 12,3″, 1440×540 |
+| Radio (Delphi-MST2, Navigation) | **3Q0 035 864 C** | Softwarestand `MST2_EU_VW_P0879D` (MU 0879); andere Index-Buchstaben sind nicht geprüft |
 
 ## Kombi (Active Info Display)
 
-| | **AID 1 – geeignet** | AID 2 – **nicht geeignet** |
-|---|---|---|
-| Name | Active Info Display, 1. Generation | Active Info Display, 2. Generation („Digital Cockpit Pro") |
-| Größe | 12,3 Zoll, **1440×540** Pixel | 10,25 Zoll, 1280×480 Pixel |
-| Verbaut | Produktionsstart 2016 bis Kalenderwoche 47/2018 | ab Kalenderwoche 48/2018 (Modelljahr 2019) und im Facelift ab 2020 |
+| Kombi | Teilenummer (gemeldet) | Fahrzeug | Kartenfenster | Stand |
+|---|---|---|---|---|
+| AID 1, 12,3 Zoll | `5NA 920 791 B` (HW 409, SW 3197) | Fahrzeug des Projekteigners | 800×480 | Bild im Kombi mit beta.28 gefahren (wackelig); beta.36 dort noch nicht gelaufen |
+| AID 1, 12,3 Zoll | `3G0 920 795 B` (HW 404, SW 2153) | Passat B8 GTE 2017 | 800×480 | Karte, Route, Titel und Titelbild im Auto gemeldet ([Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7), Stand des Forks mit 800×480) |
+| AID 2, 10,25 Zoll | `2G0 920 790 B` | Polo GTI 2019 | 1010×376 | 13 Fahrten mit dem Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid); in diesem Paket ab beta.36 enthalten, **so noch in keinem Auto gelaufen** |
 
-(Angaben des Projekteigners; die Firmware selbst verrät die Kombi-Generation nicht.)
+**So wird das Kombi erkannt:** Der Werks-Encoder des Radios ist auf das Kombi eingestellt, für das das Auto codiert ist. Sein Eingabepuffer hat beim 12,3-Zoll-Kombi 576.000 Byte (800×480, Zeilen zu 800 Byte) und beim 10,25-Zoll-Kombi 577.536 Byte (376 Zeilen zu 1024 Byte, davon 1010 sichtbar). Beide Zahlen sind in Autos gemessen. Die Erweiterung merkt sich das Ergebnis (`/persistence/mst2-eu-aid`) und bietet dem Telefon ab der nächsten Verbindung die passende Bildgröße an. Bis zur ersten Erkennung nach einer Neuinstallation gilt das 12,3-Zoll-Fenster; ein Bild in der falschen Größe wird nie gezeigt. Einzelheiten: [`docs/SCHALTER.md`](docs/SCHALTER.md).
 
-**Offener Punkt – Kartenfenster und Größenangabe:** Das Programm meldet dem iPhone ein Zusatzdisplay von **1010×376 Pixeln**, **244×91 mm**,
-Sicherheitsfläche 1010×248 ab y = 58. Die Pixelzahl 1010×376 bestätigt der Projekteigner für das Kombi des Testfahrzeugs; die Millimeterangabe und die Sicherheitsfläche stammen unverändert aus dem Original. Die 244×91 mm entsprechen rechnerisch der Fläche eines
-10,25-Zoll-Panels im Format 8:3 (AID 2); ein 12,3-Zoll-Panel (AID 1) wäre etwa 293×110 mm. Ob die Angabe 244×91 mm zu einem AID 1 passt und
-wie das iPhone die Größenangabe umsetzt (Maßstab, Schriftgrößen), ist **am Fahrzeug nicht geprüft** und wurde **nicht** angepasst. Tester
-melden bitte, wie die Karte im Kombi aussieht (Foto).
+Andere Teilenummern als die in der Tabelle sind nicht gemeldet. Wer ein anderes Kombi an diesem Radio hat: bitte die Zähler `feed_buffer_bytes` und `feed_window_kind` melden (Debug-Datei auf der Karte nötig).
 
 ## Was geprüft ist – und was nicht
 
@@ -272,13 +262,9 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > other unit or train – not even for other EU trains. The installer refuses any other unit.
 > **For US units please use the original repository:** <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 >
-> **And only with the first-generation cluster (Active Info Display, AID 1):** 12.3 inch, 1440×540 pixels, fitted from the start of
-> production in 2016 up to calendar week 47/2018. **Not suitable** is the **AID 2 / "Digital Cockpit Pro"** (10.25 inch, 1280×480
-> pixels, from calendar week 48/2018 and in the facelift from 2020). **Also not suitable:** the intermediate model **3G0 920 790 E** (from 2020, released between AID 1 and AID 2; statement of the project owner). The installer cannot check the cluster generation – you must make sure yourself.
+> **Both clusters in one package (from beta.36):** the **AID 1** (12.3 inch) and the **AID 2 / "Digital Cockpit Pro"** (10.25 inch). The mod recognises the cluster by itself, by the buffer size of the factory encoder in the radio (576,000 bytes = AID 1, 577,536 bytes = AID 2), and picks the map window from it. With any other size it writes nothing and the factory map stays. **Not tested:** the intermediate model **3G0 920 790 E** (from 2020) and any other cluster.
 >
-> **Intended hardware** (part numbers, statement of the project owner): radio **3Q0 035 864** (no index letter, or A, B, C;
-> Delphi MST2, software stage `MST2_EU_VW_P0879D`) and cluster **AID 1: 5NA 920 791** (no index letter, or A, B). The index letters are an
-> assumption of the project owner; it was developed with a unit of these part numbers, which indices fit is not verified. The installer cannot check part numbers – it recognises the unit only by the firmware files. **Reported by a tester** (installation and boot OK): a radio with MU 0879 (`H29.319.115_STD2Nav_EU`) and a 12.3" AID (the tester's part numbers are not given here).
+> **Radio:** **3Q0 035 864 C** (Delphi MST2 with navigation, "STD2 Nav"), software stage `MST2_EU_VW_P0879D`, MU 0879. The installer recognises the unit by the files of the firmware only, not by part numbers. Which radios and clusters have been driven with a picture so far is listed in the section "Cluster (Active Info Display)".
 
 > [!CAUTION]
 > **Unfinished beta – currently suitable for bench tests only.** Five vehicle tests: beta 4 and beta 6 (two different vehicles) and beta.15, beta.16 and beta.17 (remote tester). Installation and uninstall ran cleanly every time. **With beta 4 and 6** the radio switched off or restarted shortly after an iPhone was connected (with beta 6 after about 1.5 minutes) and then showed the blue "EMERGENCY UPDATE" screen (after a restart the radio was normal again each time). **With beta.15 to beta.17** the radio stayed stable with an iPhone as well (the cause of the earlier drop-outs is not shown). **CarPlay and the map in the cluster have not worked so far:** in beta.15 and beta.16 the CarPlay hook was not installed, in beta.17 it was in place for the first time, and after that the CarPlay connection broke off (cause not proven, the counters of that run were lost). Beta.18 switches the hooks on in levels ("factory CarPlay first") and keeps the evidence permanently; it is **checked on a computer only** and has not run in any radio (see [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md)). This project modifies startup files of the infotainment unit and can cause a
@@ -289,7 +275,7 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-28, beta.35)
+## Where we stand (as of 2026-12-28, beta.36)
 
 **In short:** the CarPlay map now runs in the cluster of three cars. In ours with beta.28 (shaky), in a Polo with the 10.25" cluster (fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 drives) and in a Passat with the 12.3" cluster `3G0 920 795 B` (report in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 puts this into one version:** the source of the fork with the window of the 12.3" cluster (800×480), one fixed way through the factory encoder, no test sequence any more. The package beta.35 itself is built and checked on a computer and has not run in any car; the test in the project owner's car (`5NA 920 791 B`) is still to come. The factory arrows were missing so far because the package was built without the start path `kette` (details in [`CHANGELOG.md`](CHANGELOG.md)); that is the default now. This version does not serve the 10.25" cluster.
 
@@ -303,6 +289,8 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 | Title, artist, album instead of "Apple CarPlay" | beta.30 | `/pps/iap2/nowplaying` is read; the status of the stock function is replaced on its way to the cluster, no stock class is exchanged (`hmi/src/mst2/eu/cluster/TrackText.java`) | no |
 | Settings menu in the radio, tile "CarPlay AID" | beta.31 | an extra tile in the main menu; saves only to RAM and `/persistence/mst2-eu-menu.conf` ([`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/)) | no |
 | Cover art in the cluster (experiment) | beta.31 | while CarPlay plays, the source is reported to the cluster as USB; the stock use case for cover art gets the picture file of the CarPlay program (`CoverBridge.java`) | no, outcome open |
+
+**Both clusters in one package (from beta.36):** the mod recognises by itself whether the car has the 12.3 inch cluster (AID 1) or the 10.25 inch cluster (AID 2) and picks the fitting map window. Checked on a computer only.
 
 **Logs only on request (from beta.35):** the mod writes debug data only when a file `mst2-eu-debug` lies on the SD card; without it it writes none. The test stages of the picture decoder are removed, one fixed setting applies.
 
@@ -350,32 +338,25 @@ There is **exactly one** target. The installer accepts only a unit whose files m
 
 | Train | MU | Variant | Cluster | Map window (video) | Status |
 |---|---|---|---|---|---|
-| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **AID 1 only:** 12.3″, 1440×540 | 1010×376 (see below) | built and rehearsed in a container; first phone picture in the cluster in the beta.28 drive, still unstable |
+| `MST2_EU_VW_P0879D` | 0879 | `STD2Nav_EU_VW` | **AID 1** (12.3″) and **AID 2** (10.25″), recognised by itself | 800×480 or 1010×376 | picture in the cluster driven in three cars (see below); beta.36 itself checked on a computer only |
 
-Not suitable: **second-generation cluster (AID 2)**, the **intermediate model 3G0 920 790 E (from 2020)**, all other trains (including other EU trains), US/NAR units, units without navigation, TechniSat/Preh units (train ends in `T`).
+Not suitable: all other trains (including other EU trains, for example P0867D, P0890D, P0891D), US/NAR units, units for China, units without navigation, TechniSat/Preh units (train ends in `T`). Not tested: the intermediate model 3G0 920 790 E (from 2020).
 
-Intended hardware (part numbers, statement of the project owner – not derivable from the firmware and not checkable by the installer; index letters: assumption of the project owner, not verified):
-
-| Component | Part number | Note |
+| Part | Part number | Note |
 |---|---|---|
-| Radio (Delphi MST2, navigation) | **3Q0 035 864** (no index, or A, B, C) | software stage `MST2_EU_VW_P0879D` (MU 0879) |
-| Cluster, Active Info Display 1st generation | **5NA 920 791** (no index, or A, B) | 12.3″, 1440×540 |
+| Radio (Delphi MST2, navigation) | **3Q0 035 864 C** | software stage `MST2_EU_VW_P0879D` (MU 0879); other index letters are not verified |
 
 ## Cluster (Active Info Display)
 
-| | **AID 1 – suitable** | AID 2 – **not suitable** |
-|---|---|---|
-| Name | Active Info Display, 1st generation | Active Info Display, 2nd generation ("Digital Cockpit Pro") |
-| Size | 12.3 inch, **1440×540** pixels | 10.25 inch, 1280×480 pixels |
-| Fitted | start of production 2016 to calendar week 47/2018 | from calendar week 48/2018 (model year 2019) and in the facelift from 2020 |
+| Cluster | Part number (reported) | Car | Map window | Status |
+|---|---|---|---|---|
+| AID 1, 12.3 inch | `5NA 920 791 B` (HW 409, SW 3197) | the project owner's car | 800×480 | picture in the cluster driven with beta.28 (shaky); beta.36 has not run there yet |
+| AID 1, 12.3 inch | `3G0 920 795 B` (HW 404, SW 2153) | Passat B8 GTE 2017 | 800×480 | map, route, title and cover reported from the car ([issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7), the fork's code with 800×480) |
+| AID 2, 10.25 inch | `2G0 920 790 B` | Polo GTI 2019 | 1010×376 | 13 drives with the fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid); part of this package from beta.36, **not run in a car in this form yet** |
 
-(Information from the project owner; the firmware itself does not reveal the cluster generation.)
+**How the cluster is recognised:** the factory encoder of the radio is set up for the cluster the car is coded for. Its input buffer has 576,000 bytes with the 12.3 inch cluster (800×480, rows of 800 bytes) and 577,536 bytes with the 10.25 inch cluster (376 rows of 1024 bytes, 1010 of them visible). Both numbers were measured in cars. The mod keeps the result (`/persistence/mst2-eu-aid`) and offers the phone the fitting picture size from the next connection on. Until the first recognition after a fresh installation the 12.3 inch window applies; a picture of the wrong size is never shown. Details: [`docs/SCHALTER.md`](docs/SCHALTER.md).
 
-**Open point – map window and size information:** the program advertises an auxiliary display of **1010×376 pixels**, **244×91 mm**, safe
-area 1010×248 from y = 58, to the iPhone. The project owner confirms the pixel size 1010×376 for the cluster; the millimetre size and the safe area are taken over unchanged from the original. 244×91 mm is, by calculation, the area of a 10.25 inch panel in 8:3
-format (AID 2); a 12.3 inch panel (AID 1) would be about 293×110 mm. Whether the 244×91 mm figure fits an AID 1 and how the iPhone applies the size
-information (scale, font sizes) is **not verified in a vehicle** and was **not** adapted. Testers, please report what the map looks like in the
-cluster (photo).
+Part numbers other than those in the table have not been reported. If you have another cluster on this radio: please report the counters `feed_buffer_bytes` and `feed_window_kind` (the debug file on the card is needed).
 
 ## What is verified – and what is not
 

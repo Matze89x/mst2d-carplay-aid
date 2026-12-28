@@ -265,7 +265,7 @@ else
     t_rmdir "$MMI_BACKUP_DIR"
 fi
 rm -f "${JOURNAL:?}"
-for f in "$PERSIST_DIR/mst2-eu-menu.conf" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off" "$PERSIST_DIR/mst2-eu-drive.log" "$PERSIST_DIR/mst2-eu-drive.log.1" "$PERSIST_DIR/mst2-eu-drive.log.tmp"; do   # mst2-eu-off: der persistente Aus-Schalter (beta.25) / the persistent kill file (beta.25)
+for f in "$PERSIST_DIR/mst2-eu-menu.conf" "$PERSIST_DIR/mst2-eu-aid" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off" "$PERSIST_DIR/mst2-eu-drive.log" "$PERSIST_DIR/mst2-eu-drive.log.1" "$PERSIST_DIR/mst2-eu-drive.log.tmp"; do   # mst2-eu-off: der persistente Aus-Schalter (beta.25) / the persistent kill file (beta.25)
     rm -f "${f:?}"
 done
 remove_new_leftovers
@@ -288,7 +288,7 @@ if [ -e "$MMI_BACKUP_DIR" ]; then
     echo "  ERROR: leftovers remain on the unit: $MMI_BACKUP_DIR"
     t_lsall "$MMI_BACKUP_DIR"
 fi
-for f in "$PERSIST_DIR/mst2-eu-menu.conf" "$JOURNAL" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off" "$PERSIST_DIR/mst2-eu-drive.log" "$PERSIST_DIR/mst2-eu-drive.log.1" "$PERSIST_DIR/mst2-eu-drive.log.tmp"; do
+for f in "$PERSIST_DIR/mst2-eu-menu.conf" "$PERSIST_DIR/mst2-eu-aid" "$JOURNAL" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off" "$PERSIST_DIR/mst2-eu-drive.log" "$PERSIST_DIR/mst2-eu-drive.log.1" "$PERSIST_DIR/mst2-eu-drive.log.tmp"; do
     if [ -e "$f" ]; then
         LEFT=1
         echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $f"
