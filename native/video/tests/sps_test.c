@@ -5,6 +5,7 @@
  *  - SPS built here bit by bit: the cropping units of every chroma format and of fields, poc type 1, sizes that must be refused.
  *  - every cut-off of every vector: never a crash, never another size. */
 #include "dcc_sps.h"
+#include "dcc_directfit.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -222,6 +223,35 @@ int main(void)
     {   uint8_t zeros[64];                       /* garbage: only zeros (an ue that never ends) */
         memset(zeros, 0, sizeof(zeros)); zeros[0] = 0x67;
         CHECK(dcc_sps_parse(zeros, sizeof(zeros), &info) != 0, "zeros: refused");
+    }
+    {   /* beta.38: does the stream of the phone have the size of the window of this car's cluster (dcc_directfit.h, asked before the direct way is used) */
+        static const uint8_t pps[] = { 0, 0, 0, 1, 0x68, 0xeb, 0xe3, 0xcb, 0x20, 0, 0, 0, 1, 0x65, 0x88, 0x84 };
+        uint8_t au[400];
+        struct spec big = { 66, 1, 0, 0, 1, 49, 29, 2, 0, {0, 0, 0, 0} };      /* 800 x 480 */
+        size_t len, m;
+        au[0] = 0; au[1] = 0; au[2] = 0; au[3] = 1;
+        len = 4u + build(&big, au + 4); memcpy(au + len, pps, sizeof(pps)); m = len + sizeof(pps);
+        CHECK(dcc_directfit(au, m, 1u) == 1, "800 x 480 stream, 12.3 inch cluster: fits");
+        CHECK(dcc_directfit(au, m, 2u) == 0, "800 x 480 stream, 10.25 inch cluster: does not fit");
+        CHECK(dcc_directfit(au, m, 0u) == -1 && dcc_directfit(au, m, 3u) == -1, "cluster not known: cannot tell");
+        CHECK(dcc_directfit(au, len, 1u) == 1, "the SPS is the last thing in the unit: still read");
+        CHECK(dcc_directfit(au + 1, m - 1u, 2u) == 0, "three byte start code: the same");
+        len = 4u + from_hex("2764001eac13145010031e2259b808683036822119" "60", au + 4); memcpy(au + len, pps, sizeof(pps)); m = len + sizeof(pps);
+        CHECK(dcc_directfit(au, m, 2u) == 1, "the iPhone's 1010 x 376 stream, 10.25 inch cluster: fits");
+        CHECK(dcc_directfit(au, m, 1u) == 0, "the iPhone's 1010 x 376 stream, 12.3 inch cluster: does not fit");
+        CHECK(dcc_directfit(pps, sizeof(pps), 1u) == -1, "a unit without an SPS: cannot tell");
+        CHECK(dcc_directfit(NULL, 40u, 1u) == -1 && dcc_directfit(au, 0u, 1u) == -1 && dcc_directfit(au, 3u, 1u) == -1, "no data: cannot tell");
+        au[4] = 0x67; au[5] = 0; au[6] = 0; au[7] = 0; au[8] = 0; au[9] = 0;
+        CHECK(dcc_directfit(au, 10u, 1u) == -1, "an SPS that cannot be read: cannot tell");
+        {   uint32_t w = 7u, h = 9u;      /* the two steps apart: the size is kept from a key unit, the cluster may be known later */
+            CHECK(dcc_directfit_size(au, 10u, &w, &h) == 0 && w == 7u && h == 9u, "unreadable: the kept size is not touched");
+            CHECK(dcc_directfit_size(pps, sizeof(pps), &w, &h) == 0 && w == 7u, "no SPS: the kept size is not touched");
+            au[0] = 0; au[1] = 0; au[2] = 0; au[3] = 1; len = 4u + build(&big, au + 4);
+            CHECK(dcc_directfit_size(au, len, &w, &h) == 1 && w == 800u && h == 480u, "size read from the key unit");
+            CHECK(dcc_directfit_match(0u, w, h) == -1 && dcc_directfit_match(1u, w, h) == 1 && dcc_directfit_match(2u, w, h) == 0, "the same size against no cluster, the 12.3 and the 10.25 inch one");
+            CHECK(dcc_directfit_match(1u, 0u, 0u) == -1 && dcc_directfit_match(2u, 1010u, 0u) == -1, "no size yet: cannot tell");
+            CHECK(dcc_directfit_match(2u, 1010u, 376u) == 1 && dcc_directfit_match(2u, 1024u, 384u) == 0 && dcc_directfit_match(1u, 800u, 376u) == 0, "only the exact window fits");
+        }
     }
     puts("SPS size reader checks passed");
     return 0;

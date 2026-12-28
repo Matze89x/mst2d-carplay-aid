@@ -21,7 +21,7 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-28, beta.37)
+## Wo wir stehen (Stand 2026-12-28, beta.38)
 
 **Kurz:** Die CarPlay-Karte läuft inzwischen in drei Autos im Kombi. Bei uns mit beta.28 (wackelig), in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 Fahrten) und in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 fasst das zu einer Fassung zusammen:** der Quelltext des Forks mit dem Fenster des 12,3-Zoll-Kombis (800×480), ein fester Weg über den Werks-Encoder, keine Testfolge mehr. Das Paket beta.35 selbst ist am Rechner gebaut und geprüft und in keinem Auto gelaufen; im Auto des Projekteigners (`5NA 920 791 B`) steht der Test noch aus. Die Werks-Pfeile fehlten bisher, weil das Paket ohne den Startpfad `kette` gebaut war (Einzelheiten in [`CHANGELOG.md`](CHANGELOG.md)); das ist jetzt der Standard. Das 10,25-Zoll-Kombi bedient diese Fassung nicht.
 
@@ -38,17 +38,20 @@
 
 **Beide Kombis in einem Paket (ab beta.36):** Die Erweiterung erkennt selbst, ob das Auto das 12,3-Zoll-Kombi (AID 1) oder das 10,25-Zoll-Kombi (AID 2) hat, und wählt das passende Kartenfenster. Nur am Rechner geprüft.
 
-**beta.37 (2026-12-28):** Das 10,25-Zoll-Kombi bekommt ohne eigene Einstelldatei 15 Bilder/s (so liefen die stabilen Fahrten im Polo), das 12,3-Zoll-Kombi 20. Eine Einstelldatei mit nur einzelnen Werten baut auf den Werten des erkannten Kombis auf. Nur am Rechner geprüft.
+**beta.37 und beta.38 (2026-12-28):** Ohne eigene Wahl bekommt das 12,3-Zoll-Kombi 20 Bilder/s, das 10,25-Zoll-Kombi 12 über den Werks-Encoder und 15 mit „Bild direkt". Das Menü schreibt nur noch die Ansicht, nie eine Bildgröße; die kommt immer aus dem erkannten Kombi. Der direkte Weg wird nur genutzt, wenn der Strom des Telefons genau die Größe des Kombi-Fensters hat, sonst übernimmt für diese Verbindung der Decoder. Nur am Rechner geprüft.
 
-**Die zwei Bildwege im Vergleich (Messwerte aus den Fahrten in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)):**
+**Die zwei Bildwege im Vergleich (Messwerte aus den Fahrten in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7), alle mit dem 10,25-Zoll-Kombi im Polo, wenn nicht anders gesagt):**
 
-| Weg | Auto | Bilder/s im Kombi | Beobachtet |
+| Weg | Fahrt | Neue Bilder/s im Kombi | Beobachtet |
 |---|---|---|---|
-| Werks-Encoder (Standard) | Polo, 10,25 Zoll, 3 Fahrten | 11,3 bis 12,2 | kein Absturz, kein Decoderfehler; längste Lücke 0,4 s, einmal 2,8 s |
+| Werks-Encoder (Standard) | C, 666 s | 11,2 | kein Absturz, kein Decoderfehler; längste Lücke 2,8 s |
+| Werks-Encoder | D1, 1450 s | 9,8 | längste Lücke 0,4 s |
+| Werks-Encoder | D3, 309 s | 10,1 | längste Lücke 0,37 s |
 | Werks-Encoder | 12,3 Zoll, beta.28 (alter Decoder) | etwa 6 | einmal aufgehängt, ein Neustart |
-| Bild direkt (Menüschalter) | Polo, 10,25 Zoll, 2 Fahrten | 14,6 bis 15,3 | keine Lücken, keine harten Abbrüche |
+| Bild direkt (Menüschalter) | F, 607 s | 15,3 in den letzten 10 s; 13,5 über die ganze Datei (mit der Zeit vor dem Anstecken) | keine Lücken, keine harten Abbrüche |
+| Bild direkt | G, 425 s, im Stand, mehrere Neuverbindungen | 14,6 in den letzten 10 s | kein normaler Fahrtest (Farbtest) |
 
-Der direkte Weg ist schneller und entlastet das Radio, ist aber auf dem 12,3-Zoll-Kombi nicht belegt. Darum bleibt der Werks-Encoder der Standard und „Bild direkt" ein Schalter im Menü (Seite „Bild und Tempo"). Bildfehler lassen sich aus den Zählern nicht messen.
+Der Werks-Encoder wird im Radio nur etwa 12,6-mal pro Sekunde aufgerufen (Fahrt F), mehr Bilder kann dieser Weg also nicht weitergeben. Der direkte Weg ist schneller und entlastet das Radio, ist aber auf dem 12,3-Zoll-Kombi nicht belegt. Darum bleibt der Werks-Encoder der Standard und „Bild direkt" ein Schalter im Menü (Seite „Bild und Tempo"). Bildfehler lassen sich aus den Zählern nicht messen.
 
 **Protokolle nur auf Wunsch (ab beta.35):** Debug-Daten schreibt die Erweiterung nur, wenn auf der SD-Karte eine Datei `mst2-eu-debug` liegt; ohne sie schreibt sie keine. Die Teststufen des Bild-Decoders sind entfernt, es gibt eine feste Einstellung.
 
@@ -287,7 +290,7 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-28, beta.37)
+## Where we stand (as of 2026-12-28, beta.38)
 
 **In short:** the CarPlay map now runs in the cluster of three cars. In ours with beta.28 (shaky), in a Polo with the 10.25" cluster (fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 drives) and in a Passat with the 12.3" cluster `3G0 920 795 B` (report in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 puts this into one version:** the source of the fork with the window of the 12.3" cluster (800×480), one fixed way through the factory encoder, no test sequence any more. The package beta.35 itself is built and checked on a computer and has not run in any car; the test in the project owner's car (`5NA 920 791 B`) is still to come. The factory arrows were missing so far because the package was built without the start path `kette` (details in [`CHANGELOG.md`](CHANGELOG.md)); that is the default now. This version does not serve the 10.25" cluster.
 
@@ -304,17 +307,20 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 
 **Both clusters in one package (from beta.36):** the mod recognises by itself whether the car has the 12.3 inch cluster (AID 1) or the 10.25 inch cluster (AID 2) and picks the fitting map window. Checked on a computer only.
 
-**beta.37 (2026-12-28):** without a settings file of the owner the 10.25 inch cluster gets 15 pictures/s (the stable drives in the Polo ran like that), the 12.3 inch cluster 20. A settings file that names only some values builds on the numbers of the recognised cluster. Checked on a computer only.
+**beta.37 and beta.38 (2026-12-28):** without an own choice the 12.3 inch cluster gets 20 pictures/s, the 10.25 inch cluster 12 through the factory encoder and 15 with "Picture directly". The menu writes the view only, never a picture size; that always comes from the recognised cluster. The direct way is used only when the phone's stream has exactly the size of the cluster window, otherwise the decoder takes that connection. Checked on a computer only.
 
-**The two picture ways compared (measured in the drives of [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)):**
+**The two picture ways compared (measured in the drives of [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7), all with the 10.25 inch cluster in the Polo unless said otherwise):**
 
-| Way | Car | Pictures/s in the cluster | Seen |
+| Way | Drive | New pictures/s in the cluster | Seen |
 |---|---|---|---|
-| Factory encoder (default) | Polo, 10.25 inch, 3 drives | 11.3 to 12.2 | no crash, no decoder fault; longest gap 0.4 s, once 2.8 s |
+| Factory encoder (default) | C, 666 s | 11.2 | no crash, no decoder fault; longest gap 2.8 s |
+| Factory encoder | D1, 1450 s | 9.8 | longest gap 0.4 s |
+| Factory encoder | D3, 309 s | 10.1 | longest gap 0.37 s |
 | Factory encoder | 12.3 inch, beta.28 (old decoder) | about 6 | hung once, one restart |
-| Picture directly (menu switch) | Polo, 10.25 inch, 2 drives | 14.6 to 15.3 | no gaps, no hard exits |
+| Picture directly (menu switch) | F, 607 s | 15.3 in the last 10 s; 13.5 over the whole file (including the time before plugging in) | no gaps, no hard exits |
+| Picture directly | G, 425 s, standing, several reconnections | 14.6 in the last 10 s | not a normal drive (colour test) |
 
-The direct way is faster and takes load off the radio, but it is not confirmed on the 12.3 inch cluster. So the factory encoder stays the default and "Picture directly" is a switch in the menu (page "Picture and speed"). Picture faults cannot be measured from the counters.
+The factory encoder is called only about 12.6 times a second in the radio (drive F), so this way cannot pass on more pictures. The direct way is faster and takes load off the radio, but it is not confirmed on the 12.3 inch cluster. So the factory encoder stays the default and "Picture directly" is a switch in the menu (page "Picture and speed"). Picture faults cannot be measured from the counters.
 
 **Logs only on request (from beta.35):** the mod writes debug data only when a file `mst2-eu-debug` lies on the SD card; without it it writes none. The test stages of the picture decoder are removed, one fixed setting applies.
 

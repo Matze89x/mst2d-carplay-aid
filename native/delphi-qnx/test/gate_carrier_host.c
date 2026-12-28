@@ -464,8 +464,17 @@ static void feed_scenario(uint32_t t){
         put_file(CLUSTER_FILE,"on\n");go();break;
     case 12:if(t<4000)break;
         check(rest_now==0&&car_mode&&car.state==DCC_CAR_TAKEOVER,"on again: the picture is back on the direct way");
-        put_file(DIRECT_FILE,"0");go();break;
+        check(st_direct_misfit==0&&direct_sps_w==720u&&direct_sps_h==480u,"cluster not known yet: the size of the stream is kept, the direct way stays");
+        was=fk_decodes;fk_ve.window_kind=2;go();break;      /* beta.38: the encoder hook recognises the 10.25 inch cluster, the stream is 720 x 480 */
     case 13:if(t<9000)break;
+        check(!car_mode&&fk_on&&fk_decodes>was+20&&st_direct_misfit==1&&direct_misfit==1,"direct way, stream of another size than the window: the decoder takes this connection");
+        running=0;go();break;
+    case 14:if(t<7000)break;      /* the phone is away for more than DCC_PHASE_GAP_MS: the next picture is a new connection */
+        fk_ve.window_kind=0;phone_publish(6000,1);running=1;next_pub=40;go();break;
+    case 15:if(t<6000)break;
+        check(direct_misfit==0&&st_direct_misfit==1&&car_mode&&car.state==DCC_CAR_TAKEOVER,"a new connection is tried on the direct way again");
+        put_file(DIRECT_FILE,"0");go();break;
+    case 16:if(t<9000)break;
         check(!car_mode&&fk_on,"through the decoder again");
         finish();break;
     default:finish();

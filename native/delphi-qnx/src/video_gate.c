@@ -4,6 +4,7 @@
 #include "dcc_vefeed.h"
 #include "dcc_aid.h"
 #include "dcc_feed.h"
+#include "dcc_directfit.h"
 #include "dcc_decshare.h"
 int dcc_dec_open(void);
 void dcc_dec_flush(void);
@@ -579,6 +580,10 @@ static int sw_extern = 1, ext_running, ext_dead, ext_pid, ext_seen_alive;
 static int ext_prio_normal, ext_prio_now;   /* AID2 build, see ext_priority() */
 static uint32_t st_ext_prio_changes, st_ext_prio_fail;
 static int direct_gave_up, rest_now, map_lost;
+/* beta.38: the direct way only for a stream that has the size of the window (dcc_directfit.h): the size the last key unit of this connection named, the
+ * connection it belongs to, 1 while this connection goes through the decoder because of it, and how often that happened */
+static uint32_t direct_sps_w, direct_sps_h, direct_size_conn, st_direct_misfit;
+static int direct_misfit;
 static uint32_t st_map_lost;
 static uint32_t st_rest_off, st_rest_unseen;
 static uint32_t ext_gen, ext_alive_last, ext_stall, ext_need_last, ext_tick_ms, ext_start_ms;
@@ -638,7 +643,7 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_published", dcc_vefeed_get_stats()->published); ITEM("feed_encode_calls", dcc_vefeed_get_stats()->calls); ITEM("feed_put", dcc_vefeed_get_stats()->put);
     ITEM("feed_pass_off", dcc_vefeed_get_stats()->pass_off); ITEM("feed_pass_no_picture", dcc_vefeed_get_stats()->pass_no_picture);
     ITEM("feed_pass_old", dcc_vefeed_get_stats()->pass_old); ITEM("feed_pass_geometry", dcc_vefeed_get_stats()->pass_geometry);
-    ITEM("feed_window_kind", dcc_vefeed_get_stats()->window_kind); ITEM("feed_window_changes", dcc_vefeed_get_stats()->window_changes);
+    ITEM("feed_window_kind", dcc_vefeed_get_stats()->window_kind); ITEM("direct_size_refused", st_direct_misfit); ITEM("direct_size_refused_now", (uint32_t)direct_misfit); ITEM("direct_stream_width", direct_sps_w); ITEM("direct_stream_height", direct_sps_h); ITEM("feed_window_changes", dcc_vefeed_get_stats()->window_changes);
     ITEM("feed_buffer_bytes", dcc_vefeed_get_stats()->first_bytes); ITEM("feed_buffer_stride", dcc_vefeed_get_stats()->first_stride);
     ITEM("feed_prescale", dcc_vefeed_get_stats()->prescale); ITEM("feed_put_fitted", dcc_vefeed_get_stats()->put_fitted);
     ITEM("feed_limit_kbit", dcc_vefeed_get_stats()->limit_kbit); ITEM("feed_held", dcc_vefeed_get_stats()->held);
@@ -1518,6 +1523,15 @@ static void *video_worker(void *unused)
             enum dcc_phase_way way = dcc_phase_on_picture(&phase, now);
             int lost_here = prev_sequence && ((sequence - prev_sequence) & 0x80000000u) == 0u && sequence - prev_sequence > 2u;
             if (direct_wanted(now)) way = DCC_WAY_CARRY;
+            if (direct_size_conn != phase.connections) {      /* a new connection: the phone may send another size now */
+                direct_size_conn = phase.connections; direct_sps_w = 0; direct_sps_h = 0; direct_misfit = 0;
+            }
+            if (flags & DCC_VIDEO_FLAG_IDR) (void)dcc_directfit_size(access_unit, length, &direct_sps_w, &direct_sps_h);
+            if (way == DCC_WAY_CARRY && !direct_misfit && dcc_directfit_match(dcc_vefeed_get_stats()->window_kind, direct_sps_w, direct_sps_h) == 0) {
+                direct_misfit = 1; ++st_direct_misfit;
+                gate_event("direct way: the stream has not the size of the window, decoder for this connection (count)", 1, st_direct_misfit);
+            }
+            if (direct_misfit) way = DCC_WAY_FACTORY;
             if (phase.connections != feed_conn_seen) {
                 feed_conn_seen = phase.connections;
                 feed_key = 0;

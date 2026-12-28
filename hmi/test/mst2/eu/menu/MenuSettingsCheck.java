@@ -34,7 +34,7 @@ public final class MenuSettingsCheck {
         ok("m\n".equals(get(new File(fixed,"cards.mode"))),"the own folder is never written");
         // a restart: RAM empty, restore puts the values back
         File[] old=ram.listFiles();for(int i=0;i<old.length;i++)old[i].delete();
-        ok(MenuSettings.restore()==MenuSettings.TABLE.length&&"m\n".equals(get(new File(ram,"mst2-eu-cards.mode"))),"restore count");
+        ok(MenuSettings.restore()==MenuSettings.TABLE.length-1&&"m\n".equals(get(new File(ram,"mst2-eu-cards.mode")))&&get(new File(MenuSettings.store)).indexOf("settings.fps=")<0,"restore count: every row but the rate nobody chose");
         s=MenuSettings.open(null);
         ok("r".equals(s.get("settings.layout"))&&"false".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.direct"))&&"o".equals(s.get("settings.text")),"restored values");
         // the colours of the map: the first letter is what the native part reads
@@ -43,13 +43,13 @@ public final class MenuSettingsCheck {
         s.set("settings.night","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&!s.takeReconnect(),"by itself, without a new connection");
         // switching the presence switch off removes the file
         s.set("settings.direct","false");ok(s.requestApply()&&!new File(ram,"mst2-eu-feat-direct").exists(),"presence switch off");
-        // the view: a whole display file, no file for the normal one, the installed file is not taken for a view
+        // the view: a file with the view and no size, no file for the normal one, the installed file is not taken for a view
         put(new File(fixed,"display.conf"),"width=1010\n");s=MenuSettings.open(null);
         File view=new File(ram,"mst2-eu-display.conf");
         ok("w".equals(s.get("settings.view"))&&"n".equals(s.get("settings.zoom"))&&"false".equals(s.get("settings.direct"))&&!view.exists(),"view default");
         String[] views=MenuSettings.choices("settings.view");
         for(int i=1;i<views.length;i++){
-            s.set("settings.view",views[i]);ok(s.requestApply()&&get(view).startsWith("# view="+views[i]+" fps=20\nwidth=800\nheight=480\nmm_w="),"view "+views[i]);
+            s.set("settings.view",views[i]);ok(s.requestApply()&&("# view="+views[i]+" fps=auto\nview="+i+"\n").equals(get(view)),"view "+views[i]+": the view only, no size, no rate");
             ok(views[i].equals(MenuSettings.open(null).get("settings.view")),"view read back "+views[i]);
             if(System.getProperty("viewdir")!=null){byte[] all=new byte[600];FileInputStream in=new FileInputStream(view);int n=in.read(all);in.close();put(new File(System.getProperty("viewdir"),"view-"+views[i]+".conf"),new String(all,0,n,"ISO-8859-1"));}
         }
@@ -58,11 +58,13 @@ public final class MenuSettingsCheck {
         s=MenuSettings.open(null);ok("20".equals(s.get("settings.fps")),"rate default");
         String[] rates=MenuSettings.choices("settings.fps");
         for(int i=0;i<rates.length;i++){
-            s.set("settings.view","z");s.set("settings.fps",rates[i]);ok(s.requestApply()&&get(view).startsWith("# view=z fps="+rates[i]+"\n")&&get(view).endsWith("\nfps="+rates[i]+"\n"),"rate "+rates[i]);
+            String want=rates[i].equals("20")?"# view=z fps=auto\nview=3\n":"# view=z fps="+rates[i]+"\nview=3\nfps="+rates[i]+"\n";
+            s.set("settings.view","z");s.set("settings.fps",rates[i]);ok(s.requestApply()&&want.equals(get(view)),"rate "+rates[i]);
+            ok((get(new File(MenuSettings.store)).indexOf("settings.fps="+rates[i]+"\n")>=0)==!rates[i].equals("20")&&(get(new File(MenuSettings.store)).indexOf("settings.fps=")>=0)==!rates[i].equals("20"),"only an own rate is kept: "+rates[i]);
             ok(rates[i].equals(MenuSettings.open(null).get("settings.fps"))&&"z".equals(MenuSettings.open(null).get("settings.view")),"rate read back "+rates[i]);
-            view.delete();MenuSettings.restore();ok(rates[i].equals("20")?get(view).startsWith("# view=z fps=20\n"):get(view).startsWith("# view=z fps="+rates[i]+"\n"),"rate restored "+rates[i]);
+            view.delete();MenuSettings.restore();ok(want.equals(get(view)),"rate restored "+rates[i]);
         }
-        s.set("settings.view","w");s.set("settings.fps","15");ok(s.requestApply()&&get(view).startsWith("# view=w fps=15\n"),"normal view with another rate keeps the file");
+        s.set("settings.view","w");s.set("settings.fps","15");ok(s.requestApply()&&"# view=w fps=15\nview=0\nfps=15\n".equals(get(view)),"normal view with another rate keeps the file");
         s.set("settings.fps","99");ok("15".equals(s.get("settings.fps")),"unknown rate ignored");
         s.set("settings.fps","20");ok(s.requestApply()&&!view.exists(),"both normal: no file");
         put(view,"# view=z\nwidth=1010\n");s=MenuSettings.open(null);ok("z".equals(s.get("settings.view"))&&"20".equals(s.get("settings.fps")),"file of the version before");
@@ -104,20 +106,54 @@ public final class MenuSettingsCheck {
         s.set("settings.layout","l");ok(s.requestApply()&&!s.takeReconnect(),"another place");
         s.set("settings.layout","t");ok(s.requestApply()&&!s.takeReconnect(),"and back");
         s.set("settings.arrows","false");ok(s.requestApply()&&!s.takeReconnect(),"arrows are not a matter of the phone");s.set("settings.arrows","true");s.requestApply();s.takeReconnect();
-        ok(MenuSettings.display("w","20").indexOf("width=800\nheight=480\nmm_w=193\nmm_h=116\nsafe_x=127\nsafe_y=52\nsafe_w=546\nsafe_h=346\n")>0&&MenuSettings.display("v","20").indexOf("safe_w=546\n")>0&&MenuSettings.display("k","20").indexOf("safe_x=270\nsafe_y=52\nsafe_w=260\n")>0,"the views keep the window of the 12.3 inch cluster");
-        // both clusters in one package: the numbers follow the kind the video part wrote
+        // the file names the view and never a size (the same texts are given to the native reader in display_host.c)
+        ok("# view=w fps=auto\nview=0".equals(MenuSettings.display("w",null))&&"# view=z fps=auto\nview=3".equals(MenuSettings.display("z",null))&&"# view=k fps=10\nview=1\nfps=10".equals(MenuSettings.display("k","10"))
+            &&"# view=v fps=12\nview=2\nfps=12".equals(MenuSettings.display("v","12"))&&MenuSettings.display("z","20").indexOf("width")<0&&MenuSettings.display("z","20").indexOf("safe")<0,"display file: view and rate, no size");
+        // both clusters in one package: the rate without an own choice follows the kind the video part wrote and the way of the picture
         {
             String[] real=MenuSettings.aidFiles;
-            File now=new File(ram,"aid-now"),kept=new File(ram,"aid-kept");
+            File now=new File(ram,"aid-now"),kept=new File(ram,"aid-kept"),direct=new File(ram,"mst2-eu-feat-direct"),conf=new File(MenuSettings.store);
+            boolean directWas=direct.exists();String languageWas=MenuSettings.open(null).get("settings.language");
             MenuSettings.aidFiles=new String[]{now.getPath(),kept.getPath()};
+            direct.delete();view.delete();
             ok(MenuSettings.aid()==1&&"20".equals(MenuSettings.rate()),"no file: the 12.3 inch cluster");
-            java.io.FileOutputStream o=new java.io.FileOutputStream(kept);o.write('2');o.close();
-            ok(MenuSettings.aid()==2&&"15".equals(MenuSettings.rate()),"kept from before: the 10.25 inch cluster, 15 pictures");
-            ok(MenuSettings.display("w","10").indexOf("width=1010\nheight=376\nmm_w=244\nmm_h=91\nsafe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\nfps=10")>0,"its numbers");
-            ok(MenuSettings.display("z","12").indexOf("mm_w=317\nmm_h=118\nsafe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\nfps=12")>0,"more map and centred for it");
-            o=new java.io.FileOutputStream(now);o.write('1');o.write('\n');o.close();
-            ok(MenuSettings.aid()==1&&MenuSettings.display("w","20").indexOf("width=800\n")>0,"what was recognised now wins over what was kept");
-            now.delete();kept.delete();MenuSettings.aidFiles=real;
+            put(direct,"menu\n");ok("20".equals(MenuSettings.rate()),"12.3 inch, picture directly: still 20");direct.delete();
+            put(kept,"2");
+            ok(MenuSettings.aid()==2&&"12".equals(MenuSettings.rate()),"kept from before: the 10.25 inch cluster, 12 pictures through the factory encoder");
+            put(direct,"menu\n");ok("15".equals(MenuSettings.rate()),"10.25 inch, picture directly: 15");direct.delete();
+            put(now,"1\n");
+            ok(MenuSettings.aid()==1&&"20".equals(MenuSettings.rate()),"what was recognised now wins over what was kept");
+            now.delete();kept.delete();
+            // Save BEFORE the cluster is recognised (found by a reader of beta.37): changing only the language must not pin the rate of the 12.3 inch cluster
+            s=MenuSettings.open(null);ok("20".equals(s.get("settings.fps")),"not recognised yet: 20 shown");
+            s.set("settings.language","en".equals(languageWas)?"de":"en");
+            ok(s.requestApply()&&get(conf).indexOf("settings.fps=")<0&&!view.exists(),"language only: no rate kept, no display file");
+            put(kept,"2");
+            ok(MenuSettings.restore()>0&&!view.exists()&&"12".equals(MenuSettings.open(null).get("settings.fps")),"after the next start the 10.25 inch cluster has its own rate");
+            // a view chosen before the recognition carries no size and no rate
+            kept.delete();
+            s=MenuSettings.open(null);s.set("settings.view","k");
+            ok(s.requestApply()&&"# view=k fps=auto\nview=1\n".equals(get(view))&&get(conf).indexOf("settings.fps=")<0&&get(conf).indexOf("settings.view=k\n")>=0,"view before the recognition: no size in the file");
+            put(kept,"2");
+            ok("12".equals(MenuSettings.open(null).get("settings.fps"))&&"k".equals(MenuSettings.open(null).get("settings.view")),"recognised afterwards: the same file, the rate of this cluster");
+            view.delete();ok(MenuSettings.restore()>0&&"# view=k fps=auto\nview=1\n".equals(get(view)),"and after a restart");
+            // the switch "picture directly" changes the rate nobody chose: the phone has to connect again; on the 12.3 inch cluster it does not
+            s=MenuSettings.open(null);s.takeReconnect();s.set("settings.direct","true");
+            ok(s.requestApply()&&s.takeReconnect()&&"15".equals(s.get("settings.fps"))&&!s.isDirty()&&get(conf).indexOf("settings.fps=")<0&&"# view=k fps=auto\nview=1\n".equals(get(view)),"10.25 inch: directly on, 15, new connection");
+            s.set("settings.direct","false");ok(s.requestApply()&&s.takeReconnect()&&"12".equals(s.get("settings.fps")),"10.25 inch: directly off, 12, new connection");
+            // an own rate is kept and written; the rate that applies anyway is not
+            s.set("settings.fps","20");
+            ok(s.requestApply()&&s.takeReconnect()&&"# view=k fps=20\nview=1\nfps=20\n".equals(get(view))&&get(conf).indexOf("settings.fps=20\n")>=0,"own rate on the 10.25 inch cluster");
+            view.delete();ok(MenuSettings.restore()>0&&"# view=k fps=20\nview=1\nfps=20\n".equals(get(view))&&"20".equals(MenuSettings.open(null).get("settings.fps")),"own rate after a restart");
+            s.set("settings.direct","true");ok(s.requestApply()&&!s.takeReconnect()&&"20".equals(s.get("settings.fps")),"an own rate does not move with the switch, no new connection");
+            s.set("settings.fps","15");ok(s.requestApply()&&"# view=k fps=auto\nview=1\n".equals(get(view))&&get(conf).indexOf("settings.fps=")<0,"choosing the rate that applies anyway: not kept");
+            s.set("settings.view","w");s.set("settings.direct","false");ok(s.requestApply()&&!view.exists(),"normal view, no own rate: no file");
+            kept.delete();
+            s=MenuSettings.open(null);s.takeReconnect();s.set("settings.direct","true");ok(s.requestApply()&&!s.takeReconnect()&&"20".equals(s.get("settings.fps")),"12.3 inch: directly on, no new connection");
+            // back to what the checks below expect
+            s.set("settings.direct",directWas?"true":"false");s.set("settings.language",languageWas);ok(s.requestApply()&&direct.exists()==directWas&&!view.exists(),"state as before");
+            MenuSettings.aidFiles=real;
+            s=MenuSettings.open(null);s.takeReconnect();
         }
         // the key of the steering wheel changes the same setting as the menu, and it is kept
         File cards=new File(ram,"mst2-eu-cards.mode"),eta=new File(ram,"mst2-eu-eta.mode");

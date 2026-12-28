@@ -6,6 +6,28 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.38 – 2026-12-28 – zwei Fehler aus beta.37 behoben, Bildrate je Bildweg / two faults of beta.37 fixed, frame rate by picture way
+
+**Nur am Rechner geprüft, in keinem Auto gelaufen.** Beide Fehler hat @orzech1994 beim Lesen von beta.37 gefunden (Issue 7); sie betreffen das 10,25-Zoll-Kombi.
+
+- **Menü speicherte eine Bildrate, die niemand gewählt hat:** Speichern im Menü, bevor das Kombi erkannt war, schrieb `settings.fps=20` dauerhaft fest, auch wenn nur die Sprache geändert wurde. Auf dem 10,25-Zoll-Kombi blieb es danach bei 20. Jetzt wird die Bildrate nur gespeichert, wenn der Eigner selbst eine gewählt hat; sonst folgt sie Kombi und Bildweg.
+- **Menü schrieb die Bildgröße in die Einstelldatei:** Eine Ansicht, die vor der Erkennung gewählt wurde, trug die Größe 800×480 bis zum nächsten Start. Jetzt schreibt das Menü nur noch die Ansicht (neuer Schlüssel `view`, 0 bis 3) und nie eine Größe; die Zahlen setzt der CarPlay-Teil aus dem erkannten Kombi ein.
+- **Der direkte Weg prüfte die Bildgröße nicht:** Ein Strom mit der Größe des anderen Kombis wäre unverändert ans Kombi gegangen. Jetzt merkt sich der Videoteil die Größe aus dem Schlüsselbild und nimmt für diese Verbindung den Decoder, wenn sie nicht genau zum Fenster passt (Zähler `direct_size_refused`). Solange das Kombi nicht erkannt ist, wird nichts geändert.
+- **Bildrate 10,25-Zoll-Kombi je Bildweg:** 12 Bilder/s über den Werks-Encoder (mehr reicht er nicht weiter), 15 mit „Bild direkt". beta.37 hatte 15 für beide; die stabilen 15er-Fahrten im Polo waren aber alle auf dem direkten Weg. Schaltet man dort „Bild direkt" um und hat keine eigene Bildrate gewählt, verbindet das Radio CarPlay neu, damit das Telefon die neue Rate erfährt. Das 12,3-Zoll-Kombi bleibt bei 20.
+- **Doku:** `docs/SCHALTER.md` beschreibt die Werte ohne Datei je Kombi und Bildweg, den Schlüssel `view` und erstmals die zwei Bildwege mit ihren Zählern. Die Vergleichstabelle in der README ist nach den Hinweisen von @orzech1994 berichtigt (nur neue Bilder gezählt).
+- **Tests:** eigene Tests für alle vier Punkte (Menü, Einstelldatei, Größenprüfung, Ablauf im Nachbau des Videoteils); jeder wurde gegengeprüft, indem der Fehler absichtlich wieder eingebaut wurde.
+- **Nicht geändert:** Eine `settings.fps=20`, die beta.36/beta.37 oder ein älteres Menü schon gespeichert hat, bleibt stehen (sie ist von einer eigenen Wahl nicht zu unterscheiden). Abhilfe: im Menü einmal eine andere Bildrate speichern.
+
+**Checked on a computer only, not run in any car.** Both faults were found by @orzech1994 reading beta.37 (issue 7); they concern the 10.25 inch cluster.
+
+- **The menu stored a frame rate nobody chose:** a Save in the menu before the cluster was recognised wrote `settings.fps=20` permanently, even when only the language was changed. On the 10.25 inch cluster it then stayed at 20. Now the rate is stored only when the owner chose one; otherwise it follows the cluster and the picture way.
+- **The menu wrote the picture size into the settings file:** a view chosen before the recognition carried the size 800×480 until the next start. Now the menu writes the view only (new key `view`, 0 to 3) and never a size; the CarPlay part puts the numbers on those of the recognised cluster.
+- **The direct way did not check the picture size:** a stream with the size of the other cluster would have gone to the cluster unchanged. Now the video part keeps the size from the key frame and uses the decoder for that connection when it is not exactly the window (counter `direct_size_refused`). While the cluster is not recognised nothing is changed.
+- **Frame rate of the 10.25 inch cluster by picture way:** 12 pictures/s through the factory encoder (it passes on no more), 15 with "Picture directly". beta.37 had 15 for both; but the stable drives with 15 in the Polo were all on the direct way. Switching "Picture directly" there without an own rate makes the radio connect CarPlay again, so that the phone learns the new rate. The 12.3 inch cluster stays at 20.
+- **Docs:** `docs/SCHALTER.md` describes the numbers without a file per cluster and picture way, the key `view`, and for the first time the two picture ways with their counters. The comparison table in the README is corrected after the hints of @orzech1994 (new pictures only).
+- **Tests:** own tests for all four points (menu, settings file, size check, a run in the stand-in of the video part); each one was cross-checked by putting the fault back in on purpose.
+- **Not changed:** a `settings.fps=20` that beta.36/beta.37 or an older menu has already stored stays (it cannot be told from an own choice). Remedy: save another rate in the menu once.
+
 ## beta.37 – 2026-12-28 – Nacharbeit zu beiden Kombis nach den Hinweisen aus Issue 7 / follow-up for both clusters after the hints in issue 7
 
 **Nur am Rechner geprüft, in keinem Auto gelaufen.**

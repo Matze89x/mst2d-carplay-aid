@@ -258,6 +258,7 @@ static int url_overridden(void)
  * decides (even when it is refused: then the standard applies, never a half-read file); it is read at every /info, so a change takes effect with the next
  * connection. State words of st_disp_state: 0 no file (the standard), 1 file applied, 100 + status the file was refused (dcc_display.h DCC_DISPLAY_*). */
 static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number);
+static uint32_t st_disp_direct;   /* beta.38: 1 = the menu switch "picture directly" was on when the numbers were chosen (the rate of the 10.25" cluster goes by it) */
 static uint32_t st_disp_kind;   /* the cluster the numbers without a file were chosen for: 0 = not known yet (12.3" numbers), 1 = 12.3", 2 = 10.25" */
 static uint32_t st_disp_loads, st_disp_source, st_disp_state, st_disp_line, st_disp_keys, st_disp_last_state, st_disp_last_source, st_disp_last_sig;
 
@@ -287,12 +288,17 @@ static int display_load(void)
     int n, news;
     ++st_disp_loads;
     st_disp_kind = dcc_aid_read();
-    dcc_display_for_kind(&disp, st_disp_kind);     /* beta.36: without a file the numbers of the cluster in this car */
+    {   /* beta.36: without a file the numbers of the cluster in this car; beta.38: the rate goes by the way of the picture (menu switch "direct") */
+        int fd = open("/dev/shmem/mst2-eu-feat-direct", O_RDONLY);
+        if (fd >= 0) close(fd);
+        st_disp_direct = fd >= 0 ? 1u : 0u;
+        dcc_display_for(&disp, st_disp_kind, fd >= 0);
+    }
     st_disp_state = 0; st_disp_line = 0; st_disp_keys = 0; st_disp_source = 0;
     n = display_read(text, sizeof(text), &source);
     if (n >= 0) {
         st_disp_source = source;
-        dcc_display_parse(text, (size_t)n, &disp, &r);   /* on any error disp keeps the standard */
+        dcc_display_parse_for(text, (size_t)n, &disp, &r, st_disp_kind);   /* on any error disp keeps the standard */
         if (r.status != DCC_DISPLAY_OK) {
             st_disp_state = 100u + (uint32_t)r.status;
             st_disp_line = r.error_line;
@@ -487,7 +493,7 @@ static void stage_flush(void)
     ITEM("display_width", disp.width); ITEM("display_height", disp.height); ITEM("display_mm_w", disp.mm_w); ITEM("display_mm_h", disp.mm_h);
     ITEM("display_safe_x", disp.safe_x); ITEM("display_safe_y", disp.safe_y); ITEM("display_safe_w", disp.safe_w); ITEM("display_safe_h", disp.safe_h);
     ITEM("display_file_source", st_disp_source); ITEM("display_file_state", st_disp_state); ITEM("display_file_line", st_disp_line);
-    ITEM("display_file_keys", st_disp_keys); ITEM("display_loads", st_disp_loads); ITEM("display_cluster_kind", st_disp_kind);
+    ITEM("display_file_keys", st_disp_keys); ITEM("display_loads", st_disp_loads); ITEM("display_cluster_kind", st_disp_kind); ITEM("display_direct", st_disp_direct);
     /* beta.26: the numbers of the phone's stream from its first picture of the latest session (0 = not read yet; unreadable = the SPS could not be read) */
     ITEM("phone_sps_logged", st_ph_logged); ITEM("phone_sps_profile", st_ph_profile); ITEM("phone_sps_constraint_flags", st_ph_flags);
     ITEM("phone_sps_level", st_ph_level); ITEM("phone_sps_width", st_ph_width); ITEM("phone_sps_height", st_ph_height);

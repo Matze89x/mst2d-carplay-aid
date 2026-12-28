@@ -35,7 +35,17 @@ Voreinstellung sind die Anweisungskarten (Referenzverhalten). Sie können die Bi
 
 ## Zahlen der Anzeige im Kombi (ab beta.26)
 
-Die Zahlen, die das Radio dem iPhone im `/info` für das Kombi nennt (Größe in Pixeln, in Millimetern, sichere Fläche, höchste Bildrate), stehen nicht mehr fest im Programm. Das iPhone wählt Profil, Stufe, Bildgröße und die Zahl der Referenzbilder seines Videostroms nach diesen Angaben. **Ohne Datei** gilt der Standard (Referenzwerte): **1010 × 376 Pixel, 244 × 91 mm**, **sichere Fläche 365/46/280/280**, **20 Bilder/s**. Der Werksstrom dieses Kombis ist mit 800 × 480 gemessen.
+Die Zahlen, die das Radio dem iPhone im `/info` für das Kombi nennt (Größe in Pixeln, in Millimetern, sichere Fläche, höchste Bildrate), stehen nicht mehr fest im Programm. Das iPhone wählt Profil, Stufe, Bildgröße und die Zahl der Referenzbilder seines Videostroms nach diesen Angaben. **Ohne Datei** gelten die Werte des erkannten Kombis (siehe „Kombi-Erkennung"):
+
+| Kombi | Pixel | Millimeter | sichere Fläche | Bilder/s |
+|---|---|---|---|---|
+| 12,3 Zoll (AID 1), auch solange das Kombi noch nicht erkannt ist | 800 × 480 | 193 × 116 | 127/52/546/346 | 20 |
+| 10,25 Zoll (AID 2), Bild über den Werks-Encoder | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 12 |
+| 10,25 Zoll (AID 2), Schalter „Bild direkt" an | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 15 |
+
+Warum 12 und 15 (ab beta.38): Über den Werks-Encoder kommen im 10,25-Zoll-Kombi nur etwa 12 Bilder pro Sekunde an, egal was das Telefon schickt (gemessen in einem Polo, Issue 7). Mehr anzufordern hieße nur, Bilder zu dekodieren, die niemand sieht. Der direkte Weg ist dort mit 15 gefahren. Für das 12,3-Zoll-Kombi gibt es dazu noch keine Messung, es bleibt bei 20.
+
+Der Werksstrom dieses Kombis ist mit 800 × 480 gemessen.
 
 Die Datei heißt `mst2-eu-display.conf` (im dauerhaften Ordner `display.conf`). Gesucht wird in dieser Reihenfolge, **die erste vorhandene Datei entscheidet** (auch wenn sie abgelehnt wird, dann gilt der Standard):
 
@@ -49,10 +59,13 @@ Aufbau wie bei `mst2-eu-ts.conf`: eine Zeile `schlüssel=wert`, `#` beginnt eine
 
 | Schlüssel | Bedeutung | Bereich | wenn weggelassen |
 |---|---|---|---|
-| `width`, `height` | Größe in Pixeln | je 160 bis 2048 | 1010, 376 |
-| `mm_w`, `mm_h` | Größe in Millimetern | je 20 bis 1000 | aus den Pixeln mit der Dichte 1010 Pixel : 244 mm |
-| `safe_x`, `safe_y`, `safe_w`, `safe_h` | sichere Fläche innerhalb der Anzeige | muss ganz in der Anzeige liegen, Breite und Höhe mindestens 1 | Standard; mit `width`/`height` die ganze Anzeige (**alle vier oder keiner**) |
-| `fps` | höchste angebotene Bildrate | 1 bis 20 | 20 |
+| `width`, `height` | Größe in Pixeln | je 160 bis 2048 | Wert des erkannten Kombis |
+| `mm_w`, `mm_h` | Größe in Millimetern | je 20 bis 1000 | Wert des erkannten Kombis; mit `width`/`height` aus den Pixeln mit der Dichte 1010 Pixel : 244 mm |
+| `safe_x`, `safe_y`, `safe_w`, `safe_h` | sichere Fläche innerhalb der Anzeige | muss ganz in der Anzeige liegen, Breite und Höhe mindestens 1 | Wert des erkannten Kombis; mit `width`/`height` die ganze Anzeige (**alle vier oder keiner**) |
+| `fps` | höchste angebotene Bildrate | 1 bis 20 | Wert aus der Tabelle oben |
+| `view` (ab beta.38) | Ansicht aus dem Menü: 0 = normal, 1 = Fahrzeug mittig, 2 = mehr Karte, 3 = beides | 0 bis 3 | 0 |
+
+**Was das Menü schreibt (ab beta.38):** nur die Ansicht und, wenn der Eigner selbst eine gewählt hat, die Bildrate, zum Beispiel `# view=k fps=auto` / `view=1`. Nie eine Bildgröße: die Zahlen zur Ansicht setzt der CarPlay-Teil aus dem erkannten Kombi ein. So kann eine Datei, die vor der Erkennung gespeichert wurde, nicht die Größe des anderen Kombis tragen. Schlüssel, die neben `view` stehen, gelten danach. Eine Bildrate, die niemand gewählt hat, wird auch nicht dauerhaft gespeichert; sie folgt weiter Kombi und Bildweg.
 
 **Streng:** Ist irgendeine Zeile falsch (unbekannter oder doppelter Schlüssel, Zeile ohne `=`, Wert keine einfache Zahl oder außerhalb des Bereichs, nur ein Teil der vier `safe_*`, sichere Fläche außerhalb der Anzeige, mehr als 1024 Byte), wird die **ganze Datei abgelehnt**: es gilt der Standard, und das Ereignisprotokoll nennt Grund und Zeile (`display file mst2-eu-display.conf REFUSED …`). Nie wird eine Datei halb angewendet. Die Zahlen, die tatsächlich angeboten wurden, stehen als Zeile `display offered: px=…` im Protokoll und als Zähler `display_*` in `hook_mst2-eu-stage-airplay.txt` (`display_file_source`: 0 keine Datei, 1 Arbeitsspeicher, 2 `/sdc1`, 3 `/sdc0`, 4 dauerhafte Kopie; `display_file_state`: 0 keine Datei, 1 angewendet, 100 + Nummer = abgelehnt).
 
@@ -95,13 +108,23 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 Zum Ausprobieren über Telnet zum Beispiel: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (wirkt beim nächsten Auffrischen, etwa alle 2 s) oder `: > /dev/shmem/mst2-eu-carrier.off`.
 Nach dem nächsten Einschalten ist alles wieder wie vorher.
 
+## Zwei Bildwege: Werks-Encoder oder direkt (Menü „Bild und Tempo")
+
+- **Standard, Schalter aus:** Das Telefonbild wird dekodiert und in den Eingabepuffer des Werks-Encoders geschrieben. Das Bild wird dabei immer an das Fenster des Kombis angepasst.
+- **Schalter „Bild direkt, ohne Umrechnung" an** (Datei `/dev/shmem/mst2-eu-feat-direct`, vom Menü geschrieben und nach jedem Start wiederhergestellt): Der Videostrom des Telefons wird unverändert in den Werksstrom zum Kombi getragen. Entlastet das Radio am meisten. Im Auto bisher nur mit dem 10,25-Zoll-Kombi gefahren.
+- **Der direkte Weg geht selbst zurück auf den Decoder,**
+  - wenn das Bild sechsmal in einer Minute abreißt (bis der Schalter aus- und wieder eingeschaltet wird), und
+  - (ab beta.38) wenn der Strom des Telefons nicht genau die Größe des Kombi-Fensters hat (800 × 480 bzw. 1010 × 376). Das gilt für diese eine Verbindung; die nächste wird wieder direkt versucht. Es kann bei der ersten Verbindung nach einer Installation vorkommen, solange das Kombi noch nicht erkannt war, oder mit einer eigenen `display.conf`. Solange das Kombi nicht erkannt ist, wird nichts geprüft und nichts geändert.
+- **Prüfen:** Zähler in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_way_now` (0 = Werks-Encoder, 1 = direkt), `direct_size_refused` (wie oft die Größe nicht passte), `direct_size_refused_now`, `direct_stream_width`, `direct_stream_height`; im CarPlay-Teil `display_direct`. Zähler des direkten Wegs: `/dev/shmem/mst2-eu-carrier.state`. Dafür muss die Debug-Datei auf der Karte liegen.
+- Quelltext: `native/video/include/dcc_directfit.h`, `native/delphi-qnx/src/video_gate.c`. Die Größenprüfung ist nur am Rechner geprüft.
+
 ## Kombi-Erkennung: AID 1 oder AID 2 (ab beta.36)
 
 Es gibt dafür keinen Schalter, die Erweiterung erkennt das Kombi selbst.
 
 - **Woran:** an der Größe des Eingabepuffers des Werks-Encoders im Radio. 576.000 Byte = 12,3 Zoll (Fenster 800×480), 577.536 Byte = 10,25 Zoll (Fenster 1010×376, Zeilen zu 1024 Byte). Jede andere Größe: nichts wird geschrieben, die Werkskarte bleibt.
 - **Wo das Ergebnis steht:** `/dev/shmem/mst2-eu-aid` (für die laufenden Teile) und `/persistence/mst2-eu-aid` (bleibt über das Ausschalten). Inhalt: eine Ziffer, `1` oder `2`.
-- **Was davon abhängt:** das Fenster von Decoder-Programm und Videoteil; die Werte, die dem Telefon ohne `display.conf` angeboten werden; die Werte, die das Menü bei „Ansicht" und „Bilder pro Sekunde" schreibt.
+- **Was davon abhängt:** das Fenster von Decoder-Programm und Videoteil; die Werte, die dem Telefon ohne `display.conf` angeboten werden; die Zahlen zur „Ansicht" aus dem Menü und die Bildrate ohne eigene Wahl.
 - **Von Hand übersteuern:** eine eigene `mst2-eu-display.conf` (siehe oben) gilt weiter vor allem anderen, aber nur für die Werte ans Telefon. Das Fenster im Kombi richtet sich immer nach dem Puffer.
 - **Prüfen:** Zähler `feed_buffer_bytes`, `feed_window_kind`, `feed_window_changes` (Videoteil) und `display_cluster_kind` (CarPlay-Teil); dafür muss die Debug-Datei auf der Karte liegen.
 - Quelltext: `native/video/include/dcc_feed.h`, `native/delphi-qnx/include/dcc_aid.h`, `native/delphi-qnx/src/ve_feed.c`. Nur am Rechner geprüft.
@@ -248,7 +271,17 @@ The instruction cards are the default (reference behaviour). They can lower the 
 
 ## Numbers of the cluster display (from beta.26)
 
-The numbers the radio names to the iPhone in `/info` for the cluster (size in pixels, in millimetres, safe area, highest frame rate) are no longer fixed in the program. The iPhone chooses profile, level, picture size and the number of reference pictures of its video stream from them. **Without a file** the standard applies (reference values): **1010 × 376 pixels, 244 × 91 mm**, **safe area 365/46/280/280**, **20 frames/s**. The factory stream of this cluster is measured at 800 × 480.
+The numbers the radio names to the iPhone in `/info` for the cluster (size in pixels, in millimetres, safe area, highest frame rate) are no longer fixed in the program. The iPhone chooses profile, level, picture size and the number of reference pictures of its video stream from them. **Without a file** the numbers of the recognised cluster apply (see "Cluster recognition"):
+
+| Cluster | Pixels | Millimetres | Safe area | Pictures/s |
+|---|---|---|---|---|
+| 12.3 inch (AID 1), also while the cluster is not recognised yet | 800 × 480 | 193 × 116 | 127/52/546/346 | 20 |
+| 10.25 inch (AID 2), picture through the factory encoder | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 12 |
+| 10.25 inch (AID 2), switch "Picture directly" on | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 15 |
+
+Why 12 and 15 (from beta.38): through the factory encoder only about 12 pictures a second reach the 10.25 inch cluster, whatever the phone sends (measured in a Polo, issue 7). Asking for more would only mean decoding pictures nobody sees. The direct way was driven there with 15. For the 12.3 inch cluster there is no such measurement yet, it stays at 20.
+
+The factory stream of this cluster is measured at 800 × 480.
 
 The file is called `mst2-eu-display.conf` (`display.conf` in the persistent folder). It is looked for in this order, **the first one that exists decides** (even if it is refused, then the standard applies):
 
@@ -262,10 +295,13 @@ Format as for `mst2-eu-ts.conf`: one line `key=value`, `#` starts a comment, bla
 
 | Key | Meaning | Range | when left out |
 |---|---|---|---|
-| `width`, `height` | size in pixels | 160 to 2048 each | 1010, 376 |
-| `mm_w`, `mm_h` | size in millimetres | 20 to 1000 each | from the pixels at the density 1010 pixels : 244 mm |
-| `safe_x`, `safe_y`, `safe_w`, `safe_h` | safe area inside the display | must lie completely inside the display, width and height at least 1 | the standard; with `width`/`height` the whole display (**all four or none**) |
-| `fps` | highest frame rate offered | 1 to 20 | 20 |
+| `width`, `height` | size in pixels | 160 to 2048 each | the number of the recognised cluster |
+| `mm_w`, `mm_h` | size in millimetres | 20 to 1000 each | the number of the recognised cluster; with `width`/`height` from the pixels at the density 1010 pixels : 244 mm |
+| `safe_x`, `safe_y`, `safe_w`, `safe_h` | safe area inside the display | must lie completely inside the display, width and height at least 1 | the number of the recognised cluster; with `width`/`height` the whole display (**all four or none**) |
+| `fps` | highest frame rate offered | 1 to 20 | the number from the table above |
+| `view` (from beta.38) | the view from the menu: 0 = normal, 1 = vehicle centred, 2 = more map, 3 = both | 0 to 3 | 0 |
+
+**What the menu writes (from beta.38):** only the view and, if the owner chose one, the frame rate, for example `# view=k fps=auto` / `view=1`. Never a picture size: the CarPlay part puts the numbers for the view on those of the recognised cluster. So a file saved before the recognition cannot carry the size of the other cluster. Keys beside `view` count after it. A frame rate nobody chose is not stored permanently either; it goes on following the cluster and the picture way.
 
 **Strict:** if any line is wrong (unknown or repeated key, a line without `=`, a value that is not a plain number or is outside its range, only some of the four `safe_*`, a safe area outside the display, more than 1024 bytes), the **whole file is refused**: the standard applies and the event log names the reason and the line (`display file mst2-eu-display.conf REFUSED …`). A file is never applied half. The numbers that were really offered are in the log as the line `display offered: px=…` and as the `display_*` counters in `hook_mst2-eu-stage-airplay.txt` (`display_file_source`: 0 no file, 1 RAM, 2 `/sdc1`, 3 `/sdc0`, 4 persistent copy; `display_file_state`: 0 no file, 1 applied, 100 + number = refused).
 
@@ -308,13 +344,23 @@ What the iPhone then really sends as video stream is shown, at the first picture
 For trying things over Telnet, for example: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (acts at the next refresh, about every 2 s) or `: > /dev/shmem/mst2-eu-carrier.off`.
 After the next switch-on everything is as before.
 
+## Two picture ways: factory encoder or directly (menu "Picture and speed")
+
+- **Default, switch off:** the phone picture is decoded and written into the input buffer of the factory encoder. The picture is always fitted to the window of the cluster.
+- **Switch "Picture directly, no conversion" on** (file `/dev/shmem/mst2-eu-feat-direct`, written by the menu and put back after every start): the phone's video stream is carried unchanged in the factory stream to the cluster. Least load for the radio. Driven in a car only with the 10.25 inch cluster so far.
+- **The direct way goes back to the decoder by itself**
+  - when the picture breaks off six times within a minute (until the switch is turned off and on again), and
+  - (from beta.38) when the phone's stream has not exactly the size of the cluster window (800 × 480 or 1010 × 376). That holds for this one connection; the next one is tried directly again. It can happen on the first connection after an installation, while the cluster was not recognised yet, or with an own `display.conf`. While the cluster is not recognised nothing is checked and nothing is changed.
+- **Checking:** counters in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_way_now` (0 = factory encoder, 1 = directly), `direct_size_refused` (how often the size did not fit), `direct_size_refused_now`, `direct_stream_width`, `direct_stream_height`; in the CarPlay part `display_direct`. Counters of the direct way: `/dev/shmem/mst2-eu-carrier.state`. The debug file must be on the card for that.
+- Source: `native/video/include/dcc_directfit.h`, `native/delphi-qnx/src/video_gate.c`. The size check is checked on a computer only.
+
 ## Cluster recognition: AID 1 or AID 2 (from beta.36)
 
 There is no switch for this, the mod recognises the cluster by itself.
 
 - **By what:** the size of the factory encoder's input buffer in the radio. 576,000 bytes = 12.3 inch (window 800×480), 577,536 bytes = 10.25 inch (window 1010×376, rows of 1024 bytes). Any other size: nothing is written, the factory map stays.
 - **Where the result is:** `/dev/shmem/mst2-eu-aid` (for the running parts) and `/persistence/mst2-eu-aid` (kept over switch-off). Content: one digit, `1` or `2`.
-- **What depends on it:** the window of the decoder program and the video part; the numbers offered to the phone without a `display.conf`; the numbers the menu writes for "View" and "Pictures per second".
+- **What depends on it:** the window of the decoder program and the video part; the numbers offered to the phone without a `display.conf`; the numbers for the "View" of the menu and the frame rate without an own choice.
 - **Overruling by hand:** an own `mst2-eu-display.conf` (see above) still comes first, but only for the numbers sent to the phone. The window in the cluster always follows the buffer.
 - **Checking:** counters `feed_buffer_bytes`, `feed_window_kind`, `feed_window_changes` (video part) and `display_cluster_kind` (CarPlay part); the debug file must be on the card for that.
 - Source: `native/video/include/dcc_feed.h`, `native/delphi-qnx/include/dcc_aid.h`, `native/delphi-qnx/src/ve_feed.c`. Checked on a computer only.

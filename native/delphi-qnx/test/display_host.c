@@ -118,7 +118,38 @@ int main(void)
         dcc_display_parse(TEXT("fps=12\n"), &k, &r);
         CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.safe_x == 127u && k.safe_w == 546u && k.fps == 12u, "only fps given: the size of this car's cluster stays");
         dcc_display_for_kind(&k, 2u);
-        CHECK(k.width == 1010u && k.height == 376u && k.safe_h == 262u && k.fps == 15u, "the numbers for the 10.25 inch cluster");
+        CHECK(k.width == 1010u && k.height == 376u && k.safe_h == 262u && k.fps == 12u, "the numbers for the 10.25 inch cluster");
+        /* beta.38: the rate goes by the way of the picture: 12 through the factory encoder, 15 directly; the 12.3 inch cluster keeps 20 either way */
+        dcc_display_for(&k, 2u, 0); CHECK(k.fps == 12u && k.width == 1010u, "10.25 inch, factory encoder: 12 pictures");
+        dcc_display_for(&k, 2u, 1); CHECK(k.fps == 15u && k.width == 1010u, "10.25 inch, directly: 15 pictures");
+        dcc_display_for(&k, 1u, 1); CHECK(k.fps == 20u && k.width == 800u, "12.3 inch, directly: 20 pictures");
+        dcc_display_for(&k, 0u, 0); CHECK(k.fps == 20u && k.width == 800u, "not known, factory encoder: the 12.3 inch numbers");
+        /* beta.38: the menu writes the view only, the size comes from the cluster of this car */
+        dcc_display_for(&k, 2u, 0);
+        dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 2u);
+        CHECK(r.status == DCC_DISPLAY_OK && r.keys == 1u && k.width == 1010u && k.height == 376u && k.mm_w == 317u && k.mm_h == 118u && k.safe_x == 375u && k.safe_y == 38u && k.safe_w == 260u && k.safe_h == 298u && k.fps == 12u, "view 3 on the 10.25 inch cluster");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 52u && k.safe_w == 260u && k.safe_h == 346u && k.fps == 20u, "the SAME file on the 12.3 inch cluster: its own numbers");
+        dcc_display_for(&k, 0u, 0);
+        dcc_display_parse_for(TEXT("view=1\nfps=10\n"), &k, &r, 0u);
+        CHECK(r.status == DCC_DISPLAY_OK && r.keys == 2u && k.width == 800u && k.mm_w == 193u && k.safe_x == 270u && k.safe_w == 260u && k.fps == 10u, "view 1 with a rate, cluster not known: 12.3 inch numbers");
+        dcc_display_for(&k, 2u, 1);
+        dcc_display_parse_for(TEXT("view=2\n"), &k, &r, 2u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.mm_w == 317u && k.safe_x == 0u && k.safe_w == 1010u && k.fps == 15u, "view 2 keeps the safe area and the rate of the direct way");
+        dcc_display_for(&k, 2u, 0);
+        dcc_display_parse_for(TEXT("view=0\n"), &k, &r, 2u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.mm_w == 244u && k.safe_w == 1010u && k.fps == 12u, "view 0 changes nothing");
+        dcc_display_for(&k, 2u, 0);
+        dcc_display_parse_for(TEXT("view=1\nsafe_x=10\nsafe_y=10\nsafe_w=100\nsafe_h=100\n"), &k, &r, 2u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.safe_x == 10u && k.safe_w == 100u, "keys beside the view count after it");
+        {   struct dcc_display before;
+            dcc_display_for(&k, 2u, 0); before = k;
+            dcc_display_parse_for(TEXT("view=4\n"), &k, &r, 2u);
+            CHECK(r.status == DCC_DISPLAY_BAD_VALUE && r.error_line == 1u && equal(&k, &before), "view 4 does not exist: refused, nothing changed");
+            dcc_display_parse_for(TEXT("view=1\nview=2\n"), &k, &r, 2u);
+            CHECK(r.status == DCC_DISPLAY_DUPLICATE && r.error_line == 2u && equal(&k, &before), "the view twice: refused");
+        }
         dcc_display_for_kind(&k, 0u);
         CHECK(k.width == 800u && k.fps == 20u, "not known yet: the 12.3 inch numbers");
     }

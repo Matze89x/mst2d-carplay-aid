@@ -26,11 +26,13 @@ public final class MenuSettings {
     /* The zoom keys of the steering wheel: normal, the other way round, off (dcc_zoom.h). */
     private static final String[] ZOOMS = {"n", "u", "x"};
     /* What the phone is told about the display (dcc_display.h, read at the next connection): w = as installed, k = middle part only for the vehicle,
-     * v = a larger display in millimetres (smaller writing, more map), z = both. w removes the RAM file, the installed file counts again. */
+     * v = a larger display in millimetres (smaller writing, more map), z = both. w removes the RAM file, the installed file counts again.
+     * The file names the view by its place in this list ("view=1"), never a size: the size comes from the cluster of the car (beta.38). */
     private static final String[] VIEWS = {"w", "k", "v", "z"};
-    /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". */
+    /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". Without an own choice the
+     * line says "fps=auto" and the file has no rate: the rate then follows the cluster and the way of the picture (rate()). */
     private static final String[] RATES = {"10", "12", "15", "20"};
-    static final String RATE = "20";      // the rate without a file for the 12.3" cluster; the 10.25" one has 15 (rate())
+    static final String RATE = "20";      // the rate without an own choice for the 12.3" cluster; the 10.25" one has 12 or 15 (rate())
     /* Which cluster the car has, written by the video part once the factory encoder has run (dcc_aid.h): "1" = 12.3", "2" = 10.25". The first file that
      * holds a digit decides; none = not known yet, treated as the 12.3" one (the same rule as in the CarPlay part). */
     static String[] aidFiles = {"/dev/shmem/mst2-eu-aid", "/persistence/mst2-eu-aid"};
@@ -42,8 +44,9 @@ public final class MenuSettings {
         }
         return 1;
     }
-    /** Pictures per second that apply without a file, for the cluster of this car. */
-    static String rate() { return aid() == 2 ? "15" : RATE; }
+    /** Pictures per second that apply without an own choice, for the cluster of this car and the way of the picture (the same rule as dcc_display_for):
+     *  the 12.3" cluster 20; the 10.25" one 12 through the factory encoder (it passes on no more) and 15 with the picture directly. */
+    static String rate() { return aid() != 2 ? RATE : new File(ramDir, "mst2-eu-feat-direct").exists() ? "15" : "12"; }
     /* Long texts in the cluster: their parts in turn, or one line. */
     private static final String[] LONG_TEXTS = {"a", "e"};
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the
@@ -174,15 +177,12 @@ public final class MenuSettings {
         return value == null ? (kind(row) == FPS ? rate() : (String) row[5]) : value;
     }
 
-    /** The display file for a view and a rate, for the cluster of this car. */
+    /** The display file for a view and a rate; rate null = no own choice. It names no size: the native part takes the numbers of the cluster in this car and
+     *  puts the view on them (dcc_display_view), so a file written before the cluster was recognised cannot carry the size of the other one. */
     static String display(String value, String rate) {
-        boolean middle = "k".equals(value) || "z".equals(value), more = "v".equals(value) || "z".equals(value);
-        if (aid() == 2)      // 10.25" cluster (AID 2): the numbers of the fork that was driven with it
-            return "# view=" + value + " fps=" + rate + "\nwidth=1010\nheight=376\n" + (more ? "mm_w=317\nmm_h=118\n" : "mm_w=244\nmm_h=91\n")
-                + (middle ? "safe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\n" : "safe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\n") + "fps=" + rate;
-        // 12.3" cluster (AID 1): window 800 x 480, 193 x 116 mm, the part of it that is seen 127/52/546/346. "more" and "middle" are computed from that, not tried in a car.
-        return "# view=" + value + " fps=" + rate + "\nwidth=800\nheight=480\n" + (more ? "mm_w=251\nmm_h=151\n" : "mm_w=193\nmm_h=116\n")
-            + (middle ? "safe_x=270\nsafe_y=52\nsafe_w=260\nsafe_h=346\n" : "safe_x=127\nsafe_y=52\nsafe_w=546\nsafe_h=346\n") + "fps=" + rate;
+        int number = 0;
+        for (int i = 0; i < VIEWS.length; i++) if (VIEWS[i].equals(value)) number = i;
+        return "# view=" + value + " fps=" + (rate == null ? "auto" : rate) + "\nview=" + number + (rate == null ? "" : "\nfps=" + rate);
     }
 
     /** The file content for a menu value. */
@@ -247,7 +247,8 @@ public final class MenuSettings {
         }
         if (kind(row) == VIEW || kind(row) == FPS) {      // two rows, one file: the other value is what the file says now
             String view = kind(row) == VIEW ? value : effective(row("settings.view")), rate = kind(row) == FPS ? value : effective(row("settings.fps"));
-            if (!"w".equals(view) || !rate().equals(rate)) write(file, display(view, rate) + "\n");
+            boolean own = !rate().equals(rate);      // the rate that applies anyway is not written: it then goes on following the cluster and the way
+            if (!"w".equals(view) || own) write(file, display(view, own ? rate : null) + "\n");
             else if (file.exists() && !file.delete()) throw new Exception("cannot remove " + file.getName());
             return;
         }
@@ -333,6 +334,8 @@ public final class MenuSettings {
         error = null;
         try {
             StringBuffer text = new StringBuffer();
+            Object[] fps = row("settings.fps");
+            String rateBefore = rate();
             for (int i = 0; i < TABLE.length; i++) {
                 String id = (String) TABLE[i][0], value = (String) draft.get(id);
                 if (value.equals(installed.get(id))) {      // not touched here: what counts now, the key may have changed it meanwhile
@@ -340,9 +343,21 @@ public final class MenuSettings {
                     draft.put(id, value);
                     installed.put(id, value);
                 } else apply(TABLE[i], value);
-                text.append(id).append('=').append(value).append('\n');
             }
-            if (changed(NEEDS_CONNECTION)) reconnect = true;
+            boolean again = changed(NEEDS_CONNECTION);
+            /* beta.38: a rate the owner did not choose is not kept. It follows the cluster and the way of the picture, so a Save before the cluster was
+             * recognised cannot pin the rate of the other cluster. The switch "picture directly" may have changed the rate in this very Save. */
+            boolean ownRate = meaning(fps, head(ram(fps))) != null;
+            if (!ownRate) {
+                if (!rateBefore.equals(rate())) again = true;
+                draft.put("settings.fps", rate());
+            }
+            if (again) reconnect = true;
+            for (int i = 0; i < TABLE.length; i++) {
+                String id = (String) TABLE[i][0];
+                if (TABLE[i] == fps && !ownRate) continue;
+                text.append(id).append('=').append(draft.get(id)).append('\n');
+            }
             for (int i = 0; i < TABLE.length; i++) installed.put(TABLE[i][0], draft.get(TABLE[i][0]));
             try {
                 write(new File(store), text.toString());

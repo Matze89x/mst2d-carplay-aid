@@ -8,7 +8,9 @@
  * safe area, and the frame rate offered to the phone. The phone chooses the profile, level, picture size and number of reference pictures of its stream from them,
  * so they decide whether the stream is one the cluster can show.
  *
- * Standard (no file), the reference values: 1010 x 376 pixels, 244 x 91 mm, safe area 365/46/280/280, 20 frames/s.
+ * Without a file (from beta.36) the numbers of the cluster in this car apply (dcc_display_for): 12.3" 800 x 480, 193 x 116 mm, safe area 127/52/546/346,
+ * 20 frames/s; 10.25" 1010 x 376, 244 x 91 mm, safe area 0/38/1010/262, 12 frames/s through the factory encoder and 15 with the picture directly.
+ * dcc_display_default() holds the reference values of the time before (1010 x 376, safe area 365/46/280/280, 20 frames/s) and is used by the tests only.
  * The numbers offered until beta.25 (safe area 0/58/1010/248) stay possible with a file (dcc_display_earlier()).
  *
  * The file mst2-eu-display.conf, looked for in this order, the FIRST one that exists decides (even when it is refused: then the standard applies):
@@ -23,6 +25,9 @@
  *   mm_w, mm_h        millimetres, 20 to 1000 each; left out = from the pixels at the density above (193 x 116 mm for 800 x 480)
  *   safe_x, safe_y, safe_w, safe_h    the safe area inside the display; all four or none (none = the standard one; the whole display if width or height are given)
  *   fps               1 to 20
+ *   view              0 to 3 (beta.38, written by the menu): 0 = normal, 1 = middle part only for the vehicle, 2 = a larger display in millimetres (more map),
+ *                     3 = both. It names no size: the numbers come from the cluster of this car (dcc_display_view), so a file written before the cluster
+ *                     was recognised cannot carry the size of the other one. Keys given beside it count after it.
  * The WHOLE file is refused when any line is wrong (an unknown key, a repeated key, a value that is not a plain number or outside its range, a safe area that
  * leaves the display, more than DCC_DISPLAY_MAX_BYTES bytes): the standard stays, the status and the line are logged. Never applied half.
  * No libc: a loop over the bytes only; no division by a variable. */
@@ -69,10 +74,31 @@ static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
 {
     if (kind == 2u) {
         d->width = 1010u; d->height = 376u; d->mm_w = 244u; d->mm_h = 91u;
-        d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 15u;   /* 15: the rate of the stable drives with this cluster */
+        d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 12u;   /* 12: what the factory encoder passes on (dcc_display_for) */
     } else {
         d->width = 800u; d->height = 480u; d->mm_w = 193u; d->mm_h = 116u;
         d->safe_x = 127u; d->safe_y = 52u; d->safe_w = 546u; d->safe_h = 346u; d->fps = 20u;
+    }
+}
+
+/* beta.38: the frame rate without a file goes by the way of the picture too. Through the factory encoder only about 12 pictures a second reach the 10.25"
+ * cluster, whatever the phone sends (measured in a Polo): asking for more only decodes pictures nobody sees. The direct way was driven with 15. */
+static inline void dcc_display_for(struct dcc_display *d, uint32_t kind, int direct)
+{
+    dcc_display_for_kind(d, kind);
+    if (kind == 2u && direct) d->fps = 15u;
+}
+
+/* The views of the menu on the numbers of the cluster (d holds them on entry). "More" and "middle" for the 12.3" cluster are computed, not tried in a car. */
+static inline void dcc_display_view(struct dcc_display *d, uint32_t kind, uint32_t view)
+{
+    int middle = view == 1u || view == 3u, more = view == 2u || view == 3u;
+    if (kind == 2u) {
+        if (more) { d->mm_w = 317u; d->mm_h = 118u; }
+        if (middle) { d->safe_x = 375u; d->safe_y = 38u; d->safe_w = 260u; d->safe_h = 298u; }
+    } else {
+        if (more) { d->mm_w = 251u; d->mm_h = 151u; }
+        if (middle) { d->safe_x = 270u; d->safe_y = 52u; d->safe_w = 260u; d->safe_h = 346u; }
     }
 }
 
@@ -112,18 +138,18 @@ static inline int dcc_display_number(const char *v, size_t n, uint32_t *out)
     return 1;
 }
 
-/* Parses text into *d (which must hold the standard on entry). On any error *d is left as it was. */
-static inline void dcc_display_parse(const char *text, size_t length, struct dcc_display *d, struct dcc_display_result *result)
+/* Parses text into *d (which must hold the numbers of the cluster on entry). On any error *d is left as it was. kind: the cluster, for the key "view". */
+static inline void dcc_display_parse_for(const char *text, size_t length, struct dcc_display *d, struct dcc_display_result *result, uint32_t kind)
 {
-    static const char *const names[9] = { "width", "height", "mm_w", "mm_h", "safe_x", "safe_y", "safe_w", "safe_h", "fps" };
-    uint32_t value[9];
+    static const char *const names[10] = { "width", "height", "mm_w", "mm_h", "safe_x", "safe_y", "safe_w", "safe_h", "fps", "view" };
+    uint32_t value[10];
     unsigned have = 0, k;
     size_t pos = 0;
     unsigned line = 0;
     struct dcc_display c;
     result->status = DCC_DISPLAY_OK; result->error_line = 0; result->keys = 0;
     if (length > DCC_DISPLAY_MAX_BYTES) { result->status = DCC_DISPLAY_TOO_BIG; return; }
-    for (k = 0; k < 9u; ++k) value[k] = 0;
+    for (k = 0; k < 10u; ++k) value[k] = 0;
     while (pos < length) {
         size_t start = pos, end, k0, k1, v0, v1, eq;
         uint32_t n = 0;
@@ -142,19 +168,21 @@ static inline void dcc_display_parse(const char *text, size_t length, struct dcc
         v0 = eq + 1; v1 = end;
         while (v0 < v1 && (text[v0] == ' ' || text[v0] == '\t')) ++v0;
         if (k1 - k0 > 12u) { result->status = DCC_DISPLAY_BAD_LINE; result->error_line = line; return; }
-        for (k = 0; k < 9u; ++k) if (dcc_display_is(text + k0, k1 - k0, names[k])) found = (int)k;
+        for (k = 0; k < 10u; ++k) if (dcc_display_is(text + k0, k1 - k0, names[k])) found = (int)k;
         if (found < 0) { result->status = DCC_DISPLAY_UNKNOWN_KEY; result->error_line = line; return; }
         if (have & (1u << found)) { result->status = DCC_DISPLAY_DUPLICATE; result->error_line = line; return; }
         if (!dcc_display_number(text + v0, v1 - v0, &n)) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; }
         if (found <= 1) { if (n < 160u || n > 2048u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
         else if (found <= 3) { if (n < 20u || n > 1000u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
         else if (found <= 7) { if (n > 2048u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
-        else { if (n < 1u || n > 20u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        else if (found == 8) { if (n < 1u || n > 20u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        else { if (n > 3u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
         value[found] = n;
         have |= 1u << found;
         ++result->keys;
     }
     c = *d;      /* beta.37: a file that names only some keys builds on what the caller chose (the numbers of the cluster in this car), not on a fixed standard */
+    if (have & 0x200u) dcc_display_view(&c, kind, value[9]);
     if (have & 1u) c.width = value[0];
     if (have & 2u) c.height = value[1];
     c.mm_w = (have & 4u) ? value[2] : ((have & 1u) ? dcc_display_mm_for(c.width) : c.mm_w);
@@ -168,6 +196,11 @@ static inline void dcc_display_parse(const char *text, size_t length, struct dcc
     if (have & 0x100u) c.fps = value[8];
     if (c.safe_w < 1u || c.safe_h < 1u || c.safe_x + c.safe_w > c.width || c.safe_y + c.safe_h > c.height) { result->status = DCC_DISPLAY_BAD_SAFE; return; }
     *d = c;
+}
+
+static inline void dcc_display_parse(const char *text, size_t length, struct dcc_display *d, struct dcc_display_result *result)
+{
+    dcc_display_parse_for(text, length, d, result, d->width == 1010u && d->height == 376u ? 2u : 1u);
 }
 
 #endif
