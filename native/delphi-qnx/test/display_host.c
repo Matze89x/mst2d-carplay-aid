@@ -112,6 +112,16 @@ int main(void)
         dcc_display_parse(big, DCC_DISPLAY_MAX_BYTES, &d, &r);
         CHECK(r.status == DCC_DISPLAY_OK && equal(&d, &std), "exactly DCC_DISPLAY_MAX_BYTES bytes of comment is fine");
     }
+    {   /* beta.37: a file with only the rate keeps the numbers of the cluster in this car (12.3 inch here), it does not fall back to a fixed standard */
+        struct dcc_display k;
+        dcc_display_for_kind(&k, 1u);
+        dcc_display_parse(TEXT("fps=12\n"), &k, &r);
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.safe_x == 127u && k.safe_w == 546u && k.fps == 12u, "only fps given: the size of this car's cluster stays");
+        dcc_display_for_kind(&k, 2u);
+        CHECK(k.width == 1010u && k.height == 376u && k.safe_h == 262u && k.fps == 15u, "the numbers for the 10.25 inch cluster");
+        dcc_display_for_kind(&k, 0u);
+        CHECK(k.width == 800u && k.fps == 20u, "not known yet: the 12.3 inch numbers");
+    }
     /* a refused file leaves ANY previous content untouched, also one that is not the standard */
     d = earlier;
     dcc_display_parse(TEXT("width=800\nfps=99\n"), &d, &r);

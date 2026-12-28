@@ -21,7 +21,7 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-28, beta.36)
+## Wo wir stehen (Stand 2026-12-28, beta.37)
 
 **Kurz:** Die CarPlay-Karte läuft inzwischen in drei Autos im Kombi. Bei uns mit beta.28 (wackelig), in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 Fahrten) und in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 fasst das zu einer Fassung zusammen:** der Quelltext des Forks mit dem Fenster des 12,3-Zoll-Kombis (800×480), ein fester Weg über den Werks-Encoder, keine Testfolge mehr. Das Paket beta.35 selbst ist am Rechner gebaut und geprüft und in keinem Auto gelaufen; im Auto des Projekteigners (`5NA 920 791 B`) steht der Test noch aus. Die Werks-Pfeile fehlten bisher, weil das Paket ohne den Startpfad `kette` gebaut war (Einzelheiten in [`CHANGELOG.md`](CHANGELOG.md)); das ist jetzt der Standard. Das 10,25-Zoll-Kombi bedient diese Fassung nicht.
 
@@ -275,7 +275,7 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-28, beta.36)
+## Where we stand (as of 2026-12-28, beta.37)
 
 **In short:** the CarPlay map now runs in the cluster of three cars. In ours with beta.28 (shaky), in a Polo with the 10.25" cluster (fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 drives) and in a Passat with the 12.3" cluster `3G0 920 795 B` (report in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 puts this into one version:** the source of the fork with the window of the 12.3" cluster (800×480), one fixed way through the factory encoder, no test sequence any more. The package beta.35 itself is built and checked on a computer and has not run in any car; the test in the project owner's car (`5NA 920 791 B`) is still to come. The factory arrows were missing so far because the package was built without the start path `kette` (details in [`CHANGELOG.md`](CHANGELOG.md)); that is the default now. This version does not serve the 10.25" cluster.
 

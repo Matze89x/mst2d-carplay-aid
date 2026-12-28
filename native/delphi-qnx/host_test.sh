@@ -121,3 +121,16 @@ ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -pthread -I"$HERE/../video/
   "$OUT.veprogram.o" "$HERE/../video/src/dcc_nv12.c" "$HERE/../video/src/dcc_video_slot.c" "$HERE/test/veprogram_host.c"
 "$OUT.veprogram" "$OUT.decshare" "$OUT.decin"
 rm -f "$OUT.decshare" "$OUT.decin" "$OUT.veprogram.o"
+
+# The CMake tests of the video and guidance cores (18 and 8 programs). They were once left out before a push and a wrong test went out (beta.35):
+# they run here whenever cmake is there, so one script covers everything.
+if command -v cmake >/dev/null 2>&1 && command -v ctest >/dev/null 2>&1; then
+  for core in video rgi; do
+    cmake -S "$HERE/../$core" -B "$OUT.cmake-$core" >/dev/null
+    cmake --build "$OUT.cmake-$core" >/dev/null
+    (cd "$OUT.cmake-$core" && { ctest --output-on-failure > "$OUT.ctest.log" 2>&1 || { cat "$OUT.ctest.log"; exit 1; }; } && tail -3 "$OUT.ctest.log")
+    rm -rf "$OUT.cmake-$core"
+  done
+else
+  echo "cmake not found: the tests of native/video and native/rgi were SKIPPED"
+fi

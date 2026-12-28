@@ -30,7 +30,7 @@ public final class MenuSettings {
     private static final String[] VIEWS = {"w", "k", "v", "z"};
     /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". */
     private static final String[] RATES = {"10", "12", "15", "20"};
-    static final String RATE = "20";      // the rate without a file for the 12.3" cluster; the 10.25" one has 10 (rate())
+    static final String RATE = "20";      // the rate without a file for the 12.3" cluster; the 10.25" one has 15 (rate())
     /* Which cluster the car has, written by the video part once the factory encoder has run (dcc_aid.h): "1" = 12.3", "2" = 10.25". The first file that
      * holds a digit decides; none = not known yet, treated as the 12.3" one (the same rule as in the CarPlay part). */
     static String[] aidFiles = {"/dev/shmem/mst2-eu-aid", "/persistence/mst2-eu-aid"};
@@ -43,7 +43,7 @@ public final class MenuSettings {
         return 1;
     }
     /** Pictures per second that apply without a file, for the cluster of this car. */
-    static String rate() { return aid() == 2 ? "10" : RATE; }
+    static String rate() { return aid() == 2 ? "15" : RATE; }
     /* Long texts in the cluster: their parts in turn, or one line. */
     private static final String[] LONG_TEXTS = {"a", "e"};
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the

@@ -112,7 +112,7 @@ public final class MenuSettingsCheck {
             MenuSettings.aidFiles=new String[]{now.getPath(),kept.getPath()};
             ok(MenuSettings.aid()==1&&"20".equals(MenuSettings.rate()),"no file: the 12.3 inch cluster");
             java.io.FileOutputStream o=new java.io.FileOutputStream(kept);o.write('2');o.close();
-            ok(MenuSettings.aid()==2&&"10".equals(MenuSettings.rate()),"kept from before: the 10.25 inch cluster, 10 pictures");
+            ok(MenuSettings.aid()==2&&"15".equals(MenuSettings.rate()),"kept from before: the 10.25 inch cluster, 15 pictures");
             ok(MenuSettings.display("w","10").indexOf("width=1010\nheight=376\nmm_w=244\nmm_h=91\nsafe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\nfps=10")>0,"its numbers");
             ok(MenuSettings.display("z","12").indexOf("mm_w=317\nmm_h=118\nsafe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\nfps=12")>0,"more map and centred for it");
             o=new java.io.FileOutputStream(now);o.write('1');o.write('\n');o.close();

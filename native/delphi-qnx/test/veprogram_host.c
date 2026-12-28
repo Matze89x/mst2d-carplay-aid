@@ -98,6 +98,26 @@ int main(int argc, char **argv)
         usleep(300000);
         if (share->lost == lost) { printf("overrun not noticed (or the computer was fast enough)\n"); }
     }
+    {   /* both clusters (beta.36): the video part names the window of the 10.25" cluster, the next picture is fitted to it and says so */
+        uint32_t before, now;
+        int idx;
+        if (share->pic_w[first] != 800u || share->pic_h[first] != 480u) { printf("first picture does not carry the 12.3 inch window\n"); ++bad; }
+        usleep(300000);                                   /* let the burst above run out */
+        share->held = -1; share->reading = -1;
+        share->width = 1010u; share->height = 376u;
+        memset(unit, 255, sizeof unit);
+        before = share->published;
+        PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR);
+        if (!wait_for(&share->published, before + 1u)) { printf("no picture for the 10.25 inch window\n"); ++bad; }
+        idx = share->ready;
+        if (idx < 0 || idx > 2 || share->pic_w[idx] != 1010u || share->pic_h[idx] != 376u) { printf("picture does not carry the 10.25 inch window\n"); ++bad; }
+        else if (share->pic[idx][1010 * 200 + 1009] != 235 || share->pic[idx][1010 * 376 + 1010 * 100 + 400] != 128) { printf("10.25 inch picture wrong (range or size)\n"); ++bad; }
+        share->width = 999u; share->height = 376u;        /* a window nobody knows: the 12.3 inch one is used */
+        now = share->published;
+        memset(unit, 0, sizeof unit);
+        PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR);
+        if (!wait_for(&share->published, now + 1u) || share->pic_w[share->ready] != 800u || share->pic_h[share->ready] != 480u) { printf("unknown window not turned into the 12.3 inch one\n"); ++bad; }
+    }
     share->quit = 1;
     pthread_join(t, NULL);
     if (result != 0) { printf("program did not end on quit (%d)\n", result); ++bad; }

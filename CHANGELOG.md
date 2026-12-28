@@ -6,6 +6,24 @@ Ehrlicher Stand: **Im Fahrzeug erprobt sind Beta 4 und Beta 6 (früher Ausfall m
 Deinstallation arbeiten im Radio, das Radio blieb auch mit iPhone stabil. In beta.17 saßen die CarPlay-Haken zum ersten Mal, danach **brach die CarPlay-Verbindung ab** (Ursache nicht belegt). **Nicht** gelungen ist bisher, dass die iPhone-Karte im Kombi erscheint,
 siehe [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md). Die Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners brachten das iPhone-Bild bis in den Videoteil (beta.24: 3172 Bilder), aber noch nicht in die Anzeige des Kombis. Alles, was **neu** in beta.25 ist, ist **nur am Computer geprüft** (Host-Tests, Nachbau des Dateibaums) und in keinem Radio gelaufen. Die Versionsnummern folgen den Git-Markierungen `v0.1.0-beta.N`.
 
+## beta.37 – 2026-12-28 – Nacharbeit zu beiden Kombis nach den Hinweisen aus Issue 7 / follow-up for both clusters after the hints in issue 7
+
+**Nur am Rechner geprüft, in keinem Auto gelaufen.**
+
+- **Bildrate 10,25-Zoll-Kombi:** ohne eigene Datei jetzt 15 Bilder/s statt 10. Mit 15 liefen die stabilen Fahrten im Polo (Hinweis von @orzech1994).
+- **Unvollständige `display.conf`:** eine Datei, die nur einzelne Werte nennt (zum Beispiel nur `fps`), baut jetzt auf den Werten des erkannten Kombis auf. Bisher fiel sie auf feste 1010×376 zurück, was auf einem 12,3-Zoll-Kombi falsch war (Hinweis von @orzech1994).
+- **FFmpeg-Änderung:** `native/delphi-qnx/feed/README.md` sagte noch, die Datei liege bei. Sie liegt nicht im Repository; dort steht jetzt der Link zur Datei im Fork und ihre Prüfsumme.
+- **Tests:** das Decoder-Programm ist jetzt auch für das 10,25-Zoll-Fenster geprüft (`veprogram_host.c`); `host_test.sh` lässt die CMake-Tests von `native/video` und `native/rgi` mitlaufen, damit sie vor einem Push nicht mehr fehlen können.
+- **Ausgewertet, ohne Änderung am Programm:** die Zähler aus allen Anhängen von Issue 7 (sieben Fahrten im Polo). In allen steht die Puffergröße 577.536 Byte.
+
+**Checked on a computer only, not run in any car.**
+
+- **Frame rate, 10.25 inch cluster:** without a file of the owner now 15 pictures/s instead of 10. The stable drives in the Polo ran with 15 (hint from @orzech1994).
+- **Incomplete `display.conf`:** a file that names only some values (for example only `fps`) now builds on the numbers of the recognised cluster. Before, it fell back to a fixed 1010×376, which was wrong on a 12.3 inch cluster (hint from @orzech1994).
+- **FFmpeg change:** `native/delphi-qnx/feed/README.md` still said the file is included. It is not in the repository; the link to the file in the fork and its checksum are there now.
+- **Tests:** the decoder program is now checked for the 10.25 inch window as well (`veprogram_host.c`); `host_test.sh` runs the CMake tests of `native/video` and `native/rgi` too, so they cannot be missed before a push again.
+- **Evaluated, no change to the program:** the counters from all attachments of issue 7 (seven drives in the Polo). All of them show the buffer size 577,536 bytes.
+
 ## beta.36 – 2026-12-28 – beide Kombis in einem Paket (AID 1 und AID 2) / both clusters in one package (AID 1 and AID 2)
 
 **Nur am Rechner geprüft, in keinem Auto gelaufen.**

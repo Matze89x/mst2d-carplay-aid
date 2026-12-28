@@ -69,7 +69,7 @@ static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
 {
     if (kind == 2u) {
         d->width = 1010u; d->height = 376u; d->mm_w = 244u; d->mm_h = 91u;
-        d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 10u;
+        d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 15u;   /* 15: the rate of the stable drives with this cluster */
     } else {
         d->width = 800u; d->height = 480u; d->mm_w = 193u; d->mm_h = 116u;
         d->safe_x = 127u; d->safe_y = 52u; d->safe_w = 546u; d->safe_h = 346u; d->fps = 20u;
@@ -154,7 +154,7 @@ static inline void dcc_display_parse(const char *text, size_t length, struct dcc
         have |= 1u << found;
         ++result->keys;
     }
-    dcc_display_default(&c);
+    c = *d;      /* beta.37: a file that names only some keys builds on what the caller chose (the numbers of the cluster in this car), not on a fixed standard */
     if (have & 1u) c.width = value[0];
     if (have & 2u) c.height = value[1];
     c.mm_w = (have & 4u) ? value[2] : ((have & 1u) ? dcc_display_mm_for(c.width) : c.mm_w);
