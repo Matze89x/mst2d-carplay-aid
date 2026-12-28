@@ -38,6 +38,18 @@
 
 **Beide Kombis in einem Paket (ab beta.36):** Die Erweiterung erkennt selbst, ob das Auto das 12,3-Zoll-Kombi (AID 1) oder das 10,25-Zoll-Kombi (AID 2) hat, und wählt das passende Kartenfenster. Nur am Rechner geprüft.
 
+**beta.37 (2026-12-28):** Das 10,25-Zoll-Kombi bekommt ohne eigene Einstelldatei 15 Bilder/s (so liefen die stabilen Fahrten im Polo), das 12,3-Zoll-Kombi 20. Eine Einstelldatei mit nur einzelnen Werten baut auf den Werten des erkannten Kombis auf. Nur am Rechner geprüft.
+
+**Die zwei Bildwege im Vergleich (Messwerte aus den Fahrten in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)):**
+
+| Weg | Auto | Bilder/s im Kombi | Beobachtet |
+|---|---|---|---|
+| Werks-Encoder (Standard) | Polo, 10,25 Zoll, 3 Fahrten | 11,3 bis 12,2 | kein Absturz, kein Decoderfehler; längste Lücke 0,4 s, einmal 2,8 s |
+| Werks-Encoder | 12,3 Zoll, beta.28 (alter Decoder) | etwa 6 | einmal aufgehängt, ein Neustart |
+| Bild direkt (Menüschalter) | Polo, 10,25 Zoll, 2 Fahrten | 14,6 bis 15,3 | keine Lücken, keine harten Abbrüche |
+
+Der direkte Weg ist schneller und entlastet das Radio, ist aber auf dem 12,3-Zoll-Kombi nicht belegt. Darum bleibt der Werks-Encoder der Standard und „Bild direkt" ein Schalter im Menü (Seite „Bild und Tempo"). Bildfehler lassen sich aus den Zählern nicht messen.
+
 **Protokolle nur auf Wunsch (ab beta.35):** Debug-Daten schreibt die Erweiterung nur, wenn auf der SD-Karte eine Datei `mst2-eu-debug` liegt; ohne sie schreibt sie keine. Die Teststufen des Bild-Decoders sind entfernt, es gibt eine feste Einstellung.
 
 Alle neuen Teile sind einzeln abschaltbar ([`docs/SCHALTER.md`](docs/SCHALTER.md)). Was wir aus dem Projekt [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod) gelernt haben: sein eigener Sender sitzt mit festen Programmadressen in einer anderen Fassung des Programms `Most` und lässt sich auf dieses Radio nicht übertragen; unser Videoteil schreibt bereits in dieselbe Leitung. Übernommen ist nur der Menü-Quelltext, getrennt und unter seiner eigenen Lizenz.
@@ -291,6 +303,18 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 | Cover art in the cluster (experiment) | beta.31 | while CarPlay plays, the source is reported to the cluster as USB; the stock use case for cover art gets the picture file of the CarPlay program (`CoverBridge.java`) | no, outcome open |
 
 **Both clusters in one package (from beta.36):** the mod recognises by itself whether the car has the 12.3 inch cluster (AID 1) or the 10.25 inch cluster (AID 2) and picks the fitting map window. Checked on a computer only.
+
+**beta.37 (2026-12-28):** without a settings file of the owner the 10.25 inch cluster gets 15 pictures/s (the stable drives in the Polo ran like that), the 12.3 inch cluster 20. A settings file that names only some values builds on the numbers of the recognised cluster. Checked on a computer only.
+
+**The two picture ways compared (measured in the drives of [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)):**
+
+| Way | Car | Pictures/s in the cluster | Seen |
+|---|---|---|---|
+| Factory encoder (default) | Polo, 10.25 inch, 3 drives | 11.3 to 12.2 | no crash, no decoder fault; longest gap 0.4 s, once 2.8 s |
+| Factory encoder | 12.3 inch, beta.28 (old decoder) | about 6 | hung once, one restart |
+| Picture directly (menu switch) | Polo, 10.25 inch, 2 drives | 14.6 to 15.3 | no gaps, no hard exits |
+
+The direct way is faster and takes load off the radio, but it is not confirmed on the 12.3 inch cluster. So the factory encoder stays the default and "Picture directly" is a switch in the menu (page "Picture and speed"). Picture faults cannot be measured from the counters.
 
 **Logs only on request (from beta.35):** the mod writes debug data only when a file `mst2-eu-debug` lies on the SD card; without it it writes none. The test stages of the picture decoder are removed, one fixed setting applies.
 
