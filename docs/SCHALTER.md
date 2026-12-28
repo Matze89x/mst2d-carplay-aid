@@ -95,35 +95,21 @@ Welche Werte das iPhone dann wirklich als Videostrom schickt, zeigt beim ersten 
 Zum Ausprobieren über Telnet zum Beispiel: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (wirkt beim nächsten Auffrischen, etwa alle 2 s) oder `: > /dev/shmem/mst2-eu-carrier.off`.
 Nach dem nächsten Einschalten ist alles wieder wie vorher.
 
-## Teststufen des Kartenbilds (ab beta.34)
+## Debug-Schalter: Protokolle nur mit Markierungsdatei (ab beta.35)
 
-Eine Datei wählt die ganze Kombination: `/dev/shmem/mst2-eu-feat-stage` (Menü, Seite „Versuche“, „Teststufe Kartenbild“). Sie wird einmal je Sekunde gelesen und gilt ab dem nächsten Bild; eine neue Karte oder ein Neustart ist nicht nötig. Fehlt die Datei, gilt Automatik.
+Ohne Markierung schreibt die Erweiterung **keine Debug-Daten**: keine Zähler-Dateien (`mst2-eu-stage-*.txt`), kein Ereignisprotokoll, keine Spuren, keine Fahrt-Aufzeichnung.
 
-| Stufe | Decoder | NEON | Vorab verkleinern | Datenbremse |
-|---|---|---|---|---|
-| Automatik (ab Werk) | eigenes Programm | ja | ja | nein |
-| 1 | eigenes Programm | nein | ja | nein |
-| 2 | eigenes Programm | ja | ja | nein |
-| 3 | eigenes Programm | ja | ja | 3500 kbit/s |
-| 4 | im NavigationServer (wie beta.33 ab Werk) | nein | ja | nein |
-| 5 | im NavigationServer, Verkleinern im Encoder-Aufruf (wie beta.28 im Auto, mit den Korrekturen aus beta.32) | nein | nein | nein |
-| Einzelschalter | die Dateien `feat-extern`, `feat-neon`, `feat-prescale`, `feat-limit`, `feat-guard` zählen | | | |
+- **Einschalten:** eine Datei mit dem Namen `mst2-eu-debug` (auch `mst2-eu-debug.txt`, Inhalt egal, darf leer sein) in den obersten Ordner der SD-Karte legen und die Karte vor dem Einschalten des Radios einstecken. Für einen Versuch ohne Karte gilt auch `/dev/shmem/mst2-eu-debug`.
+- **Wann geprüft wird:** jeder Teil sucht die Datei ab seinem Start höchstens alle zwei Sekunden, drei Minuten lang (die Karte wird erst einige Zeit nach dem Start eingebunden). Einmal gefunden, bleibt das Schreiben bis zum Ausschalten des Radios an. Nicht gefunden: aus bis zum nächsten Start. Eine Karte, die später eingesteckt wird, schaltet nichts mehr ein.
+- **Was vom Start erhalten bleibt:** Ereignisse aus der Zeit vor dem Fund werden kurz im Speicher gehalten und beim Fund mitgeschrieben. Zeilen der kleinen Protokolle (`rgi.log`, `rgi.trace`, `ap.log`, `colour.log`, Mitschnitt des Werksstroms) aus dieser Zeit entfallen.
+- **Was der Schalter abdeckt:** `mst2-eu-stage-*.txt`, `mst2-eu-stage-events.log`, `mst2-eu-hmi-events.log`, `mst2-eu-hmi.trace`, `mst2-eu-keys.log`, `mst2-eu-rgi.log`, `mst2-eu-rgi.trace`, `mst2-eu-factory-ts.log`, `mst2-eu-colour.log`, `/persistence/mst2-eu-ap.log`, `/persistence/mst2-eu-drive.log`.
+- **Was er nicht berührt:** Dateien, die die Teile zum Arbeiten brauchen (`mst2-eu-rgi.state`, `mst2-eu-carrier.state`, `mst2-eu-rate.state`, `mst2-eu-instructions`, die Schalter `mst2-eu-feat-*`, die Journale des Boot-Schutzes).
+- **Folgen ohne Markierung:** „Protokolle auf Karte" im Menü findet nur wenig zu kopieren. Die Karte zum Mitschreiben (Logger) braucht die Markierungsdatei ebenfalls, sonst kopiert sie leere Ordner.
+- Quelltext: `native/delphi-qnx/include/dcc_stage.h` (`dcc_debug_state`), `hmi/src/mst2/eu/cluster/Debug.java`. Nur am Rechner geprüft.
 
-- **Automatik** geht bei Fehlern selbst zurück: endet das Decoder-Programm mit NEON, startet es ohne NEON neu; endet es fünfmal oder läuft es zweimal nicht an, übernimmt der Decoder im NavigationServer (ohne NEON) bis zum nächsten Start des Radios.
-- **Ergebnisliste:** `/dev/shmem/mst2-eu-stage-stufen.txt`, je gelaufener Stufe ein Block `s<Stufe>_…` (`seconds`, `pictures`, `gaps`, `gap_sum_ms`, `gap_max_ms`, `gaps_over_200ms`, `out_bytes`, `faults`, `program_ends`, `decode_errors`, `key_waits`, `held`, `work_ms_sum`). Der Logger der Karte kopiert sie mit den anderen `mst2-eu-*`-Dateien. `node tools/stufen.cjs <Ordner>` nennt die Stufe, die am besten lief (ohne Fehler zuerst, dann mehr Bilder je Sekunde); eine Stufe zählt ab 60 s mit Bild. Ob das Bild im Kombi sauber aussieht, sieht nur ein Mensch.
-- Vorschlag für eine Fahrt: Automatik lassen, dann Stufe 1, 2, 3, 4, 5 je einige Minuten mit laufender Karte.
+## Bild-Decoder: eine feste Einstellung (ab beta.35)
 
-## Bild-Decoder: vier Schalter zum Durchtesten (ab beta.33)
-Nur am Rechner geprüft, in keinem Radio gelaufen. Alle vier stehen im Menü auf der Seite „Versuche“; die Dateien liegen im Arbeitsspeicher und werden einmal pro Sekunde gelesen.
-
-| Datei | Wirkung |
-|---|---|
-| `/dev/shmem/mst2-eu-feat-prescale` | erstes Zeichen `0`: das Telefonbild wird wie bis beta.32 erst im Aufruf des Werks-Encoders verkleinert. Fehlt die Datei: an (verkleinert wird vorab im Decoder-Faden, der Encoder-Faden kopiert nur noch). |
-| `/dev/shmem/mst2-eu-feat-limit` | Zahl in kbit/s (500 bis 20000): ist die Datenmenge zum Kombi darüber, bleibt das gezeigte Bild länger stehen. `0` oder fehlend: keine Bremse. Das Menü schreibt `3500`. |
-| `/dev/shmem/mst2-eu-feat-guard` | erstes Zeichen `0`: kein Absturzschutz. Fehlt die Datei: an (ein Fehler im Decoder wird abgefangen, die Werkskarte bleibt; nach drei Fehlern bleibt der Decoder bis zum nächsten Start aus). |
-| `/dev/shmem/mst2-eu-feat-neon` | erstes Zeichen `1` bis `9`: der Decoder nutzt die schnellen NEON-Routinen, aber nur mit Absturzschutz. Fehlt die Datei: aus. Nach einem abgefangenen Fehler mit NEON läuft der Decoder ohne weiter. |
-
-Zähler dazu in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_prescale`, `feed_put_fitted`, `feed_limit_kbit`, `feed_held`, `feed_out_frames`, `feed_out_bytes`, `feed_out_max`, `feed_guard`, `feed_neon`, `feed_neon_blocked`, `feed_faults`, `feed_fault_signal`, `feed_dead`.
+Die Teststufen (beta.34) und die vier Versuchsschalter (beta.33) gibt es nicht mehr; die Dateien `feat-stage`, `feat-extern`, `feat-prescale`, `feat-limit`, `feat-guard` und `feat-neon` werden nicht mehr gelesen. Es gilt immer: Decoder als eigenes Programm (`mst2-eu-decoder`), NEON-Routinen, Absturzschutz, das Bild wird auf der Decoder-Seite an das Fenster angepasst, keine Datenbremse. Bei Fehlern geht der Wächter selbst zurück: endet das Programm mit NEON, startet es ohne NEON neu; endet es fünfmal oder läuft es zweimal nicht an, übernimmt der Decoder im NavigationServer bis zum nächsten Start des Radios. Zähler in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_ext_*`, `feed_put*`, `feed_gap_*`, `feed_buffer_bytes`, `feed_buffer_stride`.
 
 ## Titel, Titelbild und Menü (ab beta.30/beta.31)
 Nur am Rechner geprüft, in keinem Radio gelaufen.
@@ -147,7 +133,7 @@ Nur am Rechner geprüft, in keinem Radio gelaufen.
 
 Das Menü schreibt nur Dateien im Arbeitsspeicher (`/dev/shmem/mst2-eu-*`) und die eine Datei oben, nie in den eigenen Ordner unter `/extbin`. Nach 5 Fehlern schaltet sich das Menü selbst ab, ebenso Titel und Titelbild (eigener Zähler). Der Aus-Schalter auf der SD-Karte schaltet alles drei ab.
 
-Ausnahme: der Knopf „Protokolle auf Karte“ (Seite „Information“) kopiert die Dateien `mst2-eu-*` nach `<Karte>/logi-z-menu/zapis-N`, ohne Neustart. Ist die Karte nur lesbar, versucht er einmal `mount -uw`; das Ergebnis steht im Menü. Im Fahrzeug nicht geprüft.
+Ausnahme: der Knopf „Protokolle auf Karte“ (Seite „Information“) kopiert die Dateien `mst2-eu-*` nach `<Karte>/logs-from-menu/run-N`, ohne Neustart. Ist die Karte nur lesbar, versucht er einmal `mount -uw`; das Ergebnis steht im Menü. Im Fahrzeug nicht geprüft.
 
 ## Schalter auf der SD-Karte (Wurzel der Karte, nicht im Unterordner)
 
@@ -311,35 +297,21 @@ What the iPhone then really sends as video stream is shown, at the first picture
 For trying things over Telnet, for example: `echo 12000 > /dev/shmem/mst2-eu-rate.budget` (acts at the next refresh, about every 2 s) or `: > /dev/shmem/mst2-eu-carrier.off`.
 After the next switch-on everything is as before.
 
-## Test stages of the map picture (from beta.34)
+## Debug switch: logs only with a marker file (from beta.35)
 
-One file chooses the whole combination: `/dev/shmem/mst2-eu-feat-stage` (menu, page "Experiments", "Test stage map picture"). It is read once a second and is in force from the next picture; no new card and no restart is needed. Without the file, automatic counts.
+Without the marker the mod writes **no debug data**: no counter files (`mst2-eu-stage-*.txt`), no event log, no traces, no record of the drive.
 
-| Stage | Decoder | NEON | Fit beforehand | Data limit |
-|---|---|---|---|---|
-| Automatic (default) | own program | yes | yes | no |
-| 1 | own program | no | yes | no |
-| 2 | own program | yes | yes | no |
-| 3 | own program | yes | yes | 3500 kbit/s |
-| 4 | inside the NavigationServer (beta.33 as delivered) | no | yes | no |
-| 5 | inside the NavigationServer, fitted in the encoder call (as beta.28 in a car, with the corrections of beta.32) | no | no | no |
-| Single switches | the files `feat-extern`, `feat-neon`, `feat-prescale`, `feat-limit`, `feat-guard` count | | | |
+- **Switching it on:** put a file named `mst2-eu-debug` (or `mst2-eu-debug.txt`, any content, may be empty) into the top folder of the SD card and insert the card before the radio is switched on. For a test without a card `/dev/shmem/mst2-eu-debug` counts as well.
+- **When it is looked for:** every part looks for the file from its start on, at most every two seconds, for three minutes (the card is mounted some time after the start). Found once, writing stays on until the radio is switched off. Not found: off until the next start. A card inserted later switches nothing on.
+- **What is kept from the start:** events from the time before the file is found are held in memory for a moment and written when it is found. Lines of the small logs (`rgi.log`, `rgi.trace`, `ap.log`, `colour.log`, the capture of the factory stream) from that time are dropped.
+- **What the switch covers:** `mst2-eu-stage-*.txt`, `mst2-eu-stage-events.log`, `mst2-eu-hmi-events.log`, `mst2-eu-hmi.trace`, `mst2-eu-keys.log`, `mst2-eu-rgi.log`, `mst2-eu-rgi.trace`, `mst2-eu-factory-ts.log`, `mst2-eu-colour.log`, `/persistence/mst2-eu-ap.log`, `/persistence/mst2-eu-drive.log`.
+- **What it does not touch:** files the parts need to work (`mst2-eu-rgi.state`, `mst2-eu-carrier.state`, `mst2-eu-rate.state`, `mst2-eu-instructions`, the switches `mst2-eu-feat-*`, the journals of the boot protection).
+- **Consequences without the marker:** "Save logs to card" in the menu finds little to copy. The logging card needs the marker file too, otherwise it copies empty folders.
+- Source: `native/delphi-qnx/include/dcc_stage.h` (`dcc_debug_state`), `hmi/src/mst2/eu/cluster/Debug.java`. Checked on a computer only.
 
-- **Automatic** steps back by itself on faults: when the decoder program ends with NEON it starts again without NEON; after five ends, or two starts that never came to life, the decoder inside the NavigationServer (without NEON) takes over until the next start of the radio.
-- **Result list:** `/dev/shmem/mst2-eu-stage-stufen.txt`, one block `s<stage>_…` per stage that ran (`seconds`, `pictures`, `gaps`, `gap_sum_ms`, `gap_max_ms`, `gaps_over_200ms`, `out_bytes`, `faults`, `program_ends`, `decode_errors`, `key_waits`, `held`, `work_ms_sum`). The logger of the card copies it with the other `mst2-eu-*` files. `node tools/stufen.cjs <folder>` names the stage that ran best (no faults first, then more pictures per second); a stage counts from 60 s with a picture. Whether the picture looks clean in the cluster only a person can see.
-- Suggestion for one drive: leave automatic, then stage 1, 2, 3, 4, 5 for a few minutes each with the map running.
+## Picture decoder: one fixed setting (from beta.35)
 
-## Picture decoder: four switches for testing (from beta.33)
-Checked on a computer only, never run in a radio. All four are in the menu on the page "Experiments"; the files are in RAM and are read once a second.
-
-| File | Effect |
-|---|---|
-| `/dev/shmem/mst2-eu-feat-prescale` | first character `0`: the phone picture is fitted inside the call of the factory encoder, as up to beta.32. File missing: on (fitted beforehand on the decoder thread; the encoder thread only copies). |
-| `/dev/shmem/mst2-eu-feat-limit` | number in kbit/s (500 to 20000): when the data to the cluster is above it, the picture on show stays longer. `0` or missing: no limit. The menu writes `3500`. |
-| `/dev/shmem/mst2-eu-feat-guard` | first character `0`: no crash guard. File missing: on (a fault inside the decoder is caught and the factory map stays; after three faults the decoder stays off until the next start). |
-| `/dev/shmem/mst2-eu-feat-neon` | first character `1` to `9`: the decoder uses the fast NEON routines, but only with the crash guard. File missing: off. After a caught fault with NEON the decoder goes on without it. |
-
-Counters in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_prescale`, `feed_put_fitted`, `feed_limit_kbit`, `feed_held`, `feed_out_frames`, `feed_out_bytes`, `feed_out_max`, `feed_guard`, `feed_neon`, `feed_neon_blocked`, `feed_faults`, `feed_fault_signal`, `feed_dead`.
+The test stages (beta.34) and the four experiment switches (beta.33) are gone; the files `feat-stage`, `feat-extern`, `feat-prescale`, `feat-limit`, `feat-guard` and `feat-neon` are no longer read. Always in force: the decoder as a program of its own (`mst2-eu-decoder`), NEON routines, crash guard, the picture is fitted to the window on the decoder side, no data limit. The watcher steps back by itself: when the program ends with NEON it starts again without NEON; after five ends, or two starts that never came to life, the decoder inside the NavigationServer takes over until the next start of the radio. Counters in `/dev/shmem/mst2-eu-stage-gate.txt`: `feed_ext_*`, `feed_put*`, `feed_gap_*`, `feed_buffer_bytes`, `feed_buffer_stride`.
 
 ## Title, cover art and menu (from beta.30/beta.31)
 Checked on a computer only, never run in a radio.
@@ -363,7 +335,7 @@ Checked on a computer only, never run in a radio.
 
 The menu writes only files in RAM (`/dev/shmem/mst2-eu-*`) and the one file above, never into the own folder under `/extbin`. After 5 errors the menu switches itself off, and so do title and cover art (own counter). The off switch on the SD card switches all three off.
 
-Exception: the button "Save logs to card" (page "Information") copies the files `mst2-eu-*` to `<card>/logi-z-menu/zapis-N` without a restart. When the card is read-only it tries `mount -uw` once; the menu shows the result. Not checked in a vehicle.
+Exception: the button "Save logs to card" (page "Information") copies the files `mst2-eu-*` to `<card>/logs-from-menu/run-N` without a restart. When the card is read-only it tries `mount -uw` once; the menu shows the result. Not checked in a vehicle.
 
 ## Switches on the SD card (root of the card, not the subfolder)
 

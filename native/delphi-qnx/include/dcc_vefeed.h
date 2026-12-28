@@ -37,6 +37,5 @@ struct dcc_decshare;
 void dcc_vefeed_share(struct dcc_decshare *block);
 void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms);
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void);
-uint32_t dcc_vefeed_take_gap_max(void);
 
 #endif

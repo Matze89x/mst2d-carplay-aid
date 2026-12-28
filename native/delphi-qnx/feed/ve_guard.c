@@ -2,7 +2,7 @@
  * its programs ends that way. While one access unit is being decoded, the four fault signals (illegal instruction, arithmetic, bus, memory) lead back
  * here instead: the call returns DCC_DEC_FAULT, the caller drops the decoder and goes on with the factory map. A fault on any other thread, or outside
  * a decode call, is not ours: the handler puts the earlier action back and returns, the fault repeats and is treated exactly as without this guard.
- * Built with the QNX toolchain and its own headers (feed/build_decoder.sh). Switch: see docs/SCHALTER.md (feat-guard). */
+ * Built with the QNX toolchain and its own headers (feed/build_decoder.sh). Always on from beta.35 (docs/SCHALTER.md). */
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>

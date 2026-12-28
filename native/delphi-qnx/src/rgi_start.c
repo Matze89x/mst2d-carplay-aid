@@ -156,6 +156,7 @@ static void rgi_note(RgiStartState *state, const char *text)
     off_t end;
     if (!state->notes_left) return;
     state->notes_left--;
+    if (!dcc_debug_on()) return;
     fd = open(RGI_LOG, O_WRONLY | O_CREAT, 0666);
     if (fd < 0) return;
     end = lseek(fd, 0, SEEK_END);

@@ -78,6 +78,7 @@ static uint32_t relay_now(const Relay *rl){
 /* Appends one line. A file that would pass DCC_TRACE_LIMIT is emptied (no rename: it did not work in the radio) and starts again with an R line. */
 static void trace_put(Relay *rl,const char *line,size_t length){
     int fd;off_t end;
+    if(!dcc_debug_on())return;
     fd=open(TRACE,O_WRONLY|O_CREAT,0666);
     if(fd<0)return;
     end=lseek(fd,0,SEEK_END);

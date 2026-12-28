@@ -61,50 +61,17 @@ public final class DailyCheck {
     private static void logs(File dir)throws Exception{
         File ram=new File(dir,"ram"),per=new File(dir,"per"),card=new File(dir,"card"),empty=new File(dir,"empty");
         ram.mkdir();per.mkdir();card.mkdir();empty.mkdir();
-        put(new File(ram,"mst2-eu-stage.txt"),"a");put(new File(ram,"mst2-eu-egg-01.jpg"),"b");put(new File(ram,"other"),"c");new File(ram,"mst2-eu-folder").mkdir();put(new File(per,"mst2-eu-ap.log"),"line\n");
+        put(new File(ram,"mst2-eu-stage.txt"),"a");put(new File(ram,"other"),"c");new File(ram,"mst2-eu-folder").mkdir();put(new File(per,"mst2-eu-ap.log"),"line\n");
         String[] from={ram.getPath(),per.getPath(),new File(dir,"missing").getPath()};
         ok(LogSaver.card(new String[]{new File(dir,"missing").getPath(),empty.getPath(),card.getPath()})==null,"an empty folder is no card");
         put(new File(card,"delphi.sh"),"x");
         File found=LogSaver.card(new String[]{empty.getPath(),card.getPath()});
         ok(found!=null&&found.getName().equals("card"),"the card");
         File one=LogSaver.save(card,from),two=LogSaver.save(card,from);
-        ok(one.getName().equals("zapis-1")&&two.getName().equals("zapis-2")&&one.getParentFile().getName().equals("logi-z-menu"),"a new folder each time");
+        ok(one.getName().equals("run-1")&&two.getName().equals("run-2")&&one.getParentFile().getName().equals("logs-from-menu"),"a new folder each time");
         ok(one.list().length==2&&get(new File(one,"mst2-eu-stage.txt")).equals("a")&&get(new File(one,"mst2-eu-ap.log")).equals("line\n"),"only the files of this project");
         ok(LogSaver.save(new File(dir,"missing"),from)==null&&LogSaver.save(card,new String[]{empty.getPath()})==null,"not writable, or nothing copied: no success");
     }
-
-    private static void egg(final File dir)throws Exception{
-        ok(EggShow.pieces(null)==null&&EggShow.pieces(new byte[7])==null&&EggShow.pieces("EGG1xxxxxxxxxxxx".getBytes())==null,"no such file");
-        byte[] two={'E','G','G','1',2,0,78,0,1,0,0,(byte)128,2,0,0,0,9,8,7};
-        int[] at=EggShow.pieces(two);
-        ok(EggShow.period(two)==78&&at.length==3&&at[0]==16&&at[1]==17&&at[2]==19,"two pieces, the key bit is no length");
-        for(int i=0;i<two.length;i++){byte[] cut=new byte[i];System.arraycopy(two,0,cut,0,i);ok(EggShow.pieces(cut)==null,"cut at "+i);}
-        byte[] small=new byte[12+2*8*8*4];small[0]='E';small[1]='G';small[2]='G';small[3]='3';small[4]=2;small[6]=78;small[8]=8;small[10]=8;for(int i=12;i<small.length;i++)small[i]=(byte)(i<268?1:2);
-        final int[] got=new int[1];
-        EggShow.Screen taker=new EggShow.Screen(){public void pictures(java.nio.ByteBuffer[] p,int w,int h){got[0]=p.length*1000+p[0].get(255)*100+p[1].get(0)*10+(w==8&&h==8?1:0);}public void show(int n){}public boolean ready(){return true;}public void over(){}public String report(){return "";}};
-        int loaded=EggShow.load(new java.io.ByteArrayInputStream(small),taker);
-        ok(loaded>>10==2&&(loaded&1023)==78&&got[0]==2121,"two raw pictures: "+got[0]);
-        for(int i=0;i<small.length;i+=i<12?1:37){byte[] cut=new byte[i];System.arraycopy(small,0,cut,0,i);boolean bad=false;try{EggShow.load(new java.io.ByteArrayInputStream(cut),taker);}catch(Exception e){bad=true;}ok(bad,"raw pictures cut at "+i);}
-        if(!EggShow.there()){System.out.println("  (no pictures of the hidden page here: show not run)");return;}
-        final String ram=new File(dir,"mst2-eu-egg").getPath();
-        final ArrayList seen=new ArrayList();final boolean[] over=new boolean[1],film=new boolean[1];final int[] size=new int[1];
-        EggShow show=new EggShow(new EggShow.Screen(){
-            public void pictures(java.nio.ByteBuffer[] p,int w,int h){size[0]=p.length;for(int i=0;i<p.length;i++)if(p[i].remaining()!=w*h*4||!p[i].isDirect()||(p[i].get(0)&255)!=255||(p[i].get(1)&255)!=255||(p[i].get(3)&255)!=255)throw new RuntimeException("picture "+i);}
-            public void show(int n){if(n<0||n>=size[0])throw new RuntimeException("no picture "+n);if(new File(ram).isFile()&&EggShowFiles.whole(ram+".h264"))film[0]=true;seen.add(new Integer(n));}
-            public String report(){return "test";}
-            public boolean ready(){return true;}
-            public void over(){over[0]=true;}
-        },ram);
-        Thread t=new Thread(show);t.start();Thread.sleep(1500);show.stop();t.join(5000);
-        ok(!t.isAlive()&&!over[0]&&film[0]&&seen.size()>=5&&seen.size()<=11,"the show runs in step: "+seen.size());
-        ok(seen.get(0).toString().equals("0")&&seen.get(1).toString().equals("1"),"in order");
-        String[] left=dir.list();for(int i=0;i<left.length;i++)ok(!left[i].startsWith("mst2-eu-egg"),"everything removed, still there: "+left[i]);
-        over[0]=false;
-        t=new Thread(new EggShow(new EggShow.Screen(){public void pictures(java.nio.ByteBuffer[] p,int w,int h){throw new RuntimeException("not here");}public void show(int p){}public String report(){return "";}public boolean ready(){return true;}public void over(){over[0]=true;}},new File(dir,"missing/x").getPath()));
-        t.start();t.join(5000);
-        ok(over[0],"not possible here: the page is closed");
-    }
-    static final class EggShowFiles{static boolean whole(String path){try{File f=new File(path);byte[] b=new byte[(int)f.length()];FileInputStream in=new FileInputStream(f);try{in.read(b);}finally{in.close();}return EggShow.pieces(b)!=null;}catch(Exception e){return false;}}}
 
     private static void near(int is,int hour,int minute,String what){ok(Math.abs(is-hour*60-minute)<=12,what+": "+is/60+":"+is%60);}
     private static void daynight(File dir)throws Exception{
@@ -147,9 +114,28 @@ public final class DailyCheck {
         log.delete();old.delete();
     }
 
+    private static void debug(File dir)throws Exception{
+        File mark=new File(dir,"mst2-eu-debug");
+        String[] marks={new File(dir,"missing").getPath(),mark.getPath()};
+        Debug d=new Debug(marks);
+        ok(d.state(1000)==Debug.OPEN&&d.state(1500)==Debug.OPEN,"no marker yet: the answer is open");
+        put(mark,"");
+        ok(d.state(2500)==Debug.OPEN,"not looked at again within two seconds");
+        ok(d.state(3000)==Debug.ON&&d.state(999999)==Debug.ON,"the marker is found: on");
+        mark.delete();ok(d.state(1000000)==Debug.ON,"and it stays on");
+        d=new Debug(marks);
+        ok(d.state(1000)==Debug.OPEN&&d.state(1000+Debug.LOOK_MS-1)==Debug.OPEN,"looked for during the first three minutes");
+        ok(d.state(1000+Debug.LOOK_MS)==Debug.OFF,"no marker in that time: off");
+        put(mark,"");ok(d.state(1000+Debug.LOOK_MS+5000)==Debug.OFF,"a marker that comes later changes nothing until the next start");
+        mark.delete();
+        new File(dir,"folder").mkdir();
+        ok(new Debug(new String[]{new File(dir,"folder").getPath()}).state(1)==Debug.OPEN,"a folder of that name is no marker");
+        ok(Debug.on(),"on a computer the switch is on");
+    }
+
     public static void main(String[] ignored)throws Exception{
         File dir=new File(System.getProperty("java.io.tmpdir"),"daily-check");clear(dir);dir.mkdir();
-        power();breaker(dir);logs(dir);daynight(dir);drive(dir);egg(dir);
+        power();breaker(dir);logs(dir);daynight(dir);drive(dir);debug(dir);
         clear(dir);
         System.out.println("DailyCheck ok");
     }

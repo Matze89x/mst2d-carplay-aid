@@ -29,8 +29,8 @@ public final class MenuSettings {
      * v = a larger display in millimetres (smaller writing, more map), z = both. w removes the RAM file, the installed file counts again. */
     private static final String[] VIEWS = {"w", "k", "v", "z"};
     /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". */
-    private static final String[] RATES = {"8", "10", "12", "15"};
-    static final String RATE = "10";      // the installed file says the same
+    private static final String[] RATES = {"10", "12", "15", "20"};
+    static final String RATE = "20";      // the installed file says the same
     /* Long texts in the cluster: their parts in turn, or one line. */
     private static final String[] LONG_TEXTS = {"a", "e"};
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the
@@ -164,8 +164,9 @@ public final class MenuSettings {
     /** The display file for a view and a rate. */
     static String display(String value, String rate) {
         boolean middle = "k".equals(value) || "z".equals(value), more = "v".equals(value) || "z".equals(value);
-        return "# view=" + value + " fps=" + rate + "\nwidth=1010\nheight=376\n" + (more ? "mm_w=317\nmm_h=118\n" : "mm_w=244\nmm_h=91\n")
-            + (middle ? "safe_x=375\nsafe_y=38\nsafe_w=260\nsafe_h=298\n" : "safe_x=0\nsafe_y=38\nsafe_w=1010\nsafe_h=262\n") + "fps=" + rate;
+        // 12.3" cluster (AID 1): window 800 x 480, 193 x 116 mm, the part of it that is seen 127/52/546/346. "more" and "middle" are computed from that, not tried in a car.
+        return "# view=" + value + " fps=" + rate + "\nwidth=800\nheight=480\n" + (more ? "mm_w=251\nmm_h=151\n" : "mm_w=193\nmm_h=116\n")
+            + (middle ? "safe_x=270\nsafe_y=52\nsafe_w=260\nsafe_h=346\n" : "safe_x=127\nsafe_y=52\nsafe_w=546\nsafe_h=346\n") + "fps=" + rate;
     }
 
     /** The file content for a menu value. */

@@ -51,8 +51,10 @@ static int relay_started;    /* the relay thread starts with the first identific
 
 /* Appends one line (the file lives in RAM and starts empty after a reboot); starts over once it is too large. */
 static void note(const char *text){
-    int fd=open(LOG_FILE,O_WRONLY|O_CREAT,0666);
+    int fd;
     off_t end;
+    if(!dcc_debug_on())return;
+    fd=open(LOG_FILE,O_WRONLY|O_CREAT,0666);
     if(fd<0)return;
     end=lseek(fd,0,SEEK_END);
     if(end>LOG_LIMIT){close(fd);fd=open(LOG_FILE,O_WRONLY|O_CREAT|O_TRUNC,0666);if(fd<0)return;}

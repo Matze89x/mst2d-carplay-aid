@@ -76,6 +76,7 @@ final class HmiTrace {
 
     /** Appends a line (and, at the very first one, the start line). Emptying the file first when the line would not fit. Returns false when the write failed. */
     private boolean append(long now,String text,boolean first){
+        if(!Debug.on())return true;   // no debug marker: nothing is written, and that is no failure
         try{
             String start=first?"S z="+offsetMinutes(now,zone)+"\n":"";
             byte[] bytes=(start+text+"\n").getBytes("US-ASCII");

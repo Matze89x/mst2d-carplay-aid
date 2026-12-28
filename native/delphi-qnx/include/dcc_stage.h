@@ -24,6 +24,54 @@
 #define DCC_STAGE_EVENT_LIMIT 24000
 #define DCC_STAGE_DIR "/dev/shmem/mst2-eu-stage-"
 
+/* The debug switch (beta.35): counter files and events are written only when a marker file is found, so a radio in daily use writes nothing.
+ * Marker: a file named mst2-eu-debug (or mst2-eu-debug.txt) in the top folder of the SD card, or /dev/shmem/mst2-eu-debug (RAM, for a test without a
+ * card). Each process looks for it from its first counter or event on, at most every two seconds, for DCC_DEBUG_LOOK_MS (the card is mounted some time
+ * after the start); found once, it stays on until the process ends; not found in that time, it stays off. Events that happen while the answer is still
+ * open are kept in a small buffer and written when the marker is found, so the first events of a start are not lost.
+ * Files other parts need to work (rgi.state, carrier.state, rate.state, instructions, ...) are not touched by this switch.
+ * On a computer (host tests) the switch is always on; DCC_DEBUG_TEST makes the real rule testable there. */
+#define DCC_DEBUG_RAM "/dev/shmem/mst2-eu-debug"
+#define DCC_DEBUG_LOOK_MS 180000u
+#define DCC_DEBUG_PENDING 3072u
+
+static inline int dcc_debug_marker(void)
+{
+    static const char *const at[] = { DCC_DEBUG_RAM, "/sdc1/mst2-eu-debug", "/sdc1/mst2-eu-debug.txt", "/sdc2/mst2-eu-debug", "/sdc2/mst2-eu-debug.txt",
+        "/sdc0/mst2-eu-debug", "/sdc0/mst2-eu-debug.txt" };
+    unsigned i;
+    for (i = 0; i < sizeof at / sizeof at[0]; ++i) {
+        int fd = open(at[i], O_RDONLY);
+        if (fd >= 0) { close(fd); return 1; }
+    }
+    return 0;
+}
+
+/* 1 = write, 0 = not yet known (keep events), -1 = off for this process */
+static inline int dcc_debug_state(uint32_t ms)
+{
+#if (defined(__arm__) && !defined(DCC_DEBUG_ALWAYS)) || defined(DCC_DEBUG_TEST)
+    static int state;
+    static uint32_t first, looked, calls;
+    if (state) return state;
+    ++calls;
+    if (ms && !first) first = ms;          /* callers without a clock pass 0: they count calls instead */
+    if (calls == 1u || (ms ? (uint32_t)(ms - looked) >= 2000u || (first && (uint32_t)(ms - first) >= DCC_DEBUG_LOOK_MS) : (calls & 15u) == 1u)) {
+        if (ms) looked = ms;
+        if (dcc_debug_marker()) return state = 1;
+        if (ms && first ? (uint32_t)(ms - first) >= DCC_DEBUG_LOOK_MS : calls > 1440u) return state = -1;
+    }
+    return 0;
+#else
+    (void)ms;
+    return 1;
+#endif
+}
+
+/* For the small logs beside the counters (rgi.log, rgi.trace, the factory capture, ap.log, colour.log): 1 = write. Without a clock on purpose, so it can
+ * be asked from inside hooked calls; a line that comes before the marker is found is not kept. */
+static inline int dcc_debug_on(void) { return dcc_debug_state(0) == 1; }
+
 struct dcc_stage_item {
     const char *name;
     uint32_t value;
@@ -103,6 +151,7 @@ static inline void dcc_stage_write(const char *part, uint32_t ms, const struct d
 {
     char path[64];
     unsigned n;
+    if (dcc_debug_state(ms) != 1) return;
     n = dcc_stage_text(path, sizeof(path), 0, DCC_STAGE_DIR);
     n = dcc_stage_text(path, sizeof(path), n, part);
     n = dcc_stage_text(path, sizeof(path), n, ".txt");
@@ -126,11 +175,26 @@ static inline void dcc_stage_event(const char *part, uint32_t ms, const char *te
     n = dcc_stage_text(line, sizeof(line), n, text);
     if (have_number) { line[n++] = ' '; n = dcc_stage_number(line, sizeof(line), n, number); }
     line[n++] = '\n';
-    fd = open(DCC_STAGE_EVENTS, O_WRONLY | O_CREAT, 0666);
-    if (fd < 0) return;
-    end = lseek(fd, 0, SEEK_END);
-    if (end >= 0 && end < DCC_STAGE_EVENT_LIMIT) (void)write(fd, line, n);
-    close(fd);
+    {
+        static char pending[DCC_DEBUG_PENDING];
+        static unsigned held;
+        int debug = dcc_debug_state(ms);
+        if (debug < 0) { held = 0; return; }
+        if (!debug) {          /* not known yet: kept for the moment the marker is found */
+            unsigned i;
+            if (held + n <= sizeof(pending)) { for (i = 0; i < n; ++i) pending[held + i] = line[i]; held += n; }
+            return;
+        }
+        fd = open(DCC_STAGE_EVENTS, O_WRONLY | O_CREAT, 0666);
+        if (fd < 0) return;
+        end = lseek(fd, 0, SEEK_END);
+        if (end >= 0 && end < DCC_STAGE_EVENT_LIMIT) {
+            if (held) (void)write(fd, pending, held);
+            (void)write(fd, line, n);
+        }
+        held = 0;
+        close(fd);
+    }
 }
 
 /* Appends "<text> <hex of up to max bytes of data>" (configuration bytes of a stream: SPS/PPS, a PAT/PMT packet). */
@@ -156,6 +220,7 @@ static inline void dcc_stage_event_hex(const char *part, uint32_t ms, const char
     n = dcc_stage_text(line, sizeof(line), n, " hex=");
     for (i = 0; i < length && n + 3u < sizeof(line); ++i) { line[n++] = digits[data[i] >> 4]; line[n++] = digits[data[i] & 15u]; }
     line[n++] = '\n';
+    if (dcc_debug_state(ms) != 1) return;
     fd = open(DCC_STAGE_EVENTS, O_WRONLY | O_CREAT, 0666);
     if (fd < 0) return;
     end = lseek(fd, 0, SEEK_END);

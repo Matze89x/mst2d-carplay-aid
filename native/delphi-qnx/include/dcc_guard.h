@@ -74,6 +74,7 @@ static inline void dcc_guard_note(const char *part, const char *text)
         for (i = 0; pieces[k][i] && n + 2 < sizeof(line); ++i) line[n++] = pieces[k][i];
     line[n++] = '\n';
     line[n] = 0;
+    if (!dcc_debug_on()) return;
     fd = open(DCC_GUARD_LOG, O_WRONLY | O_CREAT, 0666);
     if (fd < 0) return;
     end = lseek(fd, 0, SEEK_END);

@@ -424,25 +424,20 @@ t_have MountPathSync && [ -d "$PERSIST_DIR" ] && MountPathSync "$PERSIST_DIR" >/
 
 # Voreinstellungen fuer das 12,3-Zoll-Kombi (beta.29), nur wenn der Besitzer keine eigene Datei hat; ein Fehler hier bricht nichts ab.
 #   cards.mode = m: das iPhone zeichnet die Karte, das HMI veroeffentlicht die Fuehrungsdaten (Pfeile) selbst.
-#   display.conf: dem iPhone wird die Bildgroesse des Kombis angeboten (AID2: 1010 x 376), kein Zuschnitt noetig.
+#   display.conf: dem iPhone wird die Bildgroesse des Kombis angeboten (800 x 480), kein Zuschnitt noetig.
 # Defaults for the 12.3 inch cluster (beta.29), only when the owner has no file of their own; a failure here aborts nothing.
 #   cards.mode = m: the iPhone draws the map, the HMI publishes the guidance data (arrows) itself.
-#   display.conf: the phone is offered the picture size of the cluster (AID2: 1010 x 376), no cropping needed.
+#   display.conf: the phone is offered the picture size of the cluster (800 x 480), no cropping needed.
 if [ ! -f "$INSTALL_DIR/cards.mode" ]; then
     echo m > "$INSTALL_DIR/cards.mode" && echo "Voreinstellung geschrieben / default written: cards.mode = m"
 fi
-# AID2: Karte ohne Ankunftszeit und Tempolimit, Fahrzeug in der Mitte (im Menue umschaltbar) / map without arrival time and speed limit, vehicle in the middle
+# Karte ohne Ankunftszeit und Tempolimit, Fahrzeug in der Mitte (im Menue umschaltbar) / map without arrival time and speed limit, vehicle in the middle
 [ -f "$INSTALL_DIR/eta.mode" ] || echo 0 > "$INSTALL_DIR/eta.mode"
 [ -f "$INSTALL_DIR/speedlimit.mode" ] || echo 0 > "$INSTALL_DIR/speedlimit.mode"
 [ -f "$INSTALL_DIR/layout.mode" ] || echo t > "$INSTALL_DIR/layout.mode"
-# Die Vorgabe der Karten vor mapa6 reichte bis Zeile 336; der Rahmen des Kombis verdeckte dort die Ankunftszeit. Nur genau diese Vorgabe wird ersetzt.
-# The default of the cards before mapa6 went down to line 336, where the frame of the cluster covered the arrival time. Only exactly this default is replaced.
-if [ "$(cat "$INSTALL_DIR/display.conf" 2>/dev/null)" = "$(for v in width=1010 height=376 mm_w=244 mm_h=91 safe_x=0 safe_y=38 safe_w=1010 safe_h=298 fps=10; do echo "$v"; done)" ]; then
-    rm -f "${INSTALL_DIR:?}/display.conf"
-fi
 if [ ! -f "$INSTALL_DIR/display.conf" ]; then
-    { echo width=1010; echo height=376; echo mm_w=244; echo mm_h=91; echo safe_x=0; echo safe_y=38; echo safe_w=1010; echo safe_h=262; echo fps=10; } > "$INSTALL_DIR/display.conf" \
-        && echo "Voreinstellung geschrieben / default written: display.conf = 1010 x 376 (AID2)"
+    { echo width=800; echo height=480; echo mm_w=193; echo mm_h=116; echo safe_x=127; echo safe_y=52; echo safe_w=546; echo safe_h=346; echo fps=20; } > "$INSTALL_DIR/display.conf" \
+        && echo "Voreinstellung geschrieben / default written: display.conf = 800 x 480"
 fi
 t_sync
 

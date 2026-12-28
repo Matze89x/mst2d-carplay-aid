@@ -71,8 +71,10 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.night" "$HERE/test/night_host.c"
 "$OUT.night"
 # the colour test of the menu over the real hook (AID2 build)
+if [ "$(uname -m)" = x86_64 ]; then   # the test makes its own system calls, written for x86-64 only
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -nostdlib -static -fno-stack-protector -Wall -Wextra -Werror -Wno-unused-function -I"$HERE/include" -I"$HERE/../rgi/include" -I"$HERE/../video/include" -Wl,--unresolved-symbols=ignore-all -o "$OUT.colour" "$HERE/test/colour_host.c"
 "$OUT.colour"
+else echo "colour host test: x86-64 only, SKIPPED on $(uname -m)"; fi
 # AID2 build: a picture that stands still: when the phone is asked, when the map counts as lost
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.silence" "$HERE/test/silence_host.c"
 "$OUT.silence"
@@ -91,6 +93,10 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 # the verdict on the stream ID of SETUP: a 64-bit salt (top bit set is fine), 0 or unreadable is unusable, "not asked" is told apart (beta.25)
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.setup_id" "$HERE/test/setup_id_host.c"
 "$OUT.setup_id"
+# the debug switch (beta.35): nothing is written without the marker file, kept events are written when it is found
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.debug" "$HERE/test/debug_host.c"
+"$OUT.debug"
+"$OUT.debug" off
 # the output health file the HMI reads ("sat" = saturated) and the sync request file the HMI writes (beta.25): verdicts, formats, timing
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.health" "$HERE/test/health_host.c"
 "$OUT.health"

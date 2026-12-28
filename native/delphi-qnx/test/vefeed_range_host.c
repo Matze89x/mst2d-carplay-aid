@@ -5,6 +5,7 @@
 #include <string.h>
 #include "dcc_vefeed.h"
 #include "dcc_decshare.h"
+#include "dcc_feed.h"
 int dcc_vefeed_host_attach(int (*real)(void *, uint32_t *, void *, uint32_t), uint32_t (*clock_ms)(void));
 extern uint8_t *dcc_vefeed_host_base;
 int dcc_vefeed_host_call(void *ctx, uint32_t *req, void *rsp, uint32_t timeout);
@@ -12,7 +13,8 @@ static uint32_t clk = 5000u, produce;
 static uint32_t clock_now(void) { return clk; }
 /* stands in for the factory encoder: answers { picture number, bytes taken, bytes produced } */
 static int real_ve(void *c, uint32_t *r, void *p, uint32_t t) { uint32_t *rsp = p; (void)c; (void)t; if (rsp) { rsp[0] = r[0]; rsp[1] = r[2]; rsp[2] = produce; } return 0; }
-enum { W = 1010, H = 376, STRIDE = 1024 };
+/* the window of the build: 800 x 480 in rows of 800 bytes (12.3" cluster), or 1010 x 376 in rows of 1024 (10.25" cluster) */
+enum { W = DCC_FEED_WIDTH, H = DCC_FEED_HEIGHT, STRIDE = W == 1010 ? 1024 : W, B = W / 8 };
 static uint8_t y[W * H], u[W * H / 4], v[W * H / 4];
 static int run(uint8_t luma, uint8_t cb, uint8_t cr, uint32_t full, uint8_t want_y, uint8_t want_u, uint8_t want_v)
 {
@@ -47,7 +49,7 @@ static int from_program(void)
     if (buf[STRIDE * 200 + 400] != 0x77) { printf("program: buffer touched without a picture\n"); ++bad; }
     memset(block.pic[1], 99, sizeof block.pic[1]); block.ready = 1; block.published = 1;
     dcc_vefeed_host_call(0, req, rsp, 0);
-    if (buf[STRIDE * 200 + 400] != 99 || buf[STRIDE * 200 + 1009] != 99 || buf[STRIDE * 200 + 1010] != 0x77) { printf("program: picture not copied row by row\n"); ++bad; }
+    if (buf[STRIDE * 200 + 400] != 99 || buf[STRIDE * 200 + W - 1] != 99 || (STRIDE > W && buf[STRIDE * 200 + W] != 0x77)) { printf("program: picture not copied row by row\n"); ++bad; }
     if (block.held != 1 || block.reading != -1 || dcc_vefeed_get_stats()->put_extern != before + 1u) { printf("program: marks wrong\n"); ++bad; }
     block.ready = 7;                                                          /* a broken index is never used */
     memset(buf, 0x77, bytes);
@@ -67,8 +69,8 @@ static int test_picture(void)
     req[2] = (uint32_t)bytes; memset(buf, 0x77, bytes + 64); dcc_vefeed_host_base = buf - 16;
     dcc_vefeed_enable(0); dcc_vefeed_test(1);
     for (i = 0; i < 300; ++i) dcc_vefeed_host_call(0, req, 0, 0);
-    for (i = 0; i < 8; ++i) if (buf[STRIDE * 100 + 126 * i + 100] == 0x77 || (i && buf[STRIDE * 300 + 126 * i + 100] == buf[STRIDE * 300 + 126 * i - 26])) { printf("test picture: bar %d\n", i); ++bad; }
-    if (buf[STRIDE * 375 + 1010] != 0x77 || buf[STRIDE * (H * 3 / 2 - 1) + 1010] != 0x77 || buf[bytes] != 0x77 || buf[STRIDE * (H * 3 / 2 - 1) + 1009] != 128) { printf("test picture: edges\n"); ++bad; }
+    for (i = 0; i < 8; ++i) if (buf[STRIDE * 100 + B * i + B / 2] == 0x77 || (i && buf[STRIDE * 300 + B * i + B / 2] == buf[STRIDE * 300 + B * i - B / 2])) { printf("test picture: bar %d\n", i); ++bad; }
+    if ((STRIDE > W && (buf[STRIDE * (H - 1) + W] != 0x77 || buf[STRIDE * (H * 3 / 2 - 1) + W] != 0x77)) || buf[bytes] != 0x77 || buf[STRIDE * (H * 3 / 2 - 1) + W - 1] != 128) { printf("test picture: edges\n"); ++bad; }
     if (dcc_vefeed_get_stats()->put_test != 300u) { printf("test picture: count\n"); ++bad; }
     dcc_vefeed_test(0); memset(buf, 0x77, bytes); dcc_vefeed_host_call(0, req, 0, 0);
     if (buf[STRIDE * 100 + 100] != 0x77) { printf("test picture: does not go off\n"); ++bad; }

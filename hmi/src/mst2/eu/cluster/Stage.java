@@ -126,6 +126,7 @@ final class Stage {
     }
 
     static void write(){
+        if(!Debug.on())return;
         try{
             FileOutputStream out=new FileOutputStream(FILE);
             try{out.write(render(System.currentTimeMillis()-START).getBytes("US-ASCII"));}finally{out.close();}
@@ -134,8 +135,18 @@ final class Stage {
 
     static String line(long ms,String text){return "t="+ms+" hmi "+text+"\n";}
 
+    /** Events that happen before the debug marker is found or given up (see Debug) are kept and written when it is found. */
+    private static final StringBuffer PENDING=new StringBuffer();
+    private static final int PENDING_MAX=8000;
+
     static void event(String text){
         String line=line(System.currentTimeMillis()-START,text);
+        synchronized(PENDING){
+            int debug=Debug.now();
+            if(debug==Debug.OFF){PENDING.setLength(0);return;}
+            if(debug==Debug.OPEN){if(PENDING.length()+line.length()<=PENDING_MAX)PENDING.append(line);return;}
+            if(PENDING.length()>0){line=PENDING.toString()+line;PENDING.setLength(0);}
+        }
         append(EVENTS,EVENT_LIMIT,line);
         append(OWN_EVENTS,OWN_LIMIT,line);
     }

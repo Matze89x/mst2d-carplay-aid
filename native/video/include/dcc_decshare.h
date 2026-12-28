@@ -14,8 +14,8 @@
 #endif
 #define DCC_DECSHARE_MAGIC 0x31434544u
 #define DCC_DECSHARE_VERSION 2u
-#define DCC_DECSHARE_WIDTH 1010u
-#define DCC_DECSHARE_HEIGHT 376u
+#define DCC_DECSHARE_WIDTH 800u
+#define DCC_DECSHARE_HEIGHT 480u
 #define DCC_DECSHARE_PIC (DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT * 3u / 2u)   /* NV12, rows of DCC_DECSHARE_WIDTH bytes */
 
 /* AID2 build: the units for the decoder program stand in a short queue instead of a single slot, so two units that arrive close together are both decoded.

@@ -77,6 +77,7 @@ final class DriveLog {
     }
 
     private boolean save(String why,String clock){
+        if(!Debug.on())return false;   // no debug marker: no record of the drive
         File now=new File(file),before=new File(file+".1"),fresh=new File(file+".tmp");
         try{
             StringBuffer text=new StringBuffer(8192);

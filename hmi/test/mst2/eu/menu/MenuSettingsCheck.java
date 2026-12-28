@@ -49,23 +49,23 @@ public final class MenuSettingsCheck {
         ok("w".equals(s.get("settings.view"))&&"n".equals(s.get("settings.zoom"))&&"false".equals(s.get("settings.direct"))&&!view.exists(),"view default");
         String[] views=MenuSettings.choices("settings.view");
         for(int i=1;i<views.length;i++){
-            s.set("settings.view",views[i]);ok(s.requestApply()&&get(view).startsWith("# view="+views[i]+" fps=10\nwidth=1010\nheight=376\nmm_w="),"view "+views[i]);
+            s.set("settings.view",views[i]);ok(s.requestApply()&&get(view).startsWith("# view="+views[i]+" fps=20\nwidth=800\nheight=480\nmm_w="),"view "+views[i]);
             ok(views[i].equals(MenuSettings.open(null).get("settings.view")),"view read back "+views[i]);
             if(System.getProperty("viewdir")!=null){byte[] all=new byte[600];FileInputStream in=new FileInputStream(view);int n=in.read(all);in.close();put(new File(System.getProperty("viewdir"),"view-"+views[i]+".conf"),new String(all,0,n,"ISO-8859-1"));}
         }
         view.delete();MenuSettings.restore();ok(view.exists(),"view restored");
         // view and rate share the file: each keeps what the other says, also after a restart
-        s=MenuSettings.open(null);ok("10".equals(s.get("settings.fps")),"rate default");
+        s=MenuSettings.open(null);ok("20".equals(s.get("settings.fps")),"rate default");
         String[] rates=MenuSettings.choices("settings.fps");
         for(int i=0;i<rates.length;i++){
             s.set("settings.view","z");s.set("settings.fps",rates[i]);ok(s.requestApply()&&get(view).startsWith("# view=z fps="+rates[i]+"\n")&&get(view).endsWith("\nfps="+rates[i]+"\n"),"rate "+rates[i]);
             ok(rates[i].equals(MenuSettings.open(null).get("settings.fps"))&&"z".equals(MenuSettings.open(null).get("settings.view")),"rate read back "+rates[i]);
-            view.delete();MenuSettings.restore();ok(rates[i].equals("10")?get(view).startsWith("# view=z fps=10\n"):get(view).startsWith("# view=z fps="+rates[i]+"\n"),"rate restored "+rates[i]);
+            view.delete();MenuSettings.restore();ok(rates[i].equals("20")?get(view).startsWith("# view=z fps=20\n"):get(view).startsWith("# view=z fps="+rates[i]+"\n"),"rate restored "+rates[i]);
         }
-        s.set("settings.view","w");ok(s.requestApply()&&get(view).startsWith("# view=w fps=15\n"),"normal view with another rate keeps the file");
+        s.set("settings.view","w");s.set("settings.fps","15");ok(s.requestApply()&&get(view).startsWith("# view=w fps=15\n"),"normal view with another rate keeps the file");
         s.set("settings.fps","99");ok("15".equals(s.get("settings.fps")),"unknown rate ignored");
-        s.set("settings.fps","10");ok(s.requestApply()&&!view.exists(),"both normal: no file");
-        put(view,"# view=z\nwidth=1010\n");s=MenuSettings.open(null);ok("z".equals(s.get("settings.view"))&&"10".equals(s.get("settings.fps")),"file of the version before");
+        s.set("settings.fps","20");ok(s.requestApply()&&!view.exists(),"both normal: no file");
+        put(view,"# view=z\nwidth=1010\n");s=MenuSettings.open(null);ok("z".equals(s.get("settings.view"))&&"20".equals(s.get("settings.fps")),"file of the version before");
         s=MenuSettings.open(null);s.set("settings.view","w");s.set("settings.zoom","u");s.set("settings.direct","true");
         ok(s.requestApply()&&!view.exists()&&"u\n".equals(get(new File(ram,"mst2-eu-feat-zoom")))&&new File(ram,"mst2-eu-feat-direct").exists(),"view back to normal, zoom, direct");
         ok(new File(ram,"mst2-eu-feat-direct").delete()&&MenuSettings.restore()>0&&new File(ram,"mst2-eu-feat-direct").exists(),"the direct way comes back after a restart");
@@ -93,7 +93,7 @@ public final class MenuSettingsCheck {
         s.set("settings.mediascreen","false");ok(s.requestApply()&&"0\n".equals(get(screen))&&"false".equals(MenuSettings.open(null).get("settings.mediascreen")),"media screen off");
         // Save tells once when the phone has to connect again
         s=MenuSettings.open(null);s.takeReconnect();s.set("settings.eta","true");ok(s.requestApply()&&!s.takeReconnect(),"no new connection for a live setting");
-        String[][] slow={{"settings.view","k"},{"settings.fps","8"},{"settings.cluster","false"}};
+        String[][] slow={{"settings.view","k"},{"settings.fps","10"},{"settings.cluster","false"}};
         for(int i=0;i<slow.length;i++){
             String was=(String)s.get(slow[i][0]);
             s.set(slow[i][0],slow[i][1]);ok(s.requestApply()&&s.takeReconnect()&&!s.takeReconnect(),"new connection for "+slow[i][0]);
@@ -104,7 +104,7 @@ public final class MenuSettingsCheck {
         s.set("settings.layout","l");ok(s.requestApply()&&!s.takeReconnect(),"another place");
         s.set("settings.layout","t");ok(s.requestApply()&&!s.takeReconnect(),"and back");
         s.set("settings.arrows","false");ok(s.requestApply()&&!s.takeReconnect(),"arrows are not a matter of the phone");s.set("settings.arrows","true");s.requestApply();s.takeReconnect();
-        ok(MenuSettings.display("w","10").indexOf("safe_y=38\nsafe_w=1010\nsafe_h=262\n")>0&&MenuSettings.display("v","10").indexOf("safe_h=262\n")>0&&MenuSettings.display("k","10").indexOf("safe_h=298\n")>0,"arrival time clear of the frame");
+        ok(MenuSettings.display("w","20").indexOf("width=800\nheight=480\nmm_w=193\nmm_h=116\nsafe_x=127\nsafe_y=52\nsafe_w=546\nsafe_h=346\n")>0&&MenuSettings.display("v","20").indexOf("safe_w=546\n")>0&&MenuSettings.display("k","20").indexOf("safe_x=270\nsafe_y=52\nsafe_w=260\n")>0,"the views keep the window of the 12.3 inch cluster");
         // the key of the steering wheel changes the same setting as the menu, and it is kept
         File cards=new File(ram,"mst2-eu-cards.mode"),eta=new File(ram,"mst2-eu-eta.mode");
         s.set("settings.map_view","c");s.set("settings.eta","true");s.set("settings.layout","l");s.requestApply();

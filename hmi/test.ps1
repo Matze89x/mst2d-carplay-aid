@@ -25,7 +25,7 @@ $sources=@(
   (Join-Path $root 'src\mst2\eu\cluster\ViewLog.java'),
   (Join-Path $root 'src\mst2\eu\cluster\PowerOff.java'),
   (Join-Path $root 'src\mst2\eu\cluster\LogSaver.java'),
-  (Join-Path $root 'src\mst2\eu\cluster\EggShow.java'),
+  (Join-Path $root 'src\mst2\eu\cluster\Debug.java'),
   (Join-Path $root '..\third_party\tetesh-mod-menu\src\mst2\eu\menu\MenuSettings.java'),
   (Join-Path $root '..\third_party\tetesh-mod-menu\src\mst2\eu\menu\MenuCatalog.java'),
   (Join-Path $root 'test\mst2\eu\menu\MenuSettingsCheck.java'),

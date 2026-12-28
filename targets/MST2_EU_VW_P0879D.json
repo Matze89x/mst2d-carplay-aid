@@ -228,9 +228,9 @@
     }
   },
   "stage": {
-    "startPath": "bildtest",
+    "startPath": "kette",
     "startPaths": ["bildtest", "kette"],
-    "note": "bildtest (default): MediaHandler line of procman_core.cfg as in the original, iap2.cfg = original with [nowplaying] enable=yes, no [ident] section; only the navigation server and CarPlay get their library. kette: as up to beta.25 (launch library on MediaHandler, [ident] section); from beta.30 also [nowplaying] enable=yes."
+    "note": "kette is the default of this target from beta.35 (the arrow relay only runs on this path; the package that drove in cars used it). bildtest: MediaHandler line of procman_core.cfg as in the original, iap2.cfg = original with [nowplaying] enable=yes, no [ident] section; only the navigation server and CarPlay get their library. kette: as up to beta.25 (launch library on MediaHandler, [ident] section); from beta.30 also [nowplaying] enable=yes."
   },
   "knownVariants": {
     "hmi/HMI/runHMI.sh": [

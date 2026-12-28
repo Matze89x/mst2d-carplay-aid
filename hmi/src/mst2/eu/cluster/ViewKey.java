@@ -92,7 +92,7 @@ final class ViewKey {
         try{
             mode=wanted;
             String text=log.take();
-            if(text!=null)KombiStreamRecovery.writeAtomic(LOG,text);
+            if(text!=null&&Debug.on())KombiStreamRecovery.writeAtomic(LOG,text);
             if(!killed&&!registered&&tries<30){tries++;Asl.enqueue(new Runnable(){public void run(){register();}});}
         }catch(Throwable error){failed("poll",error);}
     }

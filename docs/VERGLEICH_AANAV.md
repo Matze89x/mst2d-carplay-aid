@@ -22,7 +22,7 @@ Das Projekt läuft auf derselben Software (`MST2_EU_VW_P0879D`, STD2 Nav) und nu
 | Datenbremse zum Kombi | ja | nein | beta.33: eingebaut, ab Werk aus (Schalter `feat-limit`) |
 | Pfeile, Titel/Interpret, Titelbild, Menükachel | nein | ja (im Auto ungeprüft) | unverändert |
 
-Stand beta.34: nur am Rechner geprüft, nicht im Auto. Die Teststufen und Schalter stehen in [`SCHALTER.md`](SCHALTER.md) und im Menü auf der Seite „Versuche“.
+Stand beta.35: NEON, Verkleinern vorab und Absturzschutz sind fest an, die Datenbremse ist aus; die Schalter und Teststufen dazu gibt es nicht mehr ([`SCHALTER.md`](SCHALTER.md)).
 
 ## English
 
@@ -42,4 +42,4 @@ That project runs on the same software (`MST2_EU_VW_P0879D`, STD2 Nav) and uses 
 | Limit for the data to the cluster | yes | no | beta.33: built in, off by default (switch `feat-limit`) |
 | Arrows, title/artist, cover, menu tile | no | yes (untested in a car) | unchanged |
 
-State of beta.34: checked on a computer only, not in a car. The test stages and switches are in [`SCHALTER.md`](SCHALTER.md) and in the menu on the page "Experiments".
+State of beta.35: NEON, scaling beforehand and the crash guard are always on, the data limit is off; the switches and test stages for them are gone ([`SCHALTER.md`](SCHALTER.md)).

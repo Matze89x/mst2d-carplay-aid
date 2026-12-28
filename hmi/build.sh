@@ -15,7 +15,5 @@ OUT="$HERE/build"
 rm -rf "$OUT"
 mkdir -p "$OUT/classes"
 "$JAVAC" -source 1.3 -target 1.3 -nowarn -encoding UTF-8 -cp "$MIBHMI" -d "$OUT/classes" "$HERE"/src/mst2/eu/cluster/*.java "$HERE"/../third_party/tetesh-mod-menu/src/mst2/eu/menu/*.java
-# AID2: the pictures of the hidden page of the menu, when they were made (tools/make-egg.py); without them the menu has no such page
-if [ -f "$HERE/egg/radio.bin" ] && [ -f "$HERE/egg/cluster.bin" ]; then mkdir -p "$OUT/classes/mst2/eu/cluster/egg"; cp "$HERE/egg/radio.bin" "$HERE/egg/cluster.bin" "$OUT/classes/mst2/eu/cluster/egg/"; fi
 "$JAR" cfm "$OUT/mst2-eu-rgi-hmi.jar" "$HERE/manifest.mf" -C "$OUT/classes" .
 echo "$OUT/mst2-eu-rgi-hmi.jar"

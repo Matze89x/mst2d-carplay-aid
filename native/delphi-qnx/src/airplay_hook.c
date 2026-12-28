@@ -1063,6 +1063,7 @@ static void colour_note(const char *text, int have_number, uint32_t number)
     if (have_number) { n = dcc_stage_text(line, sizeof(line), n, " "); n = dcc_stage_number(line, sizeof(line), n, number); }
     if (n + 1u >= sizeof(line)) n = (unsigned)sizeof(line) - 2u;
     line[n++] = '\n';
+    if (!dcc_debug_on()) return;
     fd = open(DCC_COLOUR_LOG, O_WRONLY | O_CREAT, 0666);
     if (fd < 0) return;
     if (lseek(fd, 0, SEEK_END) >= 0) (void)write(fd, line, n);

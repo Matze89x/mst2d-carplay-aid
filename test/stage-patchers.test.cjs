@@ -80,7 +80,8 @@ test('the default start path is bildtest and kette stays selectable',()=>{
   try{assert.equal(chooseStartPath({}),'kette');}finally{delete process.env.MST2_STAGE_STARTPATH;}
   assert.throws(()=>chooseStartPath({}, 'quatsch'),/unknown start path/);
   const eu=require('../targets/MST2_EU_VW_P0879D.json');
-  assert.equal(eu.stage.startPath,'bildtest');
+  assert.equal(eu.stage.startPath,'kette');   // from beta.35: without the launch library the arrow relay never runs
+  assert.equal(chooseStartPath(eu),'kette');
 });
 test('patchProcman bildtest leaves the MediaHandler line byte for byte and changes only NavigationServer and CarPlay',()=>{
   const result=patchProcman(PROCMAN_STOCK);

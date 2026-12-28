@@ -33,7 +33,7 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/LogSaver.java" \
   "$HERE/src/mst2/eu/cluster/DayNight.java" \
   "$HERE/src/mst2/eu/cluster/DriveLog.java" \
-  "$HERE/src/mst2/eu/cluster/EggShow.java" \
+  "$HERE/src/mst2/eu/cluster/Debug.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuSettings.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuCatalog.java" \
   "$HERE/test/mst2/eu/menu/MenuSettingsCheck.java" \
@@ -47,7 +47,6 @@ mkdir -p "$OUT"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.ClusterCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.ChainCheck
 "$JAVA" -cp "$OUT" mst2.eu.cluster.NowPlayingCheck
-if [ -f "$HERE/egg/radio.bin" ]; then mkdir -p "$OUT/mst2/eu/cluster/egg"; cp "$HERE"/egg/*.bin "$OUT/mst2/eu/cluster/egg/"; fi
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.DailyCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.WheelZoomCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" ${VIEWDIR:+-Dviewdir="$VIEWDIR"} -cp "$OUT" mst2.eu.menu.MenuSettingsCheck

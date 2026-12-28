@@ -9,7 +9,7 @@ cd $B/build
 P=arm-unknown-nto-qnx6.5.0eabi-
 # NEON=1 builds the decoder with FFmpeg's NEON routines in addition to plain C (chosen at run time, see ve_decode.c). The radio faults on some of the
 # 2 and 4 byte accesses in those routines, so this build needs a change to FFmpeg's assembler files, given as FF_PATCH (a patch file for
-# ffmpeg-6.1.5, LGPL like FFmpeg: ffmpeg-6.1.5-arm-aligned.patch in this folder, see feed/README.md). Without NEON=1 the build is plain C from the unchanged source.
+# ffmpeg-6.1.5, LGPL like FFmpeg: the patch is not stored in this repository, see feed/README.md). Without NEON=1 the build is plain C from the unchanged source.
 # stddef.h in front of every C file, but not of the assembler files
 printf '#ifndef __ASSEMBLER__\n#include <stddef.h>\n#endif\n' > $B/pre.h
 NEON=${NEON:-0}

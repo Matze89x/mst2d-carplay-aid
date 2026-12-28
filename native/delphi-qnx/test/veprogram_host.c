@@ -77,7 +77,7 @@ int main(int argc, char **argv)
     PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR);
     if (!wait_for(&share->published, 1u)) { printf("no picture\n"); ++bad; }
     first = share->ready;
-    if (first < 0 || first > 2 || share->pic[first][1010 * 200 + 400] != 235 || share->pic[first][1010 * 376 + 400] != 128) { printf("picture wrong (range or size)\n"); ++bad; }
+    if (first < 0 || first > 2 || share->pic[first][DCC_DECSHARE_WIDTH * 200 + 400] != 235 || share->pic[first][DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT + 400] != 128) { printf("picture wrong (range or size)\n"); ++bad; }
     share->held = first; share->reading = (first + 1) % 3;                                         /* the hook holds two buffers: the third is the only one left */
     memset(unit, 0, sizeof unit);
     PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE);

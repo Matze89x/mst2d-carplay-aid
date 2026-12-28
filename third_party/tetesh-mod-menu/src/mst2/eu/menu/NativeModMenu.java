@@ -66,7 +66,6 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.Locale;
-import mst2.eu.cluster.EggShow;
 import mst2.eu.cluster.MenuBridge;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
@@ -136,9 +135,6 @@ final class NativeModMenu implements ViewChangedListener {
     private boolean pageRestorePending;
     private String closeReason;
     private volatile Object openToken;
-    private EggShow eggShow;
-    private long versionTap;
-    private int versionTaps;
 
     static final class Desktop {
         private final BundleContext context;
@@ -853,7 +849,6 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private void renderPage() {
-        endEgg();
         if (pageChildren != null) {
             for (int i = 0; i < pageChildren.length; i++) {
                 if (pageChildren[i] instanceof PageList) {
@@ -865,13 +860,10 @@ final class NativeModMenu implements ViewChangedListener {
         language = MenuCatalog.language(settings.get("settings.language"), locale);
         final ArrayList widgets = new ArrayList();
         WidgetModel[] replacement;
-        EggPicture egg = null;
         try {
             int width = root.get_width();
             int height = root.get_height();
-            if (EGG.equals(page.id)) {
-                egg = renderEgg(widgets, width, height);
-            } else {
+            {
             label(widgets, "ModMenuBackground", " ", 0, 0, width, height, 15, HEADER, CANVAS);
             String crumb = breadcrumb();
             if (crumb.length() != 0) {
@@ -946,167 +938,6 @@ final class NativeModMenu implements ViewChangedListener {
         }
         root.repaint();
         MenuDiagnostics.log("PAGE_OPEN", page.id);
-        if (egg != null) eggShow = MenuBridge.egg(egg);
-    }
-
-    /* ---- the hidden page: five taps on the version ---- */
-
-    private static final String EGG = "egg";
-    private static final int EGG_WIDTH = 400;
-    private static final int EGG_HEIGHT = 272;
-
-    private void tapVersion() {
-        long now = System.currentTimeMillis();
-        versionTaps = now >= versionTap && now - versionTap < 3000 ? versionTaps + 1 : 1;
-        versionTap = now;
-        if (versionTaps >= 5) {
-            versionTaps = 0;
-            if (EggShow.there()) open(new Page(EGG, "page.status", null));
-        }
-    }
-
-    private void endEgg() {
-        if (eggShow != null) eggShow.stop();
-        eggShow = null;
-    }
-
-    private EggPicture renderEgg(ArrayList widgets, int width, int height) {
-        label(widgets, "EggBackground", " ", 0, 0, width, height, 15, Color.WHITE, Color.WHITE);
-        EggPicture picture = new EggPicture((width - EGG_WIDTH) / 2, (height - EGG_HEIGHT) / 2);
-        widgets.add(picture);
-        picture.init(root);
-        picture.activate();
-        Button all = pushButton("EggClose", 0, 0, width, height);
-        all.setChildren(new WidgetModel[] {
-                rowText("Nothing", " ", 0, 0, width, height, 1, TRANSPARENT, TRANSPARENT, false)});
-        widgets.add(all);
-        all.init(root);
-        attachButton(all, true, new Runnable() { public void run() { back(); } });
-        return picture;
-    }
-
-    /** One picture after the other, drawn by our own UI class from the memory of this page: nothing is loaded by the radio (its loader for picture files did not finish in the car).
-     *  Only pictures with four bytes per dot are shown; any other kind is refused by the radio without an error to us. That is why the log says what the radio holds after the first one. */
-    private final class EggPicture extends DynamicImage implements EggShow.Screen {
-        private static final int RGBA8888 = 4356;
-        private static final long PICTURE_ID = 0x6D73743265676700L;   // the radio keeps textures by this number
-        private volatile BufferImage[] images;
-        private volatile int asked = -1;
-        private volatile int drawn = -1;
-        private int wanted = -1;
-        private int paints;
-        private long opened = System.currentTimeMillis();
-        private long first = -1;
-        private String problem;
-        private String held = "nothing";
-
-        EggPicture(int x, int y) {
-            init(true, 255, true, TRANSPARENT, 0, null, TRANSPARENT, -1, new Insets(),
-                    Color.WHITE, Color.WHITE, false, Color.WHITE, Color.WHITE,
-                    new EasingParams[0], true, EGG_HEIGHT, null, null, null, null,
-                    true, "EggPicture", false, 0, null, 0, false, 0, false, new Insets(),
-                    0, 0, false, true, EGG_WIDTH, x, y, 0);
-            setUI(new EggUI(this));
-        }
-
-        private boolean onPage() {
-            WidgetModel[] page = pageChildren;
-            for (int i = 0; page != null && i < page.length; i++) if (page[i] == this) return true;
-            return false;
-        }
-
-        public void pictures(ByteBuffer[] pictures, int width, int height) {
-            BufferImage[] made = new BufferImage[pictures.length];
-            for (int i = 0; i < made.length; i++) {
-                made[i] = new BufferImage(PICTURE_ID + i, pictures[i], RGBA8888, width, height, true);
-            }
-            images = made;
-        }
-
-        public void show(final int picture) {
-            asked = picture;
-            host.enqueue(new Runnable() {
-                public void run() {
-                    if (!onPage()) return;
-                    wanted = picture;
-                    repaint();
-                }
-            });
-        }
-
-        public boolean ready() {
-            return asked == drawn;
-        }
-
-        public void over() {
-            host.enqueue(new Runnable() { public void run() { if (onPage()) back(); } });
-        }
-
-        public String report() {
-            return paints + " times painted, the first after " + first + " ms, the radio holds " + held + (problem == null ? "" : ", " + problem);
-        }
-
-        void paint(Graphics3D graphics, EggUI ui, float alpha) {
-            BufferImage[] all = images;
-            int picture = wanted;
-            if (all == null || picture < 0 || picture >= all.length || problem != null) return;
-            try {
-                ui.draw(graphics, all[picture], alpha);
-                drawn = picture;
-                if (paints++ == 0) {
-                    first = System.currentTimeMillis() - opened;
-                    held = ui.held();
-                }
-            } catch (RuntimeException error) {
-                problem = error.toString();
-            } catch (LinkageError error) {
-                problem = error.toString();
-            }
-        }
-    }
-
-    /** Draws one picture over the whole widget; the origin is the corner of the widget, like in StaticImageUI. */
-    private static final class EggUI extends AbstractWidgetUI {
-        private final EggPicture picture;
-        private ImageDrawable drawable;
-
-        EggUI(EggPicture picture) {
-            this.picture = picture;
-        }
-
-        public void paint(Graphics3D graphics, ViewModel view, WidgetModel widget, Rectangle first, Rectangle second, float alpha) {
-            picture.paint(graphics, this, alpha);
-        }
-
-        void draw(Graphics3D graphics, BufferImage image, float alpha) {
-            if (drawable == null) drawable = graphics.getDrawableManager().createImageDrawable();
-            drawable.setImage(image);
-            drawable.setSourceX(0);
-            drawable.setSourceY(0);
-            drawable.setSourceWidth(image.getWidth());
-            drawable.setSourceHeight(image.getHeight());
-            drawable.setDestinationX(0);
-            drawable.setDestinationY(0);
-            drawable.setDestinationWidth(EGG_WIDTH);
-            drawable.setDestinationHeight(EGG_HEIGHT);
-            drawable.setAlpha(alpha);
-            drawable.draw();
-        }
-
-        /** The drawable in its own words: "subTextures=[" and something behind it means that the picture is in the memory of the graphics chip. */
-        String held() {
-            String text = String.valueOf(drawable);
-            int at = text.indexOf("geometryValid");
-            if (at > 0) text = text.substring(at);
-            return text.length() > 240 ? text.substring(0, 240) : text;
-        }
-
-        public void deInit() {
-            ImageDrawable old = drawable;
-            drawable = null;
-            if (old != null) old.dispose();
-            super.deInit();
-        }
     }
 
     private void renderRoot(ArrayList widgets, int width) {
@@ -1381,9 +1212,7 @@ final class NativeModMenu implements ViewChangedListener {
             String[] item = MenuCatalog.ITEMS[i];
             if (!page.id.equals(item[0])) continue;
             String value = service == null ? value(item[3]) : serviceValue(service, item[3]);
-            boolean version = "identity.installed".equals(item[3]) || "identity.hmi".equals(item[3]);
-            rows.add(new PageRow(item[3], text(item[1]), value, content, version
-                    ? new Runnable() { public void run() { tapVersion(); } } : null));
+            rows.add(new PageRow(item[3], text(item[1]), value, content, null));
         }
         if ("installed".equals(page.id)) {
             rows.add(new PageRow("installed.active_aid", text("ui.active_aid"), size(host.bootProfile), content, null));
@@ -1688,24 +1517,7 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private void addReturnArrow(ArrayList children, int width, int height, Color surface) {
-        ScaleImage resource = new ScaleImage("mst2-delphi-mod-back.png", new Insets(),
-                ScaleImage.SCALEMODE_NOSCALE_CENTER);
-        ImageManager manager = ServiceManager.imageManager;
-        try {
-            BufferImage image = manager == null ? null : manager.getImageFromCurrentSkin(resource);
-            if (image != null && image.getWidth() == width && image.getHeight() == height) {
-                StaticImage icon = new StaticImage();
-                icon.init(true, 255, true, TRANSPARENT, 0, TRANSPARENT, false,
-                        new EasingParams[0], true, TRANSPARENT, 0, false, null, null,
-                        height, new Image(resource), true, "ReturnArrow", 0, new Insets(),
-                        true, width, 0, 0);
-                icon.setUI(new StaticImageUI());
-                children.add(icon);
-                return;
-            }
-        } catch (IOException absent) {
-            MenuDiagnostics.failure("RETURN_ICON_UNAVAILABLE", absent);
-        }
+        // This project puts no picture file into the skin of the radio: the arrow is always drawn here (the load of "mst2-delphi-mod-back.png" failed on every skin).
         int[][] strokes = {
             {13, 11, 18, 3}, {14, 9, 4, 3}, {17, 6, 4, 3}, {14, 13, 4, 3}, {17, 16, 4, 3},
             {30, 12, 4, 3}, {33, 14, 3, 4}, {35, 17, 3, 7}, {33, 24, 3, 4},
@@ -1768,7 +1580,6 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     private boolean closeMenu(String reason) {
-        endEgg();
         host.visiblePage = null;
         openToken = null;
         closeReason = reason;

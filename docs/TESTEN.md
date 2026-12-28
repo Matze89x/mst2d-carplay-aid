@@ -23,6 +23,8 @@ Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests 
 
 ## Ablauf
 
+**Ab beta.35, für Tester wichtig:** Protokolle entstehen nur, wenn im obersten Ordner der SD-Karte eine (leere) Datei `mst2-eu-debug` liegt und die Karte beim Einschalten des Radios steckt. Bitte für jeden Testlauf anlegen; ohne sie gibt es nichts auszuwerten ([`SCHALTER.md`](SCHALTER.md)).
+
 1. Prüfen, ohne etwas zu ändern: `ksh install.sh --check` (meldet auch, ob die SD-Karte beschreibbar ist).
 2. Installieren: `ksh install.sh`. Der Installer sichert jede geänderte Datei auf dem Gerät **und** auf der SD-Karte und stellt
    bei einem Fehler die Originale selbst wieder her. Erst nach der Meldung „Installation erfolgreich abgeschlossen" neu starten.
@@ -99,6 +101,8 @@ We welcome **volunteer testers with exactly this unit**. Without tests in a vehi
 4. Your own backup of the original software.
 
 ## Procedure
+
+**From beta.35, important for testers:** logs are written only when an (empty) file `mst2-eu-debug` lies in the top folder of the SD card and the card is inserted when the radio is switched on. Please create it for every test run; without it there is nothing to evaluate ([`SCHALTER.md`](SCHALTER.md)).
 
 1. Check without changing anything: `ksh install.sh --check` (also reports whether the SD card is writable).
 2. Install: `ksh install.sh`. The installer backs up every changed file on the unit **and** on the SD card and restores the

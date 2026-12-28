@@ -59,7 +59,6 @@ static uint32_t fresh(uint32_t picture_ms)
     uint32_t alive = alive_ms;
     return alive && picture_ms && (int32_t)(alive - picture_ms) > 0 ? alive : picture_ms;
 }
-static volatile uint32_t gap_recent;
 
 /* An iPhone sends full range (luma 0..255) and says so in its stream; the cluster is coded for limited range (16..235 luma, 16..240 chroma). Unchanged,
  * the dark and the light end would be cut off or shifted. Two tables, filled once by the decoder thread. */
@@ -123,7 +122,6 @@ static void gap(uint32_t now, int idx)
     if (!took || took > 3000u) return;
     ++stats.gap_count; stats.gap_sum += took;
     if (took > stats.gap_max) stats.gap_max = took;
-    if (took > gap_recent) gap_recent = took;
     if (took > 200u) ++stats.gap_over_200;
 }
 
@@ -316,5 +314,3 @@ void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
 }
 
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void) { return &stats; }
-/* The longest time between two new pictures since the last call (the caller keeps it per test stage). */
-uint32_t dcc_vefeed_take_gap_max(void) { uint32_t v = gap_recent; gap_recent = 0; return v; }

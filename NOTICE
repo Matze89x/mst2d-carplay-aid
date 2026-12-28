@@ -170,23 +170,25 @@ The HMI jar built from this repository contains that code. The jar as a whole
 may therefore be used for noncommercial purposes only.
 
 ----------------------------------------------------------------------------
-This fork (AID 2, 10.25")
+Contributions taken over in beta.35
 ----------------------------------------------------------------------------
 
-Fork of https://github.com/Matze89x/mst2d-carplay-aid, state 9510d15 (beta.34),
-MIT licence. The changes of this fork are under the same MIT licence, except:
+beta.35 takes over the changes of the fork
+https://github.com/orzech1994/mst2d-carplay-aid (state 784a7e9, made for the
+10.25" cluster and tried in a car there) and sets the picture window back to
+the 12.3" cluster, as tried in a second car (issue 7 of this repository).
+The contributor put these changes under the MIT licence of this project,
+except the changes in third_party/tetesh-mod-menu, which stay under PolyForm
+Noncommercial 1.0.0 like the folder itself (see above).
 
-  - changes in third_party/tetesh-mod-menu: PolyForm Noncommercial 1.0.0, like
-    the folder itself (see above).
-  - native/delphi-qnx/feed/ffmpeg-6.1.5-arm-aligned.patch: a change to FFmpeg
-    6.1.5, LGPL-2.1-or-later like FFmpeg. Origin:
-    https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC
-    (source/ffpatch/arm-aligned.patch).
-
-native/delphi-qnx/build_all.sh downloads and builds in, none of it is stored in
-this repository:
+native/delphi-qnx/build_all.sh downloads and builds in, none of it is stored
+in this repository:
 
   - FFmpeg 6.1.5, LGPL-2.1-or-later, https://ffmpeg.org
+  - a change to FFmpeg for the NEON routines (arm-aligned.patch, LGPL like
+    FFmpeg), origin:
+    https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC
+    (source/ffpatch/arm-aligned.patch); its path is given as FF_PATCH
   - musl 1.2.5 (maths functions), MIT, https://musl.libc.org
   - compiler-rt 19.1.7, Apache-2.0 with LLVM exception, https://llvm.org
 

@@ -286,6 +286,7 @@ static inline void dcc_ap_log_to(const struct dcc_ap_state *s, uint32_t ms, cons
     n = dcc_stage_text(line, sizeof(line) - 16u, n, text);   /* room is kept for a blank, ten digits and the line end */
     if (have_number) { line[n++] = ' '; n = dcc_stage_number(line, sizeof(line), n, number); }
     line[n++] = '\n';
+    if (!dcc_debug_on()) return;
     fd = open(DCC_AP_LOG, O_WRONLY | O_CREAT, 0644);
     if (fd < 0) return;
     end = lseek(fd, 0, SEEK_END);

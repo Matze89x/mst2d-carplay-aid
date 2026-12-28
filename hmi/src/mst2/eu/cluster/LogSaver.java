@@ -6,12 +6,12 @@ import java.io.FileOutputStream;
 
 /* AID2 build: "save the logs to the card" of the menu. An error is seen, the card is put in, the key is pressed: the state files of this very start are copied, no restart needed.
  *
- * Copied are only files of this project (mst2-eu-* in RAM and on the persistence partition) into a new folder <card>/logi-z-menu/zapis-N; then, when the shell is there, the
+ * Copied are only files of this project (mst2-eu-* in RAM and on the persistence partition) into a new folder <card>/logs-from-menu/run-N; then, when the shell is there, the
  * list of processes and the system log. A card that is not writable is asked once to be (mount -uw, the same words the card script uses). Everything runs in a thread of its
  * own; nothing is deleted and nothing outside that folder is written. An empty folder counts as "no card": without a card the name may still be there. */
 final class LogSaver implements Runnable {
     static final String[] CARDS={"/sdc1","/sdc2"},FROM={"/dev/shmem","/persistence"};
-    static final String FOLDER="logi-z-menu",ENTRY="zapis-";
+    static final String FOLDER="logs-from-menu",ENTRY="run-";
     static final long FILE_MAX=2*1024*1024,ALL_MAX=24*1024*1024;
     static final int NONE=0,SAVING=1,SAVED=2,NO_CARD=3,FAILED=4;
 
@@ -66,7 +66,7 @@ final class LogSaver implements Runnable {
         return null;
     }
 
-    static boolean wanted(String name){return name.startsWith("mst2-eu-")&&!name.startsWith("mst2-eu-egg");}
+    static boolean wanted(String name){return name.startsWith("mst2-eu-");}
 
     /** Copies into a new folder. The folder when at least one file arrived whole, else null. */
     static File save(File card,String[] from){

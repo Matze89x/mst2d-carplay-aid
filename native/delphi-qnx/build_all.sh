@@ -14,7 +14,7 @@ FF=ffmpeg-6.1.5.tar.gz; [ -f "$WORK/$FF" ] || curl -fsSL -o "$WORK/$FF" https://
 echo "b8c8e926b948c14df1264cd0beac1c773df9170ac9cac97bdf1275cd3d385902  $WORK/$FF" | sha256sum -c -
 
 D=$WORK/decoder; rm -rf "$D"; mkdir -p "$D/w/out"; ln -s "$WORK/$FF" "$D/w/$FF"
-NEON=1 FF_PATCH="$HERE/feed/ffmpeg-6.1.5-arm-aligned.patch" FF_WORK=$D/w FF_TMP=$D/b JOBS=${JOBS:-$(nproc)} sh "$HERE/feed/build_ffmpeg.sh" || { tail -20 "$D"/w/out/*.log; echo "FFmpeg failed"; exit 1; }
+NEON=1 FF_PATCH="${FF_PATCH:?set FF_PATCH to the FFmpeg patch arm-aligned.patch (not stored in this repository, see feed/README.md)}" FF_WORK=$D/w FF_TMP=$D/b JOBS=${JOBS:-$(nproc)} sh "$HERE/feed/build_ffmpeg.sh" || { tail -20 "$D"/w/out/*.log; echo "FFmpeg failed"; exit 1; }
 FFMPEG_OUT=$D/w/out OUT=$D/dec sh "$HERE/feed/build_decoder.sh" > "$D/decoder.log" 2>&1 || { tail -20 "$D/decoder.log"; echo "decoder failed"; exit 1; }
 ( cd "$D/dec"
   # The maths functions go in too (no dependence on the libm of the radio), and only the names of the decoder itself stay visible.

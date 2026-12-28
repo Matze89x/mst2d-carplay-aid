@@ -4,7 +4,6 @@
 #include "dcc_vefeed.h"
 #include "dcc_feed.h"
 #include "dcc_decshare.h"
-#include "dcc_egg.h"
 int dcc_dec_open(void);
 void dcc_dec_flush(void);
 int dcc_dec_decode(const uint8_t *au, size_t length, struct dcc_i420_source *out);
@@ -453,6 +452,7 @@ static void cap_flush(void)
 {
     int fd;
     if (!cap_used) return;
+    if (!dcc_debug_on()) { cap_used = 0; return; }
     fd = open(DCC_FCAP_FILE, O_WRONLY | O_CREAT | (cap_file_started ? 0 : O_TRUNC), 0666);
     if (fd >= 0) {
         if (cap_file_started) lseek(fd, 0, SEEK_END);
@@ -569,7 +569,7 @@ static uint32_t st_feed_au, st_feed_decoded, st_feed_errors, st_feed_waits, st_f
 /* Switches of the feed, files in /dev/shmem (RAM; the menu writes them, docs/SCHALTER.md). First character 0 = off, anything else = on; the limit is a number. */
 static int sw_prescale = 1, sw_guard = 1, sw_neon, sw_guard_stands, feed_dead, neon_blocked;
 static uint32_t sw_limit, sw_looked_ms, st_feed_faults, st_feed_fault_signal;
-/* The decoder as a program of its own (feed/ve_program.c, dcc_decshare.h) and the test stages (docs/SCHALTER.md). */
+/* The decoder as a program of its own (feed/ve_program.c, dcc_decshare.h) (docs/SCHALTER.md). */
 static struct dcc_decshare *ext;
 static struct dcc_decin *ext_in;
 static uint32_t st_fill_events, st_fill_units, st_fill_misses;     /* AID2 build: gaps closed from the last units (dcc_recent.h) */
@@ -580,7 +580,7 @@ static uint32_t st_ext_prio_changes, st_ext_prio_fail;
 static int direct_gave_up, rest_now, map_lost;
 static uint32_t st_map_lost;
 static uint32_t st_rest_off, st_rest_unseen;
-static uint32_t sw_stage, ext_gen, ext_alive_last, ext_stall, ext_need_last, ext_tick_ms, ext_start_ms;
+static uint32_t ext_gen, ext_alive_last, ext_stall, ext_need_last, ext_tick_ms, ext_start_ms;
 static uint32_t st_ext_starts, st_ext_start_fail, st_ext_deaths, st_ext_faults, st_ext_fault_signal, st_ext_decoded, st_ext_errors, st_ext_lost, st_ext_work_ms;
 static uint32_t st_ext_work_max;
 #define EXT_NOW(field) (ext ? ext->field : 0u)
@@ -643,7 +643,7 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_out_frames", dcc_vefeed_get_stats()->out_frames); ITEM("feed_out_bytes", dcc_vefeed_get_stats()->out_bytes); ITEM("feed_out_max", dcc_vefeed_get_stats()->out_max);
     ITEM("feed_guard", sw_guard_stands); ITEM("feed_neon", dcc_dec_neon()); ITEM("feed_neon_blocked", neon_blocked);
     ITEM("feed_faults", st_feed_faults); ITEM("feed_fault_signal", st_feed_fault_signal); ITEM("feed_dead", feed_dead);
-    ITEM("feed_stage", sw_stage); ITEM("feed_extern", sw_extern); ITEM("feed_ext_running", ext_running); ITEM("feed_ext_dead", ext_dead);
+    ITEM("feed_extern", sw_extern); ITEM("feed_ext_running", ext_running); ITEM("feed_ext_dead", ext_dead);
     ITEM("feed_way_now", (uint32_t)feed_way_last); ITEM("feed_ext_prio_now", (uint32_t)ext_prio_now); ITEM("feed_ext_prio_changes", st_ext_prio_changes); ITEM("feed_ext_prio_fail", st_ext_prio_fail);
     ITEM("feed_rest_now", rest_now); ITEM("map_lost_now", map_lost); ITEM("map_lost", st_map_lost); ITEM("feed_rest_off", st_rest_off); ITEM("feed_rest_unseen", st_rest_unseen); ITEM("feed_direct_gave_up", direct_gave_up);
     ITEM("feed_ext_starts", st_ext_starts); ITEM("feed_ext_start_fail", st_ext_start_fail); ITEM("feed_ext_deaths", st_ext_deaths);
@@ -1226,103 +1226,17 @@ static void ext_service(uint32_t now)
     ext_leave();
 }
 
-/* Test stages: 0 = automatic (own program, NEON, steps back by itself), 1..5 = fixed combinations, 6 = the single switch files count. */
-struct stage_set { uint8_t ext, neon, prescale, guard; uint16_t limit; };
-static const struct stage_set stage_sets[6] = {
-    {1, 1, 1, 1, 0},       /* 0 automatic */
-    {1, 0, 1, 1, 0},       /* 1 own program, plain C decoder */
-    {1, 1, 1, 1, 0},       /* 2 own program, NEON */
-    {1, 1, 1, 1, 3500},    /* 3 as 2 with the data limit */
-    {0, 0, 1, 1, 0},       /* 4 inside this process (beta.33 as delivered) */
-    {0, 0, 0, 1, 0},       /* 5 inside this process, fitted in the encoder call (as beta.28 ran in a car, with the corrections of beta.32) */
-};
-#define STAGES 7u
-enum { SA_SECONDS, SA_PUT, SA_DECODED, SA_FAULTS, SA_DEATHS, SA_ERRORS, SA_WAITS, SA_HELD, SA_OUT_BYTES, SA_GAPS, SA_GAP_SUM, SA_GAPS_200, SA_WORK_MS, SA_N };
-static uint32_t stage_acc[STAGES][SA_N], stage_gap_max[STAGES], stage_last[SA_N], stage_any;
-
-static void stage_totals(uint32_t *t)
-{
-    const struct dcc_vefeed_stats *v = dcc_vefeed_get_stats();
-    t[SA_SECONDS] = 0; t[SA_PUT] = v->put; t[SA_DECODED] = st_feed_decoded + st_ext_decoded + EXT_NOW(decoded);
-    t[SA_FAULTS] = st_feed_faults + st_ext_faults + EXT_NOW(faults); t[SA_DEATHS] = st_ext_deaths;
-    t[SA_ERRORS] = st_feed_errors + st_ext_errors + EXT_NOW(errors); t[SA_WAITS] = st_feed_waits; t[SA_HELD] = v->held; t[SA_OUT_BYTES] = v->out_bytes;
-    t[SA_GAPS] = v->gap_count; t[SA_GAP_SUM] = v->gap_sum; t[SA_GAPS_200] = v->gap_over_200; t[SA_WORK_MS] = st_ext_work_ms + EXT_NOW(work_ms_sum);
-}
-
-/* Once a second while pictures of the phone arrive: what was counted since the last look goes to the stage in force. */
-static void stage_count(void)
-{
-    uint32_t t[SA_N], gap = dcc_vefeed_take_gap_max();
-    unsigned i, k = sw_stage < STAGES ? sw_stage : 0u;
-    stage_totals(t);
-    if (stage_any) for (i = 1; i < SA_N; ++i) stage_acc[k][i] += t[i] - stage_last[i];
-    ++stage_acc[k][SA_SECONDS];
-    if (gap > stage_gap_max[k]) stage_gap_max[k] = gap;
-    for (i = 0; i < SA_N; ++i) stage_last[i] = t[i];
-    stage_any = 1;
-}
-
-/* /dev/shmem/mst2-eu-stage-stufen.txt: one block of counters per stage that ran (tools/stufen.cjs reads it and names the best one). */
-static void stages_flush(uint32_t ms)
-{
-    static const char *const label[SA_N] = { "seconds", "pictures", "decoded", "faults", "program_ends", "decode_errors", "key_waits", "held", "out_bytes",
-        "gaps", "gap_sum_ms", "gaps_over_200ms", "work_ms_sum" };
-    static char names[STAGES][SA_N + 1u][24];
-    static struct dcc_stage_item it[STAGES * (SA_N + 1u) + 2u];
-    unsigned n = 0, k, i, at;
-    if (!stage_any) return;
-    it[n].name = "stage_now"; it[n].value = sw_stage; ++n;
-    for (k = 0; k < STAGES; ++k) {
-        if (!stage_acc[k][SA_SECONDS]) continue;
-        for (i = 0; i <= SA_N; ++i) {
-            names[k][i][0] = 's'; names[k][i][1] = (char)('0' + k); names[k][i][2] = '_';
-            at = dcc_stage_text(names[k][i], sizeof names[k][i] - 1u, 3, i < SA_N ? label[i] : "gap_max_ms");
-            names[k][i][at] = 0;
-            it[n].name = names[k][i]; it[n].value = i < SA_N ? stage_acc[k][i] : stage_gap_max[k]; ++n;
-        }
-    }
-    dcc_stage_write("stufen", ms, it, n);
-}
-
-/* Looked at once a second. A change of the NEON or guard switch closes the decoder; the next picture opens it anew and waits for a key frame. */
+/* Looked at once a second. One fixed setting from beta.35 (what ran in cars): the decoder as a program of its own with the NEON routines and the crash
+ * guard, the picture fitted on the decoder side, no data limit. The watcher (ext_service) steps back by itself: without NEON after a program that ended,
+ * the decoder inside this process when the program cannot be kept alive. */
 static void feed_look(uint32_t now)
 {
-    int neon, guard, prescale, external;
-    uint32_t limit = 0, stage = 0;
     if (sw_looked_ms && (uint32_t)(now - sw_looked_ms) < 1000u) return;
     sw_looked_ms = now ? now : 1u;
-    stage_count();
-    (void)switch_file("/dev/shmem/mst2-eu-feat-stage", 0, &stage);
-    if (stage >= STAGES) stage = 0;
-    if (stage < 6u) {
-        const struct stage_set *set = &stage_sets[stage];
-        external = set->ext; neon = set->neon; prescale = set->prescale; guard = set->guard; limit = set->limit;
-    } else {
-        external = switch_file("/dev/shmem/mst2-eu-feat-extern", 1, NULL);
-        prescale = switch_file("/dev/shmem/mst2-eu-feat-prescale", 1, NULL);
-        guard = switch_file("/dev/shmem/mst2-eu-feat-guard", 1, NULL);
-        neon = switch_file("/dev/shmem/mst2-eu-feat-neon", 0, NULL);
-        (void)switch_file("/dev/shmem/mst2-eu-feat-limit", 0, &limit);
-    }
-    if (stage != sw_stage) {          /* a new stage is a new try: NEON may run again; a program that could not be started stays off */
-        sw_stage = stage; if (!ext_dead) neon_blocked = 0;
-        gate_event("test stage changed (the number is the stage)", 1, stage);
-    }
-    if (external != sw_extern) {
-        sw_extern = external;
-        if (external && feed_open && !feed_dead) { dcc_dec_close(); feed_open = 0; feed_key = 0; }
-        gate_event("decoder program wanted (1) or not (0)", 1, (uint32_t)external);
-    }
-    if (limit && limit < 500u) limit = 500u;
-    if (limit > 20000u) limit = 0u;
-    if (prescale != sw_prescale || limit != sw_limit) { sw_prescale = prescale; sw_limit = limit; gate_event("feed options changed (the number is the data limit in kbit/s, 0 = none)", 1, limit); }
+    if (!sw_extern) { sw_extern = 1; gate_event("decoder program wanted (1) or not (0)", 1, 1u); }
+    sw_prescale = 1; sw_limit = 0;
     dcc_vefeed_options(sw_prescale, sw_limit);
-    if (neon != sw_neon || guard != sw_guard) {
-        sw_neon = neon; sw_guard = guard;
-        if (feed_open && !feed_dead) { dcc_dec_close(); feed_open = 0; feed_key = 0; }
-        if (ext_running) { ext_leave(); ext_start_ms = 0; }          /* the next picture starts it with the new choice */
-        gate_event("decoder switches changed (1 = NEON asked for)", 1, (uint32_t)neon);
-    }
+    if (!sw_neon || !sw_guard) { sw_neon = 1; sw_guard = 1; gate_event("decoder switches changed (1 = NEON asked for)", 1, 1u); }
 }
 
 static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t now, int lost)
@@ -1481,68 +1395,6 @@ static void stats_tick(uint32_t now)
     st_win_t0 = now; st_win_au = 0; st_win_bytes = 0;
 }
 
-#ifdef DCC_FEED
-/* AID2 build: the film of the hidden page of the menu in place of the phone's map (dcc_egg.h). The phone goes on sending, its pictures are read and dropped meanwhile; at the
- * end a key frame is asked for and the map goes on. The film takes the way the map takes (carried or through the decoder), nothing behind this function knows the difference. */
-static struct dcc_egg egg;
-static int egg_on, egg_over;
-
-static int egg_load(void)
-{
-    size_t n = 0;
-    int fd = open(DCC_EGG_FILE, O_RDONLY);
-    if (fd < 0) return 0;
-    while (n < sizeof(egg.data)) {
-        ssize_t r = read(fd, egg.data + n, sizeof(egg.data) - n);
-        if (r <= 0) break;
-        n += (size_t)r;
-    }
-    close(fd);
-    return dcc_egg_open(&egg, n);
-}
-
-/* result, length, pts90k, flags: what dcc_video_slot_read() gave; the same afterwards, or the next unit of the film in access_unit, or "nothing" while a phone unit is dropped. */
-static int egg_step(int result, int active, uint32_t now, size_t *length, uint64_t *pts90k, uint32_t *flags, uint32_t *prev_sequence)
-{
-    static uint32_t looked, since, due;
-    static uint64_t pts_from;
-    static unsigned next;
-    size_t n;
-    if (!clock_ok || !now) return result;
-    if ((uint32_t)(now - looked) >= DCC_EGG_LOOK_MS) {
-        int there = dcc_guard_exists(DCC_EGG_MARK);
-        looked = now;
-        if (!there) egg_over = 0;
-        if (egg_on && (!there || (uint32_t)(now - since) >= DCC_EGG_MOST_MS)) {
-            egg_on = 0; egg_over = there;
-            have_idr = 0; feed_key = 0;
-            if (feed_open) dcc_dec_flush();
-            if (ext_running) ++ext->epoch;
-            raise_need(DCC_VIDEO_NEED_WAIT, now);
-            gate_event("hidden page: over, the map goes on with the next key frame", 0, 0);
-        } else if (there && !egg_on && !egg_over && active) {
-            if (egg_load()) { egg_on = 1; since = due = now; next = 0; pts_from = *pts90k; gate_event("hidden page: the film runs in place of the map, units", 1, egg.count); }
-            else { egg_over = 1; gate_event("hidden page: no usable film", 0, 0); }
-        }
-    }
-    if (!egg_on) return result;
-    if (!active) { next = 0; return result; }                 /* the phone has ended its map: that comes first */
-    if ((int32_t)(now - due) < 0) return 0;
-    if ((uint32_t)(now - due) > 500u) due = now;
-    if (feed_way_known && feed_way_last == DCC_WAY_CARRY && !have_idr) next = 0;        /* the chain was cut: from the key unit on */
-    n = egg.begin[next + 1u] - egg.begin[next];
-    if (n > sizeof(access_unit)) return 0;
-    memcpy(access_unit, egg.data + egg.begin[next], n);
-    *length = n;
-    *flags = DCC_VIDEO_FLAG_ACTIVE | (egg.key[next] ? DCC_VIDEO_FLAG_IDR : 0u);
-    *pts90k = pts_from + (uint64_t)(uint32_t)(now - since) * 90u;
-    *prev_sequence = 0;                                       /* a gap in the phone's units does not matter here */
-    due += egg.ms;
-    if (++next >= egg.count) next = 0;
-    return 1;
-}
-#endif
-
 static void *video_worker(void *unused)
 {
     const struct dcc_video_slot *slot = NULL;
@@ -1569,7 +1421,6 @@ static void *video_worker(void *unused)
         if (!clock_ok) ++spin;
         if ((clock_ok && (uint32_t)(now - last_stage) >= STAGE_PERIOD_MS) || (!clock_ok && (spin & 255u) == 1u)) { last_stage = now; stage_flush_gate(now); car_state_flush(now);
 #ifdef DCC_FEED
-            stages_flush(now);
 #endif
         }
 #ifdef DCC_FEED
@@ -1631,10 +1482,6 @@ static void *video_worker(void *unused)
             custom_stop(STOP_SLOT); sequence = 0; slot = NULL; slot_w = NULL;
             delay(200); continue;
         }
-#ifdef DCC_FEED
-        if (result == 0 || (flags & DCC_VIDEO_FLAG_ACTIVE))
-            result = egg_step(result, (((const volatile struct dcc_video_slot *)slot)->flags & DCC_VIDEO_FLAG_ACTIVE) != 0, now, &length, &pts90k, &flags, &prev_sequence);
-#endif
         if (result == 0) {
             if (custom_active) {
                 if (clock_ok) { if ((uint32_t)(now - last_au_ms) > STALE_MS) custom_stop(STOP_STALE); }

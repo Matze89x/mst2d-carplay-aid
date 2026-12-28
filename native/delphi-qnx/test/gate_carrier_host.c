@@ -10,8 +10,7 @@
 #ifdef DCC_FEED
 /* AID2 build: the way through the factory encoder with a stand-in decoder and encoder hook; what is tested is when work is done and when not (feed_scenario) */
 #define phase test_phase
-static struct dcc_vefeed_stats fk_ve;static unsigned fk_decodes,fk_on,fk_egg,fk_egg_bad,fk_phone;
-static int fk_is_egg(const uint8_t *au,size_t n);
+static struct dcc_vefeed_stats fk_ve;static unsigned fk_decodes,fk_on;
 int dcc_vefeed_install(uint32_t (*clock_ms)(void)){(void)clock_ms;return 0;}
 void dcc_vefeed_enable(int on){fk_on=(unsigned)on;}
 void dcc_vefeed_alive(uint32_t now){(void)now;}
@@ -20,7 +19,6 @@ void dcc_vefeed_options(int prescale,uint32_t limit){(void)prescale;(void)limit;
 void dcc_vefeed_share(struct dcc_decshare *b){(void)b;}
 void dcc_vefeed_publish(const struct dcc_i420_source *s,uint32_t now){(void)s;(void)now;}
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void){return &fk_ve;}
-uint32_t dcc_vefeed_take_gap_max(void){return 0;}
 int dcc_dec_open(void){return 0;}
 void dcc_dec_flush(void){}
 void dcc_dec_close(void){}
@@ -29,7 +27,7 @@ int dcc_dec_neon(void){return 0;}
 void dcc_dec_abandon(void){}
 int dcc_dec_guard(int on){(void)on;return 0;}
 int dcc_dec_last_fault(void){return 0;}
-int dcc_dec_decode_guarded(const uint8_t *au,size_t n,struct dcc_i420_source *o){(void)o;++fk_decodes;fk_is_egg(au,n);return 0;}
+int dcc_dec_decode_guarded(const uint8_t *au,size_t n,struct dcc_i420_source *o){(void)au;(void)n;(void)o;++fk_decodes;return 0;}
 int ftruncate(int fd,off_t n){(void)fd;(void)n;return -1;}
 int spawnle(int m,const char *p,const char *a,...){(void)m;(void)p;(void)a;return -1;}
 char *getenv(const char *n){(void)n;return 0;}
@@ -431,37 +429,6 @@ static void phone_tick(uint32_t t){
 }
 
 #ifdef DCC_FEED
-/* the film of the hidden page: EGGS units of their own sizes, the first one a key unit with a real SPS */
-#define EGGS 5u
-static const unsigned egg_size[EGGS]={900,310,320,330,340};
-static uint8_t egg_file[4000];
-static size_t egg_make(void){
-    size_t at=8+4*EGGS;unsigned i;
-    memcpy(egg_file,"EGG1",4);egg_file[4]=EGGS;egg_file[5]=0;egg_file[6]=78;egg_file[7]=0;
-    for(i=0;i<EGGS;i++){uint8_t *w=egg_file+8+4*i;w[0]=(uint8_t)egg_size[i];w[1]=(uint8_t)(egg_size[i]>>8);w[2]=0;w[3]=i?0:0x80;fill_au(egg_file+at,egg_size[i],i==0,7000u+i);at+=egg_size[i];}
-    return at;}
-static void put_bytes(const char *name,const uint8_t *b,size_t n){int fd=fk_open(name,O_WRONLY|O_CREAT|O_TRUNC,0666);if(fd>=0){fk_write(fd,b,n);fk_close(fd);}}
-static unsigned egg_want;
-static int fk_is_egg(const uint8_t *au,size_t n){
-    size_t at=8+4*EGGS;unsigned i;
-    for(i=0;i<EGGS;i++){
-        if(n==egg_size[i]){if(memcmp(au,egg_file+at,n)||i!=egg_want%EGGS)fk_egg_bad++;else{fk_egg++;egg_want=i+1;}return 1;}
-        at+=egg_size[i];}
-    fk_phone++;egg_want=0;return 0;}
-/* the same on isoTX, for the units the carrier has put there since byte `from` */
-static void egg_on_stream(size_t from){
-    static uint8_t unit[DCC_VIDEO_SLOT_CAPACITY];size_t i,un=0;int in_unit=0;
-    fk_egg=fk_egg_bad=fk_phone=egg_want=0;
-    for(i=from/188u;i<dev_n/188u;i++){
-        const uint8_t *p=dev+i*188u;unsigned off;int pusi;
-        if(pid_of(p)!=VPID)continue;
-        pusi=(p[1]&0x40)!=0;
-        if(pusi&&in_unit){fk_is_egg(unit,un);in_unit=0;}
-        off=(p[3]&0x20)?5u+p[4]:4u;
-        if(pusi&&is_ours(p)){in_unit=1;un=188-off-19;memcpy(unit,p+off+19,un);}
-        else if(!pusi&&in_unit){memcpy(unit+un,p+off,188-off);un+=188-off;}
-    }
-}
 static void feed_scenario(uint32_t t){
     static unsigned was,need;static int visible=1;static size_t from;
     if(visible)fk_ve.calls++;      /* the cluster shows the map: the factory encoder is called */
@@ -496,44 +463,9 @@ static void feed_scenario(uint32_t t){
         put_file(CLUSTER_FILE,"on\n");go();break;
     case 12:if(t<4000)break;
         check(rest_now==0&&car_mode&&car.state==DCC_CAR_TAKEOVER,"on again: the picture is back on the direct way");
-        {size_t n=egg_make();static struct dcc_egg e;unsigned i,bad=0;
-         memcpy(e.data,egg_file,n);check(dcc_egg_open(&e,n)==1&&e.count==EGGS&&e.ms==78&&e.key[0]&&!e.key[1]&&e.begin[1]-e.begin[0]==900,"film: read");
-         for(i=0;i<n;i++)if(dcc_egg_open(&e,i))bad++;
-         for(i=0;i<8+4*EGGS;i++){unsigned v;for(v=0;v<256;v++){memcpy(e.data,egg_file,n);e.data[i]=(uint8_t)v;if(dcc_egg_open(&e,n)){unsigned k;for(k=0;k<e.count;k++)if(e.begin[k+1]<=e.begin[k]||e.begin[k+1]>n)bad++;}}}
-         check(bad==0,"film: a cut or changed file is refused or stays inside its size");
-         put_bytes(DCC_EGG_FILE,egg_file,n);}
-        put_file(DCC_EGG_MARK,"1");from=dev_n;need=au_n;go();break;
-    case 13:if(t<4000)break;       /* the mark is seen, the ring runs dry, then only the film */
-        from=dev_n;go();break;
-    case 14:if(t<6000)break;
-        egg_on_stream(from);
-        check(fk_egg>=60&&fk_egg_bad<=1&&fk_phone==0,"hidden page, direct way: only the film on the stream, in order, again and again");
-        check(car.state==DCC_CAR_TAKEOVER&&car.stats.cc_errors_out==0&&au_n>need+100,"the carrier keeps the picture, the phone goes on sending");
-        need=fake_slot.need_events;drop_file(DCC_EGG_MARK);drop_file(DCC_EGG_FILE);go();break;
-    case 15:if(t<3000)break;
-        from=dev_n;check(fake_slot.need_events>need,"page closed: a key frame is asked for");go();break;
-    case 16:if(t<3000)break;
-        egg_on_stream(from);
-        check(fk_egg==0&&fk_phone>40&&car.state==DCC_CAR_TAKEOVER,"the map is back");
         put_file(DIRECT_FILE,"0");go();break;
-    case 17:if(t<9000)break;
+    case 13:if(t<9000)break;
         check(!car_mode&&fk_on,"through the decoder again");
-        put_bytes(DCC_EGG_FILE,egg_file,egg_make());put_file(DCC_EGG_MARK,"1");go();break;
-    case 18:if(t<1000)break;
-        fk_egg=fk_egg_bad=fk_phone=0;egg_want=0;go();break;
-    case 19:if(t<6000)break;
-        check(fk_egg>=60&&fk_egg_bad<=EGGS&&fk_phone==0,"hidden page through the decoder: only the film is decoded, in order");
-        go();break;
-    case 20:gen_rate=2u;if(t<70000)break;      /* nobody removes the mark */
-        gen_rate=58u;
-        fk_phone=fk_egg=0;go();break;
-    case 21:if(t<3000)break;
-        check(fk_egg==0&&fk_phone>40,"a mark that nobody removes: the map comes back after 70 s");
-        drop_file(DCC_EGG_MARK);go();break;
-    case 22:if(t<1000)break;
-        put_bytes(DCC_EGG_FILE,egg_file,1000);put_file(DCC_EGG_MARK,"1");fk_phone=fk_egg=fk_egg_bad=0;go();break;
-    case 23:if(t<3000)break;
-        check(fk_egg==0&&fk_egg_bad==0&&fk_phone>40&&has_event("no usable film"),"a cut film: the map stays");
         finish();break;
     default:finish();
     }

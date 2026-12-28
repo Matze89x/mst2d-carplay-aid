@@ -19,8 +19,6 @@ public final class MenuBridge {
     public static String logState(){try{return LogSaver.state();}catch(Throwable error){return "";}}
     public static String logEntry(){try{return LogSaver.entry();}catch(Throwable error){return "";}}
 
-    /** Five taps on the version: the pictures for the screen and the film for the cluster (EggShow). */
-    public static EggShow egg(EggShow.Screen screen){return EggShow.start(screen);}
 
     /** Pairs of key and value for the status page of the menu. */
     public static String[] status(){
