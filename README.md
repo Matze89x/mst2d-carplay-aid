@@ -57,6 +57,10 @@ Der Werks-Encoder wird im Radio nur etwa 12,6-mal pro Sekunde aufgerufen (Fahrt 
 
 Alle neuen Teile sind einzeln abschaltbar ([`docs/SCHALTER.md`](docs/SCHALTER.md)). Was wir aus dem Projekt [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod) gelernt haben: sein eigener Sender sitzt mit festen Programmadressen in einer anderen Fassung des Programms `Most` und lässt sich auf dieses Radio nicht übertragen; unser Videoteil schreibt bereits in dieselbe Leitung. Übernommen ist nur der Menü-Quelltext, getrennt und unter seiner eigenen Lizenz.
 
+## Ausblick: CarPlay ohne Kabel (WLAN)
+
+CarPlay ohne Kabel für dieses Radio wollen wir angehen, sobald Kartenbild und Pfeile über das Kabel im Auto stabil laufen. Bis dahin wird dafür nichts gebaut, aber gründlich geplant. Der Stand der Planung steht in [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md): was es auf GitHub für andere Radios gibt, was die Firmware P0879D dafür schon mitbringt (WLAN-Hotspot, WLAN-Menü, die Meldungen für CarPlay ohne Kabel im iPhone-Treiber), was fehlt (vor allem die Anmeldung des iPhones über Bluetooth) und die Stufen, in denen wir vorgehen. Wer das ALPS-Funkmodul dieses Radios kennt oder den Hotspot gemessen hat, hilft uns mit einem Issue.
+
 ## Stand nach der ersten Fahrt (2026-12-16, beta.28)
 
 **Erster Erfolg im Fahrzeug:** Mit beta.28 erscheint zum ersten Mal ein **Telefonbild im Kombi** dieses Radios (Waze mit Abbiegepfeil, Entfernung und Ankunftszeit; Fotos und Protokolle des Projekteigners). Es ist aber noch **wackelig**: zwischendurch „Kartendarstellung wird gestartet…", einmal ein Aufhängen, einmal ein Neustart des Radios. Die Beta bleibt unfertig.
@@ -325,6 +329,10 @@ The factory encoder is called only about 12.6 times a second in the radio (drive
 **Logs only on request (from beta.35):** the mod writes debug data only when a file `mst2-eu-debug` lies on the SD card; without it it writes none. The test stages of the picture decoder are removed, one fixed setting applies.
 
 All new parts can be switched off one by one ([`docs/SCHALTER.md`](docs/SCHALTER.md)). What we learned from the project [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod): its own sender sits with fixed program addresses in another build of the program `Most` and cannot be carried over to this radio; our video part already writes to the same line. Only the menu source was taken over, kept apart and under its own licence.
+
+## Outlook: wireless CarPlay (Wi-Fi)
+
+We want to take on wireless CarPlay for this radio as soon as the map picture and the arrows over the cable run stably in cars. Until then nothing is built for it, but it is planned thoroughly. The state of the planning is in [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md): what exists on GitHub for other radios, what the firmware P0879D already brings for it (Wi-Fi hotspot, Wi-Fi menu, the messages for wireless CarPlay in the iPhone driver), what is missing (above all the sign-in of the iPhone over Bluetooth) and the stages we will go in. If you know the ALPS radio module of this unit or have measured the hotspot, an issue helps us.
 
 ## Status after the first drive (2026-12-16, beta.28)
 
