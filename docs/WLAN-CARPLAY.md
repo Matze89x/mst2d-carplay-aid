@@ -9,6 +9,7 @@ Wer etwas beitragen kann (siehe „Wo Hilfe am meisten nützt"): bitte ein Issue
 - Für das Delphi-Radio haben wir auf GitHub **kein fertiges CarPlay ohne Kabel** gefunden.
 - Auf anderen Radios gibt es das schon: über das eigene WLAN und Bluetooth des Radios, ohne Zusatzgerät. Das zeigt, dass der Weg grundsätzlich geht, auch auf 2,4 GHz.
 - Unsere Firmware bringt mehr mit als erwartet: WLAN-Hotspot, WLAN-Menü, die Netzdienste und im iPhone-Treiber sogar die Meldungen für CarPlay ohne Kabel.
+- **Nicht jedes Radio hat WLAN.** Das Funkmodul gibt es mit und ohne WLAN; als Faustregel hat es das Radio mit Werksnavigation (Discover Media), das ohne (Composition Media) nicht. Wie man es erkennt, steht unter „Hat mein Radio WLAN?".
 - Die offene Kernfrage ist **Bluetooth**: Das iPhone meldet sich für CarPlay ohne Kabel zuerst über eine serielle Bluetooth-Verbindung am Radio an. In dem, was wir vom Bluetooth-Baustein unseres Radios sehen, gibt es dafür keinen freien Kanal. Ob er sich öffnen lässt, wissen wir noch nicht.
 
 ## Was es auf GitHub gibt
@@ -40,7 +41,7 @@ Alles aus den Dateien der Firmware gelesen, nichts davon am Radio ausprobiert.
 | Baustein | Fundstelle | Befund |
 |---|---|---|
 | WLAN als Hotspot und als Client | `bin/PhoneServer` | vorhanden: Hotspot starten und stoppen, WPA2, gemerkte Netze |
-| WLAN-Menü | `MIBHMI.jar` (`ConnectivityWlan…`, `DSIWLAN`) | vorhanden; am Testradio ist der Menüpunkt da |
+| WLAN-Menü | `MIBHMI.jar` (`ConnectivityWlan…`, `DSIWLAN`) | vorhanden; am Testradio ist der Menüpunkt da, und WLAN wurde dort schon benutzt |
 | Frequenzband | Werkstatt-Bildschirm `GEM/Wifi.esd` | Kanäle 1 bis 13, 802.11 b/g/n: nur 2,4 GHz |
 | Netzschnittstellen und Firewall | Startskripte in `STDF.bin` | `wlan0` und `wlan1`, eigene Filterregeln dafür |
 | Namensdienst, Adressvergabe | `usr/bin/mdnsd`, `dhcpd`, `lib/libdns_sd.so` | vorhanden |
@@ -49,12 +50,27 @@ Alles aus den Dateien der Firmware gelesen, nichts davon am Radio ausprobiert.
 | CarPlay-Bibliothek | `lib/libAirPlay.so` | kennt WLAN-Schnittstellen (`IsWiFiNetworkInterface`) |
 | Messprogramm | `bin/iperf` | vorhanden; damit ließe sich der Durchsatz des Hotspots messen |
 
+## Hat mein Radio WLAN? So erkennt man es
+
+Das Funkmodul gibt es in zwei Ausführungen: **UGZZF-1 mit Bluetooth und WLAN** und **UGZZF-2 nur mit Bluetooth**. Ohne die WLAN-Ausführung geht CarPlay ohne Kabel über das Radio selbst nicht. Die Teilenummer des Radios allein sagt es nicht: Unter `3Q0 035 864 C` haben wir zwei verschiedene Hardware-Stände gesehen (851 an unserem Delphi-Radio, H41 auf dem Typschild eines anderen Geräts).
+
+| Woran | Mit WLAN | Ohne WLAN | Wie sicher |
+|---|---|---|---|
+| Ausstattung | Discover Media (mit Werksnavigation, „STD2 Nav"; in unserem Firmwarepaket Variante 17268) | Composition Media (ohne Werksnavigation, „STD2 Plus"; Variante 17263) | Faustregel. An unserem Navigationsradio bestätigt; für ein Radio ohne Navigation (Variante 17263) liegt ein Bericht aus der Community vor: nur Bluetooth. |
+| Am Radio selbst | Im WLAN-Menü lässt sich der Hotspot einschalten, und das Telefon sieht das Netz des Autos | Bericht von einem Technisat-Gerät: Das WLAN-Menü wurde erst nach dem Tausch des Moduls aktiv | Der sichere Weg ohne Werkzeug. Der Menüpunkt allein beweist nichts. |
+| Typschild des Radios | Zeile „contains FCC ID: CWTUGZZF1" und neben „MAC" und „MAC (BT)" eine dritte Adresse „MAC (HS)" (Hotspot) | haben wir nicht gesehen | Auf einem Typschild gesehen (Navigationsgerät `3Q0 035 864 C`, HW H41). Dafür muss das Radio ausgebaut sein. |
+| Diagnose, Adresse 5F | Bauteil `MU-S-N-ER`, Untersystem `ABT_Std-2_Nav` (so an unserem Radio) | – | Zeigt die Navigationsvariante, nicht das Modul selbst. |
+| Im Radio | Datei `/persistence/phone/ALPS_PartNo`: Dort legt `PhoneServer` die Teilenummer des Moduls ab | Bericht: Kennung `0x2A2C` an einem Radio ohne WLAN | Den Wert unseres Radios haben wir noch nicht gelesen; welche Kennung zu welcher Ausführung gehört, ist offen. |
+
+- **WLAN muss außerdem codiert sein.** `PhoneServer` prüft Codierung und Anpassung („WiFi disabled via bytecoding …", „enabled in BC …, Enabled in AC …"). Ein Radio mit WLAN-Modul kann also trotzdem ein abgeschaltetes WLAN haben.
+- **Tausch des Moduls: von anderen berichtet, von uns nicht geprüft.** Ein [Beitrag auf drive2.ru](https://www.drive2.ru/l/590925653474332214/) beschreibt den Tausch an einem Technisat-Gerät (UGZZF-2 01A gegen UGZZF-1 A1A): Das Modul ist dort gesteckt, und danach lief WLAN. Ein zweiter Bericht aus der Community nennt denselben Schritt an einem Audi-MST2 (UGZZF-2 02A gegen UGZZF-1 02A). Laut dem Beitrag muss die Software im Modul zur Software des Radios passen; in unserem `PhoneServer` steht dazu der Text „BT switch ON not allowed due to ALPS firmware version mismatch". Wir haben das nicht ausprobiert und empfehlen es nicht: Am selben Modul hängen Freisprechen, Telefonbuch und Musik.
+
 ## Der WLAN- und Bluetooth-Baustein
 
-- Im Radio sitzt ein **kombiniertes Bluetooth- und WLAN-Modul von ALPS (Reihe UGZZF)**. Der Treiber heißt `devnp-ugzzf-dra74x.so` („Network Driver For UGZZF module"), der Prozessor ist ein TI DRA74x.
+- Im Radio sitzt ein **Funkmodul von ALPS (Reihe UGZZF)**, je nach Ausführung mit Bluetooth und WLAN oder nur mit Bluetooth (siehe oben). Der Treiber heißt `devnp-ugzzf-dra74x.so` („Network Driver For UGZZF module"), der Prozessor ist ein TI DRA74x.
 - Das Modul führt Bluetooth und WLAN **mit eigener Software selbst aus**. Das Radio tauscht mit ihm nur Nachrichten aus; der Treiber im Radio ist die Leitung dorthin (SDIO), nicht die Funk-Software.
 - `PhoneServer` enthält den Text „WLAN: 0x%X chip found - assuming 102A compatible". Es gibt also mehr als einen Modulstand.
-- **Tauschen oder aufrüsten ist kein realistischer Weg:** verlötetes Modul, Bluetooth und WLAN in einem Teil, herstellereigene Nachrichten. Ein anderer Baustein bräuchte einen neuen Treiber und ein neues Bluetooth-Teil für Freisprechen, Telefonbuch und Musik.
+- **Ein anderer, besserer Baustein ist kein realistischer Weg:** Bluetooth und WLAN in einem Teil, herstellereigene Nachrichten. Ein fremder Baustein bräuchte einen neuen Treiber und ein neues Bluetooth-Teil für Freisprechen, Telefonbuch und Musik. Etwas anderes ist der Tausch gegen die WLAN-Ausführung desselben Moduls (siehe oben).
 - **Nicht in jedem Radio gleich:** Die Harman-Geräte der oben genannten Projekte haben einen anderen WLAN-Baustein mit eigenem Treiber im Radio. Was dort am Treiber verbessert wurde, lässt sich deshalb nicht übernehmen.
 - Im Startskript läuft die Leitung zum Modul mit 24 MHz Takt; der Treiber nennt 50 MHz als Vorgabe. Ob das den Durchsatz begrenzt, ist nicht gemessen.
 
@@ -97,6 +113,7 @@ Fällt Stufe 2 negativ aus, bleibt als Weg ohne Kabel ein Funk-Adapter am USB-An
 ## Wo Hilfe am meisten nützt
 
 - Wer die Schnittstelle des ALPS-Moduls (UGZZF) kennt oder Unterlagen dazu hat.
+- Wer von einem Delphi-MST2 die Ausstattung (mit oder ohne Navigation) zusammen mit der Zeile „contains FCC ID" vom Typschild oder der Modul-Kennung nennen kann.
 - Wer an einem Delphi-MST2 den Durchsatz des Hotspots gemessen hat.
 - Wer einen Funk-Adapter mit Kombi-Karte an einem Delphi-MST2 betreibt: welches Modell, welche Firmware, wie flüssig.
 
@@ -113,6 +130,7 @@ If you can contribute (see "Where help is most useful"), please open an issue.
 - For the Delphi radio we found **no finished wireless CarPlay** on GitHub.
 - It exists on other radios: over the radio's own Wi-Fi and Bluetooth, without an extra device. That shows the way works in principle, also on 2.4 GHz.
 - Our firmware brings more than expected: Wi-Fi hotspot, Wi-Fi menu, the network services, and in the iPhone driver even the messages for wireless CarPlay.
+- **Not every radio has Wi-Fi.** The radio module exists with and without Wi-Fi; as a rule of thumb the radio with factory navigation (Discover Media) has it, the one without (Composition Media) does not. How to tell is described under "Does my radio have Wi-Fi?".
 - The open core question is **Bluetooth**: for wireless CarPlay the iPhone first signs in at the radio over a serial Bluetooth connection. In what we can see of our radio's Bluetooth module there is no free channel for that. Whether one can be opened, we do not know yet.
 
 ## What exists on GitHub
@@ -144,7 +162,7 @@ All read from the files of the firmware, none of it tried on a radio.
 | Part | Where | Finding |
 |---|---|---|
 | Wi-Fi as hotspot and as client | `bin/PhoneServer` | present: start and stop the hotspot, WPA2, remembered networks |
-| Wi-Fi menu | `MIBHMI.jar` (`ConnectivityWlan…`, `DSIWLAN`) | present; the test radio shows the menu entry |
+| Wi-Fi menu | `MIBHMI.jar` (`ConnectivityWlan…`, `DSIWLAN`) | present; the test radio shows the menu entry, and Wi-Fi has been in use there |
 | Frequency band | engineering screen `GEM/Wifi.esd` | channels 1 to 13, 802.11 b/g/n: 2.4 GHz only |
 | Network interfaces and firewall | start scripts in `STDF.bin` | `wlan0` and `wlan1`, with their own filter rules |
 | Name service, address assignment | `usr/bin/mdnsd`, `dhcpd`, `lib/libdns_sd.so` | present |
@@ -153,12 +171,27 @@ All read from the files of the firmware, none of it tried on a radio.
 | CarPlay library | `lib/libAirPlay.so` | knows Wi-Fi interfaces (`IsWiFiNetworkInterface`) |
 | Measuring program | `bin/iperf` | present; the throughput of the hotspot could be measured with it |
 
+## Does my radio have Wi-Fi? How to tell
+
+The radio module exists in two versions: **UGZZF-1 with Bluetooth and Wi-Fi** and **UGZZF-2 with Bluetooth only**. Without the Wi-Fi version, wireless CarPlay through the radio itself is not possible. The part number of the radio alone does not tell: under `3Q0 035 864 C` we have seen two different hardware versions (851 on our Delphi radio, H41 on the type label of another unit).
+
+| Where to look | With Wi-Fi | Without Wi-Fi | How certain |
+|---|---|---|---|
+| Equipment | Discover Media (with factory navigation, "STD2 Nav"; variant 17268 in our firmware package) | Composition Media (without factory navigation, "STD2 Plus"; variant 17263) | Rule of thumb. Confirmed on our navigation radio; for a radio without navigation (variant 17263) there is a community report: Bluetooth only. |
+| On the radio itself | In the Wi-Fi menu the hotspot can be switched on, and the phone sees the car's network | Report from a Technisat unit: the Wi-Fi menu became active only after the module was replaced | The sure way without tools. The menu entry alone proves nothing. |
+| Type label of the radio | The line "contains FCC ID: CWTUGZZF1" and, next to "MAC" and "MAC (BT)", a third address "MAC (HS)" (hotspot) | not seen by us | Seen on one type label (navigation unit `3Q0 035 864 C`, HW H41). The radio has to be taken out for that. |
+| Diagnosis, address 5F | Component `MU-S-N-ER`, subsystem `ABT_Std-2_Nav` (as on our radio) | – | Shows the navigation variant, not the module itself. |
+| Inside the radio | File `/persistence/phone/ALPS_PartNo`: `PhoneServer` stores the part number of the module there | Report: identifier `0x2A2C` on a radio without Wi-Fi | We have not read the value of our radio yet; which identifier belongs to which version is open. |
+
+- **Wi-Fi also has to be coded.** `PhoneServer` checks coding and adaptation ("WiFi disabled via bytecoding …", "enabled in BC …, Enabled in AC …"). So a radio with the Wi-Fi module can still have its Wi-Fi switched off.
+- **Replacing the module: reported by others, not verified by us.** A [post on drive2.ru](https://www.drive2.ru/l/590925653474332214/) describes the swap on a Technisat unit (UGZZF-2 01A against UGZZF-1 A1A): the module is plugged in there, and Wi-Fi worked afterwards. A second community report names the same step on an Audi MST2 (UGZZF-2 02A against UGZZF-1 02A). According to the post the software in the module has to match the software of the radio; our `PhoneServer` contains the text "BT switch ON not allowed due to ALPS firmware version mismatch" for that. We have not tried it and do not recommend it: hands-free, phone book and music depend on the same module.
+
 ## The Wi-Fi and Bluetooth module
 
-- The radio has a **combined Bluetooth and Wi-Fi module by ALPS (UGZZF series)**. The driver is `devnp-ugzzf-dra74x.so` ("Network Driver For UGZZF module"), the processor a TI DRA74x.
+- The radio has a **radio module by ALPS (UGZZF series)**, depending on the version with Bluetooth and Wi-Fi or with Bluetooth only (see above). The driver is `devnp-ugzzf-dra74x.so` ("Network Driver For UGZZF module"), the processor a TI DRA74x.
 - The module runs Bluetooth and Wi-Fi **with its own software**. The radio only exchanges messages with it; the driver in the radio is the line to it (SDIO), not the radio software.
 - `PhoneServer` contains the text "WLAN: 0x%X chip found - assuming 102A compatible". So there is more than one revision of the module.
-- **Replacing or upgrading it is not a realistic way:** a soldered module, Bluetooth and Wi-Fi in one part, vendor-specific messages. Another chip would need a new driver and a new Bluetooth part for hands-free, phone book and music.
+- **A different, better chip is not a realistic way:** Bluetooth and Wi-Fi in one part, vendor-specific messages. A foreign chip would need a new driver and a new Bluetooth part for hands-free, phone book and music. Swapping in the Wi-Fi version of the same module is a different matter (see above).
 - **Not the same in every radio:** the Harman units of the projects above have a different Wi-Fi chip with its driver in the radio. What was improved in the driver there can therefore not be taken over.
 - In the start script the line to the module runs at a 24 MHz clock; the driver names 50 MHz as its default. Whether that limits the throughput has not been measured.
 
@@ -201,5 +234,6 @@ If stage 2 turns out negative, the remaining way without a cable is a wireless a
 ## Where help is most useful
 
 - Anyone who knows the interface of the ALPS module (UGZZF) or has documents about it.
+- Anyone who can name, for a Delphi MST2, the equipment (with or without navigation) together with the "contains FCC ID" line of the type label or the module identifier.
 - Anyone who has measured the hotspot throughput on a Delphi MST2.
 - Anyone who runs a wireless adapter with a cluster map on a Delphi MST2: which model, which firmware, how smooth.
