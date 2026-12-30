@@ -75,6 +75,7 @@ The radio module exists in two versions: **UGZZF-1 with Bluetooth and Wi-Fi** an
 - **A different, better chip is not a realistic way:** Bluetooth and Wi-Fi in one part, vendor-specific messages. A foreign chip would need a new driver and a new Bluetooth part for hands-free, phone book and music. Swapping in the Wi-Fi version of the same module is a different matter (see above).
 - **Not the same in every radio:** the Harman units of the projects above have a different Wi-Fi chip with its driver in the radio. What was improved in the driver there can therefore not be taken over.
 - In the start script the line to the module runs at a 24 MHz clock; the driver names 50 MHz as its default. Whether that limits the throughput has not been measured.
+- **Seen on a running radio** (P0879D, Discover Media, factory hotspot working; report by @Hates1209 in [issue 8](https://github.com/Matze89x/mst2d-carplay-aid/issues/8)): the module's network runs in **its own network stack**, started as `io-pkt-v6-hc ... prefix=/dev/d_ugzzf`. A plain `ifconfig -a` therefore shows only `lo0` and `en0`; the Wi-Fi interfaces are visible only inside that second stack (`SOCK=/dev/d_ugzzf ifconfig -a`, read only). The factory runs `dhcpd` on `wlan1` (the hotspot) and a DHCP client on `wlan0`. `/persistence/phone/ALPS_PartNo` held `6698` there. For us this means: whatever speaks to the phone over Wi-Fi has to use that second stack.
 
 ## The serial Bluetooth channel: a possible way
 
@@ -255,6 +256,7 @@ Das Funkmodul gibt es in zwei Ausführungen: **UGZZF-1 mit Bluetooth und WLAN** 
 - **Ein anderer, besserer Baustein ist kein realistischer Weg:** Bluetooth und WLAN in einem Teil, herstellereigene Nachrichten. Ein fremder Baustein bräuchte einen neuen Treiber und ein neues Bluetooth-Teil für Freisprechen, Telefonbuch und Musik. Etwas anderes ist der Tausch gegen die WLAN-Ausführung desselben Moduls (siehe oben).
 - **Nicht in jedem Radio gleich:** Die Harman-Geräte der oben genannten Projekte haben einen anderen WLAN-Baustein mit eigenem Treiber im Radio. Was dort am Treiber verbessert wurde, lässt sich deshalb nicht übernehmen.
 - Im Startskript läuft die Leitung zum Modul mit 24 MHz Takt; der Treiber nennt 50 MHz als Vorgabe. Ob das den Durchsatz begrenzt, ist nicht gemessen.
+- **An einem laufenden Radio gesehen** (P0879D, Discover Media, Werks-Hotspot läuft; Bericht von @Hates1209 in [Issue 8](https://github.com/Matze89x/mst2d-carplay-aid/issues/8)): Das Netz des Moduls läuft in einem **eigenen Netzwerk-Stapel**, gestartet als `io-pkt-v6-hc ... prefix=/dev/d_ugzzf`. Ein einfaches `ifconfig -a` zeigt deshalb nur `lo0` und `en0`; die WLAN-Schnittstellen sieht man nur in diesem zweiten Stapel (`SOCK=/dev/d_ugzzf ifconfig -a`, nur lesen). Das Werk betreibt `dhcpd` auf `wlan1` (der Hotspot) und einen DHCP-Client auf `wlan0`. In `/persistence/phone/ALPS_PartNo` stand dort `6698`. Für uns heißt das: Was über WLAN mit dem Telefon spricht, muss diesen zweiten Stapel benutzen.
 
 ## Der serielle Bluetooth-Kanal: ein möglicher Weg
 
