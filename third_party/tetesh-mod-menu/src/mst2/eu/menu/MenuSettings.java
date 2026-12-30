@@ -57,7 +57,7 @@ public final class MenuSettings {
     private static final String[] VIEW_KEYS = {"h", "d", "x"};
     /* The text beside the arrow: g = the whole instruction, j = the next street, o = the current street. One row, two files (feat-fulltext, feat-turnto). */
     private static final String[] TEXT_KINDS = {"g", "j", "o"};
-    /* The colours of the phone's map in the cluster (dcc_night.h): by the clock of the car, always light, always dark, the colour test (dcc_colour.h). */
+    /* The colours of the phone's map in the cluster (dcc_night.h): as the car (its day/night design), always light, always dark, the colour test (dcc_colour.h). */
     private static final String[] COLOURS = {"auto", "day", "night", "test"};
     /* The language of the menu itself; the first letters differ, meaning() goes by them. */
     private static final String[] LANGUAGES = {"auto", "pl", "en", "de"};
@@ -67,6 +67,8 @@ public final class MenuSettings {
         {MAP_VIEW, "cards.mode", new Integer(CHOICE), "c", null, "c", Boolean.TRUE},
         {"settings.layout", "layout.mode", new Integer(CHOICE), "t", null, "t", Boolean.TRUE},
         {"settings.eta", "eta.mode", new Integer(TOGGLE), "1", "0", "true", Boolean.TRUE},
+        /* beta.46: the speed limit sign the phone can draw into its picture; off unless chosen (cars with sign recognition show their own). The id is new on purpose: a settings file of an old version can hold settings.speedlimit=true and must not switch it on. */
+        {"settings.speedsign", "speedlimit.mode", new Integer(TOGGLE), "1", "0", "false", Boolean.TRUE},
         {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
         {"settings.view", "display.conf", new Integer(VIEW), "w", null, "w", Boolean.FALSE},
         {"settings.night", "feat-night", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},

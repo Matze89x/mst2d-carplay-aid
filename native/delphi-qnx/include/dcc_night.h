@@ -20,19 +20,18 @@
  * The switch is the RAM file DCC_NIGHT_FILE: no file = on; a file = on unless its first character is '0' (dcc_night_switch()). Off = nothing is read,
  * written back or sent. Nothing here talks to the phone.
  * AID2 build:
- *   - which value counts is chosen by dcc_night_choose(): the menu (first character of DCC_NIGHT_FILE: d = always day, n = always night, anything else = by itself), then the
- *     clock of the car (DCC_NIGHT_CLOCK_FILE, written by the HMI part: 0 = the sun is up, 1 = it is not), then the radio's own value. The radio's value alone was no
- *     measure for the time of day: in the car it said night at 11:20 and at 14:17 (it follows the lights);
+ *   - which value counts is chosen by dcc_night_choose(): the menu (first character of DCC_NIGHT_FILE: d = always day, n = always night, anything else = by itself), then
+ *     the radio's own value. That value is the day/night design of the car (it follows the lights and the light sensor of the car, so it is dark in a tunnel too); the
+ *     factory map in the cluster and the factory CarPlay on the main screen go by the same value. beta.46: no clock and no place are asked any more (up to beta.45 the height
+ *     of the sun was reckoned from the clock of the car for one fixed place, which was wrong everywhere else and in every tunnel);
  *   - dcc_night_kick(): the picture has started. Some map programs only react to a CHANGE of the value and start dark whatever was sent before. By day the phone is told night and
  *     DCC_NIGHT_KICK_GAP_MS later day again, once per connection; by night the value is only sent again (no bright flash in the dark). */
 
 #define DCC_NIGHT_ACTION 4              /* the number the controller thread gives this command (altctl uses 1..3) */
 #define DCC_NIGHT_FILE "/dev/shmem/mst2-eu-feat-night"
-#define DCC_NIGHT_CLOCK_FILE "/dev/shmem/mst2-eu-night.clock"
 #define DCC_NIGHT_KICK_WAIT_MS 1500u    /* from the first key frame to the change */
 #define DCC_NIGHT_KICK_GAP_MS 800u      /* so long the other value stands */
 #define DCC_NIGHT_BY_MENU 1u
-#define DCC_NIGHT_BY_CLOCK 2u
 #define DCC_NIGHT_BY_RADIO 3u
 #define DCC_NIGHT_RETRY_MS 2000u
 #define DCC_NIGHT_MAX_TRIES 4u
@@ -56,11 +55,10 @@ struct dcc_night {
 };
 
 /* Which value counts. 0 = none is known yet, else who decided (DCC_NIGHT_BY_*). */
-static inline uint32_t dcc_night_choose(char menu, char clock, uint32_t radio_known, uint32_t radio_value, uint32_t *value)
+static inline uint32_t dcc_night_choose(char menu, uint32_t radio_known, uint32_t radio_value, uint32_t *value)
 {
     if (menu == 'd' || menu == 'D') { *value = 0; return DCC_NIGHT_BY_MENU; }
     if (menu == 'n' || menu == 'N') { *value = 1; return DCC_NIGHT_BY_MENU; }
-    if (clock == '0' || clock == '1') { *value = clock == '1'; return DCC_NIGHT_BY_CLOCK; }
     if (radio_known) { *value = radio_value ? 1u : 0u; return DCC_NIGHT_BY_RADIO; }
     return 0;
 }

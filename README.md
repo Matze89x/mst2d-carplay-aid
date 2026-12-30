@@ -29,7 +29,9 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-30, beta.45)
+## Where we stand (2026-12-31, beta.46)
+
+beta.46: the colours of the map in the cluster follow the day/night design of the car, as the factory map does (lights, light sensor, tunnels); no clock and no place are used any more. New choice in the menu, off unless chosen: the speed limit sign drawn by the phone. Checked on a computer only.
 
 beta.45 protects the privacy of everybody who tests: a log folder no longer carries street names, the position of the car, the name of the phone or memory images of crashed programs, and lines shaped like a VIN are left out. **Please delete log folders and archives made with older versions, and older packages.** Details: [`CHANGELOG.md`](CHANGELOG.md) and [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md). Checked on a computer only.
 
@@ -49,7 +51,7 @@ beta.40 carries the same libraries and decoder as beta.38 and beta.39; in the in
 | Polo GTI 2019 | AID 2, 10.25 inch, `2G0 920 790 B` | fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), based on beta.34 | Map in 13 drives, measured (see table below). Its changes are part of this package since beta.35/36. |
 | Tiguan (project owner) | AID 1, 12.3 inch, `5NA 920 791 B` (HW 409, SW 3197) | beta.28 | Map shown, shaky (one freeze, one restart). beta.38 has not run there yet. |
 
-What is **not** confirmed yet: long drives and many ignition cycles, our own package on the 10.25 inch cluster, anything on `P0883D`, beta.39 to beta.45 in any car. Known not to work on the 12.3 inch cluster: the menu switch "Picture directly", and the map stays dark by day.
+What is **not** confirmed yet: long drives and many ignition cycles, our own package on the 10.25 inch cluster, anything on `P0883D`, beta.39 to beta.46 in any car. Known not to work on the 12.3 inch cluster: the menu switch "Picture directly", and the map stays dark by day.
 
 ## Thank you
 
@@ -314,7 +316,9 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-30, beta.45)
+## Wo wir stehen (2026-12-31, beta.46)
+
+beta.46: Die Farben der Karte im Kombi folgen dem Tag-/Nacht-Design des Autos, wie die Werkskarte (Licht, Lichtsensor, Tunnel); Uhr und Ort werden nicht mehr benutzt. Neue Wahl im Menü, aus, solange man sie nicht einschaltet: das Tempolimit-Schild, das das Telefon zeichnet. Nur am Rechner geprüft.
 
 beta.45 schützt die Daten aller, die testen: Ein Log-Ordner enthält keine Straßennamen, keine Position des Autos, keinen Namen des Telefons und keine Speicherabbilder abgestürzter Programme mehr, und Zeilen in der Form einer FIN werden weggelassen. **Bitte Log-Ordner und Archive aus älteren Versionen sowie ältere Pakete löschen.** Einzelheiten: [`CHANGELOG.md`](CHANGELOG.md) und [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md). Nur am Rechner geprüft.
 
@@ -334,7 +338,7 @@ beta.40 trägt dieselben Bibliotheken und denselben Decoder wie beta.38 und beta
 | Polo GTI 2019 | AID 2, 10,25 Zoll, `2G0 920 790 B` | Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid) auf Basis beta.34 | Karte in 13 Fahrten, gemessen (Tabelle unten). Seine Änderungen sind seit beta.35/36 Teil dieses Pakets. |
 | Tiguan (Projekteigner) | AID 1, 12,3 Zoll, `5NA 920 791 B` (HW 409, SW 3197) | beta.28 | Karte sichtbar, wackelig (ein Hänger, ein Neustart). beta.38 ist dort noch nicht gelaufen. |
 
-**Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel, unser eigenes Paket am 10,25-Zoll-Kombi, alles auf `P0883D`, beta.39 bis beta.45 in irgendeinem Auto. Bekannt, dass es am 12,3-Zoll-Kombi nicht geht: der Menüschalter „Bild direkt", und die Karte bleibt am Tag dunkel.
+**Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel, unser eigenes Paket am 10,25-Zoll-Kombi, alles auf `P0883D`, beta.39 bis beta.46 in irgendeinem Auto. Bekannt, dass es am 12,3-Zoll-Kombi nicht geht: der Menüschalter „Bild direkt", und die Karte bleibt am Tag dunkel.
 
 ## Danke
 

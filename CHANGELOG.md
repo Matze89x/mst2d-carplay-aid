@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.45 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. Every version from beta.1 to beta.46 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.39 to beta.45 were checked on a computer only and have not run on a radio yet.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.39 to beta.46 were checked on a computer only and have not run on a radio yet.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **beta.46** | 2026-12-31 | Map colours follow the car (no clock), speed limit sign as a menu choice | below |
 | **beta.45** | 2026-12-30 | Privacy of the log folders, measurement asks the debug switch less often | below |
 | **beta.44** | 2026-12-30 | Measurement over time (debug file only), menu logs readable | below |
 | **beta.43** | 2026-12-30 | Boot protection counts short starts only after a crash | below |
@@ -49,6 +50,17 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## beta.46 – 2026-12-31 – Map colours follow the car, speed limit sign as a choice
+
+Checked on a computer only, not yet run on a radio.
+
+- **Map colours follow the car, not a clock.** Up to beta.45 the package reckoned the height of the sun from the clock of the car for one fixed place in the middle of Europe. That was wrong everywhere else (about half an hour in Germany, up to an hour and a half in Spain) and in every tunnel. Now "Automatic" takes the day/night design of the car: the value that follows the lights and the light sensor of the car. The factory map in the cluster and the factory CarPlay on the main screen go by the same value (read in the radio software: `DSIGeneralVehicleStates`, attribute `DISPLAYDAYNIGHTDESIGN`). No clock, no date and no place are asked any more; the sun calculation is removed.
+  - What this means in the car: with the lights on by day the map can be dark, exactly as the factory map would be. The menu still has "Always light" and "Always dark".
+- **Speed limit sign: a choice in the menu, off unless chosen** (page "Map"). The phone can draw the speed limit into its picture if its map app supports it. Useful for cars without sign recognition; cars that have it show their own sign. The option existed before only as a file (`speedlimit.mode`); nothing changes for anybody who does not switch it on. A settings file of a much older version that still holds a speed limit entry does not switch it on.
+- **Vehicle data to the phone, checked, nothing built.** The radio already sends the phone the position together with wheel speed and turn rate from the factory (seen as sentence counts in the radio's own connection log). Range, outside temperature and the fuel warning are known to the radio's phone driver but are not sent; the values are available in the radio (`DSICarKombi`, `DSIGeneralVehicleStates`, each with a state and a unit). Sending them means changes inside the radio's own phone driver. That is not built.
+- **Tests:** the decision between menu and car in `night_host` (both directions, menu wins, nothing decided before the car's value is known), the new menu row in `MenuSettingsCheck`. Each proven by a deliberately broken copy.
+- **Changed programs:** `libmst2_eu_airplay.so` and `mst2-eu-rgi-hmi.jar` (it holds the menu). **Update** from beta.41 to beta.45 in place with card 1.
 
 ## beta.45 – 2026-12-30 – Privacy of the log folders, measurement asks the debug switch less often
 
@@ -218,14 +230,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.45 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. Jede Version von beta.1 bis beta.46 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.39 bis beta.45 sind nur am Rechner geprüft und noch auf keinem Radio gelaufen.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.39 bis beta.46 sind nur am Rechner geprüft und noch auf keinem Radio gelaufen.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **beta.46** | 2026-12-31 | Kartenfarben folgen dem Auto (keine Uhr), Tempolimit-Schild als Menüwahl | unten |
 | **beta.45** | 2026-12-30 | Datenschutz der Log-Ordner, Messung fragt den Debug-Schalter seltener | unten |
 | **beta.44** | 2026-12-30 | Messung im Verlauf (nur mit Debug-Datei), Menü-Protokolle lesbar | unten |
 | **beta.43** | 2026-12-30 | Boot-Schutz zählt kurze Starts nur noch bei einem Absturz | unten |
@@ -265,6 +278,17 @@ Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.46 – 2026-12-31 – Kartenfarben folgen dem Auto, Tempolimit-Schild als Wahl
+
+Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
+
+- **Die Kartenfarben folgen dem Auto, nicht einer Uhr.** Bis beta.45 rechnete das Paket den Sonnenstand aus der Uhr des Autos für einen festen Ort in der Mitte Europas. Das war überall sonst falsch (etwa eine halbe Stunde in Deutschland, bis zu anderthalb Stunden in Spanien) und in jedem Tunnel. Jetzt nimmt „Automatisch“ das Tag-/Nacht-Design des Autos: den Wert, der dem Licht und dem Lichtsensor des Autos folgt. Die Werkskarte im Kombi und das Werks-CarPlay auf dem Hauptbildschirm richten sich nach demselben Wert (in der Radio-Software nachgelesen: `DSIGeneralVehicleStates`, Attribut `DISPLAYDAYNIGHTDESIGN`). Uhr, Datum und Ort werden nicht mehr gefragt; die Sonnenrechnung ist entfernt.
+  - Was das im Auto heißt: Mit Licht an am Tag kann die Karte dunkel sein, genau wie die Werkskarte. Im Menü gibt es weiter „Immer hell“ und „Immer dunkel“.
+- **Tempolimit-Schild: eine Wahl im Menü, aus, solange man sie nicht einschaltet** (Seite „Karte“). Das Telefon kann das Tempolimit in sein Bild zeichnen, wenn seine Karten-App das kann. Sinnvoll für Autos ohne Schilderkennung; Autos mit Schilderkennung zeigen ihr eigenes Schild. Die Option gab es bisher nur als Datei (`speedlimit.mode`); wer sie nicht einschaltet, merkt keinen Unterschied. Eine Einstellungsdatei einer viel älteren Version, die noch einen Tempolimit-Eintrag trägt, schaltet sie nicht ein.
+- **Fahrzeugdaten ans Telefon, geprüft, nichts gebaut.** Das Radio schickt dem Telefon schon ab Werk die Position zusammen mit Radgeschwindigkeit und Drehrate (gesehen als Satz-Zählung im eigenen Verbindungsprotokoll des Radios). Reichweite, Außentemperatur und Tankwarnung kennt der Telefon-Treiber des Radios, sendet sie aber nicht; die Werte liegen im Radio vor (`DSICarKombi`, `DSIGeneralVehicleStates`, jeweils mit Zustand und Einheit). Sie zu senden heißt, in den Telefon-Treiber des Radios einzugreifen. Das ist nicht gebaut.
+- **Tests:** die Entscheidung zwischen Menü und Auto in `night_host` (beide Richtungen, Menü gewinnt, keine Entscheidung, bevor der Wert des Autos bekannt ist), die neue Menüzeile in `MenuSettingsCheck`. Jeweils an einer absichtlich kaputten Kopie bewiesen.
+- **Geänderte Programme:** `libmst2_eu_airplay.so` und `mst2-eu-rgi-hmi.jar` (darin steckt das Menü). **Update** von beta.41 bis beta.45 direkt mit Karte 1.
 
 ## beta.45 – 2026-12-30 – Datenschutz der Log-Ordner, Messung fragt den Debug-Schalter seltener
 

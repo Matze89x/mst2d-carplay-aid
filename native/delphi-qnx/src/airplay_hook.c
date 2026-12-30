@@ -998,18 +998,18 @@ done:
     if (displays) cf_release(displays);
 }
 
-/* AID2 build: day or night for the map of the second display: the menu, the clock of the car, or the radio's own value (dcc_night_choose()). Told once per change. */
+/* AID2 build: day or night for the map of the second display: the menu, or the radio's own value = the day/night design of the car (dcc_night_choose()). Told once per change. */
 static void night_decide(void)
 {
     uint32_t value = 0, by;
     if (!switch_on(DCC_NIGHT_FILE)) return;
-    by = dcc_night_choose(first_char_of(DCC_NIGHT_FILE), first_char_of(DCC_NIGHT_CLOCK_FILE), radio_night.known, radio_night.value, &value);
+    by = dcc_night_choose(first_char_of(DCC_NIGHT_FILE), radio_night.known, radio_night.value, &value);
     if (!by) return;
     (void)dcc_night_set(&night, value);
     st_night_by = by;
     if (st_night_told != by * 2u + value && st_night_shown < 12u) {
         ++st_night_shown;
-        air_event(dcc_stage_ms(), value ? "map colours: night, decided by (1 menu, 2 clock of the car, 3 radio)" : "map colours: day, decided by (1 menu, 2 clock of the car, 3 radio)", 1, by);
+        air_event(dcc_stage_ms(), value ? "map colours: night, decided by (1 menu, 3 the car)" : "map colours: day, decided by (1 menu, 3 the car)", 1, by);
     }
     st_night_told = by * 2u + value;
 }
@@ -1086,7 +1086,7 @@ static int colour_info(CFMutableDictionaryRef info)
     CFIndex n = displays ? cf_array_count(displays) : 0;
     colour_form = colour_wanted() ? dcc_colour_form(colour_round()) : 0u;
     if (n < 2) colour_form = 0;
-    if (colour_wanted()) colour_note("the phone asked /info; the clock of the car says (48 = day, 49 = night)", 1, (uint32_t)(uint8_t)first_char_of(DCC_NIGHT_CLOCK_FILE));
+    if (colour_wanted()) colour_note("the phone asked /info; the car says (0 = day, 1 = night, 2 = not known yet)", 1, radio_night.known ? (radio_night.value ? 1u : 0u) : 2u);
     if (!colour_form) return 0;
     dict_set(info, "nightMode", *cf_false);
     if (colour_form == 1u) {

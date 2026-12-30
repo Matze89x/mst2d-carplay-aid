@@ -95,19 +95,6 @@ public final class DailyCheck {
         ok(!LogSaver.copy(new File(dir,"missing"),clean,LogSaver.SYSTEM)&&!clean.exists(),"a filtered copy that fails leaves no file");
     }
 
-    private static void near(int is,int hour,int minute,String what){ok(Math.abs(is-hour*60-minute)<=12,what+": "+is/60+":"+is%60);}
-    private static void daynight(File dir)throws Exception{
-        ok(DayNight.weekday(2026,12,27)==0&&DayNight.weekday(2024,2,29)==4,"weekday");
-        ok(!DayNight.summer(2026,3,28)&&DayNight.summer(2026,3,29)&&DayNight.summer(2026,10,24)&&!DayNight.summer(2026,10,25)&&!DayNight.summer(2026,12,27),"summer time 2026");
-        // sun 3 degrees below the horizon at 52 N 19 E: about 20 to 25 minutes outside sunrise and sunset
-        int[] winter=DayNight.borders(2026,12,27),spring=DayNight.borders(2026,3,20),high=DayNight.borders(2026,6,21);
-        near(winter[0],7,28,"winter light");near(winter[1],15,51,"winter dark");near(spring[0],5,39,"spring light");near(spring[1],18,3,"spring dark");near(high[0],4,4,"summer light");near(high[1],21,29,"summer dark");
-        ok(DayNight.look(2026,12,27,11,20)==DayNight.DAY&&DayNight.look(2026,12,27,14,17)==DayNight.DAY&&DayNight.look(2026,12,27,20,31)==DayNight.NIGHT&&DayNight.look(2026,12,27,5,0)==DayNight.NIGHT,"the times of the drives");
-        ok(DayNight.look(2015,2,1,7,0)==DayNight.UNKNOWN&&DayNight.look(2026,13,1,7,0)==DayNight.UNKNOWN&&DayNight.look(2026,1,1,24,0)==DayNight.UNKNOWN,"no valid clock");
-        for(int y=2020;y<2100;y+=9)for(int m=1;m<=12;m++)for(int d=1;d<=31;d++){int[] b=DayNight.borders(y,m,d);ok(b[0]>180&&b[0]<480&&b[1]>900&&b[1]<1320&&DayNight.look(y,m,d,12,0)==DayNight.DAY&&DayNight.look(y,m,d,0,30)==DayNight.NIGHT,"every day "+y+"-"+m+"-"+d);}
-        File f=new File(dir,"night");
-        ok(DayNight.write(f.getPath(),1)&&get(f).equals("1")&&DayNight.write(f.getPath(),0)&&get(f).equals("0")&&DayNight.write(f.getPath(),-1)&&get(f).equals("-")&&!DayNight.write(new File(dir,"no/x").getPath(),1),"file");
-    }
 
     private static void drive(File dir)throws Exception{
         File ram=new File(dir,"dram");ram.mkdir();
@@ -157,7 +144,7 @@ public final class DailyCheck {
 
     public static void main(String[] ignored)throws Exception{
         File dir=new File(System.getProperty("java.io.tmpdir"),"daily-check");clear(dir);dir.mkdir();
-        power();breaker(dir);logs(dir);daynight(dir);drive(dir);debug(dir);
+        power();breaker(dir);logs(dir);drive(dir);debug(dir);
         clear(dir);
         System.out.println("DailyCheck ok");
     }

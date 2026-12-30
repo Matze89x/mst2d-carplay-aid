@@ -100,12 +100,11 @@ int main(void)
 
     {   /* AID2 build: who decides */
         uint32_t v = 9;
-        CHECK(dcc_night_choose('d', '1', 1, 1, &v) == DCC_NIGHT_BY_MENU && v == 0, "menu: always day");
-        CHECK(dcc_night_choose('n', '0', 1, 0, &v) == DCC_NIGHT_BY_MENU && v == 1, "menu: always night");
-        CHECK(dcc_night_choose('a', '0', 1, 1, &v) == DCC_NIGHT_BY_CLOCK && v == 0, "by itself: the clock of the car, although the radio says night");
-        CHECK(dcc_night_choose(0, '1', 1, 0, &v) == DCC_NIGHT_BY_CLOCK && v == 1, "no menu file: the clock");
-        CHECK(dcc_night_choose('a', 0, 1, 1, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('1', '?', 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "no clock: the radio");
-        CHECK(dcc_night_choose('a', 0, 0, 1, &v) == 0, "nothing known");
+        CHECK(dcc_night_choose('d', 1, 1, &v) == DCC_NIGHT_BY_MENU && v == 0, "menu: always day, although the car says night");
+        CHECK(dcc_night_choose('n', 1, 0, &v) == DCC_NIGHT_BY_MENU && v == 1, "menu: always night, although the car says day");
+        CHECK(dcc_night_choose('a', 1, 1, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('a', 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "by itself: the car decides, both ways");
+        CHECK(dcc_night_choose(0, 1, 1, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('1', 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "no menu file or another letter: the car");
+        CHECK(dcc_night_choose('a', 0, 1, &v) == 0 && dcc_night_choose(0, 0, 0, &v) == 0, "the car's value not known yet: nothing is decided");
     }
     {   /* AID2 build: day, and a map program that only reacts to a change */
         uint32_t seq[8], when[8], k = 0, ms;

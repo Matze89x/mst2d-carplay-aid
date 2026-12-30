@@ -17,6 +17,7 @@ public final class MenuSettingsCheck {
         MenuSettings s=MenuSettings.open(null);
         ok("c".equals(s.get("settings.map_view"))&&"true".equals(s.get("settings.eta"))&&"t".equals(s.get("settings.layout"))&&"true".equals(s.get("settings.cluster"))
             &&"true".equals(s.get("settings.arrows"))&&"true".equals(s.get("settings.nowplaying"))&&"true".equals(s.get("settings.cover"))&&"h".equals(s.get("settings.view_key"))&&"g".equals(s.get("settings.text")),"defaults");
+        ok("false".equals(s.get("settings.speedsign"))&&"auto".equals(s.get("settings.night")),"defaults: no speed limit sign, colours as the car");
         s.set("settings.layout","9");ok(!s.isDirty(),"unknown choice is ignored");
         ok(!s.isDirty()&&s.get("settings.unknown")==null&&!s.canEdit("settings.unknown")&&s.canEdit("settings.map_view"),"fresh draft");
         // the copy in the own folder counts, the RAM file wins
@@ -32,6 +33,10 @@ public final class MenuSettingsCheck {
         ok("r\n".equals(get(new File(ram,"mst2-eu-layout.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-feat-arrows")))
             &&"c\n".equals(get(new File(ram,"mst2-eu-feat-turnto")))&&get(new File(ram,"mst2-eu-cards.mode"))==null&&new File(ram,"mst2-eu-feat-direct").exists(),"RAM files written, only the changed ones");
         ok("m\n".equals(get(new File(fixed,"cards.mode"))),"the own folder is never written");
+        // beta.46: the speed limit sign is a choice of its own, written like the arrival time
+        s.set("settings.speedsign","true");ok(s.isDirty()&&s.requestApply()&&"1\n".equals(get(new File(ram,"mst2-eu-speedlimit.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode"))),"speed limit sign on: its file, nothing else");
+        s=MenuSettings.open(null);ok("true".equals(s.get("settings.speedsign")),"speed limit sign: read back");
+        s.set("settings.speedsign","false");ok(s.requestApply()&&"0\n".equals(get(new File(ram,"mst2-eu-speedlimit.mode"))),"speed limit sign off again");
         // a restart: RAM empty, restore puts the values back
         File[] old=ram.listFiles();for(int i=0;i<old.length;i++)old[i].delete();
         ok(MenuSettings.restore()==MenuSettings.TABLE.length-1&&"m\n".equals(get(new File(ram,"mst2-eu-cards.mode")))&&get(new File(MenuSettings.store)).indexOf("settings.fps=")<0,"restore count: every row but the rate nobody chose");
@@ -166,7 +171,7 @@ public final class MenuSettingsCheck {
         // the file of the version before: names that are gone are not written, the others are taken over
         File[] all0=ram.listFiles();for(int i=0;i<all0.length;i++)all0[i].delete();
         put(new File(MenuSettings.store),"settings.map=false\nsettings.layout=l\nsettings.speedlimit=true\nsettings.byview=true\nsettings.street_current=false\nsettings.full_text=true\nsettings.refresh=s\nsettings.card_way=q\nsettings.viewkey=g\nsettings.stage=0\nsettings.limit=true\nsettings.zoom=u\nlearned.viewkey=13/78/s\n");
-        ok(MenuSettings.restore()==3&&"c\n".equals(get(cards))&&ram.listFiles().length==3&&!new File(ram,"mst2-eu-feat-refresh").exists(),"file of mapa8, the way of mapa10 is gone");s=MenuSettings.open(null);
+        ok(MenuSettings.restore()==3&&"c\n".equals(get(cards))&&ram.listFiles().length==3&&!new File(ram,"mst2-eu-feat-refresh").exists()&&!new File(ram,"mst2-eu-speedlimit.mode").exists(),"file of mapa8, the way of mapa10 is gone; its old speed limit name does not switch the sign on");s=MenuSettings.open(null);
         ok("h".equals(s.get("settings.view_key"))&&"u".equals(s.get("settings.zoom"))&&"g".equals(s.get("settings.text")),"new defaults");
         put(new File(MenuSettings.store),"settings.map=true\nsettings.street_current=true\nsettings.full_text=false\n");ok(MenuSettings.restore()==2&&"m\n".equals(get(cards))&&"o".equals(MenuSettings.open(null).get("settings.text")),"map alone and current street of the version before");
         ok(MenuSettings.flipView()&&get(new File(MenuSettings.store)).indexOf("settings.map=")<0,"the old name goes with the first change");
