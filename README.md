@@ -71,7 +71,10 @@ Many people take the number as a running count. For these two EU versions that i
 - The files inside the two update packages carry the same dates (2019-12 and 2018-07).
 - A car in this project had 0891 before and has 0879 now.
 - So going from 0879 to 0891 is not an update but a step back to an older build, and this mod does not install there.
-- What we could NOT check: the other versions that are around (`P0867D`, `P0876D`, `P0883D`, `P0890D` ...). We do not have their packages, so we cannot say which of them is older or newer. If you have one of them, the date is easy to read: unpack `EXTBIN_APPS.bin` and look at the file dates, or search a program such as `bin/CarPlay` for a text like `Dec 12 2019`. Reports are welcome in the [issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
+- **Order reported from the community (not checked by us, except the step 0891 → 0879):**
+  `0842 → 0867 → 0870 → 0890 → 0891 → 0876 → 0879 → 0883`
+  It fits what we measured: 0891 comes before 0879. By this list `0883` would be the only build after 0879, and `0876` would also be later than 0891 in spite of its lower number.
+- We do not have the packages of the other versions, so we cannot confirm their places. If you have one of them, the date is easy to read: unpack `EXTBIN_APPS.bin` and look at the file dates, or search a program such as `bin/CarPlay` for a text like `Dec 12 2019`. Reports are welcome in the [issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
 - How far the mod could also serve `P0891D` is being looked at: most of the parts we use are identical in both versions, the navigation program differs. Nothing is built for it yet.
 
 ## How it works
@@ -317,7 +320,10 @@ Viele halten die Nummer für eine fortlaufende Zählung. Für diese zwei EU-Stä
 - Die Dateien in den beiden Update-Paketen tragen dieselben Daten (2019-12 und 2018-07).
 - Ein Auto in diesem Projekt hatte vorher 0891 und hat jetzt 0879.
 - Der Wechsel von 0879 auf 0891 ist also kein Update, sondern ein Schritt zurück auf einen älteren Bau, und dieser Mod installiert sich dort nicht.
-- Was wir NICHT prüfen konnten: die anderen Stände, die im Umlauf sind (`P0867D`, `P0876D`, `P0883D`, `P0890D` ...). Deren Pakete haben wir nicht, also können wir nicht sagen, welcher davon älter oder neuer ist. Wer eines hat, liest das Datum leicht ab: `EXTBIN_APPS.bin` entpacken und auf die Datei-Daten schauen, oder in einem Programm wie `bin/CarPlay` nach einem Text wie `Dec 12 2019` suchen. Berichte gern in den [Issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
+- **Reihenfolge, wie sie aus der Community berichtet wird (von uns nicht geprüft, außer dem Schritt 0891 → 0879):**
+  `0842 → 0867 → 0870 → 0890 → 0891 → 0876 → 0879 → 0883`
+  Sie passt zu unserer Messung: 0891 liegt vor 0879. Nach dieser Liste wäre `0883` der einzige Bau nach 0879, und auch `0876` wäre trotz kleinerer Nummer später als 0891.
+- Die Pakete der anderen Stände haben wir nicht, ihre Plätze können wir also nicht bestätigen. Wer eines hat, liest das Datum leicht ab: `EXTBIN_APPS.bin` entpacken und auf die Datei-Daten schauen, oder in einem Programm wie `bin/CarPlay` nach einem Text wie `Dec 12 2019` suchen. Berichte gern in den [Issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
 - Wie weit der Mod auch `P0891D` bedienen kann, wird gerade geprüft: Die meisten Teile, die wir nutzen, sind in beiden Ständen gleich, das Navigationsprogramm ist anders. Gebaut ist dafür noch nichts.
 
 ## Wie es arbeitet
