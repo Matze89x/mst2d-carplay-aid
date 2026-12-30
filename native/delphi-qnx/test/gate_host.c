@@ -128,6 +128,7 @@ off_t lseek(int fd,off_t off,int w){
 static struct dcc_video_slot fake_slot;
 void *mmap(void *a,size_t l,int p,int f,int fd,off_t o){(void)a;(void)l;(void)p;(void)f;(void)o;return fd==FD_SLOT?(void *)&fake_slot:MAP_FAILED;}
 int fsync(int fd){(void)fd;return 0;}
+int fstat(int fd,void *p){(void)fd;(void)p;return -1;}   /* no file times here: the boot breaker counts as before beta.43 */
 int pthread_detach(pthread_t t){(void)t;return 0;}
 static void *(*worker_fn)(void *);
 int pthread_create(pthread_t *t,const void *attr,void *(*fn)(void *),void *arg){(void)attr;(void)arg;*t=1;worker_fn=fn;return 0;}

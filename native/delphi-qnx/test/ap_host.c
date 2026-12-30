@@ -62,6 +62,7 @@ ssize_t write(int fd,const void *b,size_t n){struct ffile *f=&files[fds[fd].file
 ssize_t read(int fd,void *b,size_t n){struct ffile *f=&files[fds[fd].file];long left=f->size-fds[fd].pos;
     if(left<=0)return 0;if((long)n<left)left=(long)n;memcpy(b,f->data+fds[fd].pos,(size_t)left);fds[fd].pos+=left;return left;}
 int fsync(int fd){(void)fd;fsync_calls++;return fsync_fails?-1:0;}
+int fstat(int fd,void *p){(void)fd;(void)p;return -1;}   /* no file times here: the boot breaker counts as before beta.43 */
 int rename(const char *from,const char *to){
     int i,a=-1,b=-1;
     if(!rename_works)return -1;

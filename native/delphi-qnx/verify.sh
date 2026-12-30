@@ -34,13 +34,13 @@ readelf --syms --wide "$IPOD" | grep -Eq '[0-9]+ +dcc_delphi_init$'
 
 unexpected=$(imports "$IPOD" | grep -Ev '^(close|delay|dlopen|dlsym|fcntl|fstat|fsync|lseek|memcmp|memcpy|memset|open|pthread_create|pthread_detach|read|rename|strlen|write)$' || true)
 test -z "$unexpected"
-unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|open|read|strlen|write)$' || true)
+unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|delay|dlopen|dlsym|fstat|fsync|lseek|open|read|strlen|write)$' || true)
 test -z "$unexpected"
-unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|fsync|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
+unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|fstat|fsync|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
 if test -n "$unexpected" && readelf --syms --wide "$VIDEO" | grep -Eq '[0-9]+ +dcc_vefeed_install$'; then
   # with the factory-encoder feed the decoder (FFmpeg, decoder only) brings its C library and math calls: they are all looked up in the radio's own
   # libc.so.3 and libm.so.2 (both loaded in the NavigationServer); no data symbol is imported
-  unexpected=$(imports "$VIDEO" | grep -Ev '^(_LDclass|_Sin|__get_errno_ptr|__sigjmp_prolog|_setjmp|abort|acos|asin|atan|atan2|bsearch|ceil|clock|clock_gettime|close|cos|cosh|delay|dlopen|dlsym|exp|exp2|fabs|fclose|fcntl|fdopen|floor|fmod|fprintf|fputs|fread|free|frexp|fsync|ftruncate|getenv|gettimeofday|gmtime_r|hypot|isatty|llrint|localtime_r|log|lseek|malloc|memchr|memcmp|memcpy|memmove|memset|mkstemp|mktime|mmap|mprotect|msync|munmap|nanosleep|open|open64|pow|pthread_create|pthread_detach|pthread_equal|pthread_self|read|realloc|round|scalbn|setvbuf|sigaction|sigemptyset|siglongjmp|sin|sinh|snprintf|sqrt|spawnle|getprio|setprio|sscanf|strchr|strcmp|strcpy|strcspn|strerror_r|strftime|strlen|strncmp|strrchr|strspn|strstr|strtod|strtol|strtoll|strtoul|strtoull|sysconf|tan|tanh|trunc|vsnprintf|write|writev)$' || true)
+  unexpected=$(imports "$VIDEO" | grep -Ev '^(_LDclass|_Sin|__get_errno_ptr|__sigjmp_prolog|_setjmp|abort|acos|asin|atan|atan2|bsearch|ceil|clock|clock_gettime|close|cos|cosh|delay|dlopen|dlsym|exp|exp2|fabs|fclose|fcntl|fdopen|floor|fmod|fprintf|fputs|fread|free|frexp|fstat|fsync|ftruncate|getenv|gettimeofday|gmtime_r|hypot|isatty|llrint|localtime_r|log|lseek|malloc|memchr|memcmp|memcpy|memmove|memset|mkstemp|mktime|mmap|mprotect|msync|munmap|nanosleep|open|open64|pow|pthread_create|pthread_detach|pthread_equal|pthread_self|read|realloc|round|scalbn|setvbuf|sigaction|sigemptyset|siglongjmp|sin|sinh|snprintf|sqrt|spawnle|getprio|setprio|sscanf|strchr|strcmp|strcpy|strcspn|strerror_r|strftime|strlen|strncmp|strrchr|strspn|strstr|strtod|strtol|strtoll|strtoul|strtoull|sysconf|tan|tanh|trunc|vsnprintf|write|writev)$' || true)
   test -z "$(readelf --dyn-syms --wide "$VIDEO" | awk '$4=="OBJECT" && $7=="UND"{print $8}')"
 fi
 test -z "$unexpected"
@@ -52,7 +52,7 @@ readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_got_hook_install$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_begin$'
 readelf --dyn-syms --wide "$AIRPLAY_RUNTIME" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +dcc_alt111_ingress_feed$'
-unexpected=$(imports "$AIRPLAY" | grep -Ev '^(__get_errno_ptr|accept|close|delay|dlopen|dlsym|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|rename|shutdown|strlen|write)$' || true)
+unexpected=$(imports "$AIRPLAY" | grep -Ev '^(__get_errno_ptr|accept|close|delay|dlopen|dlsym|fstat|fsync|ftruncate|lseek|memcpy|memset|mmap|mprotect|msync|munmap|open|pthread_create|pthread_detach|pthread_join|read|rename|shutdown|strlen|write)$' || true)
 test -z "$unexpected"
 readelf -d "$AIRPLAY" | grep -q '(INIT)'
 readelf --dyn-syms --wide "$AIRPLAY" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +AES_CBCFrame_Init$'

@@ -50,6 +50,18 @@
  * still stopped, after 12 starts instead of 3. Faults of a phone connection are stopped by the ladder of dcc_ap.h, not here.
  * The trial phase after an install is unchanged (DCC_BOOT_RUNS_PROBE). */
 #define DCC_BOOT_RUNS_OK 12u
+/* beta.43: a start that did not stay up is counted only when there is a sign of a crash. The radio's own crash writer (dumper) leaves
+ * /persistence/coredumps/<program>.core when a program dies; seen on a radio for NavigationServer and MediaHandler. The journal is written
+ * at the start of every boot, so a crash file of one of the programs our parts run in that is as new as the journal or newer says: that
+ * boot crashed. No such file: the boot simply ended (ignition off, a short wake-up while charging), and the next boot takes it back from
+ * the count, exactly as the HMI bundle does when it sees the radio being switched off (Guard.takeBack), with the same digit in the reason
+ * field and the same limit: after DCC_BOOT_TAKE_BACKS in a row without one confirmed boot the boots count again, so a fault that leaves no
+ * crash file (a hang, a reset by the watchdog) is still stopped. Only in the confirmed phase; the trial run after an install is unchanged.
+ * Whenever the times cannot be read, the boot counts as before. */
+#define DCC_BOOT_TAKE_BACKS 9u
+#ifndef DCC_BOOT_CORE_DIR
+#define DCC_BOOT_CORE_DIR "/persistence/coredumps/"
+#endif
 #define DCC_BOOT_STABLE_MS 120000u
 #define DCC_BOOT_WAIT_MS 1500
 #define DCC_BOOT_RECORD 15u
@@ -167,6 +179,38 @@ static inline int dcc_boot_kill_is_ours(void)
     return dcc_guard_first(DCC_BOOT_KILL) == 'b';
 }
 
+/* Time of the last change of a file as the radio's file system tells it: the later of mtime and ctime (words 8 and 10 of struct stat of
+ * QNX 6.5, the same layout relay.c uses). 0 = no such file or not readable. */
+static inline uint32_t dcc_boot_changed(const char *path)
+{
+    uint32_t st[32];
+    unsigned i;
+    int fd = open(path, O_RDONLY), rc;
+    if (fd < 0) return 0;
+    for (i = 0; i < 32u; ++i) st[i] = 0;
+    rc = fstat(fd, st);
+    close(fd);
+    if (rc < 0) return 0;
+    return st[8] > st[10] ? st[8] : st[10];
+}
+
+/* 1 = the boot the journal was last written in ended without a crash file of one of the four programs our parts run in.
+ * 0 = there is such a file from that boot, or it cannot be told (journal time not readable): the boot counts. */
+static inline int dcc_boot_ended_quietly(void)
+{
+    static const char *const names[] = { "NavigationServer.core", "MediaHandler.core", "CarPlay.core", "mm-ipod.core" };
+    char path[96];
+    uint32_t journal = dcc_boot_changed(DCC_BOOT_JOURNAL), core;
+    unsigned i;
+    if (!journal) return 0;
+    for (i = 0; i < 4u; ++i) {
+        dcc_guard_cat(path, sizeof(path), DCC_BOOT_CORE_DIR, names[i]);
+        core = dcc_boot_changed(path);
+        if (core && core >= journal) return 0;
+    }
+    return 1;
+}
+
 /* The deciding process only. 1 = parts may run. */
 static inline int dcc_boot_decide(void)
 {
@@ -181,6 +225,14 @@ static inline int dcc_boot_decide(void)
     if (rc != 1) {   /* no journal yet, or a damaged one: trial phase again */
         r.phase = 'P'; r.boots = 0; r.reason = '-';
         if (rc == 0) dcc_guard_note("boot", "journal damaged, trial phase restarted");
+    }
+    if (rc == 1 && r.phase == 'O' && r.boots >= 1u) {   /* beta.43: the boot before this one was not confirmed: did it crash, or did it just end? */
+        unsigned before = (r.reason >= '1' && r.reason <= '9') ? (unsigned)(r.reason - '0') : 0u;
+        if (before < DCC_BOOT_TAKE_BACKS && dcc_boot_ended_quietly()) {
+            r.boots--;
+            r.reason = (char)('1' + before);
+            dcc_guard_note("boot", "the boot before ended without a crash file: not counted");
+        }
     }
     limit = r.phase == 'P' ? DCC_BOOT_RUNS_PROBE : DCC_BOOT_RUNS_OK;
     r.boots++;

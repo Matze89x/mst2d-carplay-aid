@@ -144,6 +144,7 @@ static struct dcc_video_slot fake_slot;
 static struct dcc_gop fake_gop;       /* the history file of the phone side */
 void *mmap(void *a,size_t l,int p,int f,int fd,off_t o){(void)a;(void)l;(void)p;(void)f;(void)o;return fd==FD_SLOT?(void *)&fake_slot:fd==FD_GOP?(void *)&fake_gop:MAP_FAILED;}
 int fsync(int fd){(void)fd;return 0;}
+int fstat(int fd,void *p){(void)fd;(void)p;return -1;}   /* no file times here: the boot breaker counts as before beta.43 */
 int pthread_detach(pthread_t t){(void)t;return 0;}
 static void *(*worker_fn)(void *);
 int pthread_create(pthread_t *t,const void *attr,void *(*fn)(void *),void *arg){(void)attr;(void)arg;*t=1;worker_fn=fn;return 0;}

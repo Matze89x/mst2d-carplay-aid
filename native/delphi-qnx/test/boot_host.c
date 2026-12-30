@@ -16,7 +16,7 @@ static long sys3(long n,long a,long b,long c){long r;__asm__ volatile("syscall":
 #define ENTRY_ASM "and $-16,%rsp\n call test_main"
 #endif
 static void out(const char *s){size_t n=0;while(s[n])n++;sys3(SYS_write,1,(long)s,(long)n);}
-struct ffile{char name[96];char data[4096];long size;int used;};
+struct ffile{char name[96];char data[4096];long size;int used;uint32_t changed;};
 static struct ffile files[24];
 static struct{int file;long pos;int open;}fds[8];
 static int same(const char *a,const char *b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
@@ -26,6 +26,7 @@ void *memset(void *d,int c,size_t n){char *x=d;while(n--)*x++=(char)c;return d;}
 int memcmp(const void *a,const void *b,size_t n){const unsigned char *x=a,*y=b;while(n--){if(*x!=*y)return *x-*y;x++;y++;}return 0;}
 size_t strlen(const char *s){size_t n=0;while(s[n])n++;return n;}
 
+static uint32_t fake_time;   /* the radio's clock in seconds as the file system stamps it; 0 = fstat fails (no file times: the rule of before beta.43) */
 static int persistence_writable=1;   /* 0: the journal directory refuses to create or change anything */
 static int fsync_calls,delay_ms,fsync_fails,fsync_fail_count;   /* fsync_fails: always fails; fsync_fail_count: the next N calls fail */
 static int fake_self=1,fake_has_open=1,fake_has_symbol=1,fake_no_airplay;   /* what dlopen(NULL)/dlsym answer */
@@ -48,9 +49,10 @@ int close(int fd){fds[fd].open=0;return 0;}
 off_t lseek(int fd,off_t off,int w){if(w==SEEK_END)fds[fd].pos=files[fds[fd].file].size+off;else fds[fd].pos=off;return fds[fd].pos;}
 ssize_t write(int fd,const void *b,size_t n){struct ffile *f=&files[fds[fd].file];
     if(fds[fd].pos+(long)n>(long)sizeof(f->data))return -1;
-    memcpy(f->data+fds[fd].pos,b,n);fds[fd].pos+=(long)n;if(fds[fd].pos>f->size)f->size=fds[fd].pos;return (ssize_t)n;}
+    memcpy(f->data+fds[fd].pos,b,n);f->changed=fake_time;fds[fd].pos+=(long)n;if(fds[fd].pos>f->size)f->size=fds[fd].pos;return (ssize_t)n;}
 ssize_t read(int fd,void *b,size_t n){struct ffile *f=&files[fds[fd].file];long left=f->size-fds[fd].pos;
     if(left<=0)return 0;if((long)n<left)left=(long)n;memcpy(b,f->data+fds[fd].pos,(size_t)left);fds[fd].pos+=left;return left;}
+int fstat(int fd,void *p){uint32_t *w=p;if(!fake_time||fd<0||fd>=8||!fds[fd].open)return -1;w[2]=(uint32_t)files[fds[fd].file].size;w[8]=files[fds[fd].file].changed;w[10]=files[fds[fd].file].changed;return 0;}
 int fsync(int fd){(void)fd;fsync_calls++;if(fsync_fail_count>0){fsync_fail_count--;return -1;}return fsync_fails?-1:0;}
 int delay(unsigned ms){delay_ms+=(int)ms;return 0;}
 void *dlopen(const char *p,int f){(void)f;return (p==NULL&&fake_self)?(void *)&fake_self:NULL;}
@@ -77,7 +79,7 @@ static void new_boot(void){
 }
 /* another of our processes in the same boot: only its own memory is new */
 static void new_process(void){dcc_boot_cached=-1;dcc_boot_confirmed=0;dcc_boot_dirty=0;dcc_boot_trip_said=0;}
-static void reset_all(void){for(int i=0;i<24;i++)files[i].used=0;dcc_boot_cached=-1;dcc_boot_confirmed=0;dcc_boot_dirty=0;dcc_boot_trip_said=0;persistence_writable=1;fsync_fails=0;fsync_fail_count=0;fake_self=fake_has_open=fake_has_symbol=1;fake_no_airplay=0;}
+static void reset_all(void){for(int i=0;i<24;i++)files[i].used=0;dcc_boot_cached=-1;dcc_boot_confirmed=0;dcc_boot_dirty=0;dcc_boot_trip_said=0;persistence_writable=1;fake_time=0;fsync_fails=0;fsync_fail_count=0;fake_self=fake_has_open=fake_has_symbol=1;fake_no_airplay=0;}
 
 static int journal_is(char phase,unsigned boots,char reason){
     struct dcc_boot_record r,w;char text[DCC_BOOT_RECORD+1];
@@ -484,6 +486,61 @@ void test_main(void){
         reset_all();
         { int fd=open(DCC_BOOT_LOCK,O_WRONLY|O_CREAT,0666);if(fd>=0)close(fd); }
         check(dcc_guard_start("gate")==0&&count_in(GUARD_LOG,"PROTECTION TRIPPED")==0&&count_in(GUARD_LOG,"part off for this boot")==1,"no trip line when the deciding process did not finish (that is a missing decision, not a trip)");
+    }
+
+    /* beta.43: a start that did not stay up counts only with a crash file from that boot */
+    {
+        #define CORE_NAV DCC_BOOT_CORE_DIR "NavigationServer.core"
+        #define CORE_OTHER DCC_BOOT_CORE_DIR "SpeechManager.core"
+        unsigned n;
+        out("beta.43: quiet ends are taken back, crashes count\n");
+        /* 30 short starts in a row, nothing crashed: the first 9 are taken back, then they count; the breaker trips at start 9+12+1 */
+        reset_all();fake_time=1000u;put_journal("J1 O 00 - 5483\n");
+        for(n=1;n<=40u;n++){new_boot();fake_time+=600u;if(!dcc_guard_start("gate"))break;}
+        check(n==DCC_BOOT_TAKE_BACKS+DCC_BOOT_RUNS_OK+1u,"quiet short starts: 9 are taken back, 12 more count, start 22 trips (before: start 13)");
+        check(count_in(GUARD_LOG,"PROTECTION TRIPPED")==1,"... and the trip is said once");
+        /* the same with an old crash file on the radio (from long before): still quiet */
+        reset_all();fake_time=500u;{int fd=open(CORE_NAV,O_WRONLY|O_CREAT|O_TRUNC,0600);write(fd,"x",1);close(fd);}
+        fake_time=1000u;put_journal("J1 O 00 - 5483\n");
+        new_boot();fake_time+=600u;check(dcc_guard_start("gate")==1&&journal_is('O',1u,'-'),"first start after a confirmed one: counted as open (1)");
+        new_boot();fake_time+=600u;check(dcc_guard_start("gate")==1&&journal_is('O',1u,'1'),"old crash file, the start before just ended: taken back, still 1, take-back digit 1");
+        check(count_in(GUARD_LOG,"the boot before ended without a crash file: not counted")==1,"... and the log says so");
+        /* a crash in that boot: the crash writer leaves a new file; the next start counts it */
+        fake_time+=30u;{int fd=open(CORE_NAV,O_WRONLY|O_CREAT|O_TRUNC,0600);write(fd,"y",1);close(fd);}
+        new_boot();fake_time+=60u;check(dcc_guard_start("gate")==1&&journal_is('O',2u,'1'),"crash file from the boot before: counted (2), digit unchanged");
+        /* a crash in the same second as the journal was written counts too */
+        {int fd=open(CORE_NAV,O_WRONLY|O_CREAT|O_TRUNC,0600);write(fd,"z",1);close(fd);}
+        new_boot();fake_time+=60u;check(dcc_guard_start("gate")==1&&journal_is('O',3u,'1'),"crash file with the journal's own time stamp: counted (3)");
+        /* a crash loop: every boot leaves a new file; 12 run, the 13th trips, nothing is taken back */
+        reset_all();fake_time=1000u;put_journal("J1 O 00 - 5483\n");
+        for(n=1;n<=40u;n++){new_boot();fake_time+=90u;if(!dcc_guard_start("gate"))break;fake_time+=20u;{int fd=open(DCC_BOOT_CORE_DIR "MediaHandler.core",O_WRONLY|O_CREAT|O_TRUNC,0600);write(fd,"c",1);close(fd);}}
+        check(n==DCC_BOOT_RUNS_OK+1u&&journal_is('T',DCC_BOOT_RUNS_OK+1u,'B'),"crash loop with crash files: start 13 trips as before, no take-back");
+        /* a crash file of a program that is not one of ours does not count */
+        reset_all();fake_time=1000u;put_journal("J1 O 00 - 5483\n");
+        new_boot();fake_time+=60u;(void)dcc_guard_start("gate");
+        fake_time+=20u;{int fd=open(CORE_OTHER,O_WRONLY|O_CREAT|O_TRUNC,0600);write(fd,"s",1);close(fd);}
+        new_boot();fake_time+=60u;check(dcc_guard_start("gate")==1&&journal_is('O',1u,'1'),"crash file of another program: the start before is taken back");
+        /* the trial run after an install is unchanged: two starts may run, the third trips, with or without crash files */
+        reset_all();fake_time=1000u;
+        new_boot();fake_time+=60u;check(dcc_guard_start("gate")==1&&journal_is('P',1u,'-'),"trial: start 1 runs");
+        new_boot();fake_time+=60u;check(dcc_guard_start("gate")==1&&journal_is('P',2u,'-'),"trial: start 2 runs, nothing taken back");
+        new_boot();fake_time+=60u;check(dcc_guard_start("gate")==0&&journal_is('T',3u,'B'),"trial: start 3 trips as before");
+        /* a confirmed boot ends the row: the digit is gone and nine take-backs are free again */
+        reset_all();fake_time=1000u;put_journal("J1 O 00 - 5483\n");
+        for(n=0;n<5u;n++){new_boot();fake_time+=600u;(void)dcc_guard_start("gate");}
+        check(journal_is('O',1u,'4'),"five quiet short starts: 1 open, four taken back");
+        fake_now=130000u;check(dcc_boot_confirm()==DCC_BOOT_CONFIRM_DONE&&journal_is('O',0u,'-'),"a boot that stays up: confirmed, digit gone");
+        /* the HMI bundle already took the boot back at power-off: nothing is taken back twice */
+        reset_all();fake_time=1000u;put_journal("J1 O 00 1 54A1\n");
+        { struct dcc_boot_record w;char t[DCC_BOOT_RECORD+1];w.phase='O';w.boots=0;w.reason='1';dcc_boot_format(t,&w);put_journal(t); }
+        new_boot();fake_time+=600u;check(dcc_guard_start("gate")==1&&journal_is('O',1u,'1'),"taken back by the HMI bundle before: this start is 1, the digit stays 1");
+        /* a tripped journal stays tripped whatever the files say */
+        reset_all();fake_time=1000u;{ struct dcc_boot_record w;char t[DCC_BOOT_RECORD+1];w.phase='T';w.boots=13;w.reason='B';dcc_boot_format(t,&w);put_journal(t); }
+        new_boot();fake_time+=600u;check(dcc_guard_start("gate")==0&&journal_is('T',13u,'B'),"tripped stays tripped");
+        /* no file times (fstat fails): every unconfirmed start counts, as before */
+        reset_all();put_journal("J1 O 00 - 5483\n");
+        for(n=1;n<=40u;n++){new_boot();if(!dcc_guard_start("gate"))break;}
+        check(n==DCC_BOOT_RUNS_OK+1u,"no file times: the rule of before (start 13 trips)");
     }
 
     out(failures?"=== FAILED\n":"=== ALL OK\n");

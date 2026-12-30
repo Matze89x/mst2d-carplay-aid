@@ -77,6 +77,7 @@ off_t lseek(int fd, off_t o, int w) { (void)fd; (void)o; (void)w; return 0; }
 void *dlsym(void *h, const char *n) { (void)h; (void)n; return NULL; }
 void *dlopen(const char *p, int f) { (void)p; (void)f; return NULL; }
 int fsync(int fd) { (void)fd; return 0; }
+int fstat(int fd,void *p){(void)fd;(void)p;return -1;}   /* no file times here: the boot breaker counts as before beta.43 */
 int rename(const char *a, const char *b) { (void)a; (void)b; return -1; }
 int delay(unsigned ms) { (void)ms; return 0; }
 

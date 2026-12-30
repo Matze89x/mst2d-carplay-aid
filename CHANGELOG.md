@@ -4,6 +4,24 @@
 
 Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
 
+## beta.43 – 2026-12-30 – Boot-Schutz zählt kurze Starts nur noch bei einem Absturz / boot protection counts short starts only after a crash
+
+**Deutsch:**
+
+- **Warum:** Der Boot-Schutz zählte jeden Start, der keine 2 Minuten lief. Ein Auto, das das Radio im Stand immer wieder kurz aufweckt (Laden, Aufschließen), konnte so alle Teile abschalten, obwohl nichts abgestürzt war (Bericht aus Issue 7; beta.41 hatte die Grenze nur von 3 auf 12 angehoben).
+- **Neu:** Das Radio legt bei einem Absturz selbst eine Datei ab (`/persistence/coredumps/<Programm>.core`). Hat der Start davor keine solche Datei für eines unserer vier Wirtsprogramme hinterlassen, wird er aus der Zählung zurückgenommen – höchstens neunmal in Folge ohne bestätigten Start. Danach zählt wieder jeder Start (Fehler ohne Absturzdatei werden so spätestens mit Start 22 gestoppt).
+- **Unverändert:** Eine Absturzschleife stoppt mit dem dreizehnten Start. Der Probelauf nach der Installation (zwei Starts, der dritte schaltet ab). Das Journalformat. Lassen sich die Dateizeiten nicht lesen, gilt die alte Regel.
+- Die Namen der Absturzdateien sind für NavigationServer und MediaHandler auf einem Radio gesehen; für CarPlay und mm-ipod sind sie angenommen.
+- Update von beta.41 und beta.42 mit Karte 1. Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
+
+**English:**
+
+- **Why:** the boot protection counted every start that did not run for 2 minutes. A car that wakes the radio again and again for a moment while parked (charging, unlocking) could switch all parts off although nothing had crashed (report in issue 7; beta.41 only raised the limit from 3 to 12).
+- **New:** when a program crashes, the radio itself leaves a file (`/persistence/coredumps/<program>.core`). If the start before left no such file for one of our four host programs, it is taken back from the count – at most nine times in a row without a confirmed start. After that every start counts again (faults without a crash file are stopped with start 22 at the latest).
+- **Unchanged:** a crash loop is stopped with the thirteenth start. The trial run after the installation (two starts, the third switches off). The journal format. If the file times cannot be read, the old rule applies.
+- The names of the crash files have been seen on a radio for NavigationServer and MediaHandler; for CarPlay and mm-ipod they are assumed.
+- Update from beta.41 and beta.42 with card 1. Checked on a computer only, not yet run on a radio.
+
 ## beta.42 – 2026-12-30 – Update ohne Deinstallation (ab beta.41), Deinstaller für jede Version / update without uninstalling (from beta.41), uninstaller for any version
 
 **Deutsch:** Die Programme sind unverändert die von beta.41. Geändert sind nur Installer und Deinstaller.
