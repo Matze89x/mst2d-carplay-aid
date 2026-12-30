@@ -12,6 +12,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Debug-Beschreibung berichtigt:** Die Datei `mst2-eu-debug` lässt die Teile nur sammeln. Auf die Karte kommen die Daten über den Menüeintrag, über die Karte des Tester-Pakets oder von Hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). Eine Karte, die nur aus diesem Repository gebaut ist, hat keinen Logger; das stand bisher nirgends.
 - **Menü:** Die Meldung nach „Protokolle auf Karte" nannte einen falschen Ordnernamen; richtig ist `logs-from-menu`.
 - **Aufgeräumt:** Die Kommentare zum Verbindungszähler im Bild-Teil beschrieben noch die alte Testfolge beim Ab- und Anstecken. Die Folge ist seit beta.36 aus; der Zähler bleibt, weil jede neue Verbindung damit frisch beginnt.
+- **Neuer Dauertest am Rechner:** Der Bild-Teil wird 24-mal hintereinander ab- und angesteckt (Pausen von 0,3 bis 8 Sekunden, auch 0,3 Sekunden nach dem Anstecken wieder gezogen, auch mit „Stopp" vom Telefon). Nach jedem Durchgang muss das Bild wieder laufen und der Teil im Ausgangszustand sein. Bestanden; ein Fehler im Code wurde dabei nicht gefunden.
 - Nichts davon ist in einem Auto gelaufen.
 
 **English:** the reason is a report from a car ([issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): after three hours parked the menu and the cluster map were gone and did not come back. The boot journal from after that is not available yet, so the cause is assumed, not proven.
@@ -20,6 +21,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Debug description corrected:** the file `mst2-eu-debug` only makes the parts collect. The data get onto the card through the menu entry, through the card of the tester package, or by hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). A card built from this repository alone has no logger; that was written nowhere before.
 - **Menu:** the message after "Save logs to card" named a wrong folder; the right one is `logs-from-menu`.
 - **Cleaned up:** the comments on the connection counter in the picture part still described the old test sequence for unplugging and plugging in. That sequence has been off since beta.36; the counter stays because every new connection starts afresh with it.
+- **New endurance test on the computer:** the picture part is unplugged and plugged in again 24 times in a row (pauses from 0.3 to 8 seconds, also pulled 0.3 seconds after plugging in, also with "stop" from the phone). After every cycle the picture has to run again and the part has to be in its starting state. Passed; it found no fault in the code.
 - None of this has run in a car.
 
 ## beta.40 – 2026-12-30 – zweiter Softwarestand P0883D / second software train P0883D

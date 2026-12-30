@@ -91,7 +91,7 @@ static int fk_open(const char *path,int flags,...){
 static int fk_close(int fd){if(fd>=0&&fd<16)fds[fd].open=0;return 0;}
 
 /* isoTX: every byte that reaches it is kept; a write can be made to fail once, or to take only a part */
-#define DEVMAX (16u*1024u*1024u)
+#define DEVMAX (48u*1024u*1024u)
 static uint8_t dev[DEVMAX],inb[DEVMAX];
 static size_t dev_n,in_n;
 static int fail_next_write;
@@ -430,8 +430,9 @@ static void phone_tick(uint32_t t){
 }
 
 #ifdef DCC_FEED
+#define REPLUGS 24u
 static void feed_scenario(uint32_t t){
-    static unsigned was,need;static int visible=1;static size_t from;
+    static unsigned was,need,cyc,conn_want,replug_bad;static uint32_t gap;static int visible=1;static size_t from;
     if(visible)fk_ve.calls++;      /* the cluster shows the map: the factory encoder is called */
     switch(phase){
     case 0:phone_publish(6000,1);running=1;next_pub=40;go();break;
@@ -476,6 +477,26 @@ static void feed_scenario(uint32_t t){
         put_file(DIRECT_FILE,"0");go();break;
     case 16:if(t<9000)break;
         check(!car_mode&&fk_on,"through the decoder again");
+        cyc=0;conn_want=feed_conn_seen;go();break;
+    /* beta.41, endurance: the phone is unplugged and plugged in again REPLUGS times, with pauses from 0.3 s (too fast) to 8 s, every fourth
+     * time it is pulled again 0.3 s after plugging in, every third time the phone says "stop" first. After every cycle the picture has to run
+     * again, and a connection is counted exactly when the pause was DCC_PHASE_GAP_MS or longer. */
+    case 17:{static const uint32_t gaps[5]={300u,1200u,2500u,5500u,8000u};
+        gap=gaps[cyc%5u];running=0;if(cyc%3u==2u)publish_stop();was=fk_decodes;go();break;}
+    case 18:if(t<gap)break;
+        if(fk_decodes>was+3u)++replug_bad;      /* nothing is decoded while the phone is away */
+        if(gap>=DCC_PHASE_GAP_MS)++conn_want;
+        was=fk_decodes;phone_publish(6000,1);running=1;next_pub=40;go();break;
+    case 19:if(t<(cyc%4u==3u?300u:3000u))break;
+        if(cyc%4u!=3u&&!(fk_decodes>was+20u&&fk_on&&!car_mode&&rest_now==0&&!feed_dead&&feed_conn_seen==conn_want)){
+            ++replug_bad;out("  replug cycle ");out_num((unsigned long)cyc);out(": the picture did not come back as expected\n");
+        }
+        if(++cyc<REPLUGS){test_phase=16;go();break;}
+        go();break;
+    case 20:if(t<4000)break;
+        check(replug_bad==0,"endurance: 24 times unplugged and plugged in again (0.3 s to 8 s away, also pulled 0.3 s after plugging in): the picture came back every time");
+        check(feed_conn_seen==conn_want&&conn_want>=9u,"endurance: a connection was counted exactly for every pause of 5 s or longer");
+        check(fk_on&&!car_mode&&rest_now==0&&!feed_dead&&!custom_active&&!session_open,"endurance: afterwards the part is in the same state as at the first connection");
         finish();break;
     default:finish();
     }
