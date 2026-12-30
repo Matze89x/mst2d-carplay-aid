@@ -92,6 +92,71 @@ static int standing(void)
     free(buf);
     return bad;
 }
+/* beta.44: a picture whose time is not known (0) is not counted. Run first, while the clock is below 10 s: later the rule "a delay of 10 s or more
+ * cannot be right" would hide a missing check for 0. It puts one picture of the program (counted in main). */
+static int unknown_time_early(void)
+{
+    size_t bytes = (size_t)STRIDE * H * 3 / 2;
+    uint8_t *buf = malloc(bytes);
+    uint32_t req[5] = {1, 16, 0, 0, 0}, rsp[3] = {0, 0, 0};
+    int bad = 0;
+    req[2] = (uint32_t)bytes; dcc_vefeed_host_base = buf - 16;
+    block.ready = -1; block.reading = -1; block.held = -1; block.published = 0;
+    dcc_vefeed_share(&block);
+    block.pic_w[0] = W; block.pic_h[0] = H; block.pic_in_ms[0] = 0u; block.ready = 0; block.published = 1;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (clk >= 10000u || dcc_vefeed_get_stats()->put_extern != 1u) { printf("delay: the early picture was not put (or the clock is too late for this check)\n"); ++bad; }
+    if (dcc_vefeed_get_stats()->delay_count != 0u || dcc_vefeed_take_delay_peak() != 0u) { printf("delay: a picture without a time was counted\n"); ++bad; }
+    dcc_vefeed_share(NULL);
+    block.published = 0;                                     /* the block is used again below, as if it were new */
+    free(buf);
+    return bad;
+}
+/* beta.44: the delay from the unit taken by the video part to its picture in the encoder buffer, and the largest values of one measuring interval */
+static int delays(void)
+{
+    const struct dcc_vefeed_stats *st = dcc_vefeed_get_stats();
+    size_t bytes = (size_t)STRIDE * H * 3 / 2;
+    uint8_t *buf = malloc(bytes);
+    struct dcc_i420_source s = {y, u, v, W, W / 2, W / 2, W, H, 0};
+    uint32_t req[5] = {1, 16, 0, 0, 0}, rsp[3] = {0, 0, 0}, n0, s0;
+    int bad = 0;
+    req[2] = (uint32_t)bytes; dcc_vefeed_host_base = buf - 16;
+    clk += 5000u;                                            /* a pause: the gap to the pictures before is not counted */
+    (void)dcc_vefeed_take_gap_peak(); (void)dcc_vefeed_take_delay_peak();
+    /* the decoder inside the process: published at one time, put 12 ms later */
+    n0 = st->delay_count; s0 = st->delay_sum;
+    dcc_vefeed_publish(&s, clk); clk += 12u;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (st->delay_count != n0 + 1u || st->delay_sum != s0 + 12u) { printf("delay: picture of the decoder inside the process not counted with 12 ms\n"); ++bad; }
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (st->delay_count != n0 + 1u) { printf("delay: the same picture counted twice\n"); ++bad; }
+    if (dcc_vefeed_take_delay_peak() != 12u || dcc_vefeed_take_delay_peak() != 0u) { printf("delay: the largest value is not handed out once and then started anew\n"); ++bad; }
+    /* the decoder program: the time travels with each picture */
+    block.ready = -1; block.reading = -1; block.held = -1; block.published = 0;
+    dcc_vefeed_share(&block);
+    clk += 5000u; n0 = st->delay_count; s0 = st->delay_sum;
+    (void)dcc_vefeed_take_gap_peak();
+    block.pic_w[0] = W; block.pic_h[0] = H; block.pic_in_ms[0] = clk - 37u; block.ready = 0; block.published = 1;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    clk += 150u;
+    block.pic_w[1] = W; block.pic_h[1] = H; block.pic_in_ms[1] = clk - 90u; block.ready = 1; block.published = 2;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (st->delay_count != n0 + 2u || st->delay_sum != s0 + 127u || st->delay_max < 90u) { printf("delay: pictures of the program not counted with 37 and 90 ms\n"); ++bad; }
+    if (dcc_vefeed_take_delay_peak() != 90u) { printf("delay: largest value of the interval is not 90\n"); ++bad; }
+    if (dcc_vefeed_take_gap_peak() != 150u || dcc_vefeed_take_gap_peak() != 0u) { printf("gap: largest value of the interval is not 150, or it did not start anew\n"); ++bad; }
+    clk += 100u;
+    block.pic_w[2] = W; block.pic_h[2] = H; block.pic_in_ms[2] = 0u; block.ready = 2; block.published = 3;       /* time not known */
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    clk += 100u;
+    block.pic_in_ms[0] = clk - 20000u; block.ready = 0; block.published = 4;                                   /* a time that cannot be right */
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (st->delay_count != n0 + 2u) { printf("delay: a picture without a usable time was counted\n"); ++bad; }
+    if (dcc_vefeed_take_delay_peak() != 0u) { printf("delay: a picture without a usable time made a largest value\n"); ++bad; }
+    dcc_vefeed_share(NULL);
+    free(buf);
+    return bad;
+}
 int main(void)
 {
     int bad = 0;
@@ -99,6 +164,7 @@ int main(void)
     int mode;
     dcc_vefeed_host_attach(real_ve, clock_now);
     dcc_vefeed_enable(1);
+    bad += unknown_time_early();
     for (mode = 0; mode < 2; ++mode) {
     dcc_vefeed_options(mode, 0);
     bad += run(0, 128, 128, 1, 16, 128, 128);
@@ -110,7 +176,7 @@ int main(void)
     bad += run(90, 128, 128, 1, 93, 128, 128);
     if (dcc_vefeed_get_stats()->put != before + 1u) { printf("guard not released\n"); ++bad; }
     }
-    if (dcc_vefeed_get_stats()->put_fitted != 6u) { printf("fitted on the decoder side: %u\n", (unsigned)dcc_vefeed_get_stats()->put_fitted); ++bad; }
+    if (dcc_vefeed_get_stats()->put_fitted != 7u) {      /* 6 of the runs above and the one of unknown_time_early */ printf("fitted on the decoder side: %u\n", (unsigned)dcc_vefeed_get_stats()->put_fitted); ++bad; }
     /* data limit 1000 kbit/s = 125 bytes per millisecond: a picture that cost 200000 bytes uses the credit up, the next call shows the same picture
      * again although a newer one is there; two seconds later the newer one comes through */
     dcc_vefeed_options(1, 1000u); produce = 200000u;
@@ -129,6 +195,7 @@ int main(void)
     bad += run(62, 128, 128, 0, 62, 128, 128);          /* and the decoder inside the process works again */
     bad += test_picture();
     bad += standing();
+    bad += delays();
     if (!dcc_vefeed_get_stats()->gap_count && !dcc_vefeed_get_stats()->put) { printf("no puts\n"); ++bad; }
     printf(bad ? "vefeed range FAILED: %d\n" : "vefeed range ok\n", bad);
     return bad ? 1 : 0;

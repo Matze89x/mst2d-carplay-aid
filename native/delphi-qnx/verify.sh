@@ -21,6 +21,14 @@ for file in "$IPOD" "$LAUNCH" "$VIDEO" "$AIRPLAY_RUNTIME" "$AIRPLAY"; do
   readelf -h "$file" | grep -q 'Machine:.*ARM'
   test "$(readelf -d "$file" | awk '/NEEDED/{gsub(/[][]/,"",$5);print $5}')" = libc.so.3
 done
+# beta.44: the decoder program is built in a step of its own (feed/build_decoder.sh). A program left over from an older build would refuse the shared
+# block of the video part and never start. Both carry the version of the block as words; they have to be the same.
+if [ -f "$OUT/mst2-eu-decoder" ]; then
+  tag_of(){ grep -a -o 'mst2-eu-decshare-version-[0-9]*u' "$1" | sort -u | tr '\n' ' '; }
+  TAG_GATE=$(tag_of "$VIDEO"); TAG_PROGRAM=$(tag_of "$OUT/mst2-eu-decoder")
+  echo "shared block: video part '$TAG_GATE', decoder program '$TAG_PROGRAM'"
+  if [ -z "$TAG_GATE" ] || [ "$TAG_GATE" != "$TAG_PROGRAM" ]; then echo "the decoder program does not fit the video part: build it again (feed/build_decoder.sh)"; exit 1; fi
+fi
 readelf --dyn-syms --wide "$LAUNCH" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +spawn$'
 readelf --dyn-syms --wide "$LAUNCH" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +spawnp$'
 readelf -d "$IPOD" | grep -q '(INIT)'

@@ -142,9 +142,29 @@ function parseApLog(...texts) {
 /** seconds of a run from the heartbeat cycle: 5 s for the first 120 cycles, then 15 s (see delphi_aktion.sh.vorlage) */
 function cycleSeconds(cycle) { return cycle <= 120 ? cycle * 5 : 600 + (cycle - 120) * 15; }
 
+/** Names of the same files in a folder saved from the menu (logs-from-menu/run-N): the card logger renames them, the menu copies them as they are. */
+const MENU_NAMES = { 'journal_boot.txt': 'mst2-eu-boot.dat', 'journal_ap.txt': 'mst2-eu-ap.dat', 'protokoll_ap.txt': 'mst2-eu-ap.log', 'protokoll_ap_alt.txt': 'mst2-eu-ap.log.1' };
+const MENU_RUN_FILE = /^mst2-eu-(stage-\w+\.txt|stage-events\.log|boot\.dat|boot-state)$/;
+
+/** The measurement over time (beta.44, native/delphi-qnx/include/dcc_measure.h): "t=<ms> <kind> ms=<covered> name=value ..." per line; "-" = not read. */
+function parseMeasure(text) {
+  const lines = [];
+  if (typeof text !== 'string') return lines;
+  for (const raw of text.split(/\r?\n/)) {
+    const m = /^t=(\d+) (cpu|pictures|delay) ms=(\d+)((?: \w+=(?:\d+|-))*)$/.exec(raw);
+    if (!m) continue;
+    const v = {};
+    for (const f of m[4].matchAll(/ (\w+)=(\d+|-)/g)) v[f[1]] = f[2] === '-' ? null : Number(f[2]);
+    lines.push({ t: Number(m[1]), kind: m[2], ms: Number(m[3]), v });
+  }
+  return lines;
+}
+
 function loadRun(dir) {
   const files = fs.readdirSync(dir);
-  const get = (name) => readText(path.join(dir, name));
+  // the name of the card logger first; then the name the menu leaves (beta.44: before, a folder saved from the menu was not read at all)
+  const get = (name) => readText(path.join(dir, name))
+    ?? (name.startsWith('hook_') ? readText(path.join(dir, name.slice(5))) : MENU_NAMES[name] ? readText(path.join(dir, MENU_NAMES[name])) : null);
   const run = { dir, name: path.basename(dir), stage: {}, events: [], guardNotes: [], files };
   const m = /^sd_lauf(\d+)_([0-9A-Fa-f]+)$/.exec(run.name);
   run.number = m ? Number(m[1]) : null;
@@ -152,7 +172,7 @@ function loadRun(dir) {
   for (const f of files) {
     // the stage files, and the rate limiter's own state file (same format, part "rate")
     // (beta.25: also the carrier's state file of the video part, part "carrier")
-    const s = /^hook_mst2-eu-stage-(\w+)\.txt$/.exec(f) || /^hook_mst2-eu-(rate|carrier)\.state$/.exec(f);
+    const s = /^(?:hook_)?mst2-eu-stage-(\w+)\.txt$/.exec(f) || /^(?:hook_)?mst2-eu-(rate|carrier)\.state$/.exec(f);
     if (s) { const parsed = parseStage(get(f)); if (parsed) run.stage[parsed.part] = parsed; }
   }
   run.events = parseEvents(get('hook_mst2-eu-stage-events.log'));
@@ -176,7 +196,9 @@ function loadRun(dir) {
   const featArrows = get('hook_mst2-eu-feat-arrows');
   run.featArrows = typeof featArrows === 'string' ? featArrows.slice(0, 1) : null;
   run.radioYear = radioYear(get('herzschlag.txt'));
-  run.hasAnyHook = files.some((f) => /^hook_mst2-eu-/.test(f));
+  run.hasAnyHook = files.some((f) => /^hook_mst2-eu-/.test(f) || MENU_RUN_FILE.test(f));
+  run.fromMenu = !files.some((f) => /^hook_mst2-eu-/.test(f)) && files.some((f) => MENU_RUN_FILE.test(f));
+  run.measure = parseMeasure(get('hook_mst2-eu-measure.log'));
   run.hasStage = Object.keys(run.stage).length > 0;
   return run;
 }
@@ -185,7 +207,7 @@ function findRuns(inputs) {
   const runs = [];
   const seen = new Set();
   const add = (dir) => { const real = path.resolve(dir); if (!seen.has(real)) { seen.add(real); try { runs.push(loadRun(real)); } catch { /* unreadable */ } } };
-  const looksLikeRun = (dir) => { try { return fs.readdirSync(dir).some((f) => /^(herzschlag\.txt|hook_mst2-eu-.*|START_.*\.txt|journal_boot\.txt|journal_ap\.txt)$/.test(f)); } catch { return false; } };
+  const looksLikeRun = (dir) => { try { return fs.readdirSync(dir).some((f) => /^(herzschlag\.txt|hook_mst2-eu-.*|START_.*\.txt|journal_boot\.txt|journal_ap\.txt)$/.test(f) || MENU_RUN_FILE.test(f)); } catch { return false; } };
   const walk = (dir, depth) => {
     if (looksLikeRun(dir)) { add(dir); return; }
     if (depth <= 0) return;
@@ -1597,7 +1619,95 @@ function analyse(run, followers, options = {}) {
   const firstFailExtras = extras.steps.find((s) => s.state === FAIL) || null;
   const firstFailCluster = cluster.steps.find((s) => s.state === FAIL) || null;
   const firstFailArrows = arrows.steps.find((s) => s.state === FAIL) || null;
-  return { run, ...result, protection: protection.steps, protectionFacts: protection.facts, firstFailProtection, quality: quality.steps, qualityFacts: quality.facts, extras: extras.steps, extrasFacts: extras.facts, firstFailExtras, cluster: cluster.steps, clusterFacts: cluster.facts, firstFailCluster, arrows: arrows.steps, arrowsFacts: arrows.facts, firstFailArrows, firstFailQuality, firstFailGeneral, firstGuidance, firstVideo, firstUnknownVideo, profile };
+  const measure = evaluateMeasure(run);               // beta.44: processor load, pictures and delay over time (numbers to read, nothing fails)
+  return { measure: measure.steps, measureFacts: measure.facts, measureRows: measure.rows, run, ...result, protection: protection.steps, protectionFacts: protection.facts, firstFailProtection, quality: quality.steps, qualityFacts: quality.facts, extras: extras.steps, extrasFacts: extras.facts, firstFailExtras, cluster: cluster.steps, clusterFacts: cluster.facts, firstFailCluster, arrows: arrows.steps, arrowsFacts: arrows.facts, firstFailArrows, firstFailQuality, firstFailGeneral, firstGuidance, firstVideo, firstUnknownVideo, profile };
+}
+
+/* ---- the measurement over time (beta.44): processor load, pictures and delay, one line of each kind every two minutes ----
+ * Nothing here can FAIL: the numbers are for reading. A step is UNKNOWN without lines (older version, no debug file, or less than two minutes). */
+const MEASURE_ROWS = 30;      // rows printed per kind; the report says when more were there
+function evaluateMeasure(run) {
+  const steps = [], facts = {}, rows = { cpu: [], pictures: [], delay: [] };
+  const lines = run.measure || [];
+  const of = (kind) => lines.filter((l) => l.kind === kind && l.ms > 0);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const none = L('keine Zeilen (aeltere Version, keine Debug-Datei, oder das Radio lief weniger als zwei Minuten)', 'no lines (older version, no debug file, or the radio ran for less than two minutes)');
+  const min = (t) => r1(t / 60000);
+
+  // m1: processor
+  const T1 = L('Prozessorlast im Verlauf (ganzes Radio, NavigationServer, Decoder-Programm)', 'Processor load over time (whole radio, NavigationServer, decoder program)');
+  const cpu = of('cpu');
+  if (!cpu.length) steps.push({ group: 'M', id: 'm1', title: T1, state: UNKNOWN, evidence: none, hint: null });
+  else {
+    const pct = (part, ms) => (part === null || part === undefined ? null : r1(part * 100 / ms));
+    for (const l of cpu) rows.cpu.push({ min: min(l.t), radio: l.v.idle === null || l.v.idle === undefined ? null : r1(Math.max(0, 100 - l.v.idle * 100 / (2 * l.ms))), nav: pct(l.v.nav, l.ms), dec: pct(l.v.dec, l.ms) });
+    const col = (k) => rows.cpu.map((r) => r[k]).filter((x) => x !== null);
+    const say = (k) => { const c = col(k); return c.length ? `${r1(avg(c))} / ${Math.max(...c)}` : '-'; };
+    facts.cpu_lines = cpu.length; facts.cpu_radio_avg = col('radio').length ? r1(avg(col('radio'))) : null; facts.cpu_radio_max = col('radio').length ? Math.max(...col('radio')) : null;
+    facts.cpu_nav_avg = col('nav').length ? r1(avg(col('nav'))) : null; facts.cpu_dec_avg = col('dec').length ? r1(avg(col('dec'))) : null; facts.cpu_dec_max = col('dec').length ? Math.max(...col('dec')) : null;
+    steps.push({ group: 'M', id: 'm1', title: T1, state: PASS, hint: null, evidence: L(
+      `${cpu.length} Zeilen; Mittel / groesster Wert: ganzes Radio ${say('radio')} % (beide Kerne zusammen = 100), NavigationServer ${say('nav')} % eines Kerns, Decoder-Programm ${say('dec')} % eines Kerns`,
+      `${cpu.length} lines; average / largest: whole radio ${say('radio')} % (both cores together = 100), NavigationServer ${say('nav')} % of one core, decoder program ${say('dec')} % of one core`) });
+  }
+
+  // m2: pictures
+  const T2 = L('Bilder im Verlauf (vom iPhone, decodiert, neu am Encoder, vom Encoder ausgegeben)', 'Pictures over time (from the iPhone, decoded, new at the encoder, produced by the encoder)');
+  const pic = of('pictures');
+  if (!pic.length) steps.push({ group: 'M', id: 'm2', title: T2, state: UNKNOWN, evidence: none, hint: null });
+  else {
+    const per = (n, ms) => (n === null || n === undefined ? null : r1(n * 1000 / ms));
+    for (const l of pic) rows.pictures.push({ min: min(l.t), in: per(l.v.in, l.ms), dec: per(l.v.dec, l.ms), fresh: per(l.v.gaps, l.ms), out: per(l.v.out, l.ms),
+      work: l.v.dec ? r1((l.v.work_sum || 0) / l.v.dec) : null, gap_max: l.v.gap_max ?? null, gaps200: l.v.gaps200 ?? null, lost: l.v.lost ?? null });
+    const moving = rows.pictures.filter((r) => r.in !== null && r.in >= 1);      // a map that stands sends next to nothing: not a low rate
+    const col = (k, from) => (from || rows.pictures).map((r) => r[k]).filter((x) => x !== null);
+    const worst = rows.pictures.reduce((a, r) => (r.gap_max !== null && (!a || r.gap_max > a.gap_max) ? r : a), null);
+    facts.pictures_lines = pic.length; facts.pictures_moving_lines = moving.length;
+    facts.in_avg = moving.length ? r1(avg(col('in', moving))) : null; facts.fresh_avg = moving.length ? r1(avg(col('fresh', moving))) : null; facts.fresh_min = moving.length ? Math.min(...col('fresh', moving)) : null;
+    facts.work_avg = col('work').length ? r1(avg(col('work'))) : null; facts.gap_max = worst ? worst.gap_max : null; facts.gap_max_min = worst ? worst.min : null;
+    facts.lost = col('lost').reduce((x, y) => x + y, 0);
+    steps.push({ group: 'M', id: 'm2', title: T2, state: PASS, hint: null, evidence: !moving.length
+      ? L(`${pic.length} Zeilen, in keiner kam mindestens 1 Bild/s vom iPhone (stehende Karte oder kein Bild)`, `${pic.length} lines, none with at least 1 picture/s from the iPhone (map standing still, or no picture)`)
+      : L(`${pic.length} Zeilen, davon ${moving.length} mit laufendem Bild: im Mittel ${facts.in_avg} Bilder/s vom iPhone, ${facts.fresh_avg} neue Bilder/s am Encoder (schwaechste zwei Minuten: ${facts.fresh_min}); Decoder ${facts.work_avg ?? '-'} ms je Bild; laengste Luecke ${facts.gap_max ?? '-'} ms (bei Minute ${facts.gap_max_min ?? '-'}); verlorene Einheiten ${facts.lost}`,
+          `${pic.length} lines, ${moving.length} of them with a running picture: on average ${facts.in_avg} pictures/s from the iPhone, ${facts.fresh_avg} new pictures/s at the encoder (weakest two minutes: ${facts.fresh_min}); decoder ${facts.work_avg ?? '-'} ms per picture; longest gap ${facts.gap_max ?? '-'} ms (at minute ${facts.gap_max_min ?? '-'}); units lost ${facts.lost}`) });
+  }
+
+  // m3: delay
+  const T3 = L('Verzoegerung im Verlauf (eigener Anteil: vom iPhone-Bild im Bildteil bis in den Puffer des Encoders)', 'Delay over time (own share: from the iPhone picture in the video part to the buffer of the encoder)');
+  const del = of('delay');
+  if (!del.length) steps.push({ group: 'M', id: 'm3', title: T3, state: UNKNOWN, evidence: none, hint: null });
+  else {
+    for (const l of del) rows.delay.push({ min: min(l.t), n: l.v.n ?? null, avg: l.v.n ? r1((l.v.sum || 0) / l.v.n) : null, max: l.v.n ? l.v.max ?? null : null });
+    const withPics = rows.delay.filter((r) => r.avg !== null);
+    const total = del.reduce((a, l) => a + (l.v.n || 0), 0), sum = del.reduce((a, l) => a + (l.v.sum || 0), 0);
+    const worst = withPics.reduce((a, r) => (r.max !== null && (!a || r.max > a.max) ? r : a), null);
+    facts.delay_lines = del.length; facts.delay_pictures = total; facts.delay_avg = total ? r1(sum / total) : null; facts.delay_max = worst ? worst.max : null; facts.delay_max_min = worst ? worst.min : null;
+    steps.push({ group: 'M', id: 'm3', title: T3, state: PASS, hint: null, evidence: !total
+      ? L(`${del.length} Zeilen ohne ein Bild`, `${del.length} lines without a picture`)
+      : L(`${del.length} Zeilen, ${total} Bilder: im Mittel ${facts.delay_avg} ms, groesster Wert ${facts.delay_max ?? '-'} ms (bei Minute ${facts.delay_max_min ?? '-'}). Encoder, Leitung und Kombi kommen dazu und sind vom Radio aus nicht zu sehen`,
+          `${del.length} lines, ${total} pictures: on average ${facts.delay_avg} ms, largest ${facts.delay_max ?? '-'} ms (at minute ${facts.delay_max_min ?? '-'}). Encoder, line and cluster come on top and cannot be seen from the radio`) });
+  }
+  return { steps, facts, rows };
+}
+
+/** The rows of the measurement as a small table (at most MEASURE_ROWS per kind, the newest ones; the cut is named). */
+function renderMeasure(rows, lang) {
+  const out = [];
+  const cell = (x, w) => String(x === null || x === undefined ? '-' : x).padStart(w);
+  const part = (title, head, list, line) => {
+    if (!list.length) return;
+    const shown = list.slice(-MEASURE_ROWS);
+    out.push(`  ${title}${list.length > shown.length ? (lang === 'de' ? ` (die letzten ${shown.length} von ${list.length} Zeilen)` : ` (the last ${shown.length} of ${list.length} lines)`) : ''}`, `  ${head}`);
+    for (const r of shown) out.push(`  ${line(r)}`);
+  };
+  part(lang === 'de' ? 'Prozessor (% ; Radio: beide Kerne = 100, sonst: ein Kern = 100)' : 'Processor (% ; radio: both cores = 100, others: one core = 100)',
+    `${cell('min', 7)}${cell('radio', 8)}${cell('nav', 8)}${cell('dec', 8)}`, rows.cpu, (r) => `${cell(r.min, 7)}${cell(r.radio, 8)}${cell(r.nav, 8)}${cell(r.dec, 8)}`);
+  part(lang === 'de' ? 'Bilder je Sekunde (in = vom iPhone, dec = decodiert, new = neu am Encoder, out = vom Encoder); work = Decoder ms je Bild; gap = laengste Luecke ms' : 'Pictures per second (in = from the iPhone, dec = decoded, new = new at the encoder, out = from the encoder); work = decoder ms per picture; gap = longest gap ms',
+    `${cell('min', 7)}${cell('in', 7)}${cell('dec', 7)}${cell('new', 7)}${cell('out', 7)}${cell('work', 7)}${cell('gap', 7)}${cell('>200', 6)}${cell('lost', 6)}`, rows.pictures,
+    (r) => `${cell(r.min, 7)}${cell(r.in, 7)}${cell(r.dec, 7)}${cell(r.fresh, 7)}${cell(r.out, 7)}${cell(r.work, 7)}${cell(r.gap_max, 7)}${cell(r.gaps200, 6)}${cell(r.lost, 6)}`);
+  part(lang === 'de' ? 'Verzoegerung ms (n = Bilder, avg = Mittel, max = groesster Wert)' : 'Delay ms (n = pictures, avg = average, max = largest)',
+    `${cell('min', 7)}${cell('n', 7)}${cell('avg', 7)}${cell('max', 7)}`, rows.delay, (r) => `${cell(r.min, 7)}${cell(r.n, 7)}${cell(r.avg, 7)}${cell(r.max, 7)}`);
+  return out;
 }
 
 // ---------------------------------------------------------------- report
@@ -1642,6 +1752,10 @@ function renderRun(a, lang) {
     show(lang === 'de' ? 'Zusatzfunktionen (Nachtmodus, Optionen der Anzeige, Ratenbegrenzer, Bildrate, Takt der Schluesselbilder)' : 'Additional functions (night mode, display options, rate limiter, frame rate, key frame pace)', a.extras, a.firstFailExtras, a.extras.find((s) => s.state === UNKNOWN));
     show(lang === 'de' ? 'Kombi-Anzeige (Kartenwechsel, Uebernahme des Werksstroms, Nachtmodus-Haken, Meldungen zwischen den Teilen, HMI-Huelle)' : 'Cluster display (map switch, takeover of the factory stream, night hook, messages between the parts, HMI shell)', a.cluster, a.firstFailCluster, a.cluster.find((s) => s.state === UNKNOWN));
     show(lang === 'de' ? 'Pfeile (native Pfeile im Kombi: Startanfrage, Antwort des iPhones, Relais, HMI, Veroeffentlichung; das Kombi selbst sieht nur ein Mensch)' : 'Arrows (native arrows in the cluster: start request, answer of the iPhone, relay, HMI, publishing; only a person sees the cluster itself)', a.arrows, a.firstFailArrows, a.arrows.find((s) => s.state === UNKNOWN));
+  }
+  if (run.measure && run.measure.length) {
+    show(lang === 'de' ? 'Messung im Verlauf (nur mit Debug-Datei; alle zwei Minuten je eine Zeile Prozessor, Bilder, Verzoegerung)' : 'Measurement over time (only with the debug file; every two minutes one line each of processor, pictures, delay)', a.measure, null, null);
+    out.push(...renderMeasure(a.measureRows, lang));
   }
   const events = run.events.filter((e) => e.part !== 'hmi').slice(0, 60);
   if (events.length) {
@@ -1693,10 +1807,10 @@ function main(argv) {
   }
   if (args.variant !== 'w' && args.variant !== 'tetesh') { console.error('--variant: w (Voreinstellung / default) oder / or tetesh'); return 2; }
   const runs = findRuns(args.inputs);
-  if (!runs.length) { console.error('Keine Lauf-Ordner gefunden / no run folders found (erwartet: sd_lauf<N>_<KENNUNG> mit herzschlag.txt oder hook_mst2-eu-*).'); return 1; }
+  if (!runs.length) { console.error('Keine Lauf-Ordner gefunden / no run folders found (erwartet: sd_lauf<N>_<KENNUNG> mit herzschlag.txt oder hook_mst2-eu-*, oder logs-from-menu/run-N mit mst2-eu-*).'); return 1; }
   const results = runs.map((run, i) => analyse(run, i < runs.length - 1 && runs[i + 1].number !== null && run.number !== null && path.dirname(runs[i + 1].dir) === path.dirname(run.dir), { fotoZeit: args.fotoZeit, fotoEta: args.fotoEta }));
   if (args.json) {
-    console.log(JSON.stringify(results.map((r) => ({ run: r.run.name, seconds: r.run.seconds ?? null, protection: { ...r.protectionFacts, verdict: r.protection[0].state, confirm: r.protection[1].state }, firstFailProtection: r.firstFailProtection && r.firstFailProtection.id, firstFailGeneral: r.firstFailGeneral && r.firstFailGeneral.id, firstFailGuidance: r.firstGuidance && r.firstGuidance.id, firstFailVideo: r.firstVideo && r.firstVideo.id, firstFailQuality: r.firstFailQuality && r.firstFailQuality.id, steps: [...r.protection, ...r.general, ...r.guidance, ...r.video, ...r.quality, ...r.extras, ...r.cluster, ...r.arrows].map((s) => ({ id: s.id, state: s.state })), quality: r.qualityFacts, extras: r.extrasFacts, firstFailExtras: r.firstFailExtras && r.firstFailExtras.id, cluster: r.clusterFacts, firstFailCluster: r.firstFailCluster && r.firstFailCluster.id, arrows: r.arrowsFacts, firstFailArrows: r.firstFailArrows && r.firstFailArrows.id, profile: r.profile })), null, 2));
+    console.log(JSON.stringify(results.map((r) => ({ run: r.run.name, fromMenu: r.run.fromMenu, measure: r.measureFacts, seconds: r.run.seconds ?? null, protection: { ...r.protectionFacts, verdict: r.protection[0].state, confirm: r.protection[1].state }, firstFailProtection: r.firstFailProtection && r.firstFailProtection.id, firstFailGeneral: r.firstFailGeneral && r.firstFailGeneral.id, firstFailGuidance: r.firstGuidance && r.firstGuidance.id, firstFailVideo: r.firstVideo && r.firstVideo.id, firstFailQuality: r.firstFailQuality && r.firstFailQuality.id, steps: [...r.protection, ...r.general, ...r.guidance, ...r.video, ...r.quality, ...r.extras, ...r.cluster, ...r.arrows].map((s) => ({ id: s.id, state: s.state })), quality: r.qualityFacts, extras: r.extrasFacts, firstFailExtras: r.firstFailExtras && r.firstFailExtras.id, cluster: r.clusterFacts, firstFailCluster: r.firstFailCluster && r.firstFailCluster.id, arrows: r.arrowsFacts, firstFailArrows: r.firstFailArrows && r.firstFailArrows.id, profile: r.profile })), null, 2));
   } else {
     const langs = args.lang === 'both' ? ['de', 'en'] : [args.lang === 'en' ? 'en' : 'de'];
     for (const lang of langs) {
@@ -1713,5 +1827,5 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { parseStage, parseEvents, parseJournal, parseApJournal, parseApLog, cycleSeconds, deriveProfile, confText, readPat, readPmt, analyse, evaluateProtection, evaluateQuality, evaluateExtras, evaluateCluster, evaluateArrows, decodeStateSeq, parseHmiTrace, parseRgiTrace, parseHHMM, radioYear, linesNearPhoto, factoryParamSets, findRuns, loadRun, PASS, FAIL, UNKNOWN, SKIP };
+module.exports = { parseMeasure, evaluateMeasure, findRuns, parseStage, parseEvents, parseJournal, parseApJournal, parseApLog, cycleSeconds, deriveProfile, confText, readPat, readPmt, analyse, evaluateProtection, evaluateQuality, evaluateExtras, evaluateCluster, evaluateArrows, decodeStateSeq, parseHmiTrace, parseRgiTrace, parseHHMM, radioYear, linesNearPhoto, factoryParamSets, findRuns, loadRun, PASS, FAIL, UNKNOWN, SKIP };
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

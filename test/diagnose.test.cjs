@@ -1756,3 +1756,92 @@ test('arrows: the counter and trace names the tool reads exist in the sources th
   // the state names of the tool match the RouteGuidanceState words of the model
   assert.match(read('native/rgi/include/dcc_route.h'), /0 no route, 1 route set, 2 arrived, 3 loading, 4 locating, 5 rerouting, 6 proceed to route/);
 });
+
+// ---- beta.44: logs saved from the menu, and the measurement over time ----
+
+test('a folder saved from the menu is read: the files carry the names of the radio, not those of the card logger', () => {
+  const root = tmp();
+  const dir = path.join(root, 'logs-from-menu', 'run-1');
+  write(root, 'mst2-eu-debug', '');                                   // the marker in the top folder of the card is not a run
+  write(dir, 'mst2-eu-stage-gate.txt', stage('gate', GATE_OK));
+  write(dir, 'mst2-eu-stage-hmi.txt', stage('hmi', HMI_OK));
+  write(dir, 'mst2-eu-stage-events.log', EVENTS_OK);
+  write(dir, 'mst2-eu-boot.dat', 'J1 O 00 - 5483\n');
+  write(dir, 'mst2-eu-boot-state', '1');
+  const runs = d.findRuns([root]);
+  assert.equal(runs.length, 1, 'the run below the card folder is found, the top folder with the marker is not taken for one');
+  const run = runs[0];
+  assert.equal(run.name, 'run-1');
+  assert.equal(run.fromMenu, true);
+  assert.ok(run.stage.gate && run.stage.hmi, 'counter files without "hook_" in front are read');
+  assert.equal(run.stage.gate.values.access_units, 580);
+  assert.ok(run.events.length >= 5, 'the event log is read');
+  assert.ok(run.journal, 'the journal of the boot protection is read under its own name');
+  assert.equal(run.bootState, '1');
+  const text = execFileSync(process.execPath, [TOOL, root, '--lang', 'en'], { encoding: 'utf8' });
+  assert.match(text, /=== Run run-1 ===/);
+  assert.doesNotMatch(text, /cannot be evaluated \(no counters/);
+  // the names of the card logger still win when both are there
+  write(dir, 'hook_mst2-eu-stage-gate.txt', stage('gate', { ...GATE_OK, access_units: 7 }));
+  assert.equal(d.findRuns([root])[0].fromMenu, false);
+});
+
+const MEASURE_OK = [
+  't=121000 cpu ms=120000 nav=36000 dec=24000 idle=120000',
+  't=161000 pictures ms=120000 in=1800 dec=1790 put=2400 out=2400 gaps=1200 gap_sum=119000 gap_max=310 gaps200=4 work_sum=44750 lost=0',
+  't=201000 delay ms=120000 n=1200 sum=96000 max=240',
+  't=241000 cpu ms=120000 nav=48000 dec=- idle=60000',
+  'garbage that is not a line',
+  't=281000 pictures ms=120000 in=12 dec=12 put=2400 out=2400 gaps=0 gap_sum=0 gap_max=0 gaps200=0 work_sum=300 lost=0',
+  't=321000 delay ms=120000 n=0 sum=0 max=0',
+  't=1 cpu ms=0 nav=1 dec=1 idle=1',
+].join('\n') + '\n';
+
+test('measurement over time: lines are parsed, "-" is not a number, other text is ignored', () => {
+  const lines = d.parseMeasure(MEASURE_OK);
+  assert.equal(lines.length, 7);
+  assert.deepEqual(lines[0], { t: 121000, kind: 'cpu', ms: 120000, v: { nav: 36000, dec: 24000, idle: 120000 } });
+  assert.equal(lines[3].v.dec, null);
+  assert.deepEqual(d.parseMeasure(null), []);
+});
+
+test('measurement over time: load, pictures per second and delay are derived from each two minutes', () => {
+  const m = d.evaluateMeasure({ measure: d.parseMeasure(MEASURE_OK) });
+  assert.deepEqual(m.steps.map((s) => s.state), ['PASS', 'PASS', 'PASS']);
+  // 120 s: both cores idle for 120 s of 240 s = 50 % load; the NavigationServer 36 s = 30 % of one core; the decoder program 24 s = 20 %
+  assert.deepEqual(m.rows.cpu[0], { min: 2, radio: 50, nav: 30, dec: 20 });
+  assert.deepEqual(m.rows.cpu[1], { min: 4, radio: 75, nav: 40, dec: null });
+  assert.equal(m.rows.cpu.length, 2, 'a line that covers no time is left out');
+  assert.equal(m.facts.cpu_radio_max, 75);
+  assert.equal(m.facts.cpu_dec_avg, 20);
+  // 1800 units in 120 s = 15/s from the phone, 1200 new pictures = 10/s at the encoder, 44750 ms for 1790 pictures = 25 ms each
+  assert.deepEqual(m.rows.pictures[0], { min: 2.7, in: 15, dec: 14.9, fresh: 10, out: 20, work: 25, gap_max: 310, gaps200: 4, lost: 0 });
+  assert.equal(m.facts.pictures_moving_lines, 1, 'two minutes with a standing map (0.1 pictures/s) are not counted as a low rate');
+  assert.equal(m.facts.fresh_min, 10);
+  assert.equal(m.facts.gap_max, 310);
+  // 96000 ms over 1200 pictures = 80 ms; two minutes without a picture carry no average
+  assert.deepEqual(m.rows.delay[0], { min: 3.4, n: 1200, avg: 80, max: 240 });
+  assert.deepEqual(m.rows.delay[1], { min: 5.4, n: 0, avg: null, max: null });
+  assert.equal(m.facts.delay_avg, 80);
+  assert.equal(m.facts.delay_max, 240);
+});
+
+test('measurement over time: without the file the three steps are UNKNOWN and the report has no such section; with it the tables are printed and a cut is named', () => {
+  const none = d.evaluateMeasure({ measure: [] });
+  assert.deepEqual(none.steps.map((s) => s.state), ['UNKNOWN', 'UNKNOWN', 'UNKNOWN']);
+  const root = tmp();
+  makeRun(root, 'sd_lauf1_AAAA');
+  let text = execFileSync(process.execPath, [TOOL, root, '--lang', 'en'], { encoding: 'utf8' });
+  assert.doesNotMatch(text, /Measurement over time/);
+  const many = Array.from({ length: 40 }, (_, i) => `t=${121000 + i * 120000} cpu ms=120000 nav=36000 dec=24000 idle=120000`).join('\n') + '\n';
+  write(path.join(root, 'sd_lauf1_AAAA'), 'hook_mst2-eu-measure.log', MEASURE_OK + many);
+  text = execFileSync(process.execPath, [TOOL, root, '--lang', 'en'], { encoding: 'utf8' });
+  assert.match(text, /--- Measurement over time/);
+  assert.match(text, /whole radio .* % \(both cores together = 100\)/);
+  assert.match(text, /\(the last 30 of 42 lines\)/);
+  assert.match(text, /on average 15 pictures\/s from the iPhone, 10 new pictures\/s at the encoder/);
+  assert.match(text, /1200 pictures: on average 80 ms, largest 240 ms/);
+  const json = JSON.parse(execFileSync(process.execPath, [TOOL, root, '--json'], { encoding: 'utf8' }));
+  assert.equal(json[0].measure.delay_avg, 80);
+  assert.equal(json[0].measure.cpu_lines, 42);
+});

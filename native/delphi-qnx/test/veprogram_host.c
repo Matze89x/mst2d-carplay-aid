@@ -74,13 +74,15 @@ int main(int argc, char **argv)
     memset(unit, 255, sizeof unit);
     PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE);                       /* a delta unit first: it waits for a key frame */
     if (!wait_for(&share->need, 1u) || share->published) { printf("delta unit without key frame decoded\n"); ++bad; }
-    PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR);
+    PUBLISH(unit, sizeof unit, 4711, DCC_VIDEO_FLAG_ACTIVE | DCC_VIDEO_FLAG_IDR);
     if (!wait_for(&share->published, 1u)) { printf("no picture\n"); ++bad; }
     first = share->ready;
+    if (first >= 0 && first <= 2 && share->pic_in_ms[first] != 4711u) { printf("the time the unit was taken did not travel with its picture\n"); ++bad; }   /* beta.44 */
     if (first < 0 || first > 2 || share->pic[first][DCC_DECSHARE_WIDTH * 200 + 400] != 235 || share->pic[first][DCC_DECSHARE_WIDTH * DCC_DECSHARE_HEIGHT + 400] != 128) { printf("picture wrong (range or size)\n"); ++bad; }
     share->held = first; share->reading = (first + 1) % 3;                                         /* the hook holds two buffers: the third is the only one left */
     memset(unit, 0, sizeof unit);
-    PUBLISH(unit, sizeof unit, 0, DCC_VIDEO_FLAG_ACTIVE);
+    PUBLISH(unit, sizeof unit, 4800, DCC_VIDEO_FLAG_ACTIVE);
+    if (wait_for(&share->published, 2u) && (share->pic_in_ms[share->ready] != 4800u || share->pic_in_ms[first] != 4711u)) { printf("the time of the second unit is wrong or the first one was overwritten\n"); ++bad; }
     if (!wait_for(&share->published, 2u) || share->ready != (first + 2) % 3 || share->pic[share->ready][0] != 16) { printf("second picture went into a held buffer\n"); ++bad; }
     if (share->pic[first][0] != 235) { printf("picture on show overwritten\n"); ++bad; }
     ++share->epoch;                                                                                 /* the video part lost units: drop and wait for a key frame */

@@ -16,6 +16,8 @@
 #include "dcc_decshare.h"
 #include "ve_limit.h"
 
+static const char block_tag[] __attribute__((used)) = DCC_DECSHARE_TAG;      /* read by verify.sh */
+
 #define DCC_DEC_FAULT (-100)
 int dcc_dec_open(void);
 void dcc_dec_flush(void);
@@ -46,7 +48,7 @@ static uint32_t now_ms(void)
 }
 
 /* The picture into a buffer that is neither the newest nor in the hands of the encoder hook. 1 = left there. */
-static int leave(struct dcc_decshare *share, const struct dcc_i420_source *src)
+static int leave(struct dcc_decshare *share, const struct dcc_i420_source *src, uint32_t in_ms)
 {
     struct dcc_nv12_target t;
     uint32_t W = share->width, H = share->height;      /* the window of this car's cluster, named by the video part */
@@ -70,7 +72,7 @@ static int leave(struct dcc_decshare *share, const struct dcc_i420_source *src)
             if (neon) dcc_limit_uv(to, u, v, W / 2u, limit_c);
             else for (x = 0; x < W / 2u; ++x) { to[2u * x] = limit_c[u[x]]; to[2u * x + 1u] = limit_c[v[x]]; }
         }
-        share->pic_w[idx] = W; share->pic_h[idx] = H;
+        share->pic_w[idx] = W; share->pic_h[idx] = H; share->pic_in_ms[idx] = in_ms;
         __sync_synchronize();
         share->ready = idx;
         ++share->published;
@@ -82,7 +84,7 @@ static int leave(struct dcc_decshare *share, const struct dcc_i420_source *src)
         for (i = 0; i < n; ++i) share->pic[idx][i] = limit_y[share->pic[idx][i]];
         for (i = n; i < n + n / 2u; ++i) share->pic[idx][i] = limit_c[share->pic[idx][i]];
     }
-    share->pic_w[idx] = W; share->pic_h[idx] = H;
+    share->pic_w[idx] = W; share->pic_h[idx] = H; share->pic_in_ms[idx] = in_ms;
     __sync_synchronize();
     share->ready = idx;
     ++share->published;
@@ -270,7 +272,7 @@ int main(int argc, char **argv)
         if (rc > 0) {
             /* more units are waiting: this picture would be replaced at once; it is left out, but never for more than 100 ms */
             if (share->in_count != taken && t0 && left_ms && (uint32_t)(t0 - left_ms) < 100u) ++share->decoded;
-            else if (leave(share, &src)) { ++share->decoded; left_ms = t0 ? t0 : 1u; }
+            else if (leave(share, &src, (uint32_t)pts)) { ++share->decoded; left_ms = t0 ? t0 : 1u; }
             t1 = now_ms();
             if (t0 && t1) { uint32_t took = t1 - t0; share->work_ms_sum += took; if (took > share->work_ms_max && took < 60000u) share->work_ms_max = took; }
         } else if (rc < 0) { ++share->errors; key = 0; dcc_dec_flush(); ++share->need; }

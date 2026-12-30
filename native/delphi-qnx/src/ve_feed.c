@@ -56,6 +56,7 @@ static volatile int putting;
 static struct dcc_decshare *volatile share;
 static uint32_t share_seen, share_ms;
 static uint32_t last_new_ms;
+static volatile uint32_t gap_peak, delay_peak;   /* the largest values since the measurement took them last (dcc_vefeed_take_*) */
 static volatile uint32_t alive_ms;      /* the phone said "I am here, nothing has changed" (0 = never) */
 static uint32_t fresh(uint32_t picture_ms)
 {
@@ -113,18 +114,26 @@ static void count(const uint32_t *req, const uint32_t *rsp)
 }
 
 /* A new picture went to the encoder: the time since the one before. Pauses of more than 3 s are not counted (the phone sends nothing while its picture stands). */
-static void gap(uint32_t now, int idx)
+static void gap(uint32_t now, int idx, uint32_t in_ms)
 {
     static int last_idx = -1;
     static uint32_t last_pub;
     uint32_t pub = share ? share->published : stats.published, took;
     if (idx == last_idx && pub == last_pub) return;          /* the same picture again */
     last_idx = idx; last_pub = pub;
+    /* beta.44: the delay of this project's own part: from the unit of the phone taken by the video part (in_ms) to its picture in the encoder buffer */
+    if (in_ms && now && (uint32_t)(now - in_ms) < 10000u) {
+        uint32_t late = now - in_ms;
+        ++stats.delay_count; stats.delay_sum += late;
+        if (late > stats.delay_max) stats.delay_max = late;
+        if (late > delay_peak) delay_peak = late;
+    }
     took = last_new_ms && now ? now - last_new_ms : 0u;
     last_new_ms = now;
     if (!took || took > 3000u) return;
     ++stats.gap_count; stats.gap_sum += took;
     if (took > stats.gap_max) stats.gap_max = took;
+    if (took > gap_peak) gap_peak = took;
     if (took > 200u) ++stats.gap_over_200;
 }
 
@@ -155,7 +164,7 @@ static void try_put_share(uint32_t *req, struct dcc_decshare *s)
         uint8_t *to = BUFFER_POINTER(req[1]);
         for (y = 0; y < win.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, s->pic[idx] + (size_t)y * win.width, win.width);
         ++stats.put; ++stats.put_fitted; ++stats.put_extern; s->held = idx;
-        gap(now, idx);
+        gap(now, idx, s->pic_in_ms[idx]);
         break; }
     }
     s->reading = -1;
@@ -208,13 +217,13 @@ static void try_put(uint32_t *req)
             if (w != win.width || h != win.height) { ++stats.pass_geometry; break; }   /* fitted to the other window: wait for the next picture */
             for (y = 0; y < win.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, pic[idx] + (size_t)y * win.width, win.width);
             ++stats.put; ++stats.put_fitted; held = idx;
-            gap(now, idx);
+            gap(now, idx, pic_ms);
             break;
         }
         t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = win.height; t.width = win.width; t.height = win.height;
         s.y = pic[idx]; s.u = pic[idx] + (size_t)w * h; s.v = s.u + (size_t)(w / 2u) * (h / 2u);
         s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h; s.full = 0;
-        if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; gap(now, idx); } else ++stats.pass_geometry;
+        if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; gap(now, idx, pic_ms); } else ++stats.pass_geometry;
         break; }
     }
     reading = -1;
@@ -345,3 +354,6 @@ void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms)
 }
 
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void) { return &stats; }
+/* The largest gap / delay since the last call, then it starts again at 0 (for the lines of the measurement over time, dcc_measure.h). */
+uint32_t dcc_vefeed_take_gap_peak(void) { uint32_t v = gap_peak; gap_peak = 0; return v; }
+uint32_t dcc_vefeed_take_delay_peak(void) { uint32_t v = delay_peak; delay_peak = 0; return v; }

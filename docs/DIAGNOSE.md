@@ -1,4 +1,4 @@
-# Reading the logs: `tools/diagnose.cjs` (beta.38)
+# Reading the logs: `tools/diagnose.cjs` (beta.44)
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
@@ -18,7 +18,7 @@ Only numbers and fixed words are written: no picture data, no positions, no name
 node tools/diagnose.cjs <folder> [<folder> ...] [--lang de|en|both] [--json]
 ```
 
-`<folder>` is a run folder or the folder `mst2d-carplay-aid` from the card. The tool only reads. Needs Node.js 22 or newer.
+`<folder>` is a run folder, the folder `mst2d-carplay-aid` from the card, or a folder saved from the menu (`logs-from-menu`; read from beta.44 on, before that the tool did not find these). The tool only reads. Needs Node.js 22 or newer.
 
 For every run it prints tables of steps with **PASS** (proven), **FAIL** (proven not to have worked), **UNKNOWN** (no data) and **SKIP** (not reached):
 
@@ -30,6 +30,7 @@ For every run it prints tables of steps with **PASS** (proven), **FAIL** (proven
 | Map picture | hooks in place, phone offered the stream, pictures arrive, written towards the cluster? |
 | Picture quality | what the iPhone sends and whether it arrives cleanly |
 | Cluster display | takeover of the factory stream, messages between the parts |
+| Measurement over time | processor load, pictures per second and delay, every two minutes (from beta.44) |
 
 Under each failing step stands what the counter says and what to look at next. Whether the cluster really shows the map is only seen by a person, so a photo belongs to every report.
 
@@ -46,11 +47,28 @@ Under each failing step stands what the counter says and what to look at next. W
 | `hook_mst2-eu-stage-events.log` | - | all events in the order they happened |
 | `journal_boot.txt` | - | journal of the boot protection |
 
+## Measurement over time (from beta.44)
+
+With the debug file the video part also writes `mst2-eu-measure.log` (card logger: `hook_mst2-eu-measure.log`). It holds three kinds of lines. Each kind comes every two minutes, and the three are taken 40 seconds apart, so that no measurement runs while another one is taken.
+
+| Line | What it holds for its two minutes |
+|---|---|
+| `cpu` | processor time of the NavigationServer (the factory's work plus our video part), of the decoder program, and the idle time of both cores |
+| `pictures` | units from the iPhone, pictures decoded, new pictures at the encoder, frames the encoder made, longest gap, time the decoder worked |
+| `delay` | time from the iPhone picture taken by the video part to the buffer of the factory encoder: count, sum, largest value |
+
+The tool turns them into a section "Measurement over time" with averages, the weakest two minutes and a small table, so one sees when something dropped. Limits, said plainly:
+
+- The delay is our own share only. What the factory encoder, the line to the cluster and the cluster add cannot be seen from the radio; only a video of the cluster shows that.
+- The processor time of our part inside CarPlay is not in it, and there is no reading of the graphics processor: we know no reliable place where the radio gives it out.
+- The first line of each kind comes two minutes after the debug file was found. The file lies in the memory of the radio, ends at 128 KB (about ten hours) and is gone when the radio is switched off.
+- Without the debug file nothing of this is read or written. The cost with it: a few numbers read and one short line written every 40 seconds. Not yet run on a radio.
+
 ---
 
 <a id="deutsch"></a>
 
-# Protokolle lesen: `tools/diagnose.cjs` (beta.38)
+# Protokolle lesen: `tools/diagnose.cjs` (beta.44)
 
 ## Protokolle bekommen
 
@@ -68,7 +86,7 @@ Geschrieben werden nur Zahlen und feste Wörter: keine Bilddaten, keine Position
 node tools/diagnose.cjs <Ordner> [<Ordner> ...] [--lang de|en|both] [--json]
 ```
 
-`<Ordner>` ist ein Lauf-Ordner oder der Ordner `mst2d-carplay-aid` von der Karte. Das Werkzeug liest nur. Braucht Node.js 22 oder neuer.
+`<Ordner>` ist ein Lauf-Ordner, der Ordner `mst2d-carplay-aid` von der Karte oder ein aus dem Menü gespeicherter Ordner (`logs-from-menu`; wird ab beta.44 gelesen, davor fand das Werkzeug diese nicht). Das Werkzeug liest nur. Braucht Node.js 22 oder neuer.
 
 Für jeden Lauf gibt es Tabellen mit Schritten: **PASS** (belegt), **FAIL** (belegt nicht gegangen), **UNKNOWN** (keine Daten), **SKIP** (nicht erreicht):
 
@@ -80,6 +98,7 @@ Für jeden Lauf gibt es Tabellen mit Schritten: **PASS** (belegt), **FAIL** (bel
 | Kartenbild | Haken sitzen, Telefon bietet den Strom an, Bilder kommen, Richtung Kombi geschrieben? |
 | Bildqualität | was das iPhone sendet und ob es sauber ankommt |
 | Kombi-Anzeige | Übernahme des Werksstroms, Meldungen zwischen den Teilen |
+| Messung im Verlauf | Prozessorlast, Bilder pro Sekunde und Verzögerung, alle zwei Minuten (ab beta.44) |
 
 Unter jedem Fehlschritt steht, was der Zähler sagt und wo man als Nächstes hinsieht. Ob das Kombi die Karte wirklich zeigt, sieht nur ein Mensch; deshalb gehört zu jedem Bericht ein Foto.
 
@@ -95,3 +114,20 @@ Unter jedem Fehlschritt steht, was der Zähler sagt und wo man als Nächstes hin
 | `hook_mst2-eu-stage-hmi.txt` | veröffentlicht / Fehler | was das HMI-Bündel weitergegeben hat |
 | `hook_mst2-eu-stage-events.log` | - | alle Ereignisse in ihrer Reihenfolge |
 | `journal_boot.txt` | - | Journal des Boot-Schutzes |
+
+## Messung im Verlauf (ab beta.44)
+
+Mit der Debug-Datei schreibt der Bildteil zusätzlich `mst2-eu-measure.log` (Karten-Protokoll: `hook_mst2-eu-measure.log`). Darin stehen drei Arten von Zeilen. Jede Art kommt alle zwei Minuten, und die drei liegen 40 Sekunden auseinander, damit keine Messung läuft, während eine andere genommen wird.
+
+| Zeile | Was sie für ihre zwei Minuten enthält |
+|---|---|
+| `cpu` | Prozessorzeit des NavigationServers (Arbeit des Werks plus unser Bildteil), des Decoder-Programms und die Leerlaufzeit beider Kerne |
+| `pictures` | Einheiten vom iPhone, decodierte Bilder, neue Bilder am Encoder, Bilder des Encoders, längste Lücke, Arbeitszeit des Decoders |
+| `delay` | Zeit vom iPhone-Bild im Bildteil bis in den Puffer des Werks-Encoders: Anzahl, Summe, größter Wert |
+
+Das Werkzeug macht daraus einen Abschnitt „Messung im Verlauf“ mit Mittelwerten, den schwächsten zwei Minuten und einer kleinen Tabelle; so sieht man, wann etwas eingebrochen ist. Die Grenzen, klar gesagt:
+
+- Die Verzögerung ist nur unser eigener Anteil. Was Werks-Encoder, Leitung zum Kombi und Kombi dazutun, ist vom Radio aus nicht zu sehen; das zeigt nur ein Video vom Kombi.
+- Die Prozessorzeit unseres Teils im CarPlay-Programm ist nicht dabei, und die Last des Grafikprozessors wird nicht gelesen: Wir kennen keine verlässliche Stelle, an der das Radio sie ausgibt.
+- Die erste Zeile jeder Art kommt zwei Minuten, nachdem die Debug-Datei gefunden wurde. Die Datei liegt im Speicher des Radios, endet bei 128 KB (etwa zehn Stunden) und ist nach dem Ausschalten weg.
+- Ohne Debug-Datei wird davon nichts gelesen und nichts geschrieben. Der Aufwand mit ihr: alle 40 Sekunden ein paar Zahlen lesen und eine kurze Zeile schreiben. Noch auf keinem Radio gelaufen.

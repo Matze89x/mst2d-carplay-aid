@@ -25,6 +25,7 @@ struct dcc_vefeed_stats {
     uint32_t gap_count, gap_sum, gap_max, gap_over_200;   /* time between two new pictures at the encoder (ms; pauses over 3 s are left out) */
     uint32_t window_kind;    /* the cluster named by the encoder buffer: 0 = no known size seen yet, 1 = 12.3" (800 x 480), 2 = 10.25" (1010 x 376) */
     uint32_t window_changes; /* times the window in use was changed after the start (0 or 1) */
+    uint32_t delay_count, delay_sum, delay_max;   /* beta.44: time from the unit of the phone taken by the video part to its picture in the encoder buffer (ms) */
 };
 
 int dcc_vefeed_install(uint32_t (*clock_ms)(void));
@@ -40,5 +41,7 @@ void dcc_vefeed_share(struct dcc_decshare *block);
 void dcc_vefeed_window(uint32_t kind);   /* the kind kept from an earlier start (1 or 2), before the hook is installed */
 void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms);
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void);
+uint32_t dcc_vefeed_take_gap_peak(void);     /* largest gap between two new pictures since the last call (ms) */
+uint32_t dcc_vefeed_take_delay_peak(void);   /* largest delay since the last call (ms) */
 
 #endif

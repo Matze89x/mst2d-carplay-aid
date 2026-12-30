@@ -20,6 +20,14 @@ void dcc_vefeed_share(struct dcc_decshare *b){(void)b;}
 void dcc_vefeed_window(uint32_t kind){(void)kind;}
 void dcc_vefeed_publish(const struct dcc_i420_source *s,uint32_t now){(void)s;(void)now;}
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void){return &fk_ve;}
+/* beta.44, the measurement over time: stand-ins for the largest values of an interval and for the processor clocks of the radio */
+static unsigned fk_peaks_taken,fk_cpu_asked;
+uint32_t dcc_vefeed_take_gap_peak(void){++fk_peaks_taken;return 77u;}
+uint32_t dcc_vefeed_take_delay_peak(void){++fk_peaks_taken;return 55u;}
+static uint32_t fake_ms_now(void);
+/* the NavigationServer uses 30 % of one core, each of the two cores is idle half of the time; the decoder program does not run in this test */
+static int fk_clock_id(int pid,int tid){++fk_cpu_asked;if(pid==0&&tid==0)return 100;if(pid==1&&(tid==1||tid==2))return 100+tid;return -1;}
+static int fk_clock_time(int id,const uint64_t *set,uint64_t *old){(void)set;if(id<100||id>102)return -1;*old=(uint64_t)fake_ms_now()*(id==100?300000u:500000u);return 0;}
 int dcc_dec_open(void){return 0;}
 void dcc_dec_flush(void){}
 void dcc_dec_close(void){}
@@ -152,6 +160,12 @@ static int self_handle;
 void *dlopen(const char *p,int f){(void)f;return p==NULL?(void *)&self_handle:NULL;}
 void *dlsym(void *h,const char *s){
     if(h==(void *)&self_handle)return (void *)&self_handle;
+#ifdef DCC_FEED
+    if(h==RTLD_DEFAULT){
+        if(eq(s,"ClockId"))return (void *)fk_clock_id;
+        if(eq(s,"ClockTime"))return (void *)fk_clock_time;
+    }
+#endif
     if(h==RTLD_NEXT){
         if(eq(s,"open"))return (void *)fk_open;
         if(eq(s,"close"))return (void *)fk_close;
@@ -432,9 +446,64 @@ static void phone_tick(uint32_t t){
 
 #ifdef DCC_FEED
 #define REPLUGS 24u
+static uint32_t fake_ms_now(void){return fake_ms;}
+/* beta.44: the lines of the measurement over time. A line of a kind, counted from 0 (NULL = there is none), and a number in it (ok = 0: "-" or missing). */
+static const char *measure_line(const char *kind,unsigned nth){
+    const struct ffile *f=file_named(DCC_MEASURE_FILE);const char *p,*end;
+    if(!f)return 0;
+    p=f->data;end=f->data+f->size;
+    while(p<end){
+        const char *e=p,*k;unsigned i;
+        while(e<end&&*e!='\n')e++;
+        k=p;while(k<e&&*k!=' ')k++;
+        if(k<e){k++;for(i=0;kind[i]&&k+i<e&&k[i]==kind[i];i++){}if(!kind[i]&&k+i<e&&k[i]==' '){if(!nth)return p;nth--;}}
+        p=e+1;
+    }
+    return 0;
+}
+static uint32_t measure_num(const char *line,const char *key,int *ok){
+    const char *p=line;uint32_t v=0;unsigned i;
+    *ok=0;
+    if(!line)return 0;
+    for(;*p!='\n';p++){
+        if(p!=line&&p[-1]!=' ')continue;
+        for(i=0;key[i]&&p[i]==key[i];i++){}
+        if(key[i]||p[i]!='=')continue;
+        p+=i+1;
+        if(*p<'0'||*p>'9')return 0;
+        while(*p>='0'&&*p<='9')v=v*10u+(uint32_t)(*p++-'0');
+        *ok=1;return v;
+    }
+    return 0;
+}
+static int near(uint32_t a,uint32_t b,uint32_t by){return a>b?a-b<=by:b-a<=by;}
+static void measure_checks(void){
+#ifdef MEASURE_OFF
+    check(!file_named(DCC_MEASURE_FILE)&&fk_cpu_asked==0&&fk_peaks_taken==0,"measurement without the debug file: no file, no processor clock read, no largest value taken");
+#else
+    const char *c=measure_line("cpu",0),*p=measure_line("pictures",0),*d=measure_line("delay",0);
+    int o1,o2,o3,o4;uint32_t tc,tp,td,ms,nav,idle,n,sum;
+    check(c&&p&&d,"measurement: a cpu line, a pictures line and a delay line were written");
+    tc=measure_num(c,"t",&o1);tp=measure_num(p,"t",&o2);td=measure_num(d,"t",&o3);
+    check(o1&&o2&&o3&&near(tp-tc,40000u,300u)&&near(td-tp,40000u,300u),"measurement: the three kinds are taken 40 s apart, never together");
+    ms=measure_num(c,"ms",&o1);nav=measure_num(c,"nav",&o2);idle=measure_num(c,"idle",&o3);(void)measure_num(c,"dec",&o4);
+    check(o1&&near(ms,120000u,300u),"measurement: a cpu line covers two minutes");
+    check(o2&&o3&&near(nav,ms*3u/10u,3u)&&near(idle,ms,3u),"measurement: processor time of the NavigationServer (30 %) and idle time of both cores (2 x 50 %) of exactly that time");
+    check(!o4,"measurement: the decoder program does not run here: its value is \"-\", not a number");
+    ms=measure_num(p,"ms",&o1);n=measure_num(p,"in",&o2);sum=measure_num(p,"gap_max",&o3);
+    check(o1&&near(ms,120000u,300u)&&o2&&n>0u&&n<=ms/20u&&o3&&sum==77u,"measurement: the pictures line counts the units of the phone in its two minutes and carries the largest gap");
+    n=measure_num(d,"n",&o1);sum=measure_num(d,"sum",&o2);ms=measure_num(d,"max",&o3);
+    check(o1&&o2&&o3&&n>0u&&sum==30u*n&&ms==55u,"measurement: the delay line carries count, sum and largest value of its two minutes");
+    {const char *c2=measure_line("cpu",1);uint32_t t2=measure_num(c2,"t",&o1);check(!c2||(o1&&near(t2-tc,120000u,300u)),"measurement: the next cpu line comes two minutes later");}
+#endif
+}
 static void feed_scenario(uint32_t t){
     static unsigned was,need,cyc,conn_want,replug_bad;static uint32_t gap;static int visible=1;static size_t from;
     if(visible)fk_ve.calls++;      /* the cluster shows the map: the factory encoder is called */
+    fk_ve.delay_count+=1u;fk_ve.delay_sum+=30u;      /* beta.44: every picture 30 ms late (stand-in) */
+#if defined(MEASURE_MARK)
+    if(phase==0)put_file("/sdc1/mst2-eu-debug","");      /* the real rule of the debug switch, with the marker file on the card */
+#endif
     switch(phase){
     case 0:phone_publish(6000,1);running=1;next_pub=40;go();break;
     case 1:if(t<9000)break;      /* two tries of the decoder program (none here), then the decoder inside */
@@ -498,6 +567,7 @@ static void feed_scenario(uint32_t t){
         check(replug_bad==0,"endurance: 24 times unplugged and plugged in again (0.3 s to 8 s away, also pulled 0.3 s after plugging in): the picture came back every time");
         check(feed_conn_seen==conn_want&&conn_want>=9u,"endurance: a connection was counted exactly for every pause of 5 s or longer");
         check(fk_on&&!car_mode&&rest_now==0&&!feed_dead&&!custom_active&&!session_open,"endurance: afterwards the part is in the same state as at the first connection");
+        measure_checks();
         finish();break;
     default:finish();
     }

@@ -33,6 +33,7 @@ int dcc_dec_decode_guarded(const uint8_t *au, size_t length, struct dcc_i420_sou
 #include "dcc_syncreq.h"
 #include "dcc_silence.h"
 #include "dcc_stage.h"
+#include "dcc_measure.h"
 #include "dcc_mapurl.h"
 #include <stdarg.h>
 
@@ -660,6 +661,7 @@ static void stage_flush_gate(uint32_t ms)
     ITEM("feed_ext_work_ms_max", st_ext_work_max > EXT_NOW(work_ms_max) ? st_ext_work_max : EXT_NOW(work_ms_max));
     ITEM("feed_put_extern", dcc_vefeed_get_stats()->put_extern); ITEM("feed_gap_count", dcc_vefeed_get_stats()->gap_count); ITEM("feed_gap_sum_ms", dcc_vefeed_get_stats()->gap_sum);
     ITEM("feed_gap_max_ms", dcc_vefeed_get_stats()->gap_max); ITEM("feed_gaps_over_200ms", dcc_vefeed_get_stats()->gap_over_200);
+    ITEM("feed_delay_count", dcc_vefeed_get_stats()->delay_count); ITEM("feed_delay_sum_ms", dcc_vefeed_get_stats()->delay_sum); ITEM("feed_delay_max_ms", dcc_vefeed_get_stats()->delay_max);
     ITEM("feed_test_picture_now", feed_test_on); ITEM("feed_put_test", dcc_vefeed_get_stats()->put_test);
     ITEM("feed_fill_events", st_fill_events); ITEM("feed_fill_units", st_fill_units); ITEM("feed_fill_misses", st_fill_misses);
 #endif
@@ -1274,7 +1276,7 @@ static void feed_au(const uint8_t *au, size_t length, uint32_t flags, uint32_t n
             }
         }
         if (lost && !(flags & DCC_VIDEO_FLAG_IDR)) ++ext->epoch;
-        if (dcc_video_slot_publish(&ext_in->q[ext->in_count % DCC_DECIN_UNITS], au, length, 0, (flags & DCC_VIDEO_FLAG_MASK) | DCC_VIDEO_FLAG_ACTIVE) != 0) ++ext->epoch;
+        if (dcc_video_slot_publish(&ext_in->q[ext->in_count % DCC_DECIN_UNITS], au, length, (uint64_t)now, (flags & DCC_VIDEO_FLAG_MASK) | DCC_VIDEO_FLAG_ACTIVE) != 0) ++ext->epoch;
         else { __sync_synchronize(); ++ext->in_count; }
         if (ext_seen_alive) ext_priority(ext->in_count - ext->units);
         if ((flags & DCC_VIDEO_FLAG_IDR) && need_open) need_open = 0;
@@ -1412,6 +1414,83 @@ static void stats_tick(uint32_t now)
     st_win_t0 = now; st_win_au = 0; st_win_bytes = 0;
 }
 
+#ifdef DCC_FEED
+static const char block_tag[] __attribute__((used)) = DCC_DECSHARE_TAG;      /* read by verify.sh: the decoder program must carry the same words */
+
+/* ---- the measurement over time (dcc_measure.h, beta.44): only with the debug file ---- */
+typedef int (*clock_id_fn)(int, int);
+typedef int (*clock_time_fn)(int, const uint64_t *, uint64_t *);
+/* Processor time used so far by a process (thread 0 = all of it) or by one thread, in ms. 1 = read. The two calls of the system are looked up by name,
+ * once: a radio without them gets "-" in the line instead of a number. The clocks are only read. */
+static int cpu_used(int pid, int tid, uint32_t *ms)
+{
+    static clock_id_fn id_of;
+    static clock_time_fn time_of;
+    static int looked;
+    uint64_t ns = 0;
+    int id;
+    if (!looked) { looked = 1; id_of = (clock_id_fn)dlsym(RTLD_DEFAULT, "ClockId"); time_of = (clock_time_fn)dlsym(RTLD_DEFAULT, "ClockTime"); }
+    if (!id_of || !time_of) return 0;
+    id = id_of(pid, tid);
+    if (id == -1 || time_of(id, NULL, &ns) == -1) return 0;
+    *ms = dcc_measure_ns_ms(ns);
+    return 1;
+}
+
+/* Called on every turn of the worker. Without the debug file it returns at once: no clock is read, nothing is written. */
+static void measure_service(uint32_t now)
+{
+    static struct dcc_measure plan;
+    static uint32_t at[DCC_MEASURE_KINDS], was[DCC_MEASURE_KINDS][10], had[DCC_MEASURE_KINDS];
+    static int dec_pid;
+    static const char *const cpu_names[] = { "nav", "dec", "idle" };
+    static const char *const pic_names[] = { "in", "dec", "put", "out", "gaps", "gap_sum", "gap_max", "gaps200", "work_sum", "lost" };
+    static const char *const delay_names[] = { "n", "sum", "max" };
+    const struct dcc_vefeed_stats *f = dcc_vefeed_get_stats();
+    const char *const *names = cpu_names;
+    const char *kind_name = "cpu";
+    uint32_t v[10], known = 0, show = 0, peaks = 0, covered, i, count = 0;      /* v[i] is only read where bit i of known is set */
+    char line[320];
+    int first = 0, kind;
+    if (!now || dcc_debug_state(now) != 1) return;
+    kind = dcc_measure_due(&plan, now, &first);
+    if (kind < 0) return;
+    switch (kind) {
+    case DCC_MEASURE_CPU: {
+        uint32_t a = 0, b = 0;
+        count = 3;
+        if (ext_pid != dec_pid) { dec_pid = ext_pid; had[kind] &= ~2u; }      /* another decoder program: its time starts anew */
+        if (cpu_used(0, 0, &v[0])) known |= 1u;
+        if (ext_running && ext_pid > 0 && cpu_used(ext_pid, 0, &v[1])) known |= 2u;
+        if (cpu_used(1, 1, &a) && cpu_used(1, 2, &b)) { v[2] = a + b; known |= 4u; }      /* the idle threads of the two cores */
+        break; }
+    case DCC_MEASURE_PICTURES:
+        names = pic_names; kind_name = "pictures"; count = 10; known = 0x3ffu; peaks = 1u << 6;
+        v[0] = st_feed_au; v[1] = st_feed_decoded + st_ext_decoded + EXT_NOW(decoded); v[2] = f->put; v[3] = f->out_frames;
+        v[4] = f->gap_count; v[5] = f->gap_sum; v[6] = dcc_vefeed_take_gap_peak(); v[7] = f->gap_over_200;
+        v[8] = st_ext_work_ms + EXT_NOW(work_ms_sum); v[9] = st_ext_lost + EXT_NOW(lost);
+        break;
+    default:
+        names = delay_names; kind_name = "delay"; count = 3; known = 7u; peaks = 1u << 2;
+        v[0] = f->delay_count; v[1] = f->delay_sum; v[2] = dcc_vefeed_take_delay_peak();
+        break;
+    }
+    covered = now - at[kind];
+    for (i = 0; i < count; ++i) {
+        const uint32_t bit = 1u << i;
+        uint32_t total;
+        if (!(known & bit)) continue;
+        if (peaks & bit) { show |= bit; continue; }             /* the largest value since the line before, not a sum */
+        total = v[i];
+        if (had[kind] & bit) { v[i] = total - was[kind][i]; show |= bit; }
+        was[kind][i] = total;
+    }
+    had[kind] = known; at[kind] = now;
+    if (first) return;                                           /* only the starting point: there is nothing to compare with yet */
+    dcc_measure_append(line, dcc_measure_line(line, sizeof line, now, kind_name, covered, names, v, count, show));
+}
+#endif
+
 static void *video_worker(void *unused)
 {
     const struct dcc_video_slot *slot = NULL;
@@ -1442,6 +1521,7 @@ static void *video_worker(void *unused)
         }
 #ifdef DCC_FEED
         ext_service(now);
+        measure_service(now);
         feed_test_look(now, killed);
 #endif
         if ((clock_ok && (uint32_t)(now - last_kill) >= 500u) || (!clock_ok && (spin & 63u) == 1u)) {

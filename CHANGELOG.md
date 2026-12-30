@@ -4,6 +4,32 @@
 
 Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
 
+## beta.44 – 2026-12-30 – Messung im Verlauf (nur mit Debug-Datei), Menü-Protokolle lesbar / measurement over time (debug file only), menu logs readable
+
+**Deutsch:**
+
+- **Neu, nur mit der Debug-Datei `mst2-eu-debug`:** Der Bildteil schreibt alle zwei Minuten je eine Zeile zu Prozessorlast, Bildern und Verzögerung in `mst2-eu-measure.log` (Speicher des Radios). Die drei Messungen liegen 40 Sekunden auseinander, damit keine die andere verfälscht.
+  - `cpu`: Prozessorzeit des NavigationServers, des Decoder-Programms und Leerlauf beider Kerne.
+  - `pictures`: Einheiten vom iPhone, decodierte Bilder, neue Bilder am Encoder, Bilder des Encoders, längste Lücke, Arbeitszeit des Decoders.
+  - `delay`: Zeit vom iPhone-Bild im Bildteil bis in den Puffer des Werks-Encoders (nur unser Anteil; Encoder, Leitung und Kombi sieht das Radio nicht).
+- **Ohne Debug-Datei** wird davon nichts gelesen und nichts geschrieben (eigener Test). Im Bildweg selbst ist nur eine Subtraktion je Bild dazugekommen.
+- **`tools/diagnose.cjs`:** neuer Abschnitt „Messung im Verlauf“ mit Mittelwerten, schwächsten zwei Minuten und Tabelle. **Fehler behoben:** Ordner, die aus dem Menü gespeichert wurden (`logs-from-menu/run-N`), fand das Werkzeug bisher gar nicht, weil die Dateien dort die Namen des Radios tragen; jetzt werden sie gelesen.
+- Nicht gemessen: die Last des Grafikprozessors (keine verlässliche Stelle bekannt) und unser Teil im CarPlay-Programm.
+- Der gemeinsame Speicherblock zwischen Bildteil und Decoder-Programm hat Version 4 (ein Feld am Ende dazu); beide Dateien kommen aus demselben Paket.
+- Update von beta.41, beta.42 und beta.43 mit Karte 1. Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
+
+**English:**
+
+- **New, only with the debug file `mst2-eu-debug`:** every two minutes the video part writes one line each about processor load, pictures and delay into `mst2-eu-measure.log` (memory of the radio). The three measurements are taken 40 seconds apart, so that none falsifies another.
+  - `cpu`: processor time of the NavigationServer, of the decoder program, and the idle time of both cores.
+  - `pictures`: units from the iPhone, pictures decoded, new pictures at the encoder, frames of the encoder, longest gap, time the decoder worked.
+  - `delay`: time from the iPhone picture in the video part to the buffer of the factory encoder (our own share only; the radio cannot see encoder, line and cluster).
+- **Without the debug file** nothing of this is read or written (a test of its own). In the picture path itself only one subtraction per picture was added.
+- **`tools/diagnose.cjs`:** new section "Measurement over time" with averages, the weakest two minutes and a table. **Bug fixed:** folders saved from the menu (`logs-from-menu/run-N`) were not found by the tool at all, because the files there carry the names of the radio; now they are read.
+- Not measured: the load of the graphics processor (no reliable place known) and our part inside the CarPlay program.
+- The shared memory block between the video part and the decoder program has version 4 (one field added at the end); both files come from the same package.
+- Update from beta.41, beta.42 and beta.43 with card 1. Checked on a computer only, not yet run on a radio.
+
 ## beta.43 – 2026-12-30 – Boot-Schutz zählt kurze Starts nur noch bei einem Absturz / boot protection counts short starts only after a crash
 
 **Deutsch:**

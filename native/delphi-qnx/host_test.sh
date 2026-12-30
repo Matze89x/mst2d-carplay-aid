@@ -54,6 +54,12 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-prote
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -Wno-unused-function -DDCC_FEED \
   -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_feed" "$HERE/test/gate_carrier_host.c" $GATE_SRC
 "$OUT.gate_feed"
+# beta.44, the measurement over time with the real rule of the debug switch: with the marker file the lines are written, without it nothing is read or written
+for mark in MEASURE_MARK MEASURE_OFF; do
+  ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -Wno-unused-function -DDCC_FEED \
+    -DDCC_DEBUG_TEST -D$mark -I"$HERE/include" -I"$HERE/../video/include" -o "$OUT.gate_feed_measure" "$HERE/test/gate_carrier_host.c" $GATE_SRC
+  "$OUT.gate_feed_measure"
+done
 # the check of the CarPlay target and the reason it records (beta.16): hosted libc, fake dlsym over a buffer
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -I"$HERE/../rgi/include" -I"$HERE/../video/include" -o "$OUT.airplay" "$HERE/test/airplay_target_host.c"
 "$OUT.airplay"
@@ -97,6 +103,9 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.debug" "$HERE/test/debug_host.c"
 "$OUT.debug"
 "$OUT.debug" off
+# the measurement over time (beta.44): three kinds of lines, each every two minutes, 40 s apart, only what was read, a file with a limit
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.measure" "$HERE/test/measure_host.c"
+"$OUT.measure"
 # the output health file the HMI reads ("sat" = saturated) and the sync request file the HMI writes (beta.25): verdicts, formats, timing
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.health" "$HERE/test/health_host.c"
 "$OUT.health"

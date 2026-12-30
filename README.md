@@ -29,7 +29,9 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-30, beta.43)
+## Where we stand (2026-12-30, beta.44)
+
+beta.44: with the debug file on the card the video part now also records processor load, pictures per second and its own delay every two minutes, and the log tool reads logs saved from the menu. Nothing changes without the debug file. Details: [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md). Checked on a computer only.
 
 beta.43: the boot protection counts a short start only when the radio left a crash file; a start that simply ended (charging, unlocking) is taken back. Details: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Checked on a computer only.
 
@@ -310,7 +312,9 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-30, beta.43)
+## Wo wir stehen (2026-12-30, beta.44)
+
+beta.44: Mit der Debug-Datei auf der Karte zeichnet der Bildteil jetzt zusätzlich alle zwei Minuten Prozessorlast, Bilder pro Sekunde und seine eigene Verzögerung auf, und das Protokoll-Werkzeug liest auch Protokolle, die aus dem Menü gespeichert wurden. Ohne Debug-Datei ändert sich nichts. Einzelheiten: [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md). Nur am Rechner geprüft.
 
 beta.43: Der Boot-Schutz zählt einen kurzen Start nur, wenn das Radio eine Absturzdatei hinterlassen hat; ein Start, der einfach zu Ende ging (Laden, Aufschließen), wird zurückgenommen. Einzelheiten: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Nur am Rechner geprüft.
 

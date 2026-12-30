@@ -14,7 +14,12 @@
 #define DCC_DECIN_PATH "/dev/shmem/mst2_eu_dec_in"
 #endif
 #define DCC_DECSHARE_MAGIC 0x31434544u
-#define DCC_DECSHARE_VERSION 3u
+#define DCC_DECSHARE_VERSION 4u
+/* The same words stand in the video part and in the decoder program (they are built in two steps); native/delphi-qnx/verify.sh compares them, so that
+ * a package never carries a decoder program that does not fit the video part (it would refuse the block and never start). */
+#define DCC_DECSHARE_STR2(x) #x
+#define DCC_DECSHARE_STR(x) DCC_DECSHARE_STR2(x)
+#define DCC_DECSHARE_TAG "mst2-eu-decshare-version-" DCC_DECSHARE_STR(DCC_DECSHARE_VERSION)
 #define DCC_DECSHARE_WIDTH 800u     /* the window used when the video part has not named one (width, height below) */
 #define DCC_DECSHARE_HEIGHT 480u
 #define DCC_DECSHARE_PIC DCC_FEED_MAX_PIC   /* room for the larger of the two window pictures; NV12, rows of the window's width, no padding */
@@ -47,6 +52,9 @@ struct dcc_decshare {
     volatile uint32_t width, height;   /* written by the video part: the window of the cluster in this car (800 x 480 or 1010 x 376), may change once after the start */
     volatile uint32_t pic_w[3], pic_h[3];   /* written by the program before a picture is named in ready: the window that picture was fitted to */
     uint8_t pic[3][DCC_DECSHARE_PIC];
+    /* beta.44, behind the pictures so that nothing above moves: written by the program before a picture is named in ready: the time (ms, the clock of the
+     * video part) at which the video part took the unit this picture was decoded from; 0 = not known. Only read for the delay counters. */
+    volatile uint32_t pic_in_ms[3];
 };
 
 #endif
