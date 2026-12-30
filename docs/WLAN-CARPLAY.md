@@ -159,6 +159,15 @@ Every stage has a clear result. If a stage turns out negative, that is written d
 
 If stage 2 turns out negative, the remaining way without a cable is a wireless adapter at the USB port; we would then check whether our cluster map arrives through an adapter with adapted firmware.
 
+## For early testers (alpha track)
+
+There is **no alpha build yet**: no part of this package does anything over Wi-Fi today. What is open to everyone now:
+
+- **Read-only checks on your own radio** (they change nothing): `cat /persistence/phone/ALPS_PartNo` and `SOCK=/dev/d_ugzzf ifconfig -a` in a shell on the radio, together with the radio's part number and software version. Please leave out MAC addresses and serial numbers when you post the result.
+- **Say that you want to test:** write in [issue 8](https://github.com/Matze89x/mst2d-carplay-aid/issues/8) with radio, software version and cluster.
+
+How a first alpha will look when it comes: an **optional part of the build**, not in the normal package, off unless it is switched on, removed completely by the uninstall, and marked as alpha here and in the changelog. Its first step is only the probe of stage 2 (one command to the module, read the answer). It comes after the cable picture is stable in cars, not before.
+
 ## Rules for this work
 
 - CarPlay by cable stays unchanged and has priority.
@@ -339,6 +348,15 @@ Jede Stufe hat ein klares Ergebnis. Fällt eine Stufe negativ aus, wird das hier
 | 6 | Schalter im Menü, Deinstallation, Tests | abschaltbar, rückstandsfrei entfernbar |
 
 Fällt Stufe 2 negativ aus, bleibt als Weg ohne Kabel ein Funk-Adapter am USB-Anschluss; dann prüfen wir, ob unsere Kombi-Karte über einen Adapter mit angepasster Firmware ankommt.
+
+## Für frühe Tester (Alpha-Spur)
+
+Es gibt **noch keinen Alpha-Bau**: Kein Teil dieses Pakets tut heute etwas über WLAN. Was schon jetzt jedem offen steht:
+
+- **Nur-Lese-Prüfungen am eigenen Radio** (sie ändern nichts): `cat /persistence/phone/ALPS_PartNo` und `SOCK=/dev/d_ugzzf ifconfig -a` in einer Shell auf dem Radio, dazu Teilenummer und Softwarestand des Radios. MAC-Adressen und Seriennummern beim Posten bitte weglassen.
+- **Sagen, dass man testen möchte:** in [Issue 8](https://github.com/Matze89x/mst2d-carplay-aid/issues/8) schreiben, mit Radio, Softwarestand und Kombi.
+
+So wird ein erster Alpha-Stand aussehen, wenn er kommt: ein **wählbarer Teil des Baus**, nicht im normalen Paket, aus, solange er nicht eingeschaltet wird, von der Deinstallation vollständig entfernt und hier und im Changelog als Alpha gekennzeichnet. Sein erster Schritt ist nur die Probe aus Stufe 2 (ein Befehl an das Modul, Antwort lesen). Er kommt, wenn das Bild über das Kabel in Autos stabil läuft, nicht vorher.
 
 ## Regeln für dieses Vorhaben
 
