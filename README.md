@@ -1,9 +1,9 @@
-# MST2 CarPlay Maps – CarPlay navigation in the instrument cluster for Delphi MST2 (EU only: `MST2_EU_VW_P0879D`)
+# MST2 CarPlay Maps – CarPlay navigation in the instrument cluster for Delphi MST2 (EU only: `MST2_EU_VW_P0879D` and `P0883D`)
 
 **Deutsche Fassung: [weiter unten](#deutsch).**
 
 > [!IMPORTANT]
-> **Only for the radio software `MST2_EU_VW_P0879D`** (EU, MU 0879, variant `STD2Nav_EU_VW`, radio **3Q0 035 864 C**, Delphi MST2 with navigation, "Discover Media").
+> **Only for the radio software `MST2_EU_VW_P0879D` (MU 0879) and, from beta.40, `MST2_EU_VW_P0883D` (MU 0883)** (EU, variant `STD2Nav_EU_VW`, radio **3Q0 035 864 C**, Delphi MST2 with navigation, "Discover Media").
 > The installer checks the files of the radio and refuses every other unit without changing anything.
 > For US units use the original: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
@@ -21,9 +21,9 @@
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-30, beta.39)
+## Where we stand (2026-12-30, beta.40)
 
-beta.39 is beta.38 with clearer screens of the SD card package and new documentation; the parts inside the radio are unchanged.
+beta.40 carries the same libraries and decoder as beta.38 and beta.39; in the interface bundle one place of the menu is changed so that it also shows on `P0883D`. New: the package also installs on `P0883D` (checked on a computer only, no car report yet), and the SD cards show clearer screens.
 
 | Car | Cluster | Version | Result |
 |---|---|---|---|
@@ -50,7 +50,7 @@ If you test or find something, please open an issue. Every report helps everyone
 
 | Part | Part number | Note |
 |---|---|---|
-| Radio | **3Q0 035 864 C** | software `MST2_EU_VW_P0879D`, MU 0879. The installer goes by the files of the firmware, not by part numbers. |
+| Radio | **3Q0 035 864 C** | software `MST2_EU_VW_P0879D` (MU 0879) or `MST2_EU_VW_P0883D` (MU 0883, from beta.40, checked on a computer only). The installer goes by the files of the firmware, not by part numbers. |
 | Cluster AID 1 (12.3 inch) | `5NA 920 791 B`, `3G0 920 795 B` | map window 800×480 |
 | Cluster AID 2 (10.25 inch, "Digital Cockpit Pro") | `2G0 920 790 B` | map window 1010×376 |
 
@@ -58,24 +58,35 @@ If you test or find something, please open an issue. Every report helps everyone
 
 **Not suitable:** every other software train (also other EU trains such as P0867D, P0890D, P0891D), US and China units, units without navigation, TechniSat/Preh units (train ends in `T`). **Not tested:** cluster `3G0 920 790 E` and other clusters.
 
-### Important: a higher version number is NOT a newer software
+### Important: a higher version number is NOT a newer software – and: stay on the version you have
 
-Many people take the number as a running count. For these two EU versions that is wrong. We compared both original update packages file by file (2026-12-30):
+Many people take the number as a running count. That is wrong. We compared the original update packages of three EU versions file by file (2026-12-30):
 
-| Version | Built on (date stamped into the programs) | Interface (HMI) version |
-|---|---|---|
-| `P0879D` (MU 0879) | **12 December 2019** | H29.319.115 |
-| `P0891D` (MU 0891) | **19 July 2018** | H29.319.58 |
+| Version | Built on (date stamped into the programs) | Interface (HMI) version | This mod |
+|---|---|---|---|
+| `P0891D` (MU 0891) | 19 July 2018 | H29.319.58 | does not install |
+| `P0879D` (MU 0879) | **12 December 2019** | H29.319.115 | **supported**, driven in cars |
+| `P0883D` (MU 0883) | **22 October 2021** | H29.319.120 | **supported from beta.40**, checked on a computer only |
 
-- **`P0879D` is the later build, although its number is lower.** `P0891D` is about 17 months older.
-- The files inside the two update packages carry the same dates (2019-12 and 2018-07).
-- A car in this project had 0891 before and has 0879 now.
-- So going from 0879 to 0891 is not an update but a step back to an older build, and this mod does not install there.
-- **Order reported from the community (not checked by us, except the step 0891 → 0879):**
+- **`P0891D` is the oldest of the three, although its number is the highest.** `P0879D` is about 17 months newer, `P0883D` is the latest.
+- The files inside the update packages carry the same dates. A car in this project had 0891 before and has 0879 now.
+- **Order reported from the community (checked by us only for 0891 → 0879 → 0883):**
   `0842 → 0867 → 0870 → 0890 → 0891 → 0876 → 0879 → 0883`
-  It fits what we measured: 0891 comes before 0879. By this list `0883` would be the only build after 0879, and `0876` would also be later than 0891 in spite of its lower number.
-- We do not have the packages of the other versions, so we cannot confirm their places. If you have one of them, the date is easy to read: unpack `EXTBIN_APPS.bin` and look at the file dates, or search a program such as `bin/CarPlay` for a text like `Dec 12 2019`. Reports are welcome in the [issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
-- How far the mod could also serve `P0891D` is being looked at: most of the parts we use are identical in both versions, the navigation program differs. Nothing is built for it yet.
+  We do not have the packages of the other versions, so we cannot confirm their places. If you have one: unpack `EXTBIN_APPS.bin` and look at the file dates, or search a program such as `bin/CarPlay` for a text like `Dec 12 2019`. Reports are welcome in the [issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
+
+**Our advice: do not change the version for this mod.**
+
+- **You have 0879: stay on 0879.** Do not update to 0883.
+- **You have 0883: stay on 0883.** Do not go back to 0879.
+- **You have 0891 or another version:** this mod does not install there. `P0879D` is the version it has driven on.
+
+Why not update from 0879 to 0883 – what we found when comparing the two packages (690 of 709 files are identical):
+
+- Everything this mod uses is the same: the CarPlay, iPhone and route guidance parts are identical byte for byte, the six programs we hook or check differ only in the stamped build date, and all 19,400 classes of the interface have the same names and signatures. For CarPlay you gain nothing.
+- What is really new in 0883: the Android Auto receiver library is rebuilt, update files are checked more strictly (a new signature check, which is why older unlock tools no longer work there), the interface is a slightly newer build (the image is 8 bytes larger), and the part named VIP in the package goes from version 1251 to 1266. We found no change list from the manufacturer.
+- Every radio update is a risk and needs the unlock again afterwards. Before any update, uninstall this package with the second SD card first.
+
+How far the mod could also serve `P0891D` is being looked at: most parts are identical, the navigation program differs. Nothing is built for it yet.
 
 ## How it works
 
@@ -139,7 +150,7 @@ The factory encoder is called only about 12.6 times a second, so the default way
 
 ## Requirements
 
-1. A radio with exactly the software `MST2_EU_VW_P0879D` and one of the clusters above.
+1. A radio with exactly the software `MST2_EU_VW_P0879D` or `MST2_EU_VW_P0883D` and one of the clusters above.
 2. A working root shell (serial console or Telnet). This project provides no unlock, no firmware and no signature bypass.
 3. A FAT32 SD card that the radio can read **and write** (a second backup is stored there).
 4. Stable power during installation and the first start.
@@ -147,7 +158,7 @@ The factory encoder is called only about 12.6 times a second, so the default way
 
 ## Build
 
-Firmware is **not** included. You need the unpacked stock firmware of `MST2_EU_VW_P0879D` (`apps.tmp` from `EXTBIN_APPS.bin`), the matching `STDF.bin` and a `MIBHMI.jar` converted from `MIBHMI.jxe`.
+Firmware is **not** included. You need the unpacked stock firmware of `MST2_EU_VW_P0879D` or `MST2_EU_VW_P0883D` (target file `targets/MST2_EU_VW_P0883D.json`; `apps.tmp` from `EXTBIN_APPS.bin`), the matching `STDF.bin` and a `MIBHMI.jar` converted from `MIBHMI.jxe`.
 
 ```sh
 docker build -t mst2d-build:local tools/docker
@@ -249,10 +260,10 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 
 <a id="deutsch"></a>
 
-# MST2 CarPlay Maps – CarPlay-Navigation im Kombi für Delphi-MST2 (nur EU: `MST2_EU_VW_P0879D`)
+# MST2 CarPlay Maps – CarPlay-Navigation im Kombi für Delphi-MST2 (nur EU: `MST2_EU_VW_P0879D` und `P0883D`)
 
 > [!IMPORTANT]
-> **Nur für den Softwarestand `MST2_EU_VW_P0879D`** (EU, MU 0879, Variante `STD2Nav_EU_VW`, Radio **3Q0 035 864 C**, Delphi-MST2 mit Navigation, „Discover Media").
+> **Nur für den Softwarestand `MST2_EU_VW_P0879D` (MU 0879) und, ab beta.40, `MST2_EU_VW_P0883D` (MU 0883)** (EU, Variante `STD2Nav_EU_VW`, Radio **3Q0 035 864 C**, Delphi-MST2 mit Navigation, „Discover Media").
 > Der Installer prüft die Dateien des Radios und lehnt jedes andere Gerät ab, ohne etwas zu ändern.
 > Für US-Geräte bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
@@ -270,9 +281,9 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-30, beta.39)
+## Wo wir stehen (2026-12-30, beta.40)
 
-beta.39 ist beta.38 mit klareren Bildschirmen der SD-Karten und neuer Dokumentation; die Teile im Radio sind unverändert.
+beta.40 trägt dieselben Bibliotheken und denselben Decoder wie beta.38 und beta.39; im Oberflächen-Bündel ist eine Stelle im Menü geändert, damit es auch auf `P0883D` erscheint. Neu: Das Paket installiert sich auch auf `P0883D` (nur am Rechner geprüft, noch kein Bericht aus einem Auto), und die SD-Karten zeigen klarere Bildschirme.
 
 | Auto | Kombi | Fassung | Ergebnis |
 |---|---|---|---|
@@ -299,7 +310,7 @@ Wer testet oder etwas findet: bitte ein Issue aufmachen. Jeder Bericht hilft all
 
 | Teil | Teilenummer | Hinweis |
 |---|---|---|
-| Radio | **3Q0 035 864 C** | Software `MST2_EU_VW_P0879D`, MU 0879. Der Installer richtet sich nach den Dateien der Firmware, nicht nach Teilenummern. |
+| Radio | **3Q0 035 864 C** | Software `MST2_EU_VW_P0879D` (MU 0879) oder `MST2_EU_VW_P0883D` (MU 0883, ab beta.40, nur am Rechner geprüft). Der Installer richtet sich nach den Dateien der Firmware, nicht nach Teilenummern. |
 | Kombi AID 1 (12,3 Zoll) | `5NA 920 791 B`, `3G0 920 795 B` | Kartenfenster 800×480 |
 | Kombi AID 2 (10,25 Zoll, „Digital Cockpit Pro") | `2G0 920 790 B` | Kartenfenster 1010×376 |
 
@@ -307,24 +318,35 @@ Wer testet oder etwas findet: bitte ein Issue aufmachen. Jeder Bericht hilft all
 
 **Nicht geeignet:** jeder andere Softwarestand (auch andere EU-Stände wie P0867D, P0890D, P0891D), Geräte für USA und China, Geräte ohne Navigation, TechniSat/Preh-Geräte (Stand endet auf `T`). **Nicht getestet:** Kombi `3G0 920 790 E` und andere Kombis.
 
-### Wichtig: Eine höhere Versionsnummer ist NICHT die neuere Software
+### Wichtig: Eine höhere Versionsnummer ist NICHT die neuere Software – und: bleib bei dem Stand, den du hast
 
-Viele halten die Nummer für eine fortlaufende Zählung. Für diese zwei EU-Stände stimmt das nicht. Wir haben beide Original-Update-Pakete Datei für Datei verglichen (2026-12-30):
+Viele halten die Nummer für eine fortlaufende Zählung. Das stimmt nicht. Wir haben die Original-Update-Pakete von drei EU-Ständen Datei für Datei verglichen (2026-12-30):
 
-| Stand | Gebaut am (Datum, das in den Programmen steht) | Stand der Bedienoberfläche (HMI) |
-|---|---|---|
-| `P0879D` (MU 0879) | **12. Dezember 2019** | H29.319.115 |
-| `P0891D` (MU 0891) | **19. Juli 2018** | H29.319.58 |
+| Stand | Gebaut am (Datum, das in den Programmen steht) | Stand der Bedienoberfläche (HMI) | Dieser Mod |
+|---|---|---|---|
+| `P0891D` (MU 0891) | 19. Juli 2018 | H29.319.58 | installiert sich nicht |
+| `P0879D` (MU 0879) | **12. Dezember 2019** | H29.319.115 | **unterstützt**, in Autos gefahren |
+| `P0883D` (MU 0883) | **22. Oktober 2021** | H29.319.120 | **unterstützt ab beta.40**, nur am Rechner geprüft |
 
-- **`P0879D` ist der spätere Bau, obwohl die Nummer kleiner ist.** `P0891D` ist etwa 17 Monate älter.
-- Die Dateien in den beiden Update-Paketen tragen dieselben Daten (2019-12 und 2018-07).
-- Ein Auto in diesem Projekt hatte vorher 0891 und hat jetzt 0879.
-- Der Wechsel von 0879 auf 0891 ist also kein Update, sondern ein Schritt zurück auf einen älteren Bau, und dieser Mod installiert sich dort nicht.
-- **Reihenfolge, wie sie aus der Community berichtet wird (von uns nicht geprüft, außer dem Schritt 0891 → 0879):**
+- **`P0891D` ist der älteste der drei, obwohl die Nummer die höchste ist.** `P0879D` ist etwa 17 Monate neuer, `P0883D` ist der späteste.
+- Die Dateien in den Update-Paketen tragen dieselben Daten. Ein Auto in diesem Projekt hatte vorher 0891 und hat jetzt 0879.
+- **Reihenfolge, wie sie aus der Community berichtet wird (von uns nur für 0891 → 0879 → 0883 geprüft):**
   `0842 → 0867 → 0870 → 0890 → 0891 → 0876 → 0879 → 0883`
-  Sie passt zu unserer Messung: 0891 liegt vor 0879. Nach dieser Liste wäre `0883` der einzige Bau nach 0879, und auch `0876` wäre trotz kleinerer Nummer später als 0891.
-- Die Pakete der anderen Stände haben wir nicht, ihre Plätze können wir also nicht bestätigen. Wer eines hat, liest das Datum leicht ab: `EXTBIN_APPS.bin` entpacken und auf die Datei-Daten schauen, oder in einem Programm wie `bin/CarPlay` nach einem Text wie `Dec 12 2019` suchen. Berichte gern in den [Issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
-- Wie weit der Mod auch `P0891D` bedienen kann, wird gerade geprüft: Die meisten Teile, die wir nutzen, sind in beiden Ständen gleich, das Navigationsprogramm ist anders. Gebaut ist dafür noch nichts.
+  Die Pakete der anderen Stände haben wir nicht, ihre Plätze können wir also nicht bestätigen. Wer eines hat: `EXTBIN_APPS.bin` entpacken und auf die Datei-Daten schauen, oder in einem Programm wie `bin/CarPlay` nach einem Text wie `Dec 12 2019` suchen. Berichte gern in den [Issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
+
+**Unser Rat: Für diesen Mod den Stand nicht wechseln.**
+
+- **Du hast 0879: bleib bei 0879.** Nicht auf 0883 updaten.
+- **Du hast 0883: bleib bei 0883.** Nicht auf 0879 zurückgehen.
+- **Du hast 0891 oder einen anderen Stand:** Dort installiert sich der Mod nicht. `P0879D` ist der Stand, auf dem er gefahren ist.
+
+Warum nicht von 0879 auf 0883 updaten – was der Vergleich der zwei Pakete ergab (690 von 709 Dateien sind gleich):
+
+- Alles, was dieser Mod nutzt, ist gleich: Die Teile für CarPlay, iPhone und Zielführung sind Byte für Byte identisch, die sechs Programme, an denen wir andocken oder die wir prüfen, unterscheiden sich nur im eingestempelten Baudatum, und alle 19.400 Klassen der Bedienoberfläche haben dieselben Namen und Signaturen. Für CarPlay gewinnt man nichts.
+- Was in 0883 wirklich neu ist: Die Empfänger-Bibliothek für Android Auto ist neu gebaut, Update-Dateien werden strenger geprüft (eine neue Signaturprüfung, darum gehen ältere Freischalt-Werkzeuge dort nicht mehr), die Bedienoberfläche ist ein etwas neuerer Bau (das Abbild ist 8 Byte größer), und der Teil, der im Paket VIP heißt, geht von Version 1251 auf 1266. Eine Änderungsliste des Herstellers haben wir nicht gefunden.
+- Jedes Radio-Update ist ein Risiko und braucht danach die Freischaltung neu. Vor jedem Update zuerst dieses Paket mit der zweiten SD-Karte deinstallieren.
+
+Wie weit der Mod auch `P0891D` bedienen kann, wird gerade geprüft: Die meisten Teile sind gleich, das Navigationsprogramm ist anders. Gebaut ist dafür noch nichts.
 
 ## Wie es arbeitet
 
@@ -355,7 +377,7 @@ Der Werks-Encoder wird nur etwa 12,6-mal pro Sekunde aufgerufen, mehr kann der S
 
 ## Voraussetzungen
 
-1. Ein Radio mit genau der Software `MST2_EU_VW_P0879D` und einem der Kombis oben.
+1. Ein Radio mit genau der Software `MST2_EU_VW_P0879D` oder `MST2_EU_VW_P0883D` und einem der Kombis oben.
 2. Ein funktionierender Root-Zugang (serielle Konsole oder Telnet). Dieses Projekt liefert keine Freischaltung, keine Firmware und keine Umgehung von Signaturen.
 3. Eine FAT32-SD-Karte, die das Radio lesen **und beschreiben** kann (dort liegt eine zweite Sicherung).
 4. Stabile Stromversorgung während der Installation und des ersten Starts.

@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "id": "MST2_EU_VW_P0883D_STD2Nav_EU_VW",
+  "platform": "MST2",
+  "vendor": "DELPHI",
+  "region": "EU",
+  "release": "MST2_EU_VW_P0883D",
+  "variant": "STD2Nav_EU_VW",
+  "muVersion": "0883",
+  "cluster": {
+    "suitable": {
+      "name": "Active Info Display, 1st generation (AID 1)",
+      "diagonalInch": 12.3,
+      "panelPixels": "1440x540",
+      "fitted": "start of production 2016 to calendar week 47/2018"
+    },
+    "notSuitableParts": [
+      "3G0 920 790 E (intermediate model from 2020, between AID 1 and AID 2; statement of the project owner)"
+    ],
+    "notSuitable": {
+      "name": "Active Info Display, 2nd generation (AID 2, Digital Cockpit Pro)",
+      "diagonalInch": 10.25,
+      "panelPixels": "1280x480",
+      "fitted": "from calendar week 48/2018 (model year 2019) and facelift from 2020"
+    },
+    "note": "Statement of the project owner; not derivable from the firmware. The map window of 1010x376 px is confirmed by the project owner for the cluster; the size information 244x91 mm is taken over from the original and not verified for AID 1 in a vehicle."
+  },
+  "hardware": {
+    "radio": {
+      "partNumber": "3Q0 035 864",
+      "indexLetters": [
+        "(none)",
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Delphi MST2 navigation radio, software stage MST2_EU_VW_P0883D"
+    },
+    "cluster": {
+      "partNumber": "5NA 920 791",
+      "indexLetters": [
+        "(none)",
+        "A",
+        "B"
+      ],
+      "description": "Active Info Display, 1st generation (AID 1)"
+    },
+    "note": "Statement and assumption of the project owner; not derivable from the firmware and not checked by the installer. Which index letters really fit is not verified."
+  },
+  "sourceArchiveSHA256": null,
+  "extbinAppsSHA256": "4a6f3138b48ab84570cb601a12ca54acb85881f5a2cab5b66775ae507cc49189",
+  "requiredEntries": [
+    {
+      "path": "extbin/apps.tmp/lib/ipod-drvr-iap2.so",
+      "bytes": 783734,
+      "sha256": "2cc1439bd71d3a394291915a8c324d87ce34e985b9be69237ed6905e64394425"
+    },
+    {
+      "path": "extbin/apps.tmp/lib/libiap2client.so",
+      "bytes": 22960,
+      "sha256": "97854159b74cd401c5faa7e413635693bee0a8c94b6d9183abfdb9d3779004b9"
+    },
+    {
+      "path": "extbin/apps.tmp/lib/libAirPlay.so",
+      "bytes": 160384,
+      "sha256": "ff1f00e43394c451c8578e4f7e237d0a58ebe9916a8d7b3e25e6132ff8392791"
+    },
+    {
+      "path": "extbin/apps.tmp/lib/libAirPlaySupport.so",
+      "bytes": 671036,
+      "sha256": "464877138ba69efe1e4c0818bcdf508717a8c07d5b8d022abad2d094f0acea82"
+    },
+    {
+      "path": "extbin/apps.tmp/jar/dsiifc.jar",
+      "bytes": 1184373,
+      "sha256": "6a18114142295fe2bd7cf0b739f40e9ce082bbbaa272eb35e2bea02d4bf92341"
+    },
+    {
+      "path": "extbin/apps.tmp/cfg/iap2.cfg",
+      "bytes": 6886,
+      "sha256": "8d881170f61f520d92108c75df5d07ffe494255716fd899efb7ec7c6c0b4af26"
+    },
+    {
+      "path": "extbin/apps.tmp/usr/bin/mm-ipod",
+      "bytes": 51796,
+      "sha256": "9df103a24635cdf3a81bcb975861532b2ac8875ffeab75b814e059400d7e6b70"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/MediaHandler",
+      "bytes": 471863,
+      "sha256": "2309f9c49474aa92fc64b86411456846b07be3a2141ff6112e39e95e6b7d9211"
+    },
+    {
+      "path": "extbin/apps.tmp/hmi/HMI/runHMI.sh",
+      "bytes": 12222,
+      "sha256": "56e58d4a74960389cd72dd6e8de6132f0f3e18aad5d298a0adcb88dcad9d689c"
+    },
+    {
+      "path": "extbin/apps.tmp/hmi/HMI/config/bundles.properties",
+      "bytes": 9569,
+      "sha256": "1a736f8df9a68c88e5492d2450c5c742910fc49fe95a110b83ef0b83be9c60ca"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/CarPlay",
+      "bytes": 644087,
+      "sha256": "21512e35ffd607d1bf86d2f67c2650783d51cf645ad040ebacf588280ee24315"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/ClusterServices",
+      "bytes": 694751,
+      "sha256": "d71cd98214e805de68f539e4cc297853bc9eb54966a14c569e2af76c18d6f46f"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/NavigationServer",
+      "bytes": 4902196,
+      "sha256": "1e67fd28cd12caade5c15ab2f05018efe8b8e96b5772640712301e806aabcd2c"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/Most",
+      "bytes": 1346199,
+      "sha256": "603e330fc44f8922a36fd6ce3bde8b8f22aace807db77f17d3c0aa58bcc71eb7"
+    }
+  ],
+  "systemImages": {
+    "stdf": {
+      "archivePath": "STD2Nav_NAR_VW/AP_ZR_NAV2/STDF/1/default/STDF.bin",
+      "bytes": 10092544,
+      "sha256": "ae68e01ecc21485f02908fa238dd4c9b4cdf0aca2eb881abb70fc5d2e6537698",
+      "procmanCore": {
+        "path": "/etc/procman_core.cfg",
+        "bytes": 6444,
+        "sha256": "8dcf305d609bda78910814e9b090e51816c0c14d09d613b80b20a6d1de3bd7cf"
+      }
+    }
+  },
+  "staticBindings": {
+    "ipodDrvrIap2": {
+      "identifyRequestFileOffset": "0x10ca4",
+      "identifyMessageId": "0x1d01",
+      "rgiComponentId": "0x001e",
+      "stockUnhandledIncomingIds": [
+        "0x5201",
+        "0x5202",
+        "0x5204"
+      ]
+    },
+    "libiap2client": {
+      "rawSendExport": "iap2_raw_msg_send",
+      "rawSendFileOffset": "0x16e8",
+      "localIpcCommand": "0x3000"
+    },
+    "ipodDriverRuntime": {
+      "ipodModule": "0x302c0",
+      "packetAddParamBlob": "0x226c4",
+      "identifyBuilderTable": "0xb2720",
+      "gpsBuilderSlot": "0xb27d0",
+      "gpsBuilder": "0xe1a0",
+      "controlMessageTable": "0xb5ae8",
+      "controlGroup52InitialBytes": "000000000000000000000000"
+    },
+    "navigationServer": {
+      "transportStreamPackagesReadyVirtualAddress": "0x22b350",
+      "transportStreamPackagesReadyPrologue": "f04f2de9ecd04de20150a0e10280a0e1",
+      "isoTxPath": "/dev/transport_server/spawn/isoTX",
+      "packageElementBytes": 8
+    },
+    "libAirPlay": {
+      "AirPlayCopyServerInfo": {
+        "virtualAddress": "0xffac",
+        "prologue": "f04f2de94dde4de2"
+      },
+      "AirPlayReceiverSessionSetup": {
+        "virtualAddress": "0x165e0",
+        "prologue": "f04f2de9604f9fe5",
+        "relocation": "ldr-r4-literal"
+      },
+      "AirPlayReceiverSessionStart": {
+        "virtualAddress": "0x14124",
+        "prologue": "f04f2de9c4d04de2"
+      },
+      "AirPlayReceiverSessionTearDown": {
+        "virtualAddress": "0x15cb8",
+        "prologue": "f04f2de94cd04de2"
+      },
+      "AirPlayReceiverSessionPlatformControl": {
+        "virtualAddress": "0xc7c8",
+        "prologue": "f04f2de9048b2ded"
+      },
+      "AirPlayReceiverSessionControl": {
+        "virtualAddress": "0x18b1c",
+        "prologue": "f04f2de90270a0e1"
+      },
+      "AirPlayReceiverSessionSetSecurityInfo": {
+        "virtualAddress": "0x18950",
+        "prologue": "f0452de90040a0e1"
+      },
+      "AirPlayReceiverSessionScreen_SetSecurityInfo": {
+        "virtualAddress": "0x19e9c",
+        "prologue": "f0402de9e431d0e5"
+      },
+      "AirPlay_DeriveAESKeySHA512ForScreen": {
+        "virtualAddress": "0x1c344"
+      }
+    }
+  },
+  "featureFlags": {
+    "isSTARTUP_NAV_VARIANT_AVAILABLE": 368,
+    "isNAV_MapSwitch": 140
+  },
+  "provisionalInteropProfile": {
+    "status": "cross-platform candidate; physical Delphi validation required",
+    "clusterCanvas": {
+      "widthPixels": 1010,
+      "heightPixels": 376,
+      "widthPhysical": 244,
+      "heightPhysical": 91
+    },
+    "safeArea": {
+      "originXPixels": 0,
+      "originYPixels": 58,
+      "widthPixels": 1010,
+      "heightPixels": 248
+    },
+    "mpegTs": {
+      "program": 1,
+      "pmtPid": "0x1000",
+      "videoPid": "0x0011",
+      "packetsPerWrite": 64,
+      "bytesPerWrite": 12032
+    }
+  },
+  "stage": {
+    "startPath": "kette",
+    "startPaths": [
+      "bildtest",
+      "kette"
+    ],
+    "note": "kette is the default of this target from beta.35 (the arrow relay only runs on this path; the package that drove in cars used it). bildtest: MediaHandler line of procman_core.cfg as in the original, iap2.cfg = original with [nowplaying] enable=yes, no [ident] section; only the navigation server and CarPlay get their library. kette: as up to beta.25 (launch library on MediaHandler, [ident] section); from beta.30 also [nowplaying] enable=yes."
+  },
+  "note0883": "Generated with tools/make-target.cjs from the P0879D template (2026-12-30). Programs and hook addresses are the same as in P0879D (only the build date texts differ). No known community variant of runHMI.sh for this train. Checked on a computer only; not run in a car."
+}

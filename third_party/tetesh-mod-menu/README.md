@@ -16,10 +16,11 @@ Required Notice: Copyright (c) 2026 tetesh (https://github.com/tetesh)
 
 | File | Origin |
 |---|---|
-| `NativeModMenu.java` | taken over, changed: title "CarPlay AID"; only HMI build H29.319.115; no own pictures in the skin folders (the entry shows the icon of the stock template item); choices come from `MenuSettings`; Save and Discard in the header of every page, Save stays on the page; choice pages scroll; `retire()` for the kill switch; the main menu is looked for with `MenuView` |
+| `NativeModMenu.java` | taken over, changed: title "CarPlay AID"; only the HMI builds H29.319.115 (P0879D) and, from beta.40 as in the original, H29.319.120 (P0883D), see `SkinBuilds.java`; no own pictures in the skin folders (the entry shows the icon of the stock template item); choices come from `MenuSettings`; Save and Discard in the header of every page, Save stays on the page; choice pages scroll; `retire()` for the kill switch; the main menu is looked for with `MenuView` |
 | `MenuBootstrap.java` | taken over, changed: no restart handling (`MenuReboot`, `MenuBootReboot` left out); `start()` returns whether the timer runs; the entry leaves the stock menu when the menu is switched off |
 | `SkinResources.java`, `StockSettingsStyle.java` | taken over, only the package name changed |
 | `MenuView.java` | written for this project: finds the main menu also when another screen layer lies above it (after the first use of voice control the entry stayed away until the next start) |
+| `SkinBuilds.java` | written for this project (beta.40): the two HMI builds the menu attaches to, in one place, so that a test can check them |
 | `MenuCatalog.java`, `MenuSettings.java`, `MenuInformation.java`, `MenuService.java`, `MenuDiagnostics.java` | written for this project (same class names and interface as in the original, own content): German, English and Polish texts (setting "Language", automatic by default), the option files of this project, no native helper, no restart |
 
 Not taken over: the installer, the native settings helper, the Android Auto pages, the restart logic, the picture files, and everything the

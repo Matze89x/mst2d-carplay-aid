@@ -23,6 +23,9 @@ public final class MenuViewCheck{
         stage.enterView(new SmartViewHandler("Fds",menu));v=MenuView.find(d);check(v!=null&&v.name.equals("Fds"),"the other kind of main menu");
         stage.enterView(new SmartViewHandler("Sgm",null));check(MenuView.find(d)==null,"no view behind the name");
         check(MenuBridge.failures==0&&MenuBridge.log.equals("menu: MENU_UNDER_LAYER above it: 'SpeechMain'\n"),"told once: "+MenuBridge.log);
+        check(SkinBuilds.known("BH29.319.115-201909261449")&&SkinBuilds.is0879("BH29.319.115-201909261449"),"the build of P0879D gets the menu");
+        check(SkinBuilds.known("BH29.319.120-202003251528")&&!SkinBuilds.is0879("BH29.319.120-202003251528"),"the build of P0883D gets the menu, without the 0879 resource table");
+        check(!SkinBuilds.known("BH29.319.58-201801171200")&&!SkinBuilds.known("H29.319.120-202003251528")&&!SkinBuilds.known(null)&&!SkinBuilds.known(""),"no other build gets the menu");
         System.out.println("MENU VIEW TESTS PASSED ("+n+" checks)");
     }
 }

@@ -7,7 +7,7 @@ Das Paket ändert vier Systemdateien des Radios. Benutzung auf eigene Gefahr, oh
 Karte 2 stellt den Originalzustand wieder her. Bereite sie VOR der Installation vor.
 
 WOFÜR ES GEBAUT IST (alles muss passen)
-- Radio: Delphi MST2, Softwarestand MST2_EU_VW_P0879D (MU0879), Ausführung mit Werksnavigation (STD2 Nav).
+- Radio: Delphi MST2, Softwarestand MST2_EU_VW_P0879D (MU0879) oder, ab beta.40, MST2_EU_VW_P0883D (MU0883), Ausführung mit Werksnavigation (STD2 Nav).
 - Kombiinstrument: Active Info Display 12,3 Zoll, Familie 5NA 920 791 (Kartenbild 800 x 480).
 - Entwicklermodus des Radios ist freigeschaltet (das Radio führt eine delphi.sh von der SD-Karte aus).
 - iPhone mit CarPlay über Kabel.
@@ -15,11 +15,12 @@ WOFÜR ES GEBAUT IST (alles muss passen)
 
 BEVOR DU ANFÄNGST - CHECKLISTE (nicht überspringen)
 [ ] 1. Softwarestand prüfen: in den Einstellungen des Radios unter System-/Versionsinformationen.
-       Dort muss MST2_EU_VW_P0879D stehen. Bei jedem anderen Text: nicht installieren.
+       Dort muss MST2_EU_VW_P0879D oder MST2_EU_VW_P0883D stehen. Bei jedem anderen Text: nicht installieren.
+       Für diesen Test den Softwarestand des Radios nicht wechseln: bei dem bleiben, den du hast.
 [ ] 2. Das Radio wurde vorher mit dem "MST2 activator by Congo & Duke" freigeschaltet (Entwicklermodus: das Radio führt
        eine delphi.sh von der SD-Karte in Schacht 1 aus). Dieses Paket enthält den Aktivator NICHT und schaltet nichts frei.
        Ohne Freischaltung passiert mit Karte 1 gar nichts. (Ein Radio mit "NavIgnore"-Patch ist in Ordnung.)
-[ ] 3. FIRMWARE BEREITHALTEN. Die vollständige Original-Firmware für genau dein Radio (MST2_EU_VW_P0879D) VOR der
+[ ] 3. FIRMWARE BEREITHALTEN. Die vollständige Original-Firmware für genau dein Radio (MST2_EU_VW_P0879D oder MST2_EU_VW_P0883D) VOR der
        Installation auf einer eigenen SD-Karte oder mindestens auf dem Rechner haben. Wenn gar nichts mehr geht
        (Radio startet nicht, Karte 2 und Aus-Schalter helfen nicht), ist ein normales Software-Update mit dieser
        Firmware der letzte Weg zurück. Wir haben ihn nie gebraucht, aber bitte nicht ohne testen.
@@ -59,7 +60,7 @@ WAS NEU IST GEGENÜBER beta.28
 
 WAS DIESE VERSION NICHT KANN
 - Kein Android Auto über dieses Paket: Android Auto läuft unverändert wie ab Werk.
-- Das Menü gibt es nur beim Radio-Stand 0879 mit 800 x 480. Bei anderen Ständen erscheint keine Kachel.
+- Das Menü gibt es nur bei den Radio-Ständen 0879 und 0883 mit 800 x 480. Bei anderen Ständen erscheint keine Kachel.
 
 WAS IM PAKET LIEGT
 - CARD1_INSTALL     Inhalt für Karte 1 (Installation und Protokoll).

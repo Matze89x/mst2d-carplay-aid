@@ -4,6 +4,26 @@
 
 Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
 
+## beta.40 – 2026-12-30 – zweiter Softwarestand P0883D / second software train P0883D
+
+**Deutsch:** Die Bibliotheken und der Decoder sind Byte für Byte dieselben wie in beta.38 und beta.39. Im HMI-Bündel ist eine Stelle im Menü geändert (siehe unten). Für `P0879D` ändert sich am Verhalten nichts.
+
+- **Neu: `MST2_EU_VW_P0883D` (MU 0883) wird unterstützt.** Eigene Zieldatei `targets/MST2_EU_VW_P0883D.json`, erzeugt mit `tools/make-target.cjs`. Der Vergleich der Original-Pakete ergab: gebaut am 22. Oktober 2021; die Teile für CarPlay, iPhone und Zielführung sind Byte für Byte gleich; die Programme, an denen wir andocken, unterscheiden sich nur im Baudatum; alle 18 Prüfungen der Andockstellen bestehen mit denselben Adressen; alle 19.400 Klassen der Bedienoberfläche haben dieselben Namen und Signaturen; `procman_core.cfg`, `iap2.cfg` und `bundles.properties` sind gleich. Anders ist nur `runHMI.sh` (die Versionsnummer in zwei Zeilen), darum trägt das Paket für 0883 eine eigene vorbereitete Fassung dieser einen Datei.
+- **Menü auf 0883:** Das Menü hängte sich bisher nur an den Oberflächen-Stand von 0879 (`H29.319.115`). Jetzt auch an den von 0883 (`H29.319.120-202003251528`), so wie im Original-Menü von tetesh; dort nimmt die Kachel ihr Aussehen vom vorhandenen Werkseintrag. Die erlaubten Stände stehen in der neuen kleinen Klasse `SkinBuilds`, mit Test (`hmi/test-menuview.sh`, 14 Prüfungen). Gegenprobe: Das Bündel gegen die Klassenliste von 0879 und gegen die von 0883 gebaut ergibt dieselben Dateien.
+- **Ein Paket für beide Stände:** Die SD-Karten tragen beide Fassungen und wählen selbst nach der Versionszeile in `runHMI.sh` des Radios. Danach prüft das gewählte Paket wie bisher jede Datei gegen seine Prüfsummen; passt etwas nicht, wird nichts geändert.
+- **Nicht dabei für 0883:** die Community-Variante von `runHMI.sh` (NavIgnore). Für 0883 kennen wir keine; ein solches Radio wird abgelehnt.
+- **Nur am Rechner geprüft.** Auf einem Radio mit 0883 ist das Paket nicht gelaufen.
+- **README:** Baudaten von drei Ständen (0891: 2018-07, 0879: 2019-12, 0883: 2021-10), was in 0883 wirklich neu ist, und der Rat, den Stand nicht zu wechseln.
+
+**English:** the libraries and the decoder are byte for byte those of beta.38 and beta.39. In the HMI bundle one place in the menu is changed (see below). The behaviour on `P0879D` does not change.
+
+- **New: `MST2_EU_VW_P0883D` (MU 0883) is supported.** Own target file `targets/MST2_EU_VW_P0883D.json`, generated with `tools/make-target.cjs`. Comparing the original packages showed: built on 22 October 2021; the CarPlay, iPhone and route guidance parts are identical byte for byte; the programs we hook differ only in the build date; all 18 checks of the hook points pass with the same addresses; all 19,400 classes of the interface have the same names and signatures; `procman_core.cfg`, `iap2.cfg` and `bundles.properties` are the same. Only `runHMI.sh` differs (the version number in two lines), so the package for 0883 carries its own prepared version of this one file.
+- **Menu on 0883:** the menu attached only to the interface build of 0879 (`H29.319.115`). Now also to the one of 0883 (`H29.319.120-202003251528`), as in the original menu by tetesh; there the tile takes its look from the existing factory entry. The accepted builds live in the new small class `SkinBuilds`, with a test (`hmi/test-menuview.sh`, 14 checks). Cross-check: the bundle built against the class list of 0879 and against the one of 0883 gives the same files.
+- **One package for both trains:** the SD cards carry both versions and choose by the version line in the radio's `runHMI.sh`. After that the chosen package checks every file against its checksums as before; if anything does not match, nothing is changed.
+- **Not included for 0883:** the community variant of `runHMI.sh` (NavIgnore). We know none for 0883; such a radio is refused.
+- **Checked on a computer only.** The package has not run on a radio with 0883.
+- **README:** build dates of three trains (0891: 2018-07, 0879: 2019-12, 0883: 2021-10), what is really new in 0883, and the advice not to change the version.
+
 ## beta.39 – 2026-12-30 – klarere Bildschirme der SD-Karten, Doku neu / clearer screens of the SD cards, documentation rewritten
 
 **Deutsch:** An den Teilen im Radio (Bibliotheken, Decoder, HMI-Bündel) ist gegenüber beta.38 **nichts geändert**; ihre Prüfsummen sind gleich.

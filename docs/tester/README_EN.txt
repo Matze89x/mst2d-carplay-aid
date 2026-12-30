@@ -7,7 +7,7 @@ The package changes four system files of the radio. Use at your own risk, no war
 Card 2 restores the original state. Prepare it BEFORE you install.
 
 WHAT IT IS BUILT FOR (everything must match)
-- Radio: Delphi MST2, software MST2_EU_VW_P0879D (MU0879), the version with factory navigation (STD2 Nav).
+- Radio: Delphi MST2, software MST2_EU_VW_P0879D (MU0879) or, from beta.40, MST2_EU_VW_P0883D (MU0883), the version with factory navigation (STD2 Nav).
 - Instrument cluster: Active Info Display 12.3 inch, family 5NA 920 791 (map picture 800 x 480).
 - The radio is ALREADY unlocked with the "MST2 activator by Congo & Duke" (developer mode: the radio runs a file
   named delphi.sh from an SD card in slot 1). This package does NOT contain the activator and does not unlock anything.
@@ -17,10 +17,11 @@ WHAT IT IS BUILT FOR (everything must match)
 
 BEFORE YOU START - CHECKLIST (do not skip)
 [ ] 1. Check the radio software: in the settings of the radio under system/version information.
-       It must say MST2_EU_VW_P0879D. Any other text: do not install.
+       It must say MST2_EU_VW_P0879D or MST2_EU_VW_P0883D. Any other text: do not install.
+       Do not change the radio software for this test: stay on the version you have.
 [ ] 2. The radio was unlocked earlier with the MST2 activator by Congo & Duke. If you do not know what that is,
        the radio is not unlocked: stop here. (A radio with the "NavIgnore" patch is fine, the installer knows it.)
-[ ] 3. KEEP THE FIRMWARE READY. Have the complete original firmware for exactly your radio (MST2_EU_VW_P0879D)
+[ ] 3. KEEP THE FIRMWARE READY. Have the complete original firmware for exactly your radio (MST2_EU_VW_P0879D or MST2_EU_VW_P0883D)
        on a separate SD card or at least on your computer BEFORE you install. If nothing works any more
        (radio does not start, card 2 and the off switch do not help), a normal software update with this firmware
        is the last way back. We have never needed it, but do not test without it.
@@ -60,7 +61,7 @@ WHAT IS NEW COMPARED WITH beta.28
 
 WHAT THIS VERSION CANNOT DO
 - No Android Auto through this package: Android Auto runs unchanged as from the factory.
-- The menu exists only on radio software 0879 with 800 x 480. On other versions no tile appears.
+- The menu exists only on radio software 0879 and 0883 with 800 x 480. On other versions no tile appears.
 
 WHAT IS IN THE PACKAGE
 - CARD1_INSTALL     content for card 1 (installation and logging).

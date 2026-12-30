@@ -12,8 +12,6 @@ import java.util.Hashtable;
 
 /* Read-only values for the information page, and the switch of the whole menu. */
 final class MenuInformation {
-    /** The only HMI build the menu attaches to (the build of MST2_EU_VW_P0879D). */
-    static final String HMI_0879 = "H29.319.115-201909261449";
     static final String OFF_FILE = "/dev/shmem/mst2-eu-menu.off";
     static final String MARKER = "/extbin/apps/mst2-eu-carplay-maps/.installed";
     static final int FAILURE_LIMIT = 5;

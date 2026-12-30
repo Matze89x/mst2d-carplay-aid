@@ -318,8 +318,8 @@ final class NativeModMenu implements ViewChangedListener {
                 return;
             }
             String skinBuild = configuration.getSkinBuildHmiSoftwareVersion();
-            boolean skin0879 = "B".concat(MenuInformation.HMI_0879).equals(skinBuild);
-            if (!skin0879) return;
+            boolean skin0879 = SkinBuilds.is0879(skinBuild);
+            if (!SkinBuilds.known(skinBuild)) return;
             SkinResources resources = SkinResources.forId(configuration.getCurrentSkinId());
             if (resources == null) {
                 return;
