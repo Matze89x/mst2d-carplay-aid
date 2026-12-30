@@ -10,7 +10,7 @@ Wer etwas beitragen kann (siehe „Wo Hilfe am meisten nützt"): bitte ein Issue
 - Auf anderen Radios gibt es das schon: über das eigene WLAN und Bluetooth des Radios, ohne Zusatzgerät. Das zeigt, dass der Weg grundsätzlich geht, auch auf 2,4 GHz.
 - Unsere Firmware bringt mehr mit als erwartet: WLAN-Hotspot, WLAN-Menü, die Netzdienste und im iPhone-Treiber sogar die Meldungen für CarPlay ohne Kabel.
 - **Nicht jedes Radio hat WLAN.** Das Funkmodul gibt es mit und ohne WLAN; als Faustregel hat es das Radio mit Werksnavigation (Discover Media), das ohne (Composition Media) nicht. Wie man es erkennt, steht unter „Hat mein Radio WLAN?".
-- Die Kernfrage ist **Bluetooth**: Das iPhone meldet sich für CarPlay ohne Kabel zuerst über eine serielle Bluetooth-Verbindung am Radio an. **Dafür gibt es jetzt einen möglichen Weg** (neu am 2026-12-30): Ein Projekt für das Technisat-Schwesterradio benutzt genau so einen seriellen Kanal über eigene Befehle an das Funkmodul, und unser Delphi-Treiber benutzt für die Meldungen des Werks dieselben Nummern. Ob unser Modul diese Befehle annimmt, ist noch nicht bewiesen. Siehe „Der serielle Bluetooth-Kanal“.
+- Die Kernfrage ist **Bluetooth**: Das iPhone meldet sich für CarPlay ohne Kabel zuerst über eine serielle Bluetooth-Verbindung am Radio an. **Dafür gibt es jetzt einen möglichen Weg** (neu am 2026-12-30): Ein Projekt für das Technisat-Schwesterradio benutzt genau so einen seriellen Kanal über eigene Befehle an das Funkmodul, und unser Delphi-Treiber benutzt für die Meldungen des Werks dieselben Nummern. Aus der Community liegt ein Bericht vor, dass es an einem Delphi-Radio mit einem anderen Stand der Modul-Software geht; für den Stand aus unserem Paket ist es noch nicht bewiesen. Siehe „Der serielle Bluetooth-Kanal“.
 
 ## Was es auf GitHub gibt
 
@@ -96,12 +96,23 @@ Dazu wertet es Meldungen aus, die es als Meldungen des Werks beschreibt: `0x0401
 - Die Software des Moduls liegt dem Firmwarepaket bei (`ALPS_BT`, für alle drei Varianten 17268, 17263 und 17262 dieselbe Datei). In ihrem Text steht ein serieller Dienst mit **zwei Plätzen**: „SPP Server 1“ und „SPP Server 2“, dazu doppelt geführte Einstellungen (`spp_instance_select`, `spp_instance_select1`).
 - Das Technisat-Projekt nennt den Hersteller des Moduls nicht. Dass auch Technisat-Geräte ein UGZZF-Modul haben, stammt aus dem oben verlinkten Beitrag zum Modultausch.
 
+**Bericht aus der Community (2026-12-30, von uns nicht geprüft).** An einem Delphi-Radio mit dem WLAN-Modul UGZZF-1 und dem Modul-Softwarestand „D409“ nimmt das Modul den Befehl `0x6205` an, es hat zwei serielle Plätze, und der zweite serielle Kanal wurde am echten Gerät geöffnet. Hinweise von dort:
+
+- Auf die Reihenfolge beim Einschalten achten (`0x030F`, in unserem Treiber `BT_APPL_SERVICE_CONFIG`).
+- Mit `0x0201` (`BT_APPL_READ_CONFIGURATION`) die Maske der eingeschalteten seriellen Plätze lesen; sie soll `0x03` sein.
+- Erst die Dienstkennung setzen, dann die Verbindung anfragen: `0x0307` fragt an, `0x0407` bestätigt.
+- Beim Senden auch `0x6301` (Senden abgeschlossen) und `0x6302` (Flusskontrolle) beachten.
+- Die Zeitabstände zählen, besonders beim Start von Bluetooth.
+
+Danke an @selfdestr0yer für diesen Beitrag.
+
+**Welche Modul-Software hat mein Radio?** Unser Firmwarepaket P0879D liefert für das Modul die Datei `20170328_UGZZF_X1A1A_C300.mot` (in der Paketliste Version 2300, Bootloader 1211). Der Stand „D409“ kommt in unserem Paket nirgends vor; er gehört also zu einem anderen Softwarestand. `PhoneServer` fragt das Modul beim Start nach Teilenummer und Version („ALPS PartNo=… AppVer=…“) und schaltet Bluetooth bei unpassender Version nicht ein. Am Radio lässt sich der Stand lesen: in dieser Meldung im Protokoll von `PhoneServer`, in `/persistence/ver/ALPS_BT` (dorthin schreibt das Update seine Versionsangabe) und in `/persistence/phone/ALPS_PartNo`. Welcher Stand in unserem Testradio läuft, haben wir noch nicht gelesen.
+
 **Was nicht bewiesen ist.**
 
-- Ob das Modul in einem Delphi-Radio die Befehle `0x6200`, `0x6205`, `0x6300` und `0x6302` annimmt. In der Modul-Software haben wir die Nummern per Suche nicht gefunden; das beweist weder das eine noch das andere.
+- Ob das Modul mit dem Stand C300 aus unserem Paket die Befehle `0x6200`, `0x6205`, `0x6300`, `0x6301` und `0x6302` ebenso annimmt wie laut Bericht der Stand D409. Eine Suche nach den Nummern in der Modul-Software ergab nichts Verwertbares (nur Zufallstreffer in Programmcode und Text); das beweist weder das eine noch das andere.
 - Wo unser `PhoneServer` Befehle an das Modul abschickt und Meldungen empfängt. Die Bibliothek, in die sich das Technisat-Projekt einhängt, gibt es bei Delphi so nicht; die Stelle müssen wir selbst finden.
 - Ob das iPhone den seriellen Dienst mit der Kennung für iPhone-Zubehör so annimmt wie ein Android-Telefon den seinen.
-- Welcher Stand der Modul-Software in einem bestimmten Radio läuft.
 
 ## Wie das Werk zwei Telefone führt – und unsere Bauregel
 
@@ -158,7 +169,7 @@ Fällt Stufe 2 negativ aus, bleibt als Weg ohne Kabel ein Funk-Adapter am USB-An
 ## Wo Hilfe am meisten nützt
 
 - Wer die Schnittstelle des ALPS-Moduls (UGZZF) kennt oder Unterlagen dazu hat.
-- Wer weiß oder an einem Delphi-MST2 gesehen hat, ob das Modul die Befehle `0x6200`, `0x6205` und `0x6300` annimmt.
+- Wer an einem Delphi-MST2 den Stand der Modul-Software gelesen hat (C300, D409 oder ein anderer) und weiß, ob das Modul damit die Befehle `0x6200`, `0x6205` und `0x6300` annimmt.
 - Wer von einem Delphi-MST2 die Ausstattung (mit oder ohne Navigation) zusammen mit der Zeile „contains FCC ID" vom Typschild oder der Modul-Kennung nennen kann.
 - Wer an einem Delphi-MST2 den Durchsatz des Hotspots gemessen hat.
 - Wer einen Funk-Adapter mit Kombi-Karte an einem Delphi-MST2 betreibt: welches Modell, welche Firmware, wie flüssig.
@@ -177,7 +188,7 @@ If you can contribute (see "Where help is most useful"), please open an issue.
 - It exists on other radios: over the radio's own Wi-Fi and Bluetooth, without an extra device. That shows the way works in principle, also on 2.4 GHz.
 - Our firmware brings more than expected: Wi-Fi hotspot, Wi-Fi menu, the network services, and in the iPhone driver even the messages for wireless CarPlay.
 - **Not every radio has Wi-Fi.** The radio module exists with and without Wi-Fi; as a rule of thumb the radio with factory navigation (Discover Media) has it, the one without (Composition Media) does not. How to tell is described under "Does my radio have Wi-Fi?".
-- The core question is **Bluetooth**: for wireless CarPlay the iPhone first signs in at the radio over a serial Bluetooth connection. **There is now a possible way for that** (new on 2026-12-30): a project for the Technisat sister radio uses exactly such a serial channel through its own commands to the radio module, and our Delphi driver uses the same numbers for the factory messages. Whether our module accepts these commands is not proven yet. See "The serial Bluetooth channel".
+- The core question is **Bluetooth**: for wireless CarPlay the iPhone first signs in at the radio over a serial Bluetooth connection. **There is now a possible way for that** (new on 2026-12-30): a project for the Technisat sister radio uses exactly such a serial channel through its own commands to the radio module, and our Delphi driver uses the same numbers for the factory messages. A community report says it works on a Delphi radio with a different revision of the module software; for the revision in our package it is not proven yet. See "The serial Bluetooth channel".
 
 ## What exists on GitHub
 
@@ -263,12 +274,23 @@ It also evaluates messages that it describes as factory messages: `0x0401` (Blue
 - The module's software is part of the firmware package (`ALPS_BT`, the same file for all three variants 17268, 17263 and 17262). Its text contains a serial service with **two slots**: "SPP Server 1" and "SPP Server 2", and settings kept twice (`spp_instance_select`, `spp_instance_select1`).
 - The Technisat project does not name the maker of the module. That Technisat units have a UGZZF module too comes from the post about the module swap linked above.
 
+**Report from the community (2026-12-30, not verified by us).** On a Delphi radio with the Wi-Fi module UGZZF-1 and the module software revision "D409" the module accepts the command `0x6205`, it has two serial slots, and the second serial channel was opened on real hardware. Hints from there:
+
+- Pay attention to the order at switch-on (`0x030F`, `BT_APPL_SERVICE_CONFIG` in our driver).
+- Read the mask of the enabled serial slots with `0x0201` (`BT_APPL_READ_CONFIGURATION`); it should be `0x03`.
+- Set the service identifier first, then request the connection: `0x0307` requests, `0x0407` confirms.
+- For sending also mind `0x6301` (transmission complete) and `0x6302` (flow control).
+- Timing matters, especially while Bluetooth starts.
+
+Thanks to @selfdestr0yer for this contribution.
+
+**Which module software does my radio have?** Our firmware package P0879D ships the file `20170328_UGZZF_X1A1A_C300.mot` for the module (version 2300 in the package list, bootloader 1211). The revision "D409" occurs nowhere in our package; so it belongs to a different software level. At start `PhoneServer` asks the module for part number and version ("ALPS PartNo=… AppVer=…") and does not switch Bluetooth on if the version does not fit. On the radio the revision can be read: in that message in the `PhoneServer` log, in `/persistence/ver/ALPS_BT` (the update writes its version note there) and in `/persistence/phone/ALPS_PartNo`. Which revision runs in our test radio has not been read yet.
+
 **What is not proven.**
 
-- Whether the module in a Delphi radio accepts the commands `0x6200`, `0x6205`, `0x6300` and `0x6302`. A search of the module software did not find the numbers; that proves neither one nor the other.
+- Whether the module with revision C300 from our package accepts the commands `0x6200`, `0x6205`, `0x6300`, `0x6301` and `0x6302` the way revision D409 does according to the report. A search for the numbers in the module software gave nothing usable (only chance hits in program code and text); that proves neither one nor the other.
 - Where our `PhoneServer` sends commands to the module and receives messages. The library the Technisat project hooks into does not exist in that form on Delphi; we have to find the place ourselves.
 - Whether the iPhone accepts the serial service with the identifier for iPhone accessories the way an Android phone accepts its own.
-- Which revision of the module software runs in a given radio.
 
 ## How the factory software handles two phones – and our rule for building
 
@@ -325,7 +347,7 @@ If stage 2 turns out negative, the remaining way without a cable is a wireless a
 ## Where help is most useful
 
 - Anyone who knows the interface of the ALPS module (UGZZF) or has documents about it.
-- Anyone who knows, or has seen on a Delphi MST2, whether the module accepts the commands `0x6200`, `0x6205` and `0x6300`.
+- Anyone who has read the module software revision on a Delphi MST2 (C300, D409 or another) and knows whether the module accepts the commands `0x6200`, `0x6205` and `0x6300` with it.
 - Anyone who can name, for a Delphi MST2, the equipment (with or without navigation) together with the "contains FCC ID" line of the type label or the module identifier.
 - Anyone who has measured the hotspot throughput on a Delphi MST2.
 - Anyone who runs a wireless adapter with a cluster map on a Delphi MST2: which model, which firmware, how smooth.
