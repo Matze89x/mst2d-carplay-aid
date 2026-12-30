@@ -10,7 +10,7 @@
 ## Why
 
 With an iPhone connected the radio resets after a few minutes; CarPlay and the map in the cluster have not appeared yet
-([`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Before adapting our video stream further we want to see **what the factory itself writes**. A project tested with a different
+([`FAHRZEUGTESTS.md`](archive/FAHRZEUGTESTS.md)). Before adapting our video stream further we want to see **what the factory itself writes**. A project tested with a different
 cluster (`5NA 920 790 D`) gives numbers for its stream ([`QUELLEN.md`](QUELLEN.md)); they do not automatically apply to the cluster intended here
 (`5NA 920 791`). The capture is the only evidence for **this** device.
 
@@ -75,7 +75,7 @@ whether the cluster accepts it.
 ## Warum
 
 Das Radio setzt sich mit angeschlossenem iPhone nach einigen Minuten zurück; CarPlay und die Karte im Kombi sind bisher nicht erschienen
-([`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Bevor wir den Videostrom weiter anpassen, wollen wir sehen, **was das Werk selbst schreibt**. Ein bei einem
+([`FAHRZEUGTESTS.md`](archive/FAHRZEUGTESTS.md)). Bevor wir den Videostrom weiter anpassen, wollen wir sehen, **was das Werk selbst schreibt**. Ein bei einem
 anderen Kombi (`5NA 920 790 D`) erprobtes Projekt nennt Zahlen für dessen Strom ([`QUELLEN.md`](QUELLEN.md)); sie gelten nicht automatisch für das hier vorgesehene
 Kombi (`5NA 920 791`). Der Mitschnitt ist der einzige Beleg für **dieses** Gerät.
 

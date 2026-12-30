@@ -5,7 +5,7 @@
 > **This repository is intended exclusively for the EU market and the unit `MST2_EU_VW_P0879D`.**
 > It is **not** for North America (US/NAR) and not for any other unit. For the US unit `MST2_US_VW_P0867D` please use the
 > original repository: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
-> **Verified in a vehicle: installation, boot, boot protection, counters, capture of the factory stream, uninstall and (beta.17) the installation of the CarPlay hooks; with beta.15 to beta.17 the radio stayed stable. Open: a picture from the iPhone has never yet appeared in the cluster** (in beta.17 the CarPlay connection broke off, the cause is not proven; beta.18 switches the hooks on in levels and is checked on a computer only; see [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) and [`TESTEN.md`](TESTEN.md)).
+> **Verified in a vehicle: installation, boot, boot protection, counters, capture of the factory stream, uninstall and (beta.17) the installation of the CarPlay hooks; with beta.15 to beta.17 the radio stayed stable. Open: a picture from the iPhone has never yet appeared in the cluster** (in beta.17 the CarPlay connection broke off, the cause is not proven; beta.18 switches the hooks on in levels and is checked on a computer only; see [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) and [`TESTEN.md`](../TESTEN.md)).
 
 The starting point is the original `tehfalcon-vw/mst2-nar-carplay-maps` (version 0.1.0-beta.1, MIT license), which builds on
 `cartellone99/delphi-carplay-cluster-bridge` (MIT). License and attribution notices remain in `LICENSE` and `NOTICE`. The
@@ -13,7 +13,7 @@ earlier development stays unchanged in the git history.
 
 ## 1. Target unit and market
 
-- **New:** target description [`targets/MST2_EU_VW_P0879D.json`](../targets/MST2_EU_VW_P0879D.json) for the train
+- **New:** target description [`targets/MST2_EU_VW_P0879D.json`](../../targets/MST2_EU_VW_P0879D.json) for the train
   `MST2_EU_VW_P0879D` (MU `0879`, variant `STD2Nav_EU_VW`), generated with `tools/make-target.cjs` from the original firmware package.
 - **Removed:** the target description of the US unit (`MST2_US_VW_P0867D`), the US-specific wrapper command for package
   building (`tools/build-p0867d-stage.cjs`) and every US/NAR reference in documentation, tests and messages.
@@ -31,7 +31,7 @@ earlier development stays unchanged in the git history.
 
 ## 2. Firmware comparison
 
-All data were compared against the firmware files; details and tables in [`FIRMWARE-ABGLEICH.md`](FIRMWARE-ABGLEICH.md).
+All data were compared against the firmware files; details and tables in [`FIRMWARE-ABGLEICH.md`](../FIRMWARE-ABGLEICH.md).
 In short: of 14 required files **6 are byte-identical** with the original (iAP2 driver, `libiap2client`, `libAirPlay`,
 `libAirPlaySupport`, `dsiifc.jar`, `mm-ipod`), **8 differ** (`iap2.cfg`, `MediaHandler`, `runHMI.sh`, `bundles.properties`,
 `CarPlay`, `ClusterServices`, `NavigationServer`, `Most`); `STDF.bin` and `procman_core.cfg` (6408 → 6444 bytes) differ too.
@@ -40,7 +40,7 @@ All 18 fixed addresses and function prologues of the hooks match the EU firmware
 ## 3. Program code
 
 - **`native/` (RGI core, video, QNX hooks):** the logic is **no longer unchanged**. Identifiers and messages were changed (table in section 8); the hook addresses of the original apply because the affected libraries are byte-identical.
-  On top comes our own code (details per version in [`CHANGELOG.md`](../CHANGELOG.md)): a paced video stream like the factory's (profiles W/U, settings file), a video part with session, recovery and hand-back to the factory, the check of the CarPlay target and the installation of the CarPlay hooks in two layers (GOT slot, code patch),
+  On top comes our own code (details per version in [`CHANGELOG.md`](../../CHANGELOG.md)): a paced video stream like the factory's (profiles W/U, settings file), a video part with session, recovery and hand-back to the factory, the check of the CarPlay target and the installation of the CarPlay hooks in two layers (GOT slot, code patch),
   descriptions of the second display (schema A fixed from beta.18), the map request (`showUI`/`forceKeyFrame`), protection against picture errors (picture memory version 2, loss report, key-frame request), counters for the diagnosis, the boot-loop protection with a journal, the capture of the factory stream and, from beta.18, the **levels of the CarPlay hooks** with a permanent journal and log in `/persistence` (`dcc_ap.h`): factory CarPlay always works first.
 - **`hmi/` (Java bundle):** behavior **unchanged**, only the package is now `mst2.eu.cluster`. It compiles against the
   `MIBHMI` of the EU unit; all seven stock classes it calls and the event numbers for map visibility (`1074841845`,
@@ -95,7 +95,7 @@ All 18 fixed addresses and function prologues of the hooks match the EU firmware
   from the current file (also keeps a community variant), 3. optionally an own copy of the stock files in `stock/` next to the script (private SD package only, never in the repository). If any file has no valid source it aborts
   **before any change**. Then a **final check**: all four files are stock and contain no reference to `mst2-eu`, and nothing of this project is left in `/extbin/apps`. `UNINSTALL_MODE=rename` renames instead of deleting.
   The SD card `install` installs only once and then logs on every start (permanent logger).
-- **Beta 18, levels of the CarPlay hooks:** the installer removes an old level journal (`/persistence/mst2-eu-ap.dat`; the log stays so that earlier runs remain readable), the uninstaller removes the journal and both log files. The SD script saves the journal, the logs and the crash files from `/persistence/coredumps` (reading and copying only, limited) and resets the levels with `mst2-eu-rearm`. Details: [`SCHUTZ.md`](SCHUTZ.md).
+- **Beta 18, levels of the CarPlay hooks:** the installer removes an old level journal (`/persistence/mst2-eu-ap.dat`; the log stays so that earlier runs remain readable), the uninstaller removes the journal and both log files. The SD script saves the journal, the logs and the crash files from `/persistence/coredumps` (reading and copying only, limited) and resets the levels with `mst2-eu-rearm`. Details: [`SCHUTZ.md`](../SCHUTZ.md).
 
 ## 6. Tests
 
@@ -105,7 +105,7 @@ the ARM verification and the installer rehearsal. New compared with the original
 ## 7. Documentation
 
 README, `ARCHITECTURE.md` and the sub-READMEs are bilingual (English first, German below, since 2026-12-30); new are `FIRMWARE-ABGLEICH.md`,
-this file and [`TESTEN.md`](TESTEN.md).
+this file and [`TESTEN.md`](../TESTEN.md).
 
 ## 8. Renamed identifiers (not mixable with the original)
 
@@ -126,7 +126,7 @@ Verified (without a vehicle): host and protocol tests, ARM build and verificatio
 SD card, rollback, uninstall, preservation of the community variant).
 **Verified in a vehicle** (testers since 2026-11-03, most recently a remote tester with beta.17 on 2026-12-08; details in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): installation with backups on the radio and the SD card, start, boot protection with a journal, counter files, capture of the factory stream, installation of the CarPlay hooks through the GOT slot (beta.17), uninstall with a final check; in the last three tests the radio stayed stable. In beta.17 the CarPlay connection broke off, the cause is not proven.
 **Not verified:** a picture from the iPhone in the cluster, guidance in the cluster (text and arrows), fallback to the factory map after a session, ignition cycles, long drives and **everything that is new in beta.18** (levels, journal and log of the hooks, schema A, saving of the crash files). The original, too, is untested in a vehicle according to its author.
-**Volunteer testers are welcome** – please read [`TESTEN.md`](TESTEN.md).
+**Volunteer testers are welcome** – please read [`TESTEN.md`](../TESTEN.md).
 
 ---
 
@@ -137,7 +137,7 @@ SD card, rollback, uninstall, preservation of the community variant).
 > **Dieses Repository ist ausschließlich für den EU-Markt und das Gerät `MST2_EU_VW_P0879D` bestimmt.**
 > Es ist **nicht** für Nordamerika (US/NAR) und nicht für andere Geräte gedacht. Für das US-Gerät `MST2_US_VW_P0867D` bitte das
 > Original-Repository verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
-> **Am Fahrzeug geprüft: Installation, Start, Boot-Schutz, Zähler, Mitschnitt des Werksstroms, Deinstallation und (beta.17) der Einbau der CarPlay-Haken; das Radio blieb in den Tests mit beta.15 bis beta.17 stabil. Offen: ein Bild vom iPhone ist im Kombi noch nie erschienen** (in beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt; beta.18 schaltet die Haken in Stufen zu und ist nur am Rechner geprüft; siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) und [`TESTEN.md`](TESTEN.md)).
+> **Am Fahrzeug geprüft: Installation, Start, Boot-Schutz, Zähler, Mitschnitt des Werksstroms, Deinstallation und (beta.17) der Einbau der CarPlay-Haken; das Radio blieb in den Tests mit beta.15 bis beta.17 stabil. Offen: ein Bild vom iPhone ist im Kombi noch nie erschienen** (in beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt; beta.18 schaltet die Haken in Stufen zu und ist nur am Rechner geprüft; siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) und [`TESTEN.md`](../TESTEN.md)).
 
 Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1.0-beta.1, MIT-Lizenz), das auf
 `cartellone99/delphi-carplay-cluster-bridge` (MIT) aufbaut. Die Lizenz- und Herkunftshinweise bleiben in `LICENSE` und
@@ -145,7 +145,7 @@ Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1
 
 ## 1. Zielgerät und Markt
 
-- **Neu:** Zielbeschreibung [`targets/MST2_EU_VW_P0879D.json`](../targets/MST2_EU_VW_P0879D.json) für den Zug `MST2_EU_VW_P0879D`
+- **Neu:** Zielbeschreibung [`targets/MST2_EU_VW_P0879D.json`](../../targets/MST2_EU_VW_P0879D.json) für den Zug `MST2_EU_VW_P0879D`
   (MU `0879`, Variante `STD2Nav_EU_VW`), erzeugt mit `tools/make-target.cjs` aus dem originalen Firmwarepaket.
 - **Entfernt:** die Zielbeschreibung des US-Geräts (`MST2_US_VW_P0867D`), die US-spezifische Befehlshülle für den Paketbau
   (`tools/build-p0867d-stage.cjs`) und alle US-/NAR-Bezüge in Dokumentation, Tests und Meldungen.
@@ -164,7 +164,7 @@ Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1
 ## 2. Firmware-Abgleich
 
 Alle Daten wurden gegen die Firmwaredateien verglichen; Einzelheiten und Tabellen in
-[`FIRMWARE-ABGLEICH.md`](FIRMWARE-ABGLEICH.md). Kurz: Von 14 Pflichtdateien sind **6 bytegleich** mit dem Original
+[`FIRMWARE-ABGLEICH.md`](../FIRMWARE-ABGLEICH.md). Kurz: Von 14 Pflichtdateien sind **6 bytegleich** mit dem Original
 (iAP2-Treiber, `libiap2client`, `libAirPlay`, `libAirPlaySupport`, `dsiifc.jar`, `mm-ipod`), **8 weichen ab**
 (`iap2.cfg`, `MediaHandler`, `runHMI.sh`, `bundles.properties`, `CarPlay`, `ClusterServices`, `NavigationServer`, `Most`); dazu
 unterscheiden sich `STDF.bin` und `procman_core.cfg` (6408 → 6444 Byte). Alle 18 festen Adressen und Funktionsanfänge der
@@ -173,7 +173,7 @@ Hooks stimmen mit der EU-Firmware überein.
 ## 3. Programmcode
 
 - **`native/` (RGI-Kern, Video, QNX-Hooks):** Die Logik ist **nicht mehr unverändert**. Bezeichner und Meldungen wurden geändert (Tabelle in Abschnitt 8); die Hook-Adressen aus dem Original gelten, weil die betroffenen Bibliotheken bytegleich sind.
-  Dazu kommt eigener Code (Einzelheiten je Version im [`CHANGELOG.md`](../CHANGELOG.md)): getakteter Videostrom wie beim Werk (Profile W/U, Einstellungsdatei), Videoteil mit Sitzung, Wiedereinstieg und Rückgabe an das Werk, Prüfung des CarPlay-Ziels und der Einbau der CarPlay-Haken in zwei Schichten (GOT-Eintrag, Code-Patch),
+  Dazu kommt eigener Code (Einzelheiten je Version im [`CHANGELOG.md`](../../CHANGELOG.md)): getakteter Videostrom wie beim Werk (Profile W/U, Einstellungsdatei), Videoteil mit Sitzung, Wiedereinstieg und Rückgabe an das Werk, Prüfung des CarPlay-Ziels und der Einbau der CarPlay-Haken in zwei Schichten (GOT-Eintrag, Code-Patch),
   Beschreibungen der zweiten Anzeige (ab beta.18 fest Schema A), Karten-Anforderung (`showUI`/`forceKeyFrame`), Schutz vor Bildfehlern (Bildspeicher Version 2, Verlustmeldung, Schlüsselbild-Anforderung), Zähler für die Diagnose, Boot-Schleifen-Schutz mit Journal, der Mitschnitt des Werksstroms und ab beta.18 die **Stufen der CarPlay-Haken** mit dauerhaftem Journal und Protokoll in `/persistence` (`dcc_ap.h`): das Werks-CarPlay geht immer zuerst.
 - **`hmi/` (Java-Bündel):** Verhalten **unverändert**, nur das Paket heißt jetzt `mst2.eu.cluster`. Es lässt sich gegen das
   `MIBHMI` des EU-Geräts übersetzen; alle sieben aufgerufenen Stock-Klassen und die Ereignisnummern für die Sichtbarkeit der
@@ -222,7 +222,7 @@ Hooks stimmen mit der EU-Firmware überein.
   für `AES_CBCFrame_Init`), **nie** ein NULL-Aufruf (`open`/`close`/`write`/`writev` liefern -1, `spawn` -1). Der Code kommt aus dem Original, dessen Autor ihn nach eigener Angabe nie an einem Delphi-Gerät erprobt hat; die
   neuen Werte stimmen mit dem Toolchain-Header und mit den am Gerät geprüften Schwesterprojekten überein. **Das ist eine begründete Vermutung, am Fahrzeug nicht bestätigt.** Hinweis: Mit den richtigen Werten
   laufen die Hooks erstmals tatsächlich; vorher konnten sie ins Leere laufen. Neu ist außerdem eine SD-Karte `logs`, die Systemlog und Absturzdateien sichert, ohne etwas zu ändern.
-- **Beta 18, Stufen der CarPlay-Haken:** Der Installer entfernt ein altes Stufen-Journal (`/persistence/mst2-eu-ap.dat`; das Protokoll bleibt, damit frühere Läufe lesbar bleiben), der Deinstaller entfernt Journal und beide Protokolldateien. Das SD-Skript sichert Journal, Protokolle und die Absturzdateien aus `/persistence/coredumps` (nur Lesen und Kopieren, begrenzt) und setzt mit `mst2-eu-rearm` die Stufen zurück. Einzelheiten: [`SCHUTZ.md`](SCHUTZ.md).
+- **Beta 18, Stufen der CarPlay-Haken:** Der Installer entfernt ein altes Stufen-Journal (`/persistence/mst2-eu-ap.dat`; das Protokoll bleibt, damit frühere Läufe lesbar bleiben), der Deinstaller entfernt Journal und beide Protokolldateien. Das SD-Skript sichert Journal, Protokolle und die Absturzdateien aus `/persistence/coredumps` (nur Lesen und Kopieren, begrenzt) und setzt mit `mst2-eu-rearm` die Stufen zurück. Einzelheiten: [`SCHUTZ.md`](../SCHUTZ.md).
 
 ## 6. Tests
 
@@ -232,7 +232,7 @@ die ARM-Prüfung und der Installer-Probelauf. Neu gegenüber dem Original: Tests
 ## 7. Dokumentation
 
 README, `ARCHITECTURE.md` und die Unter-READMEs sind zweisprachig (Englisch zuerst, Deutsch darunter, seit 2026-12-30); neu sind
-`FIRMWARE-ABGLEICH.md`, diese Datei und [`TESTEN.md`](TESTEN.md).
+`FIRMWARE-ABGLEICH.md`, diese Datei und [`TESTEN.md`](../TESTEN.md).
 
 ## 8. Umbenannte Bezeichner (nicht mit dem Original mischbar)
 
@@ -261,4 +261,4 @@ Firmware-Abgleich (siehe oben), Installer-Probelauf auf einem Nachbau (Prüfmodu
 beschreibbare SD-Karte, Rückrollen, Deinstallation, Erhalt der Community-Variante).
 **Am Fahrzeug geprüft** (Tester seit 2026-11-03, zuletzt ein Fernprüfer mit beta.17 am 2026-12-08; Einzelheiten in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): Installation mit Sicherungen auf Radio und SD-Karte, Start, Boot-Schutz mit Journal, Zähler-Dateien, Mitschnitt des Werksstroms, Einbau der CarPlay-Haken über den GOT-Eintrag (beta.17), Deinstallation mit Nachkontrolle; das Radio blieb in den letzten drei Tests stabil. In beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt.
 **Nicht geprüft:** ein Bild vom iPhone im Kombi, Führung im Kombi (Text und Pfeile), Rückfall auf die Werkskarte nach einer Sitzung, Zündungswechsel, Langfahrten und **alles, was in beta.18 neu ist** (Stufen, Journal und Protokoll der Haken, Schema A, Sicherung der Absturzdateien). Auch das Original ist nach Angabe seines Autors am Fahrzeug nicht erprobt.
-**Freiwillige Tester sind willkommen** – bitte [`TESTEN.md`](TESTEN.md) lesen.
+**Freiwillige Tester sind willkommen** – bitte [`TESTEN.md`](../TESTEN.md) lesen.

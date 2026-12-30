@@ -31,7 +31,7 @@ correction bytes sit behind a comment at the end of the file. Up to beta.11 our 
 
 ## What we do not know
 
-- **Whether the deviation caused the drop-outs.** In the vehicle tests (see [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)) the radio reset about 5.5 to 6 minutes after
+- **Whether the deviation caused the drop-outs.** In the vehicle tests (see [`FAHRZEUGTESTS.md`](archive/FAHRZEUGTESTS.md)) the radio reset about 5.5 to 6 minutes after
   start; that fits a timer from the start rather than necessarily the iPhone. This is a **guess from the timing**, not evidence.
   **Decisive test:** install beta.12, connect **no iPhone**, wait at least 12 minutes (procedure in [`TESTEN.md`](TESTEN.md)).
 - Whether the radio's process parser tolerates the shortened spaces in `procman_core.cfg`. The community scripts shorten the same way.
@@ -96,7 +96,7 @@ Korrekturbytes stehen hinter einem Kommentar am Dateiende. Bis beta.11 hat unser
 
 ## Was wir nicht wissen
 
-- **Ob die Abweichung die Ausfälle verursacht hat.** In den Fahrzeugtests (siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)) setzte sich das Radio etwa 5,5 bis 6 Minuten
+- **Ob die Abweichung die Ausfälle verursacht hat.** In den Fahrzeugtests (siehe [`FAHRZEUGTESTS.md`](archive/FAHRZEUGTESTS.md)) setzte sich das Radio etwa 5,5 bis 6 Minuten
   nach dem Start zurück; das passt zu einem Zeitgeber ab Start und nicht zwingend zum iPhone. Das ist eine **Vermutung aus dem Zeitverlauf**, kein Beleg.
   **Entscheidender Test:** beta.12 installieren, **kein iPhone** anschließen, mindestens 12 Minuten warten (Ablauf in [`TESTEN.md`](TESTEN.md)).
 - Ob der Prozess-Parser des Radios die gekürzten Leerzeichen in `procman_core.cfg` verträgt. Die Community-Skripte kürzen ebenso.

@@ -111,7 +111,7 @@ the file (`mst2-eu-rearm.erledigt_…`). The next boot is a trial run again, and
 
 ## Levels of the CarPlay hooks (from beta.18)
 
-**Reason:** in beta.17 the CarPlay hooks acted in a radio for the first time, and the CarPlay connection broke off ([`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md), test 5). The boot protection above does not help there: the radio does not
+**Reason:** in beta.17 the CarPlay hooks acted in a radio for the first time, and the CarPlay connection broke off ([`FAHRZEUGTESTS.md`](archive/FAHRZEUGTESTS.md), test 5). The boot protection above does not help there: the radio does not
 restart, only the phone's connection fails, and nothing told the next start that the last attempt went wrong. The rule since then: **factory CarPlay always works first.** Our change is switched on in levels, and every level has
 to survive a real connection first.
 
@@ -328,7 +328,7 @@ Sicherung angelegt). Ausnahme: liegt im Ordner `mst2d-carplay-aid` der Karte ein
 
 ## Stufen der CarPlay-Haken (ab beta.18)
 
-**Anlass:** in beta.17 wirkten die CarPlay-Haken zum ersten Mal in einem Radio, und die CarPlay-Verbindung brach ab ([`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md), Test 5). Der Boot-Schutz oben hilft dagegen nicht: das Radio
+**Anlass:** in beta.17 wirkten die CarPlay-Haken zum ersten Mal in einem Radio, und die CarPlay-Verbindung brach ab ([`FAHRZEUGTESTS.md`](archive/FAHRZEUGTESTS.md), Test 5). Der Boot-Schutz oben hilft dagegen nicht: das Radio
 startet dabei nicht neu, nur die Verbindung des Telefons scheitert, und nichts sagte dem nächsten Start, dass der letzte Versuch schiefging. Regel seitdem: **das Werks-CarPlay geht immer zuerst.** Unser Eingriff
 wird in Stufen zugeschaltet, und jede Stufe muss erst eine echte Verbindung überstehen.
 

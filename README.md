@@ -31,7 +31,18 @@
 
 What is **not** confirmed yet: long drives and many ignition cycles with beta.38, the menu switch "Picture directly" on the 12.3 inch cluster, cover art in the cluster, our own package beta.38 on the 10.25 inch cluster.
 
-**Thank you** to [@orzech1994](https://github.com/orzech1994), [@Hates1209](https://github.com/Hates1209), [@costyn33l](https://github.com/costyn33l), @selfdestr0yer and [tetesh](https://github.com/tetesh/mst2-delphi-mod). Without their drives, reports and source this project would not be here. If you test or find something, please open an issue: every report helps everyone.
+## Thank you
+
+This project lives from the people who test in their own cars and share what they find. The project owner cannot test in the Tiguan at any time at the moment, because the car is currently not on the road in his family. So nearly everything that is confirmed today comes from others:
+
+- [@Hates1209](https://github.com/Hates1209): first car with map, factory arrows, distance and arrival time on the 12.3 inch cluster, own builds, test fixes.
+- [@orzech1994](https://github.com/orzech1994): the fork for the 10.25 inch cluster, 13 measured drives, the decoder fixes that made the picture stable.
+- [@costyn33l](https://github.com/costyn33l) and [tetesh](https://github.com/tetesh/mst2-delphi-mod): their projects for the same radio; tetesh's menu source is used here under its own licence.
+- @selfdestr0yer: notes on the Bluetooth module for the wireless CarPlay plan.
+- [`tehfalcon-vw`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps), [`cartellone99`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) and [`KleinDevEur`](https://github.com/KleinDevEur/mst2-eu-carplay-maps): the projects this one grew from.
+- Everyone who tested privately and sent logs.
+
+If you test or find something, please open an issue. Every report helps everyone.
 
 ## Supported hardware
 
@@ -47,12 +58,47 @@ What is **not** confirmed yet: long drives and many ignition cycles with beta.38
 
 ## How it works
 
-```text
-Route guidance:  iPhone -> iAP2 driver -> decoder -> HMI bundle -> factory navigation display -> cluster
-Map picture:     iPhone -> CarPlay hook -> decoder program -> input buffer of the factory encoder -> factory stream -> MOST -> cluster
-Picture directly (menu switch, off by default):
-                 iPhone -> CarPlay hook -> phone stream carried unchanged in the factory stream -> MOST -> cluster
+```mermaid
+flowchart LR
+    phone["iPhone<br/>(CarPlay by cable)"]
+
+    subgraph radio["Radio MST2_EU_VW_P0879D"]
+        direction LR
+        subgraph cp["Program CarPlay"]
+            airplay["libmst2_eu_airplay.so<br/>reads the map stream (stream 111),<br/>offers the cluster's picture size,<br/>asks the phone for route guidance"]
+        end
+        subgraph nav["Program NavigationServer"]
+            gate["libmst2_eu_video_gate.so<br/>takes the latest picture"]
+            dec["mst2-eu-decoder<br/>(own program, H.264 decoder)"]
+            enc["Factory encoder<br/>(input buffer)"]
+            direct["Picture directly<br/>(menu switch, off by default)"]
+        end
+        subgraph ipod["Program mm-ipod"]
+            relay["libmst2_eu_ipod.so<br/>decodes the route guidance messages"]
+        end
+        subgraph hmi["HMI (Java)"]
+            bundle["mst2-eu-rgi-hmi.jar<br/>arrows, track text, menu"]
+            navapi["Factory navigation display"]
+        end
+        most["Factory video stream<br/>over MOST"]
+    end
+
+    cluster["Cluster<br/>AID 1 or AID 2"]
+
+    phone -- "map picture" --> airplay
+    airplay -- "shared memory" --> gate
+    gate --> dec --> enc --> most
+    gate -. "same size as the cluster window" .-> direct -.-> most
+    most -- "map window" --> cluster
+
+    phone -- "route guidance" --> relay
+    relay -- "state file" --> bundle --> navapi
+    navapi -- "arrows, distance, street, arrival time" --> cluster
+
+    phone -- "now playing" --> bundle
 ```
+
+Solid lines are the default, the dotted line is the menu switch "Picture directly". Every step is explained in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 - The factory encoder, its timing and its stream stay the factory's. Without a fresh phone picture the factory map is left untouched.
 - The H.264 decoder is FFmpeg (LGPL-2.1+). It is **not in this repository**; [`native/delphi-qnx/feed/README.md`](native/delphi-qnx/feed/README.md) describes the build. Anyone who passes on built packages must meet the LGPL obligations.
@@ -162,10 +208,9 @@ The uninstaller restores the four original files, compares them, copies the back
 | Boot protection | [`docs/SCHUTZ.md`](docs/SCHUTZ.md) |
 | Reading the logs (`tools/diagnose.cjs`) | [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md) |
 | Picture quality and frame rate | [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md), [`docs/VIDEOPROFIL.md`](docs/VIDEOPROFIL.md) |
-| Vehicle tests so far | [`docs/FAHRZEUGTESTS.md`](docs/FAHRZEUGTESTS.md) |
+| Archive: vehicle tests up to beta.24, changelog beta.1 to beta.31, differences from the US original | [`docs/archive/`](docs/archive/) |
 | For testers | [`docs/TESTEN.md`](docs/TESTEN.md) |
 | Checksums of the radio | [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md) |
-| Differences from the US original | [`docs/AENDERUNGEN.md`](docs/AENDERUNGEN.md) |
 | Related projects and sources | [`docs/QUELLEN.md`](docs/QUELLEN.md), [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md) |
 | Wireless CarPlay (plan only, nothing built) | [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md) |
 
@@ -215,7 +260,18 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 
 **Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel mit beta.38, der Menüschalter „Bild direkt" am 12,3-Zoll-Kombi, das Cover im Kombi, unser eigenes Paket beta.38 am 10,25-Zoll-Kombi.
 
-**Danke** an [@orzech1994](https://github.com/orzech1994), [@Hates1209](https://github.com/Hates1209), [@costyn33l](https://github.com/costyn33l), @selfdestr0yer und [tetesh](https://github.com/tetesh/mst2-delphi-mod). Ohne ihre Fahrten, Berichte und ihren Quelltext wäre das Projekt nicht hier. Wer testet oder etwas findet: bitte ein Issue aufmachen, jeder Bericht hilft allen.
+## Danke
+
+Dieses Projekt lebt von den Leuten, die im eigenen Auto testen und teilen, was sie finden. Der Projekteigner kann zurzeit nicht jederzeit im Tiguan testen, weil das Auto gerade nicht in seiner Familie unterwegs ist. Fast alles, was heute bestätigt ist, kommt deshalb von anderen:
+
+- [@Hates1209](https://github.com/Hates1209): erstes Auto mit Karte, Werks-Pfeilen, Entfernung und Ankunftszeit am 12,3-Zoll-Kombi, eigene Builds, Korrekturen an den Tests.
+- [@orzech1994](https://github.com/orzech1994): der Fork für das 10,25-Zoll-Kombi, 13 gemessene Fahrten, die Decoder-Korrekturen, die das Bild stabil gemacht haben.
+- [@costyn33l](https://github.com/costyn33l) und [tetesh](https://github.com/tetesh/mst2-delphi-mod): ihre Projekte für dasselbe Radio; der Menü-Quelltext von tetesh wird hier unter seiner eigenen Lizenz genutzt.
+- @selfdestr0yer: Hinweise zum Bluetooth-Modul für den Plan zu CarPlay ohne Kabel.
+- [`tehfalcon-vw`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps), [`cartellone99`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) und [`KleinDevEur`](https://github.com/KleinDevEur/mst2-eu-carplay-maps): die Projekte, aus denen dieses entstanden ist.
+- Alle, die privat getestet und Protokolle geschickt haben.
+
+Wer testet oder etwas findet: bitte ein Issue aufmachen. Jeder Bericht hilft allen.
 
 ## Unterstützte Geräte
 
@@ -230,6 +286,8 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 **Nicht geeignet:** jeder andere Softwarestand (auch andere EU-Stände wie P0867D, P0890D, P0891D), Geräte für USA und China, Geräte ohne Navigation, TechniSat/Preh-Geräte (Stand endet auf `T`). **Nicht getestet:** Kombi `3G0 920 790 E` und andere Kombis.
 
 ## Wie es arbeitet
+
+Die Grafik der Wege steht im englischen Teil ([How it works](#how-it-works)). In Worten:
 
 ```text
 Routenführung:  iPhone -> iAP2-Treiber -> Dekoder -> HMI-Bündel -> Anzeige der Werksnavigation -> Kombi
