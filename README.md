@@ -21,7 +21,7 @@
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern). Ohne Logs können wir den Fehler nicht finden.
 > **Freiwillige Tester mit genau diesem Gerät sind willkommen:** siehe [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Wo wir stehen (Stand 2026-12-28, beta.38)
+## Wo wir stehen (Stand 2026-12-30, beta.38)
 
 **Kurz:** Die CarPlay-Karte läuft inzwischen in drei Autos im Kombi. Bei uns mit beta.28 (wackelig), in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 Fahrten) und in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 fasst das zu einer Fassung zusammen:** der Quelltext des Forks mit dem Fenster des 12,3-Zoll-Kombis (800×480), ein fester Weg über den Werks-Encoder, keine Testfolge mehr. Das Paket beta.35 selbst ist am Rechner gebaut und geprüft und in keinem Auto gelaufen; im Auto des Projekteigners (`5NA 920 791 B`) steht der Test noch aus. Die Werks-Pfeile fehlten bisher, weil das Paket ohne den Startpfad `kette` gebaut war (Einzelheiten in [`CHANGELOG.md`](CHANGELOG.md)); das ist jetzt der Standard. Das 10,25-Zoll-Kombi bedient diese Fassung nicht.
 
@@ -37,6 +37,8 @@
 | Titelbild im Kombi (Versuch) | beta.31 | solange CarPlay spielt, wird die Quelle dem Kombi als USB gemeldet; der Werks-Anwendungsfall für Titelbilder bekommt die Bilddatei des CarPlay-Programms (`CoverBridge.java`) | nein, Ausgang offen |
 
 **Beide Kombis in einem Paket (ab beta.36):** Die Erweiterung erkennt selbst, ob das Auto das 12,3-Zoll-Kombi (AID 1) oder das 10,25-Zoll-Kombi (AID 2) hat, und wählt das passende Kartenfenster. Nur am Rechner geprüft.
+
+**Erster Bericht aus einem Auto zu beta.38 (2026-12-30):** In einem Passat B8 GTE (Radio `3Q0 035 864 C`, P0879D, 12,3-Zoll-Kombi `3G0 920 795 B`) laufen mit beta.38 und dem Startpfad `kette` die Karte von Apple Karten **und zum ersten Mal die Werks-Pfeile, die Restentfernung und die Ankunftszeit** im Kombi. Das Paket hat der Tester selbst aus diesem Quelltext gebaut. Bericht von @Hates1209 in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8215551635); Protokolle, Fotos und der Dauertest folgen noch, bis dahin ist das eine Meldung und keine Messung von uns. Sein vorheriger Eigenbau (beta.34 mit Teilen des Forks) hatte nach mehreren unbestätigten Starts den Boot-Schutz ausgelöst; die Deinstallation lief danach sauber.
 
 **beta.37 und beta.38 (2026-12-28):** Ohne eigene Wahl bekommt das 12,3-Zoll-Kombi 20 Bilder/s, das 10,25-Zoll-Kombi 12 über den Werks-Encoder und 15 mit „Bild direkt". Das Menü schreibt nur noch die Ansicht, nie eine Bildgröße; die kommt immer aus dem erkannten Kombi. Der direkte Weg wird nur genutzt, wenn der Strom des Telefons genau die Größe des Kombi-Fensters hat, sonst übernimmt für diese Verbindung der Decoder. Nur am Rechner geprüft.
 
@@ -294,7 +296,7 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 > serial numbers). Without logs we cannot find the error.
 > **Volunteer testers with exactly this unit are welcome:** see [`docs/TESTEN.md`](docs/TESTEN.md).
 
-## Where we stand (as of 2026-12-28, beta.38)
+## Where we stand (as of 2026-12-30, beta.38)
 
 **In short:** the CarPlay map now runs in the cluster of three cars. In ours with beta.28 (shaky), in a Polo with the 10.25" cluster (fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), 13 drives) and in a Passat with the 12.3" cluster `3G0 920 795 B` (report in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). **beta.35 puts this into one version:** the source of the fork with the window of the 12.3" cluster (800×480), one fixed way through the factory encoder, no test sequence any more. The package beta.35 itself is built and checked on a computer and has not run in any car; the test in the project owner's car (`5NA 920 791 B`) is still to come. The factory arrows were missing so far because the package was built without the start path `kette` (details in [`CHANGELOG.md`](CHANGELOG.md)); that is the default now. This version does not serve the 10.25" cluster.
 
@@ -310,6 +312,8 @@ Inhabern. Dies ist ein unabhängiges Gemeinschaftsprojekt.
 | Cover art in the cluster (experiment) | beta.31 | while CarPlay plays, the source is reported to the cluster as USB; the stock use case for cover art gets the picture file of the CarPlay program (`CoverBridge.java`) | no, outcome open |
 
 **Both clusters in one package (from beta.36):** the mod recognises by itself whether the car has the 12.3 inch cluster (AID 1) or the 10.25 inch cluster (AID 2) and picks the fitting map window. Checked on a computer only.
+
+**First report from a car on beta.38 (2026-12-30):** in a Passat B8 GTE (radio `3Q0 035 864 C`, P0879D, 12.3 inch cluster `3G0 920 795 B`) beta.38 with the start path `kette` shows the Apple Maps map **and for the first time the factory arrows, the remaining distance and the arrival time** in the cluster. The tester built the package himself from this source. Report by @Hates1209 in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8215551635); logs, photos and the long-run test are still to come, until then this is a report and not a measurement of ours. His earlier own build (beta.34 with parts of the fork) had tripped the boot protection after several unconfirmed starts; uninstalling worked cleanly afterwards.
 
 **beta.37 and beta.38 (2026-12-28):** without an own choice the 12.3 inch cluster gets 20 pictures/s, the 10.25 inch cluster 12 through the factory encoder and 15 with "Picture directly". The menu writes the view only, never a picture size; that always comes from the recognised cluster. The direct way is used only when the phone's stream has exactly the size of the cluster window, otherwise the decoder takes that connection. Checked on a computer only.
 
