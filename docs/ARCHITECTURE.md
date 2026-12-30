@@ -1,87 +1,6 @@
-# Architektur
-
-**Deutsch zuerst – die englische Fassung steht darunter: [English version below](#architecture).**
-
-Die Beta ergänzt die Originalsoftware des Ziels (`MST2_EU_VW_P0879D`) um zwei unabhängige CarPlay-Wege.
-
-## Routenführung
-
-```text
-Sender (Startanfrage 0x5200, im CarPlay-Prozess) -> iPhone
-iPhone-RGI-Nachrichten (0x5201, 0x5202, 0x5204)
-  -> originaler mm-ipod-Transport (Protokoll /dev/shmem/iap2.log)
-  -> begrenzter RGI-Dekoder mit Sitzungsspeicher (Relais in mm-ipod, mit Haltezeiten)
-  -> gemeinsame Zustandsdatei (/dev/shmem/mst2-eu-rgi.state)
-  -> spät geladenes HMI-Bündel (ArrowChain -> Snapshot/Maneuver -> Publisher im ASL-Thread)
-  -> originale ASLNavBAPAPI- und ClusterServices-Schnittstellen
-  -> Führung im Virtual Cockpit
-```
-
-Die iAP2-Vorladebibliothek meldet nur die Nachrichtengruppe `0x52` an, nachdem sie bestätigt hat, dass die exakten
-Tabellen des Ziels unverändert sind. Unbekannte Nachrichten bleiben beim Original. Fehlerhafte Eingaben ändern den
-Zustand nicht, ohne den originalen Verteiler zu ersetzen. **Stille des iPhones versteckt nur** (nach 45 s; die Route und ihr
-Zwischenspeicher bleiben und kommen mit der nächsten Meldung wieder), sie löscht nie; gelöscht wird bei einer neuen Sitzung, nach 30 s Zustand 0
-oder bei einer erkennbar neuen Route. Ab beta.25 hat der Pfeilteil des HMI-Bündels einen eigenen Fang (fünf Fehler in 60 s schalten nur ihn ab),
-einen Schalter in `/dev/shmem/mst2-eu-feat-arrows` und schreibt nur Zahlen in zwei Spuren. Der Bildweg und der Boot-Schutz sind davon nicht berührt.
-Einzelheiten, Zeiten, Zähler und der Fahrtest: [`PFEILE.md`](PFEILE.md); Schalter: [`SCHALTER.md`](SCHALTER.md).
-
-## Zweite Kartenansicht als Video
-
-```text
-iPhone-AirPlay-Stream 111
-  -> auf das Ziel fest abgestimmte libAirPlay-Hooks
-  -> fortlaufendes AES-CTR und Screen-Paket-Parser
-  -> AVCC-zu-Annex-B-Umwandlung und IDR-Sperre
-  -> Speicherplatz für das neueste Bild im gemeinsamen Speicher
-  -> MPEG-TS-Arbeiter im NavigationServer
-  -> /dev/transport_server/spawn/isoTX
-  -> MOST GfxStreamSink
-  -> Karte im Virtual Cockpit
-```
-
-Der Empfänger meldet ein Zusatzdisplay mit 1010×376 Pixeln (244×91 mm, aus dem Original übernommen; das Kombi des Ziels ist ein AID 1 mit 12,3 Zoll und 1440×540 Pixeln – Passung am Fahrzeug nicht geprüft, siehe README). Der Transport nutzt H.264 mit PID `0x11`, PMT-PID `0x1000`,
-aus der Quelle abgeleitete PTS, PCR und Schreibvorgänge zu je 64 Paketen (**Profil U**, bis beta.14). **Seit beta.15** ist die Voreinstellung das **Profil W**: ein getakteter Strom mit konstanter Rate (Block zu 34 Paketen alle 13 ms, eigene Takt-PID `0x1000`, PMT-PID `0x10`, Video-PID `0x11`, PAT/PMT im ersten Block, PTS/DTS aus der Ankunft; `native/video/src/dcc_tsf.c`), das der Arbeitsfaden im Videoteil (`src/video_gate.c`) nach der Uhr des Radios schreibt; die Zahlen lassen sich mit `mst2-eu-ts.conf` ändern ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)). Die Ausgabe des originalen NavigationServers
-wird erst unterdrückt, wenn der erste vollständige eigene Block gelungen ist. Bei Stopp, Fehler, fehlendem IDR oder
-veraltetem Strom geht die Zuständigkeit sofort an den Werkspfad zurück.
-
-**Seit beta.13** schreibt derselbe Videoteil (nur lesend, auch wenn er die Werksdaten nicht unterdrückt) die Struktur des Werksstroms mit
-(`src/factory_capture.c`, Datei `/dev/shmem/mst2-eu-factory-ts.log`); die eigene PID-Wahl, der Takt und die Blockgröße werden an diesen Mitschnitt angepasst (beta.15; `tools/diagnose.cjs` leitet die Zahlen daraus ab).
-Siehe [`MITSCHNITT.md`](MITSCHNITT.md). **Seit beta.15** zählt jeder Teil seine Schritte (`include/dcc_stage.h`, Java: `Stage.java`; [`DIAGNOSE.md`](DIAGNOSE.md)).
-
-### Telefonbild über den Werks-Encoder (ab beta.28)
-
-Statt den Strom des Telefons durchzureichen, entpackt der Videoteil (`NavigationServer`) das Telefonbild mit einem H.264-Decoder auf der CPU (`feed/`, FFmpeg, nur Decoder, nicht im Repository), schneidet es mittig auf 800×480 zu und schreibt es als NV12 in den **Eingabepuffer des Werks-Encoders** (Einsprung in `VE_Encode`, geprüft an den ersten acht Befehlswörtern; `src/ve_feed.c`). Encoder, Takt und Transportstrom bleiben die des Werks. Ist kein frisches Telefonbild da (älter als 2 s), der Puffer unpassend oder der Einsprung nicht gesetzt, bleibt die Werkskarte unberührt. Eine Phasensteuerung nach Telefon-Anschlüssen (`dcc_phase.h`) wechselt zum Vergleich zwischen Werks-Encoder und bisherigem Träger-Weg. Gemessen: Puffer 576 000 Byte, Zeilenlänge 800.
-
-## Zielsperre
-
-Der Paketbauer prüft die Originalfirmware und jede geänderte Komponente gegen die Zielbeschreibung in `targets/`
-(zum Beispiel `MST2_EU_VW_P0879D.json`). Zur Laufzeit prüfen die Hooks Bibliotheksadressen und Funktionsanfänge, bevor
-sie Prozessspeicher ändern. Eine Abweichung ist ein harter Stopp. Der Installer prüft die Dateien auf dem Gerät anhand
-der Werte aus `stage.conf`, die aus derselben Zielbeschreibung erzeugt wird.
-
-## Selbstschutz
-
-Seit beta.11 schreiben die Teile Absturzmarken und beachten den Kill-Switch (`dcc_guard.h`). **Seit beta.14** kommen dazu (`dcc_boot.h`, Java: `Guard.java`): die Prüfung, ob der Prozess der eigene ist
-(zuerst), und ein Journal auf `/persistence`, das Starts ohne Bestätigung zählt und nach zu vielen alle Teile abschaltet. Reihenfolge in jedem Teil: eigener Prozess → Kill-Switch → Aus-Marke → Boot-Entscheidung →
-Absturzmarken. Die Entscheidung trifft der erste Teil im Start (Sperrdatei im RAM); die anderen lesen sie. Ausführlich mit Grenzen: [`SCHUTZ.md`](SCHUTZ.md).
-
-**Seit beta.18** kommt für die CarPlay-Haken eine **Stufenleiter** dazu (`dcc_ap.h`): das Werks-CarPlay geht immer zuerst. Jede Verbindung des Telefons ist ein Versuch; Stufe 0 beobachtet nur, höhere Stufen ändern die Antworten (Schema A, Sender, Karten-Optionen) und werden erst nach einer guten Verbindung (mindestens 15 s) für die **nächste** zugeschaltet; zwei Fehlversuche nehmen die Stufe zurück (0 → aus). Journal (`/persistence/mst2-eu-ap.dat`) und Protokoll (`/persistence/mst2-eu-ap.log`) liegen im dauerhaften Speicher; ohne brauchbares Journal werden die Haken gar nicht eingebaut. Ausführlich: [`SCHUTZ.md`](SCHUTZ.md).
-
-## Geänderte Dateien
-
-Der Installer sichert und ersetzt:
-
-- `/extbin/apps/cfg/iap2.cfg`
-- `/extbin/apps/hmi/HMI/runHMI.sh` (nur eine Zeile im Boot-Klassenpfad; vorgefertigt und seit beta.12 CRC-neutral, d. h. gleiche Länge und CRC32 wie das Original; eine bekannte Community-Variante bleibt erhalten)
-- `/extbin/apps/hmi/HMI/config/bundles.properties`
-- `/etc/procman_core.cfg` (vorgefertigt, seit beta.12 ebenfalls mit Länge und CRC32 des Originals)
-
-Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Seit beta.14 kommt das Journal `/persistence/mst2-eu-boot.dat` hinzu (15 Byte; ein altes Journal entfernt der Installer, das aktuelle der Deinstaller), seit beta.18 das Stufen-Journal `/persistence/mst2-eu-ap.dat` (19 Byte, ebenso) und das Protokoll `/persistence/mst2-eu-ap.log` (der Deinstaller entfernt es). Der Deinstaller stellt die vier Originale wieder her
-und entfernt die Nutzlast.
-
----
-
 # Architecture
+
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
 The beta adds two independent CarPlay paths to the stock software of the target (`MST2_EU_VW_P0879D`).
 
@@ -160,3 +79,86 @@ The installer backs up and replaces:
 
 Payloads are installed under `/extbin/apps/mst2-eu-carplay-maps`. Since beta.14 there is also the journal `/persistence/mst2-eu-boot.dat` (15 bytes; the installer removes an old one, the uninstaller removes the current one), since beta.18 the level journal `/persistence/mst2-eu-ap.dat` (19 bytes, likewise) and the log `/persistence/mst2-eu-ap.log` (the uninstaller removes it). The
 uninstaller restores the four originals and removes the payload.
+
+---
+
+<a id="deutsch"></a>
+
+# Architektur
+
+Die Beta ergänzt die Originalsoftware des Ziels (`MST2_EU_VW_P0879D`) um zwei unabhängige CarPlay-Wege.
+
+## Routenführung
+
+```text
+Sender (Startanfrage 0x5200, im CarPlay-Prozess) -> iPhone
+iPhone-RGI-Nachrichten (0x5201, 0x5202, 0x5204)
+  -> originaler mm-ipod-Transport (Protokoll /dev/shmem/iap2.log)
+  -> begrenzter RGI-Dekoder mit Sitzungsspeicher (Relais in mm-ipod, mit Haltezeiten)
+  -> gemeinsame Zustandsdatei (/dev/shmem/mst2-eu-rgi.state)
+  -> spät geladenes HMI-Bündel (ArrowChain -> Snapshot/Maneuver -> Publisher im ASL-Thread)
+  -> originale ASLNavBAPAPI- und ClusterServices-Schnittstellen
+  -> Führung im Virtual Cockpit
+```
+
+Die iAP2-Vorladebibliothek meldet nur die Nachrichtengruppe `0x52` an, nachdem sie bestätigt hat, dass die exakten
+Tabellen des Ziels unverändert sind. Unbekannte Nachrichten bleiben beim Original. Fehlerhafte Eingaben ändern den
+Zustand nicht, ohne den originalen Verteiler zu ersetzen. **Stille des iPhones versteckt nur** (nach 45 s; die Route und ihr
+Zwischenspeicher bleiben und kommen mit der nächsten Meldung wieder), sie löscht nie; gelöscht wird bei einer neuen Sitzung, nach 30 s Zustand 0
+oder bei einer erkennbar neuen Route. Ab beta.25 hat der Pfeilteil des HMI-Bündels einen eigenen Fang (fünf Fehler in 60 s schalten nur ihn ab),
+einen Schalter in `/dev/shmem/mst2-eu-feat-arrows` und schreibt nur Zahlen in zwei Spuren. Der Bildweg und der Boot-Schutz sind davon nicht berührt.
+Einzelheiten, Zeiten, Zähler und der Fahrtest: [`PFEILE.md`](PFEILE.md); Schalter: [`SCHALTER.md`](SCHALTER.md).
+
+## Zweite Kartenansicht als Video
+
+```text
+iPhone-AirPlay-Stream 111
+  -> auf das Ziel fest abgestimmte libAirPlay-Hooks
+  -> fortlaufendes AES-CTR und Screen-Paket-Parser
+  -> AVCC-zu-Annex-B-Umwandlung und IDR-Sperre
+  -> Speicherplatz für das neueste Bild im gemeinsamen Speicher
+  -> MPEG-TS-Arbeiter im NavigationServer
+  -> /dev/transport_server/spawn/isoTX
+  -> MOST GfxStreamSink
+  -> Karte im Virtual Cockpit
+```
+
+Der Empfänger meldet ein Zusatzdisplay mit 1010×376 Pixeln (244×91 mm, aus dem Original übernommen; das Kombi des Ziels ist ein AID 1 mit 12,3 Zoll und 1440×540 Pixeln – Passung am Fahrzeug nicht geprüft, siehe README). Der Transport nutzt H.264 mit PID `0x11`, PMT-PID `0x1000`,
+aus der Quelle abgeleitete PTS, PCR und Schreibvorgänge zu je 64 Paketen (**Profil U**, bis beta.14). **Seit beta.15** ist die Voreinstellung das **Profil W**: ein getakteter Strom mit konstanter Rate (Block zu 34 Paketen alle 13 ms, eigene Takt-PID `0x1000`, PMT-PID `0x10`, Video-PID `0x11`, PAT/PMT im ersten Block, PTS/DTS aus der Ankunft; `native/video/src/dcc_tsf.c`), das der Arbeitsfaden im Videoteil (`src/video_gate.c`) nach der Uhr des Radios schreibt; die Zahlen lassen sich mit `mst2-eu-ts.conf` ändern ([`VIDEOPROFIL.md`](VIDEOPROFIL.md)). Die Ausgabe des originalen NavigationServers
+wird erst unterdrückt, wenn der erste vollständige eigene Block gelungen ist. Bei Stopp, Fehler, fehlendem IDR oder
+veraltetem Strom geht die Zuständigkeit sofort an den Werkspfad zurück.
+
+**Seit beta.13** schreibt derselbe Videoteil (nur lesend, auch wenn er die Werksdaten nicht unterdrückt) die Struktur des Werksstroms mit
+(`src/factory_capture.c`, Datei `/dev/shmem/mst2-eu-factory-ts.log`); die eigene PID-Wahl, der Takt und die Blockgröße werden an diesen Mitschnitt angepasst (beta.15; `tools/diagnose.cjs` leitet die Zahlen daraus ab).
+Siehe [`MITSCHNITT.md`](MITSCHNITT.md). **Seit beta.15** zählt jeder Teil seine Schritte (`include/dcc_stage.h`, Java: `Stage.java`; [`DIAGNOSE.md`](DIAGNOSE.md)).
+
+### Telefonbild über den Werks-Encoder (ab beta.28)
+
+Statt den Strom des Telefons durchzureichen, entpackt der Videoteil (`NavigationServer`) das Telefonbild mit einem H.264-Decoder auf der CPU (`feed/`, FFmpeg, nur Decoder, nicht im Repository), schneidet es mittig auf 800×480 zu und schreibt es als NV12 in den **Eingabepuffer des Werks-Encoders** (Einsprung in `VE_Encode`, geprüft an den ersten acht Befehlswörtern; `src/ve_feed.c`). Encoder, Takt und Transportstrom bleiben die des Werks. Ist kein frisches Telefonbild da (älter als 2 s), der Puffer unpassend oder der Einsprung nicht gesetzt, bleibt die Werkskarte unberührt. Eine Phasensteuerung nach Telefon-Anschlüssen (`dcc_phase.h`) wechselt zum Vergleich zwischen Werks-Encoder und bisherigem Träger-Weg. Gemessen: Puffer 576 000 Byte, Zeilenlänge 800.
+
+## Zielsperre
+
+Der Paketbauer prüft die Originalfirmware und jede geänderte Komponente gegen die Zielbeschreibung in `targets/`
+(zum Beispiel `MST2_EU_VW_P0879D.json`). Zur Laufzeit prüfen die Hooks Bibliotheksadressen und Funktionsanfänge, bevor
+sie Prozessspeicher ändern. Eine Abweichung ist ein harter Stopp. Der Installer prüft die Dateien auf dem Gerät anhand
+der Werte aus `stage.conf`, die aus derselben Zielbeschreibung erzeugt wird.
+
+## Selbstschutz
+
+Seit beta.11 schreiben die Teile Absturzmarken und beachten den Kill-Switch (`dcc_guard.h`). **Seit beta.14** kommen dazu (`dcc_boot.h`, Java: `Guard.java`): die Prüfung, ob der Prozess der eigene ist
+(zuerst), und ein Journal auf `/persistence`, das Starts ohne Bestätigung zählt und nach zu vielen alle Teile abschaltet. Reihenfolge in jedem Teil: eigener Prozess → Kill-Switch → Aus-Marke → Boot-Entscheidung →
+Absturzmarken. Die Entscheidung trifft der erste Teil im Start (Sperrdatei im RAM); die anderen lesen sie. Ausführlich mit Grenzen: [`SCHUTZ.md`](SCHUTZ.md).
+
+**Seit beta.18** kommt für die CarPlay-Haken eine **Stufenleiter** dazu (`dcc_ap.h`): das Werks-CarPlay geht immer zuerst. Jede Verbindung des Telefons ist ein Versuch; Stufe 0 beobachtet nur, höhere Stufen ändern die Antworten (Schema A, Sender, Karten-Optionen) und werden erst nach einer guten Verbindung (mindestens 15 s) für die **nächste** zugeschaltet; zwei Fehlversuche nehmen die Stufe zurück (0 → aus). Journal (`/persistence/mst2-eu-ap.dat`) und Protokoll (`/persistence/mst2-eu-ap.log`) liegen im dauerhaften Speicher; ohne brauchbares Journal werden die Haken gar nicht eingebaut. Ausführlich: [`SCHUTZ.md`](SCHUTZ.md).
+
+## Geänderte Dateien
+
+Der Installer sichert und ersetzt:
+
+- `/extbin/apps/cfg/iap2.cfg`
+- `/extbin/apps/hmi/HMI/runHMI.sh` (nur eine Zeile im Boot-Klassenpfad; vorgefertigt und seit beta.12 CRC-neutral, d. h. gleiche Länge und CRC32 wie das Original; eine bekannte Community-Variante bleibt erhalten)
+- `/extbin/apps/hmi/HMI/config/bundles.properties`
+- `/etc/procman_core.cfg` (vorgefertigt, seit beta.12 ebenfalls mit Länge und CRC32 des Originals)
+
+Die Nutzlast liegt unter `/extbin/apps/mst2-eu-carplay-maps`. Seit beta.14 kommt das Journal `/persistence/mst2-eu-boot.dat` hinzu (15 Byte; ein altes Journal entfernt der Installer, das aktuelle der Deinstaller), seit beta.18 das Stufen-Journal `/persistence/mst2-eu-ap.dat` (19 Byte, ebenso) und das Protokoll `/persistence/mst2-eu-ap.log` (der Deinstaller entfernt es). Der Deinstaller stellt die vier Originale wieder her
+und entfernt die Nutzlast.

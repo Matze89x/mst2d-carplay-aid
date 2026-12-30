@@ -1,3 +1,185 @@
+# Wireless CarPlay (Wi-Fi) – state of the planning
+
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
+
+**As of 2026-12-30. This is a plan, not a component.** Nothing of it is in the package, and nothing of it has run on a radio. We do intend to take on wireless CarPlay for the Delphi radio `MST2_EU_VW_P0879D`, but only once the map picture and the arrows over the cable run stably in cars. Until then this page collects what we know, what is missing and the order we will go in.
+
+If you can contribute (see "Where help is most useful"), please open an issue.
+
+## In short
+
+- For the Delphi radio we found **no finished wireless CarPlay** on GitHub.
+- It exists on other radios: over the radio's own Wi-Fi and Bluetooth, without an extra device. That shows the way works in principle, also on 2.4 GHz.
+- Our firmware brings more than expected: Wi-Fi hotspot, Wi-Fi menu, the network services, and in the iPhone driver even the messages for wireless CarPlay.
+- **Not every radio has Wi-Fi.** The radio module exists with and without Wi-Fi; as a rule of thumb the radio with factory navigation (Discover Media) has it, the one without (Composition Media) does not. How to tell is described under "Does my radio have Wi-Fi?".
+- The core question is **Bluetooth**: for wireless CarPlay the iPhone first signs in at the radio over a serial Bluetooth connection. **There is now a possible way for that** (new on 2026-12-30): a project for the Technisat sister radio uses exactly such a serial channel through its own commands to the radio module, and our Delphi driver uses the same numbers for the factory messages. A community report says it works on a Delphi radio with a different revision of the module software; for the revision in our package it is not proven yet. See "The serial Bluetooth channel".
+
+## What exists on GitHub
+
+Search of 2026-12-29 in repositories, issues and code. What is said about other projects comes from their own descriptions; we have tried none of them.
+
+| Project | What it does | For which radio | Licence | Meaning for us |
+|---|---|---|---|---|
+| [`kkrvch/mib-std2-wirelessbridge`](https://github.com/kkrvch/mib-std2-wirelessbridge) | wireless Android Auto over the radio's hotspot and Bluetooth | MIB2 Standard by Technisat/Preh (firmware ending in `T`) | MIT | No CarPlay, and Delphi is out of scope there according to the author (issue 15). Still the most important project for us: it shows how to make the radio module provide a serial Bluetooth channel with a service identifier of one's own (see "The serial Bluetooth channel"). |
+| [`luka-dev/mib2q-carplay-rgi`](https://github.com/luka-dev/mib2q-carplay-rgi) | wireless CarPlay over the radio's Bluetooth and Wi-Fi (since release `MHI2Q-2026-12-06`), cluster map over Wi-Fi | Harman MHI2Q (Audi) | see there | Shows the complete flow. The factory Wi-Fi driver is replaced by an adapted one there; that concerns a different Wi-Fi chip than ours. |
+| [`emotional-lau/Audi-MHI2-Wireless-CarPlay`](https://github.com/emotional-lau/Audi-MHI2-Wireless-CarPlay) | wireless CarPlay over the radio's hotspot | Harman MHI2 (Audi) | GPL-3.0 | Well described flow (wiki): sign-in over Bluetooth, handing over the Wi-Fi data, finding each other in the network, the existing CarPlay program. |
+| [`chefranov/mhi2-au37x-carplay`](https://github.com/chefranov/mhi2-au37x-carplay) | wireless CarPlay (beta) and cluster map | Harman MHI2 (Audi A3, Q2) | see there | Works in the hotspot's 2.4 GHz band according to its description. |
+| [`omonob/VW-MHI2-Wireless-Carplay-Maps`](https://github.com/omonob/VW-MHI2-Wireless-Carplay-Maps) | wireless CarPlay and cluster map | Harman MHI2 (VW, Škoda) | GPL-3.0 | As above. |
+| [`zakklmv/wireless-carplay-altscreen-dongles`](https://github.com/zakklmv/wireless-carplay-altscreen-dongles) | modified firmware for wireless adapters so that cluster map and arrows arrive through the adapter | single adapter models, not the radio | GPL-3.0 | A way without touching the radio. According to its description flashing can leave the adapter unusable. |
+
+For the Delphi radio itself there is one report, [issue 4 of `costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC`](https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC/issues/4): it works by cable, not through an unmodified wireless adapter; with modified adapter firmware it works there with lag, according to the author.
+
+## What wireless CarPlay needs
+
+1. **Sign-in over Bluetooth.** The iPhone and the radio exchange the iPhone control messages (iAP2) over a serial Bluetooth connection. The radio proves its identity with its Apple chip, as with the cable.
+2. **A common Wi-Fi.** Over that connection the radio tells the iPhone the name, password and channel of its hotspot; the iPhone joins.
+3. **Finding each other.** Radio and iPhone find each other through the name service of the local network (Bonjour).
+4. **CarPlay over Wi-Fi.** The radio's CarPlay program then runs over the Wi-Fi interface instead of the network link of the USB cable. The radio's firewall has to allow that.
+
+## What the firmware P0879D brings
+
+All read from the files of the firmware, none of it tried on a radio.
+
+| Part | Where | Finding |
+|---|---|---|
+| Wi-Fi as hotspot and as client | `bin/PhoneServer` | present: start and stop the hotspot, WPA2, remembered networks |
+| Wi-Fi menu | `MIBHMI.jar` (`ConnectivityWlan…`, `DSIWLAN`) | present; the test radio shows the menu entry, and Wi-Fi has been in use there |
+| Frequency band | engineering screen `GEM/Wifi.esd` | channels 1 to 13, 802.11 b/g/n: 2.4 GHz only |
+| Network interfaces and firewall | start scripts in `STDF.bin` | `wlan0` and `wlan1`, with their own filter rules |
+| Name service, address assignment | `usr/bin/mdnsd`, `dhcpd`, `lib/libdns_sd.so` | present |
+| iPhone driver | `lib/ipod-drvr-iap2.so` | knows the messages for wireless CarPlay: `RequestAccessoryWiFiConfigurationInformation`, `AccessoryWiFiConfigurationInformation`, `DeviceWirelessCarPlayStatus`, also `BluetoothTransportComponent` and `WiFiTransportComponent`; but it also contains the texts "Wifi Feature not supported" and "Doesn't support WIFI" |
+| Apple chip | `lib/ipod-acp-i2c.so` | present (needed for CarPlay by cable) |
+| CarPlay library | `lib/libAirPlay.so` | knows Wi-Fi interfaces (`IsWiFiNetworkInterface`) |
+| Measuring program | `bin/iperf` | present; the throughput of the hotspot could be measured with it |
+
+## Does my radio have Wi-Fi? How to tell
+
+The radio module exists in two versions: **UGZZF-1 with Bluetooth and Wi-Fi** and **UGZZF-2 with Bluetooth only**. Without the Wi-Fi version, wireless CarPlay through the radio itself is not possible. The part number of the radio alone does not tell: under `3Q0 035 864 C` we have seen two different hardware versions (851 on our Delphi radio, H41 on the type label of another unit).
+
+| Where to look | With Wi-Fi | Without Wi-Fi | How certain |
+|---|---|---|---|
+| Equipment | Discover Media (with factory navigation, "STD2 Nav"; variant 17268 in our firmware package) | Composition Media (without factory navigation, "STD2 Plus"; variant 17263) | Rule of thumb. Confirmed on our navigation radio; for a radio without navigation (variant 17263) there is a community report: Bluetooth only. |
+| On the radio itself | In the Wi-Fi menu the hotspot can be switched on, and the phone sees the car's network | Report from a Technisat unit: the Wi-Fi menu became active only after the module was replaced | The sure way without tools. The menu entry alone proves nothing. |
+| Type label of the radio | The line "contains FCC ID: CWTUGZZF1" and, next to "MAC" and "MAC (BT)", a third address "MAC (HS)" (hotspot) | not seen by us | Seen on one type label (navigation unit `3Q0 035 864 C`, HW H41). The radio has to be taken out for that. |
+| Diagnosis, address 5F | Component `MU-S-N-ER`, subsystem `ABT_Std-2_Nav` (as on our radio) | – | Shows the navigation variant, not the module itself. |
+| Inside the radio | File `/persistence/phone/ALPS_PartNo`: `PhoneServer` stores the part number of the module there | Report: identifier `0x2A2C` on a radio without Wi-Fi | We have not read the value of our radio yet; which identifier belongs to which version is open. |
+
+- **Wi-Fi also has to be coded.** `PhoneServer` checks coding and adaptation ("WiFi disabled via bytecoding …", "enabled in BC …, Enabled in AC …"). So a radio with the Wi-Fi module can still have its Wi-Fi switched off.
+- **Replacing the module: reported by others, not verified by us.** A [post on drive2.ru](https://www.drive2.ru/l/590925653474332214/) describes the swap on a Technisat unit (UGZZF-2 01A against UGZZF-1 A1A): the module is plugged in there, and Wi-Fi worked afterwards. A second community report names the same step on an Audi MST2 (UGZZF-2 02A against UGZZF-1 02A). According to the post the software in the module has to match the software of the radio; our `PhoneServer` contains the text "BT switch ON not allowed due to ALPS firmware version mismatch" for that. We have not tried it and do not recommend it: hands-free, phone book and music depend on the same module.
+
+## The Wi-Fi and Bluetooth module
+
+- The radio has a **radio module by ALPS (UGZZF series)**, depending on the version with Bluetooth and Wi-Fi or with Bluetooth only (see above). The driver is `devnp-ugzzf-dra74x.so` ("Network Driver For UGZZF module"), the processor a TI DRA74x.
+- The module runs Bluetooth and Wi-Fi **with its own software**. The radio only exchanges messages with it; the driver in the radio is the line to it (SDIO), not the radio software.
+- `PhoneServer` contains the text "WLAN: 0x%X chip found - assuming 102A compatible". So there is more than one revision of the module.
+- **A different, better chip is not a realistic way:** Bluetooth and Wi-Fi in one part, vendor-specific messages. A foreign chip would need a new driver and a new Bluetooth part for hands-free, phone book and music. Swapping in the Wi-Fi version of the same module is a different matter (see above).
+- **Not the same in every radio:** the Harman units of the projects above have a different Wi-Fi chip with its driver in the radio. What was improved in the driver there can therefore not be taken over.
+- In the start script the line to the module runs at a 24 MHz clock; the driver names 50 MHz as its default. Whether that limits the throughput has not been measured.
+
+## The serial Bluetooth channel: a possible way
+
+New on 2026-12-30. Read, not tried.
+
+**What the Technisat project does.** [`kkrvch/mib-std2-wirelessbridge`](https://github.com/kkrvch/mib-std2-wirelessbridge) (MIT, read at `6fbdbb8`) brings wireless Android Auto to the MIB2 Standard by Technisat/Preh. According to its source it hooks into the radio's program that talks to the radio module and sends the module commands of its own:
+
+| Number | Purpose according to the project's source |
+|---|---|
+| `0x6205` | set the service identifier (UUID) of the serial service for one slot; answered with a status. To restore, the project sets the factory identifier `0x1101`. |
+| `0x6200` | send data over the serial channel |
+| `0x6300` | receive data from the serial channel |
+| `0x6302` | flow control |
+
+It also evaluates messages that it describes as factory messages: `0x0401` (Bluetooth ready) as the starting point, `0x0402` (authorise), `0x0407` (connected), `0x0409` (disconnected) and `0x0309` (disconnect), each with a slot number ("instance"). The flow after that is the one wireless CarPlay needs as well: connection over Bluetooth, the Wi-Fi data of the factory hotspot sent to the phone over the serial channel, the phone joins the hotspot, the session runs over Wi-Fi. The cable keeps priority there; name and password of the hotspot are only read.
+
+**What we checked in our firmware.**
+
+- The Delphi driver `lib/devnp-ugzzf-dra74x.so` contains a table of number and name. It holds exactly these numbers with a matching meaning: `0x0401` `BT_APPL_APP_INIT`, `0x0402` `BT_APPL_AUTHORISE`, `0x0407` `BT_APPL_DEVICE_CONNECT`, `0x0409` and `0x0309` `BT_APPL_DEVICE_DISCONNECT`. The data channels there follow the same pattern as the project's commands: `0x7001` send and `0x7101` receive for DUN, `0x9001` and `0x9101` for PAN. So both radios speak the same language with the module.
+- Commands with `0x62…` or `0x63…` are **not** in our driver's table. The driver names only what the factory software uses.
+- The module's software is part of the firmware package (`ALPS_BT`, the same file for all three variants 17268, 17263 and 17262). Its text contains a serial service with **two slots**: "SPP Server 1" and "SPP Server 2", and settings kept twice (`spp_instance_select`, `spp_instance_select1`).
+- The Technisat project does not name the maker of the module. That Technisat units have a UGZZF module too comes from the post about the module swap linked above.
+
+**Report from the community (2026-12-30, not verified by us).** On a Delphi radio with the Wi-Fi module UGZZF-1 and the module software revision "D409" the module accepts the command `0x6205`, it has two serial slots, and the second serial channel was opened on real hardware. Hints from there:
+
+- Pay attention to the order at switch-on (`0x030F`, `BT_APPL_SERVICE_CONFIG` in our driver).
+- Read the mask of the enabled serial slots with `0x0201` (`BT_APPL_READ_CONFIGURATION`); it should be `0x03`.
+- Set the service identifier first, then request the connection: `0x0307` requests, `0x0407` confirms.
+- For sending also mind `0x6301` (transmission complete) and `0x6302` (flow control).
+- Timing matters, especially while Bluetooth starts.
+
+Thanks to @selfdestr0yer for this contribution.
+
+**Which module software does my radio have?** Our firmware package P0879D ships the file `20170328_UGZZF_X1A1A_C300.mot` for the module (version 2300 in the package list, bootloader 1211). The revision "D409" occurs nowhere in our package; so it belongs to a different software level. At start `PhoneServer` asks the module for part number and version ("ALPS PartNo=… AppVer=…") and does not switch Bluetooth on if the version does not fit. On the radio the revision can be read: in that message in the `PhoneServer` log, in `/persistence/ver/ALPS_BT` (the update writes its version note there) and in `/persistence/phone/ALPS_PartNo`. Which revision runs in our test radio has not been read yet.
+
+**What is not proven.**
+
+- Whether the module with revision C300 from our package accepts the commands `0x6200`, `0x6205`, `0x6300`, `0x6301` and `0x6302` the way revision D409 does according to the report. A search for the numbers in the module software gave nothing usable (only chance hits in program code and text); that proves neither one nor the other.
+- Where our `PhoneServer` sends commands to the module and receives messages. The library the Technisat project hooks into does not exist in that form on Delphi; we have to find the place ourselves.
+- Whether the iPhone accepts the serial service with the identifier for iPhone accessories the way an Android phone accepts its own.
+
+## How the factory software handles two phones – and our rule for building
+
+Read from the texts of `bin/PhoneServer`:
+
+- The radio keeps a **main phone** ("prio") and a **second phone** ("associate") and can swap the roles.
+- Each phone gets a slot of its own in the module (`CON_GetFreeHFPInstance`, status `hfp1` and `hfp2`), and the services are switched on per slot ("enabling ALPS services … instance …").
+- Whether a radio handles a second phone depends on the coding (`PS_DiagPers_isSupport2ndPhone`). Whether one phone may displace another is decided by the factory software (`CON_IsReplaceAllowed`).
+
+Our rule for building follows from that:
+
+- **No side path around the factory software.** The iPhone is handled like a factory phone: pairing, role and slot come from the factory software, the hotspot is the factory one.
+- **Detect at start instead of hard-wiring:** Wi-Fi module present, Wi-Fi coded, second phone coded, revision of the module software. If something does not fit, the radio stays as from the factory.
+- For the iPhone part the place is already provided: `mm-ipod` loads its connection as a library of its own (`ipod-transport-<name>.so`; only the two for USB are shipped), and `cfg/iap2.cfg` has a `[bluetooth]` section that today only reports the Bluetooth status.
+
+## What is missing or open
+
+1. **Serial Bluetooth connection for the iPhone (the core question).**
+   - The driver names 66 Bluetooth message names of the module (`BT_APPL_…`). Among them, data channels exist only for dial-up networking (DUN) and the Bluetooth network (PAN).
+   - `PhoneServer` names these services of the module: A2DP, AVRCP, HFP, PBAP, SyncML, MAP, OPP, BIP, PAN and a serial service (SPP) that is assigned to the phone book and the messages there.
+   - In no program of the firmware did we find a hint of a serial Bluetooth connection to the iPhone (no RFCOMM, no service identifier of Apple). The name `BluetoothiAP2Link` occurs in the CarPlay program and in the iPhone driver, but only in a list of Bluetooth profile names. For the iPhone driver only the USB connections are shipped (`ipod-transport-usbdevice.so`, `ipod-transport-usbhost.so`).
+   - Open: does the module of our radio accept the commands with which the Technisat project sets the service identifier and passes data on (see "The serial Bluetooth channel")? Without that, the way through the radio itself is closed.
+2. **Throughput.** A 2.4 GHz hotspot that shares its antenna with Bluetooth has to carry the main picture and the cluster picture at the same time. Nothing has been measured.
+3. **Finding each other.** The service name under which an iPhone offers wireless CarPlay in the network (`_carplay-ctrl`) was found in no program of the firmware.
+4. **Firewall and interface.** For CarPlay the radio today starts a network part of its own (`/dev/d_carplay`), separate from that of the Wi-Fi module (`/dev/d_ugzzf`).
+5. **Hands-free.** Any change to the Bluetooth part touches the program that phone calls depend on.
+
+## Plan in stages
+
+Every stage has a clear result. If a stage turns out negative, that is written down here instead of building on.
+
+| Stage | Content | Result we need |
+|---|---|---|
+| 0 | Confirm the map picture, both picture ways and the arrows over the cable in cars | a stable base; nothing is built for Wi-Fi before that |
+| 1 | Measure without changing anything: throughput of the hotspot, channel, behaviour while Bluetooth audio is playing | numbers in Mbit/s, with and without Bluetooth |
+| 2 | Clear up Bluetooth. At the desk: find the place in `PhoneServer` where commands go to the module, and trace the way of the second phone completely. On the radio: read the messages between radio and module; then, as a first probe, only the command `0x6205` with the factory identifier, and read the answer | yes or no: does the module know the command, is there a serial connection with a service identifier of its own |
+| 3 | If yes: sign-in of the iPhone over Bluetooth with the radio's Apple chip | the iPhone offers wireless CarPlay |
+| 4 | Hand over the Wi-Fi data, find the iPhone in the network, CarPlay program over Wi-Fi, firewall | main picture over Wi-Fi |
+| 5 | Cluster map and arrows over Wi-Fi, frame rate | map in the cluster without a cable |
+| 6 | Switch in the menu, uninstall, tests | can be switched off and removed without leftovers |
+
+If stage 2 turns out negative, the remaining way without a cable is a wireless adapter at the USB port; we would then check whether our cluster map arrives through an adapter with adapted firmware.
+
+## Rules for this work
+
+- CarPlay by cable stays unchanged and has priority.
+- Android Auto stays as from the factory.
+- Hands-free, phone book and music over Bluetooth must not suffer.
+- Off from the factory, can be switched off on its own, completely removable by the uninstall.
+- No foreign code without a fitting licence; knowledge from other projects is named with its source.
+- The factory paths are rebuilt, not bypassed: the iPhone is handled like a factory phone.
+- Every MST2 with Wi-Fi is to be considered: detect at start what the radio can do; otherwise everything stays as from the factory.
+
+## Where help is most useful
+
+- Anyone who knows the interface of the ALPS module (UGZZF) or has documents about it.
+- Anyone who has read the module software revision on a Delphi MST2 (C300, D409 or another) and knows whether the module accepts the commands `0x6200`, `0x6205` and `0x6300` with it.
+- Anyone who can name, for a Delphi MST2, the equipment (with or without navigation) together with the "contains FCC ID" line of the type label or the module identifier.
+- Anyone who has measured the hotspot throughput on a Delphi MST2.
+- Anyone who runs a wireless adapter with a cluster map on a Delphi MST2: which model, which firmware, how smooth.
+
+---
+
+<a id="deutsch"></a>
+
 # CarPlay ohne Kabel (WLAN) – Stand der Planung
 
 **Stand 2026-12-30. Das ist ein Plan, kein Bauteil.** Im Paket ist nichts davon enthalten, und nichts davon ist an einem Radio gelaufen. Wir wollen CarPlay ohne Kabel für das Delphi-Radio `MST2_EU_VW_P0879D` ausdrücklich angehen, aber erst, wenn Kartenbild und Pfeile über das Kabel im Auto stabil laufen. Bis dahin sammeln wir hier, was wir wissen, was fehlt und in welcher Reihenfolge wir vorgehen.
@@ -173,181 +355,3 @@ Fällt Stufe 2 negativ aus, bleibt als Weg ohne Kabel ein Funk-Adapter am USB-An
 - Wer von einem Delphi-MST2 die Ausstattung (mit oder ohne Navigation) zusammen mit der Zeile „contains FCC ID" vom Typschild oder der Modul-Kennung nennen kann.
 - Wer an einem Delphi-MST2 den Durchsatz des Hotspots gemessen hat.
 - Wer einen Funk-Adapter mit Kombi-Karte an einem Delphi-MST2 betreibt: welches Modell, welche Firmware, wie flüssig.
-
----
-
-# Wireless CarPlay (Wi-Fi) – state of the planning
-
-**As of 2026-12-30. This is a plan, not a component.** Nothing of it is in the package, and nothing of it has run on a radio. We do intend to take on wireless CarPlay for the Delphi radio `MST2_EU_VW_P0879D`, but only once the map picture and the arrows over the cable run stably in cars. Until then this page collects what we know, what is missing and the order we will go in.
-
-If you can contribute (see "Where help is most useful"), please open an issue.
-
-## In short
-
-- For the Delphi radio we found **no finished wireless CarPlay** on GitHub.
-- It exists on other radios: over the radio's own Wi-Fi and Bluetooth, without an extra device. That shows the way works in principle, also on 2.4 GHz.
-- Our firmware brings more than expected: Wi-Fi hotspot, Wi-Fi menu, the network services, and in the iPhone driver even the messages for wireless CarPlay.
-- **Not every radio has Wi-Fi.** The radio module exists with and without Wi-Fi; as a rule of thumb the radio with factory navigation (Discover Media) has it, the one without (Composition Media) does not. How to tell is described under "Does my radio have Wi-Fi?".
-- The core question is **Bluetooth**: for wireless CarPlay the iPhone first signs in at the radio over a serial Bluetooth connection. **There is now a possible way for that** (new on 2026-12-30): a project for the Technisat sister radio uses exactly such a serial channel through its own commands to the radio module, and our Delphi driver uses the same numbers for the factory messages. A community report says it works on a Delphi radio with a different revision of the module software; for the revision in our package it is not proven yet. See "The serial Bluetooth channel".
-
-## What exists on GitHub
-
-Search of 2026-12-29 in repositories, issues and code. What is said about other projects comes from their own descriptions; we have tried none of them.
-
-| Project | What it does | For which radio | Licence | Meaning for us |
-|---|---|---|---|---|
-| [`kkrvch/mib-std2-wirelessbridge`](https://github.com/kkrvch/mib-std2-wirelessbridge) | wireless Android Auto over the radio's hotspot and Bluetooth | MIB2 Standard by Technisat/Preh (firmware ending in `T`) | MIT | No CarPlay, and Delphi is out of scope there according to the author (issue 15). Still the most important project for us: it shows how to make the radio module provide a serial Bluetooth channel with a service identifier of one's own (see "The serial Bluetooth channel"). |
-| [`luka-dev/mib2q-carplay-rgi`](https://github.com/luka-dev/mib2q-carplay-rgi) | wireless CarPlay over the radio's Bluetooth and Wi-Fi (since release `MHI2Q-2026-12-06`), cluster map over Wi-Fi | Harman MHI2Q (Audi) | see there | Shows the complete flow. The factory Wi-Fi driver is replaced by an adapted one there; that concerns a different Wi-Fi chip than ours. |
-| [`emotional-lau/Audi-MHI2-Wireless-CarPlay`](https://github.com/emotional-lau/Audi-MHI2-Wireless-CarPlay) | wireless CarPlay over the radio's hotspot | Harman MHI2 (Audi) | GPL-3.0 | Well described flow (wiki): sign-in over Bluetooth, handing over the Wi-Fi data, finding each other in the network, the existing CarPlay program. |
-| [`chefranov/mhi2-au37x-carplay`](https://github.com/chefranov/mhi2-au37x-carplay) | wireless CarPlay (beta) and cluster map | Harman MHI2 (Audi A3, Q2) | see there | Works in the hotspot's 2.4 GHz band according to its description. |
-| [`omonob/VW-MHI2-Wireless-Carplay-Maps`](https://github.com/omonob/VW-MHI2-Wireless-Carplay-Maps) | wireless CarPlay and cluster map | Harman MHI2 (VW, Škoda) | GPL-3.0 | As above. |
-| [`zakklmv/wireless-carplay-altscreen-dongles`](https://github.com/zakklmv/wireless-carplay-altscreen-dongles) | modified firmware for wireless adapters so that cluster map and arrows arrive through the adapter | single adapter models, not the radio | GPL-3.0 | A way without touching the radio. According to its description flashing can leave the adapter unusable. |
-
-For the Delphi radio itself there is one report, [issue 4 of `costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC`](https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC/issues/4): it works by cable, not through an unmodified wireless adapter; with modified adapter firmware it works there with lag, according to the author.
-
-## What wireless CarPlay needs
-
-1. **Sign-in over Bluetooth.** The iPhone and the radio exchange the iPhone control messages (iAP2) over a serial Bluetooth connection. The radio proves its identity with its Apple chip, as with the cable.
-2. **A common Wi-Fi.** Over that connection the radio tells the iPhone the name, password and channel of its hotspot; the iPhone joins.
-3. **Finding each other.** Radio and iPhone find each other through the name service of the local network (Bonjour).
-4. **CarPlay over Wi-Fi.** The radio's CarPlay program then runs over the Wi-Fi interface instead of the network link of the USB cable. The radio's firewall has to allow that.
-
-## What the firmware P0879D brings
-
-All read from the files of the firmware, none of it tried on a radio.
-
-| Part | Where | Finding |
-|---|---|---|
-| Wi-Fi as hotspot and as client | `bin/PhoneServer` | present: start and stop the hotspot, WPA2, remembered networks |
-| Wi-Fi menu | `MIBHMI.jar` (`ConnectivityWlan…`, `DSIWLAN`) | present; the test radio shows the menu entry, and Wi-Fi has been in use there |
-| Frequency band | engineering screen `GEM/Wifi.esd` | channels 1 to 13, 802.11 b/g/n: 2.4 GHz only |
-| Network interfaces and firewall | start scripts in `STDF.bin` | `wlan0` and `wlan1`, with their own filter rules |
-| Name service, address assignment | `usr/bin/mdnsd`, `dhcpd`, `lib/libdns_sd.so` | present |
-| iPhone driver | `lib/ipod-drvr-iap2.so` | knows the messages for wireless CarPlay: `RequestAccessoryWiFiConfigurationInformation`, `AccessoryWiFiConfigurationInformation`, `DeviceWirelessCarPlayStatus`, also `BluetoothTransportComponent` and `WiFiTransportComponent`; but it also contains the texts "Wifi Feature not supported" and "Doesn't support WIFI" |
-| Apple chip | `lib/ipod-acp-i2c.so` | present (needed for CarPlay by cable) |
-| CarPlay library | `lib/libAirPlay.so` | knows Wi-Fi interfaces (`IsWiFiNetworkInterface`) |
-| Measuring program | `bin/iperf` | present; the throughput of the hotspot could be measured with it |
-
-## Does my radio have Wi-Fi? How to tell
-
-The radio module exists in two versions: **UGZZF-1 with Bluetooth and Wi-Fi** and **UGZZF-2 with Bluetooth only**. Without the Wi-Fi version, wireless CarPlay through the radio itself is not possible. The part number of the radio alone does not tell: under `3Q0 035 864 C` we have seen two different hardware versions (851 on our Delphi radio, H41 on the type label of another unit).
-
-| Where to look | With Wi-Fi | Without Wi-Fi | How certain |
-|---|---|---|---|
-| Equipment | Discover Media (with factory navigation, "STD2 Nav"; variant 17268 in our firmware package) | Composition Media (without factory navigation, "STD2 Plus"; variant 17263) | Rule of thumb. Confirmed on our navigation radio; for a radio without navigation (variant 17263) there is a community report: Bluetooth only. |
-| On the radio itself | In the Wi-Fi menu the hotspot can be switched on, and the phone sees the car's network | Report from a Technisat unit: the Wi-Fi menu became active only after the module was replaced | The sure way without tools. The menu entry alone proves nothing. |
-| Type label of the radio | The line "contains FCC ID: CWTUGZZF1" and, next to "MAC" and "MAC (BT)", a third address "MAC (HS)" (hotspot) | not seen by us | Seen on one type label (navigation unit `3Q0 035 864 C`, HW H41). The radio has to be taken out for that. |
-| Diagnosis, address 5F | Component `MU-S-N-ER`, subsystem `ABT_Std-2_Nav` (as on our radio) | – | Shows the navigation variant, not the module itself. |
-| Inside the radio | File `/persistence/phone/ALPS_PartNo`: `PhoneServer` stores the part number of the module there | Report: identifier `0x2A2C` on a radio without Wi-Fi | We have not read the value of our radio yet; which identifier belongs to which version is open. |
-
-- **Wi-Fi also has to be coded.** `PhoneServer` checks coding and adaptation ("WiFi disabled via bytecoding …", "enabled in BC …, Enabled in AC …"). So a radio with the Wi-Fi module can still have its Wi-Fi switched off.
-- **Replacing the module: reported by others, not verified by us.** A [post on drive2.ru](https://www.drive2.ru/l/590925653474332214/) describes the swap on a Technisat unit (UGZZF-2 01A against UGZZF-1 A1A): the module is plugged in there, and Wi-Fi worked afterwards. A second community report names the same step on an Audi MST2 (UGZZF-2 02A against UGZZF-1 02A). According to the post the software in the module has to match the software of the radio; our `PhoneServer` contains the text "BT switch ON not allowed due to ALPS firmware version mismatch" for that. We have not tried it and do not recommend it: hands-free, phone book and music depend on the same module.
-
-## The Wi-Fi and Bluetooth module
-
-- The radio has a **radio module by ALPS (UGZZF series)**, depending on the version with Bluetooth and Wi-Fi or with Bluetooth only (see above). The driver is `devnp-ugzzf-dra74x.so` ("Network Driver For UGZZF module"), the processor a TI DRA74x.
-- The module runs Bluetooth and Wi-Fi **with its own software**. The radio only exchanges messages with it; the driver in the radio is the line to it (SDIO), not the radio software.
-- `PhoneServer` contains the text "WLAN: 0x%X chip found - assuming 102A compatible". So there is more than one revision of the module.
-- **A different, better chip is not a realistic way:** Bluetooth and Wi-Fi in one part, vendor-specific messages. A foreign chip would need a new driver and a new Bluetooth part for hands-free, phone book and music. Swapping in the Wi-Fi version of the same module is a different matter (see above).
-- **Not the same in every radio:** the Harman units of the projects above have a different Wi-Fi chip with its driver in the radio. What was improved in the driver there can therefore not be taken over.
-- In the start script the line to the module runs at a 24 MHz clock; the driver names 50 MHz as its default. Whether that limits the throughput has not been measured.
-
-## The serial Bluetooth channel: a possible way
-
-New on 2026-12-30. Read, not tried.
-
-**What the Technisat project does.** [`kkrvch/mib-std2-wirelessbridge`](https://github.com/kkrvch/mib-std2-wirelessbridge) (MIT, read at `6fbdbb8`) brings wireless Android Auto to the MIB2 Standard by Technisat/Preh. According to its source it hooks into the radio's program that talks to the radio module and sends the module commands of its own:
-
-| Number | Purpose according to the project's source |
-|---|---|
-| `0x6205` | set the service identifier (UUID) of the serial service for one slot; answered with a status. To restore, the project sets the factory identifier `0x1101`. |
-| `0x6200` | send data over the serial channel |
-| `0x6300` | receive data from the serial channel |
-| `0x6302` | flow control |
-
-It also evaluates messages that it describes as factory messages: `0x0401` (Bluetooth ready) as the starting point, `0x0402` (authorise), `0x0407` (connected), `0x0409` (disconnected) and `0x0309` (disconnect), each with a slot number ("instance"). The flow after that is the one wireless CarPlay needs as well: connection over Bluetooth, the Wi-Fi data of the factory hotspot sent to the phone over the serial channel, the phone joins the hotspot, the session runs over Wi-Fi. The cable keeps priority there; name and password of the hotspot are only read.
-
-**What we checked in our firmware.**
-
-- The Delphi driver `lib/devnp-ugzzf-dra74x.so` contains a table of number and name. It holds exactly these numbers with a matching meaning: `0x0401` `BT_APPL_APP_INIT`, `0x0402` `BT_APPL_AUTHORISE`, `0x0407` `BT_APPL_DEVICE_CONNECT`, `0x0409` and `0x0309` `BT_APPL_DEVICE_DISCONNECT`. The data channels there follow the same pattern as the project's commands: `0x7001` send and `0x7101` receive for DUN, `0x9001` and `0x9101` for PAN. So both radios speak the same language with the module.
-- Commands with `0x62…` or `0x63…` are **not** in our driver's table. The driver names only what the factory software uses.
-- The module's software is part of the firmware package (`ALPS_BT`, the same file for all three variants 17268, 17263 and 17262). Its text contains a serial service with **two slots**: "SPP Server 1" and "SPP Server 2", and settings kept twice (`spp_instance_select`, `spp_instance_select1`).
-- The Technisat project does not name the maker of the module. That Technisat units have a UGZZF module too comes from the post about the module swap linked above.
-
-**Report from the community (2026-12-30, not verified by us).** On a Delphi radio with the Wi-Fi module UGZZF-1 and the module software revision "D409" the module accepts the command `0x6205`, it has two serial slots, and the second serial channel was opened on real hardware. Hints from there:
-
-- Pay attention to the order at switch-on (`0x030F`, `BT_APPL_SERVICE_CONFIG` in our driver).
-- Read the mask of the enabled serial slots with `0x0201` (`BT_APPL_READ_CONFIGURATION`); it should be `0x03`.
-- Set the service identifier first, then request the connection: `0x0307` requests, `0x0407` confirms.
-- For sending also mind `0x6301` (transmission complete) and `0x6302` (flow control).
-- Timing matters, especially while Bluetooth starts.
-
-Thanks to @selfdestr0yer for this contribution.
-
-**Which module software does my radio have?** Our firmware package P0879D ships the file `20170328_UGZZF_X1A1A_C300.mot` for the module (version 2300 in the package list, bootloader 1211). The revision "D409" occurs nowhere in our package; so it belongs to a different software level. At start `PhoneServer` asks the module for part number and version ("ALPS PartNo=… AppVer=…") and does not switch Bluetooth on if the version does not fit. On the radio the revision can be read: in that message in the `PhoneServer` log, in `/persistence/ver/ALPS_BT` (the update writes its version note there) and in `/persistence/phone/ALPS_PartNo`. Which revision runs in our test radio has not been read yet.
-
-**What is not proven.**
-
-- Whether the module with revision C300 from our package accepts the commands `0x6200`, `0x6205`, `0x6300`, `0x6301` and `0x6302` the way revision D409 does according to the report. A search for the numbers in the module software gave nothing usable (only chance hits in program code and text); that proves neither one nor the other.
-- Where our `PhoneServer` sends commands to the module and receives messages. The library the Technisat project hooks into does not exist in that form on Delphi; we have to find the place ourselves.
-- Whether the iPhone accepts the serial service with the identifier for iPhone accessories the way an Android phone accepts its own.
-
-## How the factory software handles two phones – and our rule for building
-
-Read from the texts of `bin/PhoneServer`:
-
-- The radio keeps a **main phone** ("prio") and a **second phone** ("associate") and can swap the roles.
-- Each phone gets a slot of its own in the module (`CON_GetFreeHFPInstance`, status `hfp1` and `hfp2`), and the services are switched on per slot ("enabling ALPS services … instance …").
-- Whether a radio handles a second phone depends on the coding (`PS_DiagPers_isSupport2ndPhone`). Whether one phone may displace another is decided by the factory software (`CON_IsReplaceAllowed`).
-
-Our rule for building follows from that:
-
-- **No side path around the factory software.** The iPhone is handled like a factory phone: pairing, role and slot come from the factory software, the hotspot is the factory one.
-- **Detect at start instead of hard-wiring:** Wi-Fi module present, Wi-Fi coded, second phone coded, revision of the module software. If something does not fit, the radio stays as from the factory.
-- For the iPhone part the place is already provided: `mm-ipod` loads its connection as a library of its own (`ipod-transport-<name>.so`; only the two for USB are shipped), and `cfg/iap2.cfg` has a `[bluetooth]` section that today only reports the Bluetooth status.
-
-## What is missing or open
-
-1. **Serial Bluetooth connection for the iPhone (the core question).**
-   - The driver names 66 Bluetooth message names of the module (`BT_APPL_…`). Among them, data channels exist only for dial-up networking (DUN) and the Bluetooth network (PAN).
-   - `PhoneServer` names these services of the module: A2DP, AVRCP, HFP, PBAP, SyncML, MAP, OPP, BIP, PAN and a serial service (SPP) that is assigned to the phone book and the messages there.
-   - In no program of the firmware did we find a hint of a serial Bluetooth connection to the iPhone (no RFCOMM, no service identifier of Apple). The name `BluetoothiAP2Link` occurs in the CarPlay program and in the iPhone driver, but only in a list of Bluetooth profile names. For the iPhone driver only the USB connections are shipped (`ipod-transport-usbdevice.so`, `ipod-transport-usbhost.so`).
-   - Open: does the module of our radio accept the commands with which the Technisat project sets the service identifier and passes data on (see "The serial Bluetooth channel")? Without that, the way through the radio itself is closed.
-2. **Throughput.** A 2.4 GHz hotspot that shares its antenna with Bluetooth has to carry the main picture and the cluster picture at the same time. Nothing has been measured.
-3. **Finding each other.** The service name under which an iPhone offers wireless CarPlay in the network (`_carplay-ctrl`) was found in no program of the firmware.
-4. **Firewall and interface.** For CarPlay the radio today starts a network part of its own (`/dev/d_carplay`), separate from that of the Wi-Fi module (`/dev/d_ugzzf`).
-5. **Hands-free.** Any change to the Bluetooth part touches the program that phone calls depend on.
-
-## Plan in stages
-
-Every stage has a clear result. If a stage turns out negative, that is written down here instead of building on.
-
-| Stage | Content | Result we need |
-|---|---|---|
-| 0 | Confirm the map picture, both picture ways and the arrows over the cable in cars | a stable base; nothing is built for Wi-Fi before that |
-| 1 | Measure without changing anything: throughput of the hotspot, channel, behaviour while Bluetooth audio is playing | numbers in Mbit/s, with and without Bluetooth |
-| 2 | Clear up Bluetooth. At the desk: find the place in `PhoneServer` where commands go to the module, and trace the way of the second phone completely. On the radio: read the messages between radio and module; then, as a first probe, only the command `0x6205` with the factory identifier, and read the answer | yes or no: does the module know the command, is there a serial connection with a service identifier of its own |
-| 3 | If yes: sign-in of the iPhone over Bluetooth with the radio's Apple chip | the iPhone offers wireless CarPlay |
-| 4 | Hand over the Wi-Fi data, find the iPhone in the network, CarPlay program over Wi-Fi, firewall | main picture over Wi-Fi |
-| 5 | Cluster map and arrows over Wi-Fi, frame rate | map in the cluster without a cable |
-| 6 | Switch in the menu, uninstall, tests | can be switched off and removed without leftovers |
-
-If stage 2 turns out negative, the remaining way without a cable is a wireless adapter at the USB port; we would then check whether our cluster map arrives through an adapter with adapted firmware.
-
-## Rules for this work
-
-- CarPlay by cable stays unchanged and has priority.
-- Android Auto stays as from the factory.
-- Hands-free, phone book and music over Bluetooth must not suffer.
-- Off from the factory, can be switched off on its own, completely removable by the uninstall.
-- No foreign code without a fitting licence; knowledge from other projects is named with its source.
-- The factory paths are rebuilt, not bypassed: the iPhone is handled like a factory phone.
-- Every MST2 with Wi-Fi is to be considered: detect at start what the radio can do; otherwise everything stays as from the factory.
-
-## Where help is most useful
-
-- Anyone who knows the interface of the ALPS module (UGZZF) or has documents about it.
-- Anyone who has read the module software revision on a Delphi MST2 (C300, D409 or another) and knows whether the module accepts the commands `0x6200`, `0x6205` and `0x6300` with it.
-- Anyone who can name, for a Delphi MST2, the equipment (with or without navigation) together with the "contains FCC ID" line of the type label or the module identifier.
-- Anyone who has measured the hotspot throughput on a Delphi MST2.
-- Anyone who runs a wireless adapter with a cluster map on a Delphi MST2: which model, which firmware, how smooth.

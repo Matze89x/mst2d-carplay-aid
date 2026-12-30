@@ -1,100 +1,6 @@
-# Das Videoprofil für das Kombi (ab beta.15)
-
-**Deutsch zuerst – English version below: [English](#english).**
-
-> **Kurz:** Bis beta.14 schrieb der Videoteil ein Bild, sobald es vom iPhone kam, in Blöcken zu 64 Paketen, mit der Uhr im Videostrom. Das ist **nicht** die Form, die bei einem verwandten Radio-Projekt in einem Auto läuft
-> (anderes Kombi, `5NA 920 790 D`; [`QUELLEN.md`](QUELLEN.md)). Ab beta.15 gibt es zwei Profile: **W** (Voreinstellung, werksnah, getaktet) und **U** (das frühere). Ob das Kombi des Projekteigners (`5NA 920 791 B`) den Strom von W annimmt,
-> ist **offen**; dafür gibt es die Diagnose ([`DIAGNOSE.md`](DIAGNOSE.md)) und die Einstellungsdatei unten. Nur am Rechner geprüft.
-
-> **Bildfehler, Bildrate, Verluste bei längerer Fahrt (ab beta.17):** was der Strom des iPhones mitbringt, wie viel in den Kanal zum Kombi passt (Kapazität dieses Profils: `(Pakete je Block − 1) · 184 · 1000 / Blockdauer in ms` Byte je Sekunde, also 345,6 KB/s bei 26 Paketen je 13 ms und 456,1 KB/s bei 34 Paketen je 13 ms) und wie Verluste behandelt werden: [`BILDQUALITAET.md`](BILDQUALITAET.md).
-
-## Profil W (Voreinstellung)
-
-Der Aufbau, wie er für diese Radio-Familie beschrieben ist (**unser eigener Mitschnitt des Werksstroms** aus Test D ist der Beleg für das hier vorgesehene Kombi):
-
-| Eigenschaft | Wert | Hinweis |
-|---|---|---|
-| PAT / PMT | PAT auf PID 0, PMT auf PID `0x10` | PAT und PMT stehen im **ersten** Block jeder Sitzung (`psi_repeat=0`) |
-| Takt (PCR) | eigene PID `0x1000`, nur Taktpakete | die Uhr läuft **nicht** im Videostrom |
-| Video | H.264 (Typ `0x1b`) auf PID `0x11` | PES mit PTS **und** DTS (gleich), ohne AUD; SPS/PPS vor jedem Schlüsselbild |
-| Rate | **konstant**: alle 13 ms ein Block zu 34 Paketen (je 188 Byte) | der Rest eines Blocks sind Leerpakete (PID `0x1fff`); jeder Block beginnt mit einem Taktpaket |
-| Zeitstempel | Vorlauf 320 ms: Anzeigezeit = Takt + 320 ms | gemessen an der **Ankunft** des Bildes, **nicht** an der Uhr des iPhones |
-| Beschreibung | AVC-Beschreibung in der PMT aus dem SPS des Stroms (Profil, Level) | steht nur, wenn ein SPS vor dem ersten Block da war |
-
-Das Takten macht der Videoteil im `NavigationServer`: ein Arbeitsfaden schreibt, was fällig ist (`write` auf `isoTX`, die Werksdaten werden währenddessen verschluckt). Ein neues Bild wird nur in die Warteschlange gestellt.
-
-**Schutzmaßnahmen im Profil W:** läuft die Warteschlange über (zu große Bildeinheiten), wird sie geleert und auf das nächste Schlüsselbild gewartet; kommt 2 Sekunden kein Bild, gibt der Teil die Karte an das Werk zurück; hat das Radio keine
-lesbare Uhr, arbeitet der Teil im Profil U (Takten braucht eine Uhr); jeder Abbruch hat einen **gezählten Grund** (`stop_*` in `hook_mst2-eu-stage-gate.txt`).
-
-## Profil U (das frühere, beta.5 bis beta.14)
-
-Jedes Bild geht sofort in Blöcken zu 64 Paketen hinaus, die Uhr läuft im Videostrom. Es bleibt als Rückfall (Einstellungsdatei: `profile=u`), damit sich ein Unterschied zwischen beta.14 und beta.15 **trennen** lässt.
-
-## Die Einstellungsdatei `mst2-eu-ts.conf`
-
-Liegt eine Datei `mst2-eu-ts.conf` im Ordner `mst2d-carplay-aid/` der SD-Karte (`/sdc1/…` oder `/sdc0/…`), liest der Videoteil sie **am Beginn jeder Sitzung**. Ohne Datei gelten die Zahlen oben.
-
-```
-# Beispiel
-profile=w
-pmt_pid=0x10          # PID als Hexzahl, mit oder ohne 0x
-pcr_pid=0x1000
-video_pid=0x11
-block_packets=34      # Pakete je Block (4 bis 64)
-block_ms=13           # Millisekunden je Block
-lead_ms=320           # Vorlauf der Zeitstempel
-pes_dts=1             # 1: PTS und DTS, 0: nur PTS
-key_rai=0             # 1: Zugriffsmarke im ersten Paket eines Schlüsselbilds
-psi_repeat=0          # 0: PAT/PMT nur im ersten Block; N: alle N Blöcke
-pmt_descriptors=1     # 1: AVC-Beschreibung in der PMT
-# pat_hex=...  pmt_hex=...   je 376 Hexzeichen = ein vollständiges 188-Byte-Paket, BEIDE oder keines (Werks-PAT/PMT 1:1)
-```
-
-- Schlüssel: `profile` (`w`/`u`), `pat_pid`, `pmt_pid`, `pcr_pid`, `video_pid`, `block_packets`, `block_ms`, `psi_repeat`, `lead_ms`, `pes_dts`, `key_rai`, `pmt_descriptors`, `pat_hex`, `pmt_hex`. Unbekannte Schlüssel werden gezählt und ignoriert.
-- **Ein Fehler in einer Zeile lehnt die ganze Datei ab** (nichts wird halb übernommen): die Voreinstellung gilt, im Protokoll steht `settings file mst2-eu-ts.conf REFUSED`, in den Zählern `conf_state` ≥ 100 und `conf_error_line`.
-- Die Zähler/Ereignisse zeigen, **was** angewendet wurde: `conf_state=1`, `conf_keys`, und beim ersten W-Strom die benutzten PIDs, Blockgröße, Blocktakt und Vorlauf.
-
-**Fertige Datei aus dem Mitschnitt:** `node tools/diagnose.cjs <ordner> --write-conf mst2-eu-ts.conf` (mit `--tables` zusätzlich PAT und PMT des Werks byteweise). Danach auf die Karte legen, neu starten.
-
-## Die beiden Dateien im Tester-Paket (ab beta.17)
-
-Die Zahlen im Programm (34 Pakete je 13 ms, Vorlauf 320 ms) stammen aus dem Vergleich mit einem verwandten Projekt. Der **Mitschnitt des Testers** (Test D, beta.15) zeigt für **dieses** Radio etwas anderes. Deshalb liegen zwei Dateien bereit, **beide nur am Rechner geprüft** (der Parser des Radios, `conf_file_check`, nimmt sie an):
-
-| Datei | Ort im Paket | Zahlen | Herkunft |
-|---|---|---|---|
-| **Standard** `mst2-eu-ts.conf` | `CARD1_INSTALL/mst2d-carplay-aid/` (liegt schon auf Karte 1) | 26 Pakete je 13 ms, Vorlauf 0, PTS = DTS, PAT/PMT nur im ersten Block, PAT/PMT **byteweise vom Werk** | werksnah: mittlere Rate des Werks ≈ 1984 Pakete/s = 26 Pakete je 13 ms [gemessen am Mitschnitt des Testers (beta.15); Rohdaten und Auswertung bleiben privat] |
-| **Alternative** `mst2-eu-ts.conf` | `OPTIONAL_ALT_TS_CONF/` (**nicht** auf der Karte; nur auf Anweisung) | 34 Pakete je 13 ms, Vorlauf **840 ms**, PTS = DTS, PAT/PMT alle 3 Blöcke (≈ je Bild bei 25 Bildern/s), PAT/PMT wie oben | der Strom, der bei einem verwandten Projekt (Android Auto, **anderes** Kombi `5NA 920 790 D`) im Auto laufen soll: Blöcke zu 34 Paketen, ein Taktpaket am Anfang jedes Blocks, PAT/PMT im ersten Block jeder Bildeinheit; sein Sender hält die Zeitstempel 840 ms vor der Sendeuhr (Budget 13 ms je Block + 40 ms Decodierung + 200 ms Stau = 812 ms, auf das 40-ms-Raster aufgerundet) |
-
-- **Gemessen (am Rechner nachgerechnet):** die PAT- und die PMT-**Abschnitte** aus dem Mitschnitt des Testers sind **byteweise gleich** den „production"-Tabellen dieses Projekts (PAT-CRC `2d50981b`, PMT-CRC `fee61f98`); nur die Verpackung in das 188-Byte-Paket weicht ab (dort trägt die PAT ein Anpassungsfeld als Füllung, beim Werk steht die Füllung hinter den Nutzdaten). Das stützt PIDs, Tabellen und Beschreibungen `0x2a`/`0x28` von beiden Dateien.
-- **Nicht gemessen:** welche der beiden Pacings das Kombi `5NA 920 791 B` annimmt. Das Werk selbst schickt im Mittel ≈ 3 Mbit/s (≈ 1984 Pakete/s) mit etwa 10,5 Taktmarken je Sekunde, **nicht** alle 13 ms; beide Dateien setzen alle 13 ms ein Taktpaket (zulässig, aber anders als das Werk).
-- **Wann die Alternative?** Nur wenn die Diagnose zeigt, dass der Strom **ankam** (`iso_opens` > 0, `sessions` > 0, Bilder und Schlüsselbilder > 0, kein `stop_*`), das Kombi aber unverändert die Werkskarte zeigt. Dann die Datei aus `OPTIONAL_ALT_TS_CONF/` anstelle der Standarddatei auf Karte 1 legen und einen **neuen Lauf** machen; die Zähler zeigen bei `conf_state`, welche Zahlen galten. Das Zurückspielen der Standarddatei ist ebenso ein Kopiervorgang.
-- **Selber erzeugen:** `node tools/diagnose.cjs <Ordner mit dem Mitschnitt> --write-conf mst2-eu-ts.conf --variant tetesh` (PIDs und Tabellen aus dem Mitschnitt, Takt wie in der Tabelle). Ohne `--variant` leitet das Werkzeug aus **diesem** Mitschnitt nur PIDs, Beschreibung und Tabellen ab: das Werk schreibt jedes Paket in **zwei Teilen** (4 Byte Kopf, 184 Byte Nutzlast), Blockgröße, Blockzeit und PAT-Wiederholung sind daraus **nicht** ableitbar und werden (seit beta.17) weggelassen statt erfunden (vorher entstanden „0 Pakete, 1 ms", die der Parser abgelehnt hätte).
-
-## Reihenfolge fürs Auto (Vorschlag)
-
-1. Erst die Tests A und D der Anleitung (ohne iPhone): sie bleiben unverändert und liefern den Mitschnitt und `iso_opens`.
-2. Am Rechner: `diagnose.cjs` auf den Ordner mit dem Mitschnitt anwenden; weicht die Ableitung von der Voreinstellung ab, die erzeugte `mst2-eu-ts.conf` mitgeben.
-3. Dann die Tests B/C/E (mit iPhone). Bei Misserfolg zuerst `diagnose.cjs`, dann (nur wenn der Strom ankam und das Radio sich neu startet) `profile=u` zum Vergleich.
-
-## Was wir **nicht** wissen
-
-- Ob das Kombi `5NA 920 791 B` den Strom von W annimmt. Die Zahlen stammen von einem anderen Kombi; unser Mitschnitt (Test D) ist die einzige Prüfung für dieses.
-- Ob `delay(2)` im Faden den Takt von 13 ms hält (im Rechnertest mit einer nachgebauten Uhr: 11 bis 15 ms Abstand, im Mittel 13).
-- Ob das iPhone **ohne Anforderung** Schlüsselbilder schickt. beta.15/16 forderten **keines** an. Ab beta.17 gibt es eine kleine Steuerung (`altctl.c`: `showUI` mit der Karten-Adresse, danach `forceKeyFrame`, mit Wiederholung und Obergrenze); **im Radio ungeprüft**, ob das iPhone darauf antwortet. Bis zum ersten Schlüsselbild werden Bilder verworfen (`frames_dropped_before_key`, `access_units_waiting_for_key`).
-- Ob das Radio den Videoteil überhaupt startet: er beginnt erst, wenn das Radio `isoTX` öffnet (vermutlich nur mit laufender Werksnavigation und Kartenansicht im Kombi).
-- Ob ein Strom, den das Kombi nicht annimmt, das Radio zurücksetzt. In beta.6 setzte sich das Radio zurück; ob der Videostrom die Ursache ist, ist offen.
-
-## Geprüft (am Rechner)
-
-`native/video/tests/tsf_test.c` (306 Prüfungen: Aufbau der Blöcke, PCR-Schritt, PTS/DTS, SPS/PPS, Überlauf, Fehlerfälle; ASAN/UBSAN; mit `ffprobe`/`ffmpeg` gegen echten H.264-Strom), `tsconf_test.c` (Parser der Einstellungsdatei),
-`native/delphi-qnx/test/gate_host.c` (der Videoteil selbst mit nachgebautem Dateisystem, `isoTX`, Uhr und gemeinsamem Speicher: Sitzungen, Takt, Abbrüche, Schreibfehler, Überlauf, Einstellungsdatei, Notfalldatei, ohne Uhr).
-**Nicht** im Radio.
-
----
-
-<a id="english"></a>
-
 # The video profile for the cluster (from beta.15)
+
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
 > **In short:** until beta.14 the video part wrote each frame as soon as it came from the iPhone, in blocks of 64 packets, with the clock inside the video stream. That is **not** the shape that runs in a car in a related radio project
 > (another cluster, `5NA 920 790 D`; [`QUELLEN.md`](QUELLEN.md)). From beta.15 there are two profiles: **W** (default, factory-like, paced) and **U** (the earlier one). Whether the project owner's cluster (`5NA 920 791 B`) accepts the stream of W
@@ -183,3 +89,97 @@ The numbers inside the program (34 packets every 13 ms, lead 320 ms) come from t
 `native/video/tests/tsf_test.c` (306 checks: block layout, PCR step, PTS/DTS, SPS/PPS, overflow, error cases; ASAN/UBSAN; against real H.264 with `ffprobe`/`ffmpeg`), `tsconf_test.c` (parser of the settings file),
 `native/delphi-qnx/test/gate_host.c` (the video part itself with a faked file system, `isoTX`, clock and shared slot: sessions, pacing, stops, write failures, overflow, settings file, kill switch, no clock).
 **Not** in a radio.
+
+---
+
+<a id="deutsch"></a>
+
+# Das Videoprofil für das Kombi (ab beta.15)
+
+> **Kurz:** Bis beta.14 schrieb der Videoteil ein Bild, sobald es vom iPhone kam, in Blöcken zu 64 Paketen, mit der Uhr im Videostrom. Das ist **nicht** die Form, die bei einem verwandten Radio-Projekt in einem Auto läuft
+> (anderes Kombi, `5NA 920 790 D`; [`QUELLEN.md`](QUELLEN.md)). Ab beta.15 gibt es zwei Profile: **W** (Voreinstellung, werksnah, getaktet) und **U** (das frühere). Ob das Kombi des Projekteigners (`5NA 920 791 B`) den Strom von W annimmt,
+> ist **offen**; dafür gibt es die Diagnose ([`DIAGNOSE.md`](DIAGNOSE.md)) und die Einstellungsdatei unten. Nur am Rechner geprüft.
+
+> **Bildfehler, Bildrate, Verluste bei längerer Fahrt (ab beta.17):** was der Strom des iPhones mitbringt, wie viel in den Kanal zum Kombi passt (Kapazität dieses Profils: `(Pakete je Block − 1) · 184 · 1000 / Blockdauer in ms` Byte je Sekunde, also 345,6 KB/s bei 26 Paketen je 13 ms und 456,1 KB/s bei 34 Paketen je 13 ms) und wie Verluste behandelt werden: [`BILDQUALITAET.md`](BILDQUALITAET.md).
+
+## Profil W (Voreinstellung)
+
+Der Aufbau, wie er für diese Radio-Familie beschrieben ist (**unser eigener Mitschnitt des Werksstroms** aus Test D ist der Beleg für das hier vorgesehene Kombi):
+
+| Eigenschaft | Wert | Hinweis |
+|---|---|---|
+| PAT / PMT | PAT auf PID 0, PMT auf PID `0x10` | PAT und PMT stehen im **ersten** Block jeder Sitzung (`psi_repeat=0`) |
+| Takt (PCR) | eigene PID `0x1000`, nur Taktpakete | die Uhr läuft **nicht** im Videostrom |
+| Video | H.264 (Typ `0x1b`) auf PID `0x11` | PES mit PTS **und** DTS (gleich), ohne AUD; SPS/PPS vor jedem Schlüsselbild |
+| Rate | **konstant**: alle 13 ms ein Block zu 34 Paketen (je 188 Byte) | der Rest eines Blocks sind Leerpakete (PID `0x1fff`); jeder Block beginnt mit einem Taktpaket |
+| Zeitstempel | Vorlauf 320 ms: Anzeigezeit = Takt + 320 ms | gemessen an der **Ankunft** des Bildes, **nicht** an der Uhr des iPhones |
+| Beschreibung | AVC-Beschreibung in der PMT aus dem SPS des Stroms (Profil, Level) | steht nur, wenn ein SPS vor dem ersten Block da war |
+
+Das Takten macht der Videoteil im `NavigationServer`: ein Arbeitsfaden schreibt, was fällig ist (`write` auf `isoTX`, die Werksdaten werden währenddessen verschluckt). Ein neues Bild wird nur in die Warteschlange gestellt.
+
+**Schutzmaßnahmen im Profil W:** läuft die Warteschlange über (zu große Bildeinheiten), wird sie geleert und auf das nächste Schlüsselbild gewartet; kommt 2 Sekunden kein Bild, gibt der Teil die Karte an das Werk zurück; hat das Radio keine
+lesbare Uhr, arbeitet der Teil im Profil U (Takten braucht eine Uhr); jeder Abbruch hat einen **gezählten Grund** (`stop_*` in `hook_mst2-eu-stage-gate.txt`).
+
+## Profil U (das frühere, beta.5 bis beta.14)
+
+Jedes Bild geht sofort in Blöcken zu 64 Paketen hinaus, die Uhr läuft im Videostrom. Es bleibt als Rückfall (Einstellungsdatei: `profile=u`), damit sich ein Unterschied zwischen beta.14 und beta.15 **trennen** lässt.
+
+## Die Einstellungsdatei `mst2-eu-ts.conf`
+
+Liegt eine Datei `mst2-eu-ts.conf` im Ordner `mst2d-carplay-aid/` der SD-Karte (`/sdc1/…` oder `/sdc0/…`), liest der Videoteil sie **am Beginn jeder Sitzung**. Ohne Datei gelten die Zahlen oben.
+
+```
+# Beispiel
+profile=w
+pmt_pid=0x10          # PID als Hexzahl, mit oder ohne 0x
+pcr_pid=0x1000
+video_pid=0x11
+block_packets=34      # Pakete je Block (4 bis 64)
+block_ms=13           # Millisekunden je Block
+lead_ms=320           # Vorlauf der Zeitstempel
+pes_dts=1             # 1: PTS und DTS, 0: nur PTS
+key_rai=0             # 1: Zugriffsmarke im ersten Paket eines Schlüsselbilds
+psi_repeat=0          # 0: PAT/PMT nur im ersten Block; N: alle N Blöcke
+pmt_descriptors=1     # 1: AVC-Beschreibung in der PMT
+# pat_hex=...  pmt_hex=...   je 376 Hexzeichen = ein vollständiges 188-Byte-Paket, BEIDE oder keines (Werks-PAT/PMT 1:1)
+```
+
+- Schlüssel: `profile` (`w`/`u`), `pat_pid`, `pmt_pid`, `pcr_pid`, `video_pid`, `block_packets`, `block_ms`, `psi_repeat`, `lead_ms`, `pes_dts`, `key_rai`, `pmt_descriptors`, `pat_hex`, `pmt_hex`. Unbekannte Schlüssel werden gezählt und ignoriert.
+- **Ein Fehler in einer Zeile lehnt die ganze Datei ab** (nichts wird halb übernommen): die Voreinstellung gilt, im Protokoll steht `settings file mst2-eu-ts.conf REFUSED`, in den Zählern `conf_state` ≥ 100 und `conf_error_line`.
+- Die Zähler/Ereignisse zeigen, **was** angewendet wurde: `conf_state=1`, `conf_keys`, und beim ersten W-Strom die benutzten PIDs, Blockgröße, Blocktakt und Vorlauf.
+
+**Fertige Datei aus dem Mitschnitt:** `node tools/diagnose.cjs <ordner> --write-conf mst2-eu-ts.conf` (mit `--tables` zusätzlich PAT und PMT des Werks byteweise). Danach auf die Karte legen, neu starten.
+
+## Die beiden Dateien im Tester-Paket (ab beta.17)
+
+Die Zahlen im Programm (34 Pakete je 13 ms, Vorlauf 320 ms) stammen aus dem Vergleich mit einem verwandten Projekt. Der **Mitschnitt des Testers** (Test D, beta.15) zeigt für **dieses** Radio etwas anderes. Deshalb liegen zwei Dateien bereit, **beide nur am Rechner geprüft** (der Parser des Radios, `conf_file_check`, nimmt sie an):
+
+| Datei | Ort im Paket | Zahlen | Herkunft |
+|---|---|---|---|
+| **Standard** `mst2-eu-ts.conf` | `CARD1_INSTALL/mst2d-carplay-aid/` (liegt schon auf Karte 1) | 26 Pakete je 13 ms, Vorlauf 0, PTS = DTS, PAT/PMT nur im ersten Block, PAT/PMT **byteweise vom Werk** | werksnah: mittlere Rate des Werks ≈ 1984 Pakete/s = 26 Pakete je 13 ms [gemessen am Mitschnitt des Testers (beta.15); Rohdaten und Auswertung bleiben privat] |
+| **Alternative** `mst2-eu-ts.conf` | `OPTIONAL_ALT_TS_CONF/` (**nicht** auf der Karte; nur auf Anweisung) | 34 Pakete je 13 ms, Vorlauf **840 ms**, PTS = DTS, PAT/PMT alle 3 Blöcke (≈ je Bild bei 25 Bildern/s), PAT/PMT wie oben | der Strom, der bei einem verwandten Projekt (Android Auto, **anderes** Kombi `5NA 920 790 D`) im Auto laufen soll: Blöcke zu 34 Paketen, ein Taktpaket am Anfang jedes Blocks, PAT/PMT im ersten Block jeder Bildeinheit; sein Sender hält die Zeitstempel 840 ms vor der Sendeuhr (Budget 13 ms je Block + 40 ms Decodierung + 200 ms Stau = 812 ms, auf das 40-ms-Raster aufgerundet) |
+
+- **Gemessen (am Rechner nachgerechnet):** die PAT- und die PMT-**Abschnitte** aus dem Mitschnitt des Testers sind **byteweise gleich** den „production"-Tabellen dieses Projekts (PAT-CRC `2d50981b`, PMT-CRC `fee61f98`); nur die Verpackung in das 188-Byte-Paket weicht ab (dort trägt die PAT ein Anpassungsfeld als Füllung, beim Werk steht die Füllung hinter den Nutzdaten). Das stützt PIDs, Tabellen und Beschreibungen `0x2a`/`0x28` von beiden Dateien.
+- **Nicht gemessen:** welche der beiden Pacings das Kombi `5NA 920 791 B` annimmt. Das Werk selbst schickt im Mittel ≈ 3 Mbit/s (≈ 1984 Pakete/s) mit etwa 10,5 Taktmarken je Sekunde, **nicht** alle 13 ms; beide Dateien setzen alle 13 ms ein Taktpaket (zulässig, aber anders als das Werk).
+- **Wann die Alternative?** Nur wenn die Diagnose zeigt, dass der Strom **ankam** (`iso_opens` > 0, `sessions` > 0, Bilder und Schlüsselbilder > 0, kein `stop_*`), das Kombi aber unverändert die Werkskarte zeigt. Dann die Datei aus `OPTIONAL_ALT_TS_CONF/` anstelle der Standarddatei auf Karte 1 legen und einen **neuen Lauf** machen; die Zähler zeigen bei `conf_state`, welche Zahlen galten. Das Zurückspielen der Standarddatei ist ebenso ein Kopiervorgang.
+- **Selber erzeugen:** `node tools/diagnose.cjs <Ordner mit dem Mitschnitt> --write-conf mst2-eu-ts.conf --variant tetesh` (PIDs und Tabellen aus dem Mitschnitt, Takt wie in der Tabelle). Ohne `--variant` leitet das Werkzeug aus **diesem** Mitschnitt nur PIDs, Beschreibung und Tabellen ab: das Werk schreibt jedes Paket in **zwei Teilen** (4 Byte Kopf, 184 Byte Nutzlast), Blockgröße, Blockzeit und PAT-Wiederholung sind daraus **nicht** ableitbar und werden (seit beta.17) weggelassen statt erfunden (vorher entstanden „0 Pakete, 1 ms", die der Parser abgelehnt hätte).
+
+## Reihenfolge fürs Auto (Vorschlag)
+
+1. Erst die Tests A und D der Anleitung (ohne iPhone): sie bleiben unverändert und liefern den Mitschnitt und `iso_opens`.
+2. Am Rechner: `diagnose.cjs` auf den Ordner mit dem Mitschnitt anwenden; weicht die Ableitung von der Voreinstellung ab, die erzeugte `mst2-eu-ts.conf` mitgeben.
+3. Dann die Tests B/C/E (mit iPhone). Bei Misserfolg zuerst `diagnose.cjs`, dann (nur wenn der Strom ankam und das Radio sich neu startet) `profile=u` zum Vergleich.
+
+## Was wir **nicht** wissen
+
+- Ob das Kombi `5NA 920 791 B` den Strom von W annimmt. Die Zahlen stammen von einem anderen Kombi; unser Mitschnitt (Test D) ist die einzige Prüfung für dieses.
+- Ob `delay(2)` im Faden den Takt von 13 ms hält (im Rechnertest mit einer nachgebauten Uhr: 11 bis 15 ms Abstand, im Mittel 13).
+- Ob das iPhone **ohne Anforderung** Schlüsselbilder schickt. beta.15/16 forderten **keines** an. Ab beta.17 gibt es eine kleine Steuerung (`altctl.c`: `showUI` mit der Karten-Adresse, danach `forceKeyFrame`, mit Wiederholung und Obergrenze); **im Radio ungeprüft**, ob das iPhone darauf antwortet. Bis zum ersten Schlüsselbild werden Bilder verworfen (`frames_dropped_before_key`, `access_units_waiting_for_key`).
+- Ob das Radio den Videoteil überhaupt startet: er beginnt erst, wenn das Radio `isoTX` öffnet (vermutlich nur mit laufender Werksnavigation und Kartenansicht im Kombi).
+- Ob ein Strom, den das Kombi nicht annimmt, das Radio zurücksetzt. In beta.6 setzte sich das Radio zurück; ob der Videostrom die Ursache ist, ist offen.
+
+## Geprüft (am Rechner)
+
+`native/video/tests/tsf_test.c` (306 Prüfungen: Aufbau der Blöcke, PCR-Schritt, PTS/DTS, SPS/PPS, Überlauf, Fehlerfälle; ASAN/UBSAN; mit `ffprobe`/`ffmpeg` gegen echten H.264-Strom), `tsconf_test.c` (Parser der Einstellungsdatei),
+`native/delphi-qnx/test/gate_host.c` (der Videoteil selbst mit nachgebautem Dateisystem, `isoTX`, Uhr und gemeinsamem Speicher: Sitzungen, Takt, Abbrüche, Schreibfehler, Überlauf, Einstellungsdatei, Notfalldatei, ohne Uhr).
+**Nicht** im Radio.

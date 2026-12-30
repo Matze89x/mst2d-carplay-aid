@@ -1,85 +1,6 @@
-# Freiwillige Tester gesucht
-
-**Deutsch zuerst – English version below: [English](#english).**
-
-> **Wichtig: Dieses Projekt ist nur für das Gerät `MST2_EU_VW_P0879D` (EU) bestimmt und am Fahrzeug erst teilweise geprüft (Beta 4 und 6: Installation und Deinstallation sauber; mit angeschlossenem iPhone fällt das Radio nach etwa 1,5 Minuten aus – siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Bitte zuerst auf dem Tisch testen und das iPhone nicht im Fahrzeug anschließen, solange der Fehler offen ist.**
-> Wer es ausprobiert, tut das auf eigene Gefahr; es kann zu einer Boot-Schleife führen. Für US-Geräte (`MST2_US_VW_P0867D`)
-> bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
-
-> **Stand beta.31 (2026-12-25) – der einfache Weg mit zwei SD-Karten:** Für Tester ohne Konsole gibt es eine Schritt-für-Schritt-Anleitung: [`tester/ANLEITUNG_DE.txt`](tester/ANLEITUNG_DE.txt) (Checkliste, Karte 1 installieren, Tests A bis F, Karte 2 deinstallieren) und den Rückmeldebogen [`tester/REPORT_TEMPLATE.txt`](tester/REPORT_TEMPLATE.txt). Voraussetzung: Das Radio ist bereits mit dem MST2-Aktivator von Congo & Duke freigeschaltet (nicht Teil dieses Projekts), und die **Original-Firmware liegt bereit**, falls gar nichts mehr geht. Die Karten-Inhalte baut man aus diesem Repository selbst (siehe README, „Bauen“).
-
-Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests am Fahrzeug bleibt alles hier ein Entwurf.
-
-## Voraussetzungen
-
-1. Gerät mit Zug **exakt** `MST2_EU_VW_P0879D` und MU `0879` (Versionsanzeige prüfen). Andere Züge – auch andere EU-Züge –
-   werden vom Installer abgelehnt. **Kombi (ab beta.36):** AID 1 (12,3 Zoll) oder AID 2 / „Digital Cockpit Pro" (10,25 Zoll); die Erweiterung erkennt es selbst.
-   Bisher mit Bild gefahren: `5NA 920 791 B`, `3G0 920 795 B` (beide 12,3 Zoll) und `2G0 920 790 B` (10,25 Zoll). Nicht getestet: das Zwischenmodell 3G0 920 790 E (ab 2020) und andere Teilenummern.
-   Radio: **3Q0 035 864 C**. Bitte Teilenummer, HW- und SW-Stand von Radio und Kombi in der Meldung angeben.
-2. **Bereits funktionierender Root-Zugang** (serielle Konsole oder Telnet) und ein **vorher erprobter Wiederherstellungsweg**.
-   Dieses Projekt liefert weder Freischaltung noch Firmware.
-3. Beschreibbare FAT32-SD-Karte (der Installer bricht ab, wenn sie nicht beschreibbar ist), stabile Stromversorgung, Fahrzeug im Stand.
-4. Eine eigene Sicherung der Originalsoftware.
-
-## Ablauf
-
-**Ab beta.35, für Tester wichtig:** Protokolle entstehen nur, wenn im obersten Ordner der SD-Karte eine (leere) Datei `mst2-eu-debug` liegt und die Karte beim Einschalten des Radios steckt. Bitte für jeden Testlauf anlegen; ohne sie gibt es nichts auszuwerten ([`SCHALTER.md`](SCHALTER.md)).
-
-1. Prüfen, ohne etwas zu ändern: `ksh install.sh --check` (meldet auch, ob die SD-Karte beschreibbar ist).
-2. Installieren: `ksh install.sh`. Der Installer sichert jede geänderte Datei auf dem Gerät **und** auf der SD-Karte und stellt
-   bei einem Fehler die Originale selbst wieder her. Erst nach der Meldung „Installation erfolgreich abgeschlossen" neu starten.
-   **Ab beta.14** prüft der Installer zuerst, ob `/persistence` beschreibbar ist (für den Boot-Schleifen-Schutz, [`SCHUTZ.md`](SCHUTZ.md)). Bricht er dort ab, wurde **nichts** geändert: bitte die Ausgabe melden.
-   Der erste Start danach ist ein **Probelauf**: bleibt das Radio dabei nicht mindestens 2 Minuten an, wird die Installation beim 3. Mal von selbst abgeschaltet (Radio läuft dann wie ohne das Projekt).
-   Bitte deshalb nach der Installation nicht mehrmals kurz hintereinander ein- und ausschalten, sondern den ersten Start mindestens 2 Minuten laufen lassen.
-   **Für den Fahrer, wichtig:** nach der Installation **nicht mehr als zwei kurze Starts** (jeweils unter 2 Minuten) hintereinander; **vor dem nächsten Start das Radio mindestens 2 Minuten laufen lassen** (dann ist der Start bestätigt, und danach erträgt der Schutz bis zu drei kurze Starts).
-   Der **dritte** kurze Start (nach einer Bestätigung: der vierte) schaltet das Projekt **dauerhaft** ab, **ohne dass etwas kaputt ist**: das Radio läuft dann wie ohne das Projekt, und es bleibt so, bis neu installiert wird oder die Datei `mst2-eu-rearm` gelaufen ist ([`SCHUTZ.md`](SCHUTZ.md)).
-   Bisher ist das in keinem Fahrzeuglauf aufgetreten (beta.18 bis beta.24: Journal danach immer `J1 O 00`).
-   **Woran man es erkennt (ab beta.25):** `node tools/diagnose.cjs <Ordner>` setzt den Abschnitt „Schutz" an den **Anfang** des Berichts: die erste Zeile heißt dann „SCHUTZ AUSGELOEST: alle Teile aus" (Boot-Schutz) oder „SCHUTZ AUSGELOEST: CarPlay-Haken aus (Stufe X), die uebrigen Teile laufen" (Stufenleiter), sonst „Schutz nicht ausgeloest" ([`DIAGNOSE.md`](DIAGNOSE.md)); im Lauf-Ordner stehen in `hook_mst2-eu-rgi.log` und `hook_mst2-eu-stage-events.log` Zeilen `PROTECTION TRIPPED: …` (beim Abschalten der Haken auf Stufe X zusätzlich in `protokoll_ap.txt`) und in `journal_boot.txt` die Phase `T` (`J1 T …`).
-   **Was dann zu tun ist:** nichts löschen, den ganzen Ordner `mst2d-carplay-aid` zurückschicken und melden, wie viele kurze Starts vorher waren; wieder einschalten nur durch Neuinstallation oder die Datei `mst2-eu-rearm` ([`SCHUTZ.md`](SCHUTZ.md), Abschnitt „Wieder scharf schalten"; mit echter Karte im Auto noch nie gesehen).
-3. **Zuerst ohne iPhone (ab beta.12, entscheidender Test):** nach der Installation neu starten, **kein iPhone** anschließen und bei laufendem Motor
-   **mindestens 12 Minuten** warten. Setzt sich das Radio zurück (blauer „EMERGENCY UPDATE"-Bildschirm)? Wann? Dann nicht weitermachen, sondern Zeit notieren und Logs sichern.
-   Hintergrund: [`INTEGRITAET.md`](INTEGRITAET.md).
-   **Mitschnitt (ab beta.13, weiterhin ohne iPhone):** die Navigation des Radios starten (beliebiges Ziel, Führung beginnen, das Auto muss nicht fahren),
-   das Kombi auf die Kartenansicht stellen und sie **mindestens 6 Minuten** zeigen, dabei einmal kurz auf eine andere Ansicht und zurück. Danach in den Lauf-Ordnern
-   auf der Karte nachsehen, ob `hook_mst2-eu-factory-ts.log` da ist (Textdatei, nur Kopfdaten, **keine Bilddaten**; [`MITSCHNITT.md`](MITSCHNITT.md)).
-   Zeigt das Kombi keine Karte der Werksnavigation, das im Bericht vermerken.
-4. Nur wenn das Radio stabil blieb, testen (nur im Stand): Gerät startet normal? Radio/Medien weiterhin in Ordnung? iPhone anschließen, CarPlay starten,
-   Navigation starten: erscheinen Pfeile, Distanz, Straße, Ankunftszeit und Spuren im Kombi? Ändert sich die Kartenansicht
-   im Kombi? Navigation beenden und iPhone trennen: kommt die Werkskarte zurück? Wiederverbinden und einen Zündungswechsel wiederholen.
-   **Test E (ab beta.15, nur wenn B und C stabil blieben):** zuerst die **eigene Navigation des Radios** mit Ziel und Kartenansicht im Kombi starten, dann das iPhone anschließen, in Apple Karten eine Route starten und das Kombi 5 Minuten beobachten (Werkskarte, Karte vom iPhone, schwarz, eingefroren oder Neustart?). Hintergrund: [`VIDEOPROFIL.md`](VIDEOPROFIL.md).
-   **Test F (ab beta.17, nur wenn ein Bild vom iPhone im Kombi erscheint):** Bildqualität bei längerer Fahrt. Mit laufender Karte **mindestens 30 Minuten fahren** (geht das nicht, im Stand laufen lassen und das im Bericht vermerken) und auf Blöcke, Streifen, Einfrieren, Grünstich, Ruckeln oder ein Bild achten, das hinter dem Telefon herhinkt. Dazu **mindestens 3 Anschluss-Zyklen** (iPhone abziehen und wieder anstecken; in beta.17 wechselte jeder Anschluss die Beschreibung der zweiten Anzeige C → B → A, ab beta.18 gibt es keinen Wechsel mehr). Fehler **fotografieren oder filmen** und die Minute des Laufs notieren. Hintergrund: [`BILDQUALITAET.md`](BILDQUALITAET.md).
-   **Test G (ab beta.18, die Stufen der CarPlay-Haken; nach der Installation, vor Test E und F):** die Haken liefen in beta.18 bis beta.21 zuerst auf **Stufe 0** (sie beobachten nur) und stiegen nur nach **guten Verbindungen**; **seit beta.22 beginnt eine frische Installation auf Stufe 3** (alle Eingriffe von der ersten Verbindung an). Die Stufen sind in den Fahrzeugläufen beta.18 bis beta.24 gelaufen (hoch und herunter), **Stufe X und das Wiederscharfschalten nicht** ([`SCHUTZ.md`](SCHUTZ.md)). iPhone anschließen, CarPlay starten und die Verbindung **mindestens 1 Minute** halten (ab 15 s zählt sie als gut), dann abziehen und wieder anstecken, **mindestens 4 Verbindungen nacheinander**. **Nicht in den ersten 15 Sekunden abziehen:** kurze Verbindungen zählen als Fehlschläge (ein Kabelwackler zählt genauso), **zwei hintereinander senken die Stufe um eine**; die gesenkte Stufe bleibt dann die Obergrenze, bis neu installiert wird oder die Datei `mst2-eu-rearm` gelaufen ist, und erst nach acht schlechten Verbindungen in Folge (von Stufe 3 aus gerechnet) sind die Haken ganz aus (Stufe X, siehe [`SCHUTZ.md`](SCHUTZ.md)). Nach jeder Verbindung kurz notieren: erschien CarPlay auf dem Radio, kam etwas ins Kombi (Karte, schwarz, unverändert), brach die Verbindung ab (Meldung „App-Connect: Die Verbindung wurde abgebrochen")? Karte 1 bleibt bis zum Ende im Radio; danach den ganzen Ordner `mst2d-carplay-aid` zurückschicken (er enthält jetzt auch Journal und Protokolle der Haken und gegebenenfalls Absturzdateien).
-   **Test H (ab beta.25, native Pfeile; nur wenn Test G keine Auffälligkeit zeigte):** ein eigener Fahrtest mit Apple Karten, bei dem **Fotos mit lesbarer Uhrzeit des Kombis** gemacht werden; Ablauf (erst 60 s ohne Route, dann Route starten, 40 s stehen, fahren, falsch abbiegen, Route beenden, iPhone abziehen) und Entscheidungstabelle F1 bis F5: [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md), Abschnitt „Fahrtest Pfeile“, und [`PFEILE.md`](PFEILE.md). Zurückschicken: den **ganzen** Ordner `mst2d-carplay-aid` (darin die Spuren `hook_mst2-eu-rgi.trace` und `hook_mst2-eu-hmi.trace`, nur Zahlen) und die Fotos mit der Uhrzeit je Foto (vier Ziffern, so wie das Kombi sie zeigt). Die Karte erst **2 Minuten nach Zündung aus** ziehen. **Datenschutz vor dem Weitergeben:** der zurückgeschickte Ordner kann **Straßennamen und das Ziel der Fahrt** (Zustandsdatei `hook_mst2-eu-rgi.state`) sowie **Positionsmeldungen des iPhones** (Protokoll des iAP2-Treibers, `shm_iap2.log`) enthalten; vor dem Weitergeben prüfen oder diese Dateien weglassen.
-5. Deinstallieren: `ksh uninstall.sh` – entfernt alles vom Gerät; die Sicherungen auf der SD-Karte bleiben.
-   **Auch vor jedem Radio-Update die Deinstallationskarte laufen lassen** [Vermutung, nicht geprüft]: ein Update, das nur die Apps-Partition ersetzt und die Startdatei `/etc/procman_core.cfg` stehen lässt, würde diese auf Bibliotheken zeigen lassen, die dann fehlen; ein Boot-Schutz greift dort nicht, weil unser Code gar nicht erst läuft ([`SCHUTZ.md`](SCHUTZ.md), Abschnitt „Grenzen").
-
-## Was wir wissen möchten (bitte genau)
-
-**Wenn etwas schiefgeht: Wir brauchen die Logs!** Nichts löschen, nichts aufräumen. Bei der SD-Karten-Version den ganzen Ordner
-`mst2d-carplay-aid/sd_lauf<Nr>_<Kennung>/` sichern (Protokoll, Ablaufspur, Zustand vorher/nachher, Siegel, Sicherungen), beim Installer von Hand
-die komplette Ausgabe. Kurz beschreiben, was du gemacht hast und was passiert ist. Ohne Logs können wir den Fehler nicht finden.
-
-- Fahrzeug, Baujahr, Kombi-Generation (AID 1: 12,3″/1440×540 oder AID 2: 10,25″/1280×480), Teilenummern von Radio und Kombi (mit Index-Buchstaben), beim Kombi zusätzlich Software- und Hardwarestand aus Modul 17 (VCDS/OBD), Zug und MU. Keine Seriennummern, keine Fahrgestellnummer.
-- Ein Foto des Kombis bei laufender Navigation (Lage, Größe und Schärfe des Kartenfensters; Schriftgrößen).
-- iPhone-Modell, iOS-Version, Karten-App.
-- Ergebnis für: Start, Führung im Kombi, Karte, Trennen, Wiederverbinden, Zündungswechsel.
-- Ob die Deinstallation alles zurückgesetzt hat.
-- Ab beta.15: die **ganzen** Lauf-Ordner zurückschicken; die Zähler (`hook_mst2-eu-stage-*.txt`) und das Ereignisprotokoll lesen wir mit `node tools/diagnose.cjs` aus ([`DIAGNOSE.md`](DIAGNOSE.md)). Bitte kurz festhalten, was das Kombi zeigte (Karte? schwarz? unverändert?), denn das sieht nur ein Mensch. Die Ordner enthalten außer Zahlen auch Kopien von Dateien des Radios, die Straßennamen und das Ziel der Route oder Positionsmeldungen des iPhones tragen können (Einzelheiten bei Test H): vor dem Weitergeben prüfen.
-- Ab beta.18: wie viele Verbindungen es insgesamt waren und bei welcher CarPlay (oder etwas im Kombi) erschien oder abbrach; ob das Radio dazwischen neu startete; ob die Dateien `journal_ap.txt`, `protokoll_ap.txt` und gegebenenfalls `core_*` im Lauf-Ordner liegen (nichts löschen).
-- Ab beta.17: bei Bildfehlern die Minute des Laufs, ein Foto oder Video und ob der Fehler von allein wieder verschwand (nach wenigen Sekunden, typisch für ein neues Schlüsselbild) oder blieb; in welchem Anschluss-Zyklus (1., 2., 3.) er auftrat. Ob die Karte nach dem Trennen des iPhones wieder die Werkskarte zeigte.
-- Ab beta.14: ob der Installer wegen `/persistence` abbrach; ob das Projekt sich nach einem Start selbst abgeschaltet hat (in `hook_mst2-eu-rgi.log` Zeilen `guard boot: …`, dazu `journal_boot.txt` im Lauf-Ordner).
-- Ab beta.25: ob der Schutz **ausgelöst** hat (erste Zeile „SCHUTZ AUSGELOEST …" in der Diagnose, Zeilen `PROTECTION TRIPPED: …` in `hook_mst2-eu-rgi.log`, `hook_mst2-eu-stage-events.log` und `protokoll_ap.txt`, Phase `T` in `journal_boot.txt`, Stufe `X` in `journal_ap.txt`) und wie viele kurze Starts oder Verbindungen davor lagen; ob die Datei `mst2-eu-rearm` benutzt wurde und was danach geschah.
-- Ab beta.25 (Pfeile): was das Kombi bei der Route zeigte (Pfeil, Entfernung, Straßenzeile, Ankunftszeit; im Stand, vor und nach dem Abbiegen, an der Ampel, beim Falschabbiegen, nach Ende der Route, nach dem Abziehen des iPhones) und welche Karten-App lief; Fotos immer mit lesbarer Uhrzeit des Kombis.
-- Logs (siehe oben) **ohne persönliche Daten** (zum Beispiel `sloginfo > /pfad/zur/karte/mst2-eu-carplay-maps.log`).
-
-Teilweise Erfolge bitte genau melden: Pfeile ohne Karte, schwarze Karte, ein eingefrorenes Bild, ein Verbindungsabbruch oder
-eine Boot-Schleife bezeichnen jeweils eine andere noch offene Grenze.
-
----
-
-<a id="english"></a>
-
 # Volunteer testers wanted
+
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
 > **Important: this project is intended only for the unit `MST2_EU_VW_P0879D` (EU) and has only been partly verified in a vehicle (beta 4 and 6: installation and uninstall clean; with an iPhone connected the radio drops out after about 1.5 minutes – see [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Please test on a bench first and do not connect an iPhone in a vehicle while the bug is open.**
 > Anyone trying it does so at their own risk; it can cause a boot loop. For US units (`MST2_US_VW_P0867D`) please use the
@@ -153,3 +74,82 @@ Briefly describe what you did and what happened. Without logs we cannot find the
 
 Please report partial successes precisely: arrows without a map, a black map, one frozen frame, a disconnect or a boot loop
 each identify a different remaining boundary.
+
+---
+
+<a id="deutsch"></a>
+
+# Freiwillige Tester gesucht
+
+> **Wichtig: Dieses Projekt ist nur für das Gerät `MST2_EU_VW_P0879D` (EU) bestimmt und am Fahrzeug erst teilweise geprüft (Beta 4 und 6: Installation und Deinstallation sauber; mit angeschlossenem iPhone fällt das Radio nach etwa 1,5 Minuten aus – siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Bitte zuerst auf dem Tisch testen und das iPhone nicht im Fahrzeug anschließen, solange der Fehler offen ist.**
+> Wer es ausprobiert, tut das auf eigene Gefahr; es kann zu einer Boot-Schleife führen. Für US-Geräte (`MST2_US_VW_P0867D`)
+> bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
+
+> **Stand beta.31 (2026-12-25) – der einfache Weg mit zwei SD-Karten:** Für Tester ohne Konsole gibt es eine Schritt-für-Schritt-Anleitung: [`tester/ANLEITUNG_DE.txt`](tester/ANLEITUNG_DE.txt) (Checkliste, Karte 1 installieren, Tests A bis F, Karte 2 deinstallieren) und den Rückmeldebogen [`tester/REPORT_TEMPLATE.txt`](tester/REPORT_TEMPLATE.txt). Voraussetzung: Das Radio ist bereits mit dem MST2-Aktivator von Congo & Duke freigeschaltet (nicht Teil dieses Projekts), und die **Original-Firmware liegt bereit**, falls gar nichts mehr geht. Die Karten-Inhalte baut man aus diesem Repository selbst (siehe README, „Bauen“).
+
+Wir freuen uns über **freiwillige Tester mit genau diesem Gerät**. Ohne Tests am Fahrzeug bleibt alles hier ein Entwurf.
+
+## Voraussetzungen
+
+1. Gerät mit Zug **exakt** `MST2_EU_VW_P0879D` und MU `0879` (Versionsanzeige prüfen). Andere Züge – auch andere EU-Züge –
+   werden vom Installer abgelehnt. **Kombi (ab beta.36):** AID 1 (12,3 Zoll) oder AID 2 / „Digital Cockpit Pro" (10,25 Zoll); die Erweiterung erkennt es selbst.
+   Bisher mit Bild gefahren: `5NA 920 791 B`, `3G0 920 795 B` (beide 12,3 Zoll) und `2G0 920 790 B` (10,25 Zoll). Nicht getestet: das Zwischenmodell 3G0 920 790 E (ab 2020) und andere Teilenummern.
+   Radio: **3Q0 035 864 C**. Bitte Teilenummer, HW- und SW-Stand von Radio und Kombi in der Meldung angeben.
+2. **Bereits funktionierender Root-Zugang** (serielle Konsole oder Telnet) und ein **vorher erprobter Wiederherstellungsweg**.
+   Dieses Projekt liefert weder Freischaltung noch Firmware.
+3. Beschreibbare FAT32-SD-Karte (der Installer bricht ab, wenn sie nicht beschreibbar ist), stabile Stromversorgung, Fahrzeug im Stand.
+4. Eine eigene Sicherung der Originalsoftware.
+
+## Ablauf
+
+**Ab beta.35, für Tester wichtig:** Protokolle entstehen nur, wenn im obersten Ordner der SD-Karte eine (leere) Datei `mst2-eu-debug` liegt und die Karte beim Einschalten des Radios steckt. Bitte für jeden Testlauf anlegen; ohne sie gibt es nichts auszuwerten ([`SCHALTER.md`](SCHALTER.md)).
+
+1. Prüfen, ohne etwas zu ändern: `ksh install.sh --check` (meldet auch, ob die SD-Karte beschreibbar ist).
+2. Installieren: `ksh install.sh`. Der Installer sichert jede geänderte Datei auf dem Gerät **und** auf der SD-Karte und stellt
+   bei einem Fehler die Originale selbst wieder her. Erst nach der Meldung „Installation erfolgreich abgeschlossen" neu starten.
+   **Ab beta.14** prüft der Installer zuerst, ob `/persistence` beschreibbar ist (für den Boot-Schleifen-Schutz, [`SCHUTZ.md`](SCHUTZ.md)). Bricht er dort ab, wurde **nichts** geändert: bitte die Ausgabe melden.
+   Der erste Start danach ist ein **Probelauf**: bleibt das Radio dabei nicht mindestens 2 Minuten an, wird die Installation beim 3. Mal von selbst abgeschaltet (Radio läuft dann wie ohne das Projekt).
+   Bitte deshalb nach der Installation nicht mehrmals kurz hintereinander ein- und ausschalten, sondern den ersten Start mindestens 2 Minuten laufen lassen.
+   **Für den Fahrer, wichtig:** nach der Installation **nicht mehr als zwei kurze Starts** (jeweils unter 2 Minuten) hintereinander; **vor dem nächsten Start das Radio mindestens 2 Minuten laufen lassen** (dann ist der Start bestätigt, und danach erträgt der Schutz bis zu drei kurze Starts).
+   Der **dritte** kurze Start (nach einer Bestätigung: der vierte) schaltet das Projekt **dauerhaft** ab, **ohne dass etwas kaputt ist**: das Radio läuft dann wie ohne das Projekt, und es bleibt so, bis neu installiert wird oder die Datei `mst2-eu-rearm` gelaufen ist ([`SCHUTZ.md`](SCHUTZ.md)).
+   Bisher ist das in keinem Fahrzeuglauf aufgetreten (beta.18 bis beta.24: Journal danach immer `J1 O 00`).
+   **Woran man es erkennt (ab beta.25):** `node tools/diagnose.cjs <Ordner>` setzt den Abschnitt „Schutz" an den **Anfang** des Berichts: die erste Zeile heißt dann „SCHUTZ AUSGELOEST: alle Teile aus" (Boot-Schutz) oder „SCHUTZ AUSGELOEST: CarPlay-Haken aus (Stufe X), die uebrigen Teile laufen" (Stufenleiter), sonst „Schutz nicht ausgeloest" ([`DIAGNOSE.md`](DIAGNOSE.md)); im Lauf-Ordner stehen in `hook_mst2-eu-rgi.log` und `hook_mst2-eu-stage-events.log` Zeilen `PROTECTION TRIPPED: …` (beim Abschalten der Haken auf Stufe X zusätzlich in `protokoll_ap.txt`) und in `journal_boot.txt` die Phase `T` (`J1 T …`).
+   **Was dann zu tun ist:** nichts löschen, den ganzen Ordner `mst2d-carplay-aid` zurückschicken und melden, wie viele kurze Starts vorher waren; wieder einschalten nur durch Neuinstallation oder die Datei `mst2-eu-rearm` ([`SCHUTZ.md`](SCHUTZ.md), Abschnitt „Wieder scharf schalten"; mit echter Karte im Auto noch nie gesehen).
+3. **Zuerst ohne iPhone (ab beta.12, entscheidender Test):** nach der Installation neu starten, **kein iPhone** anschließen und bei laufendem Motor
+   **mindestens 12 Minuten** warten. Setzt sich das Radio zurück (blauer „EMERGENCY UPDATE"-Bildschirm)? Wann? Dann nicht weitermachen, sondern Zeit notieren und Logs sichern.
+   Hintergrund: [`INTEGRITAET.md`](INTEGRITAET.md).
+   **Mitschnitt (ab beta.13, weiterhin ohne iPhone):** die Navigation des Radios starten (beliebiges Ziel, Führung beginnen, das Auto muss nicht fahren),
+   das Kombi auf die Kartenansicht stellen und sie **mindestens 6 Minuten** zeigen, dabei einmal kurz auf eine andere Ansicht und zurück. Danach in den Lauf-Ordnern
+   auf der Karte nachsehen, ob `hook_mst2-eu-factory-ts.log` da ist (Textdatei, nur Kopfdaten, **keine Bilddaten**; [`MITSCHNITT.md`](MITSCHNITT.md)).
+   Zeigt das Kombi keine Karte der Werksnavigation, das im Bericht vermerken.
+4. Nur wenn das Radio stabil blieb, testen (nur im Stand): Gerät startet normal? Radio/Medien weiterhin in Ordnung? iPhone anschließen, CarPlay starten,
+   Navigation starten: erscheinen Pfeile, Distanz, Straße, Ankunftszeit und Spuren im Kombi? Ändert sich die Kartenansicht
+   im Kombi? Navigation beenden und iPhone trennen: kommt die Werkskarte zurück? Wiederverbinden und einen Zündungswechsel wiederholen.
+   **Test E (ab beta.15, nur wenn B und C stabil blieben):** zuerst die **eigene Navigation des Radios** mit Ziel und Kartenansicht im Kombi starten, dann das iPhone anschließen, in Apple Karten eine Route starten und das Kombi 5 Minuten beobachten (Werkskarte, Karte vom iPhone, schwarz, eingefroren oder Neustart?). Hintergrund: [`VIDEOPROFIL.md`](VIDEOPROFIL.md).
+   **Test F (ab beta.17, nur wenn ein Bild vom iPhone im Kombi erscheint):** Bildqualität bei längerer Fahrt. Mit laufender Karte **mindestens 30 Minuten fahren** (geht das nicht, im Stand laufen lassen und das im Bericht vermerken) und auf Blöcke, Streifen, Einfrieren, Grünstich, Ruckeln oder ein Bild achten, das hinter dem Telefon herhinkt. Dazu **mindestens 3 Anschluss-Zyklen** (iPhone abziehen und wieder anstecken; in beta.17 wechselte jeder Anschluss die Beschreibung der zweiten Anzeige C → B → A, ab beta.18 gibt es keinen Wechsel mehr). Fehler **fotografieren oder filmen** und die Minute des Laufs notieren. Hintergrund: [`BILDQUALITAET.md`](BILDQUALITAET.md).
+   **Test G (ab beta.18, die Stufen der CarPlay-Haken; nach der Installation, vor Test E und F):** die Haken liefen in beta.18 bis beta.21 zuerst auf **Stufe 0** (sie beobachten nur) und stiegen nur nach **guten Verbindungen**; **seit beta.22 beginnt eine frische Installation auf Stufe 3** (alle Eingriffe von der ersten Verbindung an). Die Stufen sind in den Fahrzeugläufen beta.18 bis beta.24 gelaufen (hoch und herunter), **Stufe X und das Wiederscharfschalten nicht** ([`SCHUTZ.md`](SCHUTZ.md)). iPhone anschließen, CarPlay starten und die Verbindung **mindestens 1 Minute** halten (ab 15 s zählt sie als gut), dann abziehen und wieder anstecken, **mindestens 4 Verbindungen nacheinander**. **Nicht in den ersten 15 Sekunden abziehen:** kurze Verbindungen zählen als Fehlschläge (ein Kabelwackler zählt genauso), **zwei hintereinander senken die Stufe um eine**; die gesenkte Stufe bleibt dann die Obergrenze, bis neu installiert wird oder die Datei `mst2-eu-rearm` gelaufen ist, und erst nach acht schlechten Verbindungen in Folge (von Stufe 3 aus gerechnet) sind die Haken ganz aus (Stufe X, siehe [`SCHUTZ.md`](SCHUTZ.md)). Nach jeder Verbindung kurz notieren: erschien CarPlay auf dem Radio, kam etwas ins Kombi (Karte, schwarz, unverändert), brach die Verbindung ab (Meldung „App-Connect: Die Verbindung wurde abgebrochen")? Karte 1 bleibt bis zum Ende im Radio; danach den ganzen Ordner `mst2d-carplay-aid` zurückschicken (er enthält jetzt auch Journal und Protokolle der Haken und gegebenenfalls Absturzdateien).
+   **Test H (ab beta.25, native Pfeile; nur wenn Test G keine Auffälligkeit zeigte):** ein eigener Fahrtest mit Apple Karten, bei dem **Fotos mit lesbarer Uhrzeit des Kombis** gemacht werden; Ablauf (erst 60 s ohne Route, dann Route starten, 40 s stehen, fahren, falsch abbiegen, Route beenden, iPhone abziehen) und Entscheidungstabelle F1 bis F5: [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md), Abschnitt „Fahrtest Pfeile“, und [`PFEILE.md`](PFEILE.md). Zurückschicken: den **ganzen** Ordner `mst2d-carplay-aid` (darin die Spuren `hook_mst2-eu-rgi.trace` und `hook_mst2-eu-hmi.trace`, nur Zahlen) und die Fotos mit der Uhrzeit je Foto (vier Ziffern, so wie das Kombi sie zeigt). Die Karte erst **2 Minuten nach Zündung aus** ziehen. **Datenschutz vor dem Weitergeben:** der zurückgeschickte Ordner kann **Straßennamen und das Ziel der Fahrt** (Zustandsdatei `hook_mst2-eu-rgi.state`) sowie **Positionsmeldungen des iPhones** (Protokoll des iAP2-Treibers, `shm_iap2.log`) enthalten; vor dem Weitergeben prüfen oder diese Dateien weglassen.
+5. Deinstallieren: `ksh uninstall.sh` – entfernt alles vom Gerät; die Sicherungen auf der SD-Karte bleiben.
+   **Auch vor jedem Radio-Update die Deinstallationskarte laufen lassen** [Vermutung, nicht geprüft]: ein Update, das nur die Apps-Partition ersetzt und die Startdatei `/etc/procman_core.cfg` stehen lässt, würde diese auf Bibliotheken zeigen lassen, die dann fehlen; ein Boot-Schutz greift dort nicht, weil unser Code gar nicht erst läuft ([`SCHUTZ.md`](SCHUTZ.md), Abschnitt „Grenzen").
+
+## Was wir wissen möchten (bitte genau)
+
+**Wenn etwas schiefgeht: Wir brauchen die Logs!** Nichts löschen, nichts aufräumen. Bei der SD-Karten-Version den ganzen Ordner
+`mst2d-carplay-aid/sd_lauf<Nr>_<Kennung>/` sichern (Protokoll, Ablaufspur, Zustand vorher/nachher, Siegel, Sicherungen), beim Installer von Hand
+die komplette Ausgabe. Kurz beschreiben, was du gemacht hast und was passiert ist. Ohne Logs können wir den Fehler nicht finden.
+
+- Fahrzeug, Baujahr, Kombi-Generation (AID 1: 12,3″/1440×540 oder AID 2: 10,25″/1280×480), Teilenummern von Radio und Kombi (mit Index-Buchstaben), beim Kombi zusätzlich Software- und Hardwarestand aus Modul 17 (VCDS/OBD), Zug und MU. Keine Seriennummern, keine Fahrgestellnummer.
+- Ein Foto des Kombis bei laufender Navigation (Lage, Größe und Schärfe des Kartenfensters; Schriftgrößen).
+- iPhone-Modell, iOS-Version, Karten-App.
+- Ergebnis für: Start, Führung im Kombi, Karte, Trennen, Wiederverbinden, Zündungswechsel.
+- Ob die Deinstallation alles zurückgesetzt hat.
+- Ab beta.15: die **ganzen** Lauf-Ordner zurückschicken; die Zähler (`hook_mst2-eu-stage-*.txt`) und das Ereignisprotokoll lesen wir mit `node tools/diagnose.cjs` aus ([`DIAGNOSE.md`](DIAGNOSE.md)). Bitte kurz festhalten, was das Kombi zeigte (Karte? schwarz? unverändert?), denn das sieht nur ein Mensch. Die Ordner enthalten außer Zahlen auch Kopien von Dateien des Radios, die Straßennamen und das Ziel der Route oder Positionsmeldungen des iPhones tragen können (Einzelheiten bei Test H): vor dem Weitergeben prüfen.
+- Ab beta.18: wie viele Verbindungen es insgesamt waren und bei welcher CarPlay (oder etwas im Kombi) erschien oder abbrach; ob das Radio dazwischen neu startete; ob die Dateien `journal_ap.txt`, `protokoll_ap.txt` und gegebenenfalls `core_*` im Lauf-Ordner liegen (nichts löschen).
+- Ab beta.17: bei Bildfehlern die Minute des Laufs, ein Foto oder Video und ob der Fehler von allein wieder verschwand (nach wenigen Sekunden, typisch für ein neues Schlüsselbild) oder blieb; in welchem Anschluss-Zyklus (1., 2., 3.) er auftrat. Ob die Karte nach dem Trennen des iPhones wieder die Werkskarte zeigte.
+- Ab beta.14: ob der Installer wegen `/persistence` abbrach; ob das Projekt sich nach einem Start selbst abgeschaltet hat (in `hook_mst2-eu-rgi.log` Zeilen `guard boot: …`, dazu `journal_boot.txt` im Lauf-Ordner).
+- Ab beta.25: ob der Schutz **ausgelöst** hat (erste Zeile „SCHUTZ AUSGELOEST …" in der Diagnose, Zeilen `PROTECTION TRIPPED: …` in `hook_mst2-eu-rgi.log`, `hook_mst2-eu-stage-events.log` und `protokoll_ap.txt`, Phase `T` in `journal_boot.txt`, Stufe `X` in `journal_ap.txt`) und wie viele kurze Starts oder Verbindungen davor lagen; ob die Datei `mst2-eu-rearm` benutzt wurde und was danach geschah.
+- Ab beta.25 (Pfeile): was das Kombi bei der Route zeigte (Pfeil, Entfernung, Straßenzeile, Ankunftszeit; im Stand, vor und nach dem Abbiegen, an der Ampel, beim Falschabbiegen, nach Ende der Route, nach dem Abziehen des iPhones) und welche Karten-App lief; Fotos immer mit lesbarer Uhrzeit des Kombis.
+- Logs (siehe oben) **ohne persönliche Daten** (zum Beispiel `sloginfo > /pfad/zur/karte/mst2-eu-carplay-maps.log`).
+
+Teilweise Erfolge bitte genau melden: Pfeile ohne Karte, schwarze Karte, ein eingefrorenes Bild, ein Verbindungsabbruch oder
+eine Boot-Schleife bezeichnen jeweils eine andere noch offene Grenze.

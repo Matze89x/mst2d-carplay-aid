@@ -1,141 +1,6 @@
-# Änderungen gegenüber der US-Originalversion
-
-**Deutsch zuerst – English version below: [English](#english).**
-
-> **Dieses Repository ist ausschließlich für den EU-Markt und das Gerät `MST2_EU_VW_P0879D` bestimmt.**
-> Es ist **nicht** für Nordamerika (US/NAR) und nicht für andere Geräte gedacht. Für das US-Gerät `MST2_US_VW_P0867D` bitte das
-> Original-Repository verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
-> **Am Fahrzeug geprüft: Installation, Start, Boot-Schutz, Zähler, Mitschnitt des Werksstroms, Deinstallation und (beta.17) der Einbau der CarPlay-Haken; das Radio blieb in den Tests mit beta.15 bis beta.17 stabil. Offen: ein Bild vom iPhone ist im Kombi noch nie erschienen** (in beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt; beta.18 schaltet die Haken in Stufen zu und ist nur am Rechner geprüft; siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) und [`TESTEN.md`](TESTEN.md)).
-
-Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1.0-beta.1, MIT-Lizenz), das auf
-`cartellone99/delphi-carplay-cluster-bridge` (MIT) aufbaut. Die Lizenz- und Herkunftshinweise bleiben in `LICENSE` und
-`NOTICE` erhalten. Die frühere Entwicklung steht unverändert in der Git-Historie.
-
-## 1. Zielgerät und Markt
-
-- **Neu:** Zielbeschreibung [`targets/MST2_EU_VW_P0879D.json`](../targets/MST2_EU_VW_P0879D.json) für den Zug `MST2_EU_VW_P0879D`
-  (MU `0879`, Variante `STD2Nav_EU_VW`), erzeugt mit `tools/make-target.cjs` aus dem originalen Firmwarepaket.
-- **Entfernt:** die Zielbeschreibung des US-Geräts (`MST2_US_VW_P0867D`), die US-spezifische Befehlshülle für den Paketbau
-  (`tools/build-p0867d-stage.cjs`) und alle US-/NAR-Bezüge in Dokumentation, Tests und Meldungen.
-  **Unterstützung für US-Geräte gibt es hier nicht mehr.**
-- `tools/verify-target.cjs` akzeptiert nur noch Ziele der Region `EU`; `tools/build-iap2-config.cjs` prüft gegen das EU-Ziel.
-- **Kombi:** nur Active Info Display der 1. Generation (AID 1; 12,3 Zoll, 1440×540 Pixel; Produktion bis Kalenderwoche 47/2018).
-  **Nicht geeignet:** AID 2 / „Digital Cockpit Pro" (10,25 Zoll, 1280×480; ab Kalenderwoche 48/2018 und Facelift) und das **Zwischenmodell 3G0 920 790 E** (ab 2020, Angabe des Projekteigners). Neu in der
-  Zielbeschreibung (`cluster`), im README, in `TESTEN.md` und in der Installer-Meldung; der Installer kann es nicht prüfen.
-- **Vorgesehene Hardware:** Radio **3Q0 035 864** (ohne Index-Buchstabe oder A, B, C; Delphi-MST2, Softwarestand `MST2_EU_VW_P0879D`) und Kombi
-  **AID 1: 5NA 920 791** (ohne Index-Buchstabe oder A, B); Angabe und Annahme des Projekteigners, nicht geprüft. Das Original nennt nur Zug und Variante, keine Teilenummern. Neu in der
-  Zielbeschreibung (`hardware`), im README, in `TESTEN.md` und in der Installer-Meldung; der Installer kann Teilenummern nicht prüfen.
-- **Kartenfenster:** 1010×376 Pixel (nach Angabe des Projekteigners die Kartenfläche des dortigen Kombis; Sicherheitsfläche 1010×248 ab y = 58) und die Größenangabe 244×91 mm **unverändert aus dem Original**.
-  **Offener Punkt:** 244×91 mm entsprechen rechnerisch einem 10,25-Zoll-Panel (AID 2); ein 12,3-Zoll-Panel wäre etwa 293×110 mm. Ob die
-  Werte zu einem AID 1 passen, ist am Fahrzeug nicht geprüft; sie wurden bewusst nicht ohne Test geändert.
-
-## 2. Firmware-Abgleich
-
-Alle Daten wurden gegen die Firmwaredateien verglichen; Einzelheiten und Tabellen in
-[`FIRMWARE-ABGLEICH.md`](FIRMWARE-ABGLEICH.md). Kurz: Von 14 Pflichtdateien sind **6 bytegleich** mit dem Original
-(iAP2-Treiber, `libiap2client`, `libAirPlay`, `libAirPlaySupport`, `dsiifc.jar`, `mm-ipod`), **8 weichen ab**
-(`iap2.cfg`, `MediaHandler`, `runHMI.sh`, `bundles.properties`, `CarPlay`, `ClusterServices`, `NavigationServer`, `Most`); dazu
-unterscheiden sich `STDF.bin` und `procman_core.cfg` (6408 → 6444 Byte). Alle 18 festen Adressen und Funktionsanfänge der
-Hooks stimmen mit der EU-Firmware überein.
-
-## 3. Programmcode
-
-- **`native/` (RGI-Kern, Video, QNX-Hooks):** Die Logik ist **nicht mehr unverändert**. Bezeichner und Meldungen wurden geändert (Tabelle in Abschnitt 8); die Hook-Adressen aus dem Original gelten, weil die betroffenen Bibliotheken bytegleich sind.
-  Dazu kommt eigener Code (Einzelheiten je Version im [`CHANGELOG.md`](../CHANGELOG.md)): getakteter Videostrom wie beim Werk (Profile W/U, Einstellungsdatei), Videoteil mit Sitzung, Wiedereinstieg und Rückgabe an das Werk, Prüfung des CarPlay-Ziels und der Einbau der CarPlay-Haken in zwei Schichten (GOT-Eintrag, Code-Patch),
-  Beschreibungen der zweiten Anzeige (ab beta.18 fest Schema A), Karten-Anforderung (`showUI`/`forceKeyFrame`), Schutz vor Bildfehlern (Bildspeicher Version 2, Verlustmeldung, Schlüsselbild-Anforderung), Zähler für die Diagnose, Boot-Schleifen-Schutz mit Journal, der Mitschnitt des Werksstroms und ab beta.18 die **Stufen der CarPlay-Haken** mit dauerhaftem Journal und Protokoll in `/persistence` (`dcc_ap.h`): das Werks-CarPlay geht immer zuerst.
-- **`hmi/` (Java-Bündel):** Verhalten **unverändert**, nur das Paket heißt jetzt `mst2.eu.cluster`. Es lässt sich gegen das
-  `MIBHMI` des EU-Geräts übersetzen; alle sieben aufgerufenen Stock-Klassen und die Ereignisnummern für die Sichtbarkeit der
-  Karte (`1074841845`, `1074841846`) sind dort vorhanden.
-- **Neu:** `hmi/build.sh` und `hmi/test.sh` (Linux/macOS) neben den PowerShell-Skripten.
-
-## 4. Paketbau und Werkzeuge
-
-- **`tools/build-stage.cjs`** (neu, allgemein) ersetzt den US-spezifischen Bauer. Es erzeugt zusätzlich `stage.conf` mit den
-  Erwartungswerten des Ziels, die der Installer liest.
-- **`tools/make-target.cjs`** (neu): erzeugt eine Zielbeschreibung aus einer Firmware und bricht ab, wenn die Funktionsanfänge
-  nicht zur Vorlage passen.
-- **`tools/verify-static-bindings.cjs`** (neu): prüft die festen Adressen gegen die entpackte Firmware (18 Prüfungen).
-- **`tools/rehearse-install.sh`** (neu): spielt Prüfen, Installieren und Deinstallieren auf einem Nachbau des Dateibaums durch.
-- **`tools/docker/Dockerfile`** (neu): Linux-Umgebung für Bau und Tests (Node 22, Clang, LLD, CMake, `mksh`).
-- **Änderung `runHMI.sh`:** Das Original ersetzte die ganze Datei durch eine fertig gebaute Fassung. Jetzt wird **nur die erste
-  Zuweisung des Boot-Klassenpfads** um unser Jar ergänzt; der Rest der Datei bleibt funktional unverändert. **Seit beta.12** wird die Datei beim Bau
-  vorbereitet und **CRC-neutral** ausgeliefert (gleiche Länge und CRC32 wie das Original, siehe `FAHRZEUGTESTS.md`), nicht mehr auf dem Radio umgeschrieben. So bleibt eine
-  bekannte Community-Variante (zusätzliche Zeile, z. B. der Dual-Navigations-Patch NavIgnore) erhalten. Die Zielbeschreibung
-  kennt diese Variante als `knownVariants`.
-
-## 5. Installer und Deinstaller
-
-- Gesteuert von `stage.conf` statt fest eingebauter Werte; **Prüfmodus** `ksh install.sh --check` ändert nichts.
-- **SD-Karte zuerst:** Ist die SD-Karte nicht beschreibbar, wird **vor jeder Änderung** abgebrochen (auch im Prüfmodus gemeldet).
-- **Doppelte Sicherung:** Jede geänderte oder überschriebene Datei wird auf dem Gerät **und** auf der SD-Karte gesichert,
-  jede Kopie einzeln mit `cmp` geprüft, auf der Karte zusätzlich `MANIFEST.txt`. Vorhandene Sicherungsordner werden nie überschrieben.
-- Bei einem Fehler stellt der Installer die Originale selbst her und lässt beide Sicherungen liegen.
-- **Deinstaller:** stellt die Originale her und prüft sie, legt eine Kopie der Geräte-Sicherung auf der SD-Karte ab und
-  entfernt dann **alles** von diesem Projekt vom Gerät (Nutzlast **und** Sicherung auf dem Gerät), prüft auf Reste.
-  Die Sicherungen auf der SD-Karte bleiben zur Analyse erhalten. `BACKUP_DIR_OVERRIDE` erlaubt die Wiederherstellung aus
-  einer Kopie der Sicherung.
-- Meldungen zweisprachig (Deutsch zuerst); Löschziele mit `${VAR:?}` abgesichert.
-- **Beta 2, Werkzeug-Schicht `installer/tools.sh`:** Der erste Test in einem echten Radio (Beta 1) brach sofort ab, weil dem Radio beim
-  Start `dirname`, `cksum`, `id`, `tail`, `uptime` und `expr` fehlen. Seitdem rufen die Skripte direkt nur noch `cp rm mkdir rmdir chmod ls mount grep`
-  auf; alles andere geht über Funktionen, die das Programm nutzen, wenn es da ist, und sonst eine reine Shell-Lösung verwenden (Vergleich:
-  `cmp`, `diff`, SHA-256, `cksum`, zuletzt nur die Größe). Fehlt etwas Zwingendes, bricht der Installer **vor jeder Änderung** mit einer klaren Meldung ab.
-  Die Prüfung der Zeilen von `runHMI.sh` ist byte-genau ohne `head`/`tail`. Das SD-Skript schreibt zusätzlich `werkzeuge_<KENNUNG>.txt`
-  (PATH und Inhalt der Programmordner des Radios). Die Proben laufen jetzt auch in einer eingeschränkten Umgebung (`LIMITED=1`).
-- **Beta 3:** Der zweite Test im Radio zeigte die echte Programmliste (u. a. **kein `rmdir`**, `cmp`, `wc`, `head`, `tail`, `sha256sum`; vorhanden `awk`, `touch`, `date`, `sync`, `mv`, `cat`).
-  `rmdir` ist nicht mehr zwingend (Ersatz: `rm -r`, nur bei leerem Ordner). Proben jetzt mit genau dieser Liste (`LIMITED=1`) und mit nur den sieben zwingenden Programmen (`LIMITED=2`).
-- **Beta 4:** Das SD-Paket enthält nur noch die Ordner `install` und `uninstall` (die Prüfung läuft als Schritt 1 der Installation und bricht vor jeder Änderung ab); eine Anleitung in Englisch. Die Kennung eines Laufs hängt jetzt auch von Laufnummer und Aktion ab (der Zufallsstand des Radios ist beim Start immer gleich).
-- **Beta 5, Korrektur des Absturzes im NavigationServer:** Der Fahrzeugtest von Beta 4 zeigte beim Start `run fault ... signal 11 ... ip 0 NavigationServer` und den Notfall-Update-Bildschirm beim Anschließen des iPhones.
-  Wahrscheinliche Ursache: `dcc_qnx.h` definierte `RTLD_DEFAULT` als 0 und `RTLD_NEXT` als -1; das echte QNX-6.5-`<dlfcn.h>` hat **-2 und -3**. `dlsym` lieferte dadurch NULL, und `video_gate.c`
-  rief das Ergebnis ohne Prüfung auf (Sprung an Adresse 0). Korrektur: richtige Werte, neue Hilfsfunktionen `include/dcc_resolve.h` (erst `RTLD_NEXT`, dann die benannte Bibliothek `libc.so.3`, bzw. `libAirPlaySupport.so`
-  für `AES_CBCFrame_Init`), **nie** ein NULL-Aufruf (`open`/`close`/`write`/`writev` liefern -1, `spawn` -1). Der Code kommt aus dem Original, dessen Autor ihn nach eigener Angabe nie an einem Delphi-Gerät erprobt hat; die
-  neuen Werte stimmen mit dem Toolchain-Header und mit den am Gerät geprüften Schwesterprojekten überein. **Das ist eine begründete Vermutung, am Fahrzeug nicht bestätigt.** Hinweis: Mit den richtigen Werten
-  laufen die Hooks erstmals tatsächlich; vorher konnten sie ins Leere laufen. Neu ist außerdem eine SD-Karte `logs`, die Systemlog und Absturzdateien sichert, ohne etwas zu ändern.
-- **Beta 18, Stufen der CarPlay-Haken:** Der Installer entfernt ein altes Stufen-Journal (`/persistence/mst2-eu-ap.dat`; das Protokoll bleibt, damit frühere Läufe lesbar bleiben), der Deinstaller entfernt Journal und beide Protokolldateien. Das SD-Skript sichert Journal, Protokolle und die Absturzdateien aus `/persistence/coredumps` (nur Lesen und Kopieren, begrenzt) und setzt mit `mst2-eu-rearm` die Stufen zurück. Einzelheiten: [`SCHUTZ.md`](SCHUTZ.md).
-
-## 6. Tests
-
-Stand beta.18: 103 Tests (`npm test`; das Original hat 19), dazu die CMake-Tests des RGI-Kerns (unverändert) und 10 Prüfprogramme des Videoteils (im Original 7), Host-Tests der nativen Teile (Stufen-Journal, Protokoll und Verbindungslogik 107 Prüfungen, Haken 112, Steuerung 68, Videoteil im `NavigationServer` 71 und 7 ohne Uhr, Beschreibungen 49, Ziel-Prüfung 18 und weitere),
-die ARM-Prüfung und der Installer-Probelauf. Neu gegenüber dem Original: Tests für den allgemeinen Paketbau, `stage.conf`, die EU-Zielbeschreibung, den Erhalt fremder Zuweisungen im Boot-Klassenpfad, die SD-Prüfung und das vollständige Entfernen, die CRC-Neutralität, die Diagnose (`tools/diagnose.cjs`) und die H.264-Leseroutine (`tools/h264probe.cjs`).
-
-## 7. Dokumentation
-
-README, `ARCHITECTURE.md` und die Unter-READMEs sind zweisprachig (Deutsch zuerst, Englisch darunter); neu sind
-`FIRMWARE-ABGLEICH.md`, diese Datei und [`TESTEN.md`](TESTEN.md).
-
-## 8. Umbenannte Bezeichner (nicht mit dem Original mischbar)
-
-| Original (US) | Hier (EU) |
-|---|---|
-| `/extbin/apps/mst2-nar-carplay-maps` | `/extbin/apps/mst2-eu-carplay-maps` |
-| `/extbin/apps/mst2-nar-carplay-maps-backup` | `/extbin/apps/mst2-eu-carplay-maps-backup` |
-| `libmst2_nar_ipod.so`, `…_launch.so`, `…_video_gate.so`, `…_airplay.so` | `libmst2_eu_ipod.so`, `…_launch.so`, `…_video_gate.so`, `…_airplay.so` |
-| `mst2-nar-rgi-hmi.jar` | `mst2-eu-rgi-hmi.jar` |
-| Java-Paket `mst2.nar.cluster`, Bündelname `MST2NARRGI` | `mst2.eu.cluster`, `MST2EURGI` |
-| `/dev/shmem/mst2-nar-rgi.state`, `…-ready`, `….log`, `mst2_nar_alt111` | `/dev/shmem/mst2-eu-rgi.state`, `…-ready`, `….log`, `mst2_eu_alt111` |
-| iAP2-Komponentenname `MST2 NAR Cluster` | `MST2 EUR Cluster` (gleiche Länge, 16 Zeichen) |
-| C-Symbole `dcc_p0867d_airplay_resolve`, `struct dcc_p0867d_airplay_target` | `dcc_airplay_hook_resolve`, `struct dcc_airplay_hook_target` |
-
-Der geänderte iAP2-Komponentenname ist das Einzige, was ein iPhone sieht; er wurde nicht am Gerät geprüft.
-
-## 9. Unverändert
-
-RGI-Dekoder und Sitzungslogik, Videopipeline (AVCC → Annex B, MPEG-TS, Wiederherstellung auf den Werkspfad), Hook-Logik,
-Verhalten des HMI-Bündels, `LICENSE` und `NOTICE`.
-
-## 10. Was geprüft ist – und was nicht
-
-Geprüft (ohne Fahrzeug): Host- und Protokolltests, ARM-Bau und -Prüfung, Übersetzung des HMI-Bündels gegen das EU-`MIBHMI`,
-Firmware-Abgleich (siehe oben), Installer-Probelauf auf einem Nachbau (Prüfmodus, Installation, doppelte Sicherung, nicht
-beschreibbare SD-Karte, Rückrollen, Deinstallation, Erhalt der Community-Variante).
-**Am Fahrzeug geprüft** (Tester seit 2026-11-03, zuletzt ein Fernprüfer mit beta.17 am 2026-12-08; Einzelheiten in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): Installation mit Sicherungen auf Radio und SD-Karte, Start, Boot-Schutz mit Journal, Zähler-Dateien, Mitschnitt des Werksstroms, Einbau der CarPlay-Haken über den GOT-Eintrag (beta.17), Deinstallation mit Nachkontrolle; das Radio blieb in den letzten drei Tests stabil. In beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt.
-**Nicht geprüft:** ein Bild vom iPhone im Kombi, Führung im Kombi (Text und Pfeile), Rückfall auf die Werkskarte nach einer Sitzung, Zündungswechsel, Langfahrten und **alles, was in beta.18 neu ist** (Stufen, Journal und Protokoll der Haken, Schema A, Sicherung der Absturzdateien). Auch das Original ist nach Angabe seines Autors am Fahrzeug nicht erprobt.
-**Freiwillige Tester sind willkommen** – bitte [`TESTEN.md`](TESTEN.md) lesen.
-
----
-
-<a id="english"></a>
-
 # Changes compared to the US original
+
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
 > **This repository is intended exclusively for the EU market and the unit `MST2_EU_VW_P0879D`.**
 > It is **not** for North America (US/NAR) and not for any other unit. For the US unit `MST2_US_VW_P0867D` please use the
@@ -239,7 +104,7 @@ the ARM verification and the installer rehearsal. New compared with the original
 
 ## 7. Documentation
 
-README, `ARCHITECTURE.md` and the sub-READMEs are bilingual (German first, English below); new are `FIRMWARE-ABGLEICH.md`,
+README, `ARCHITECTURE.md` and the sub-READMEs are bilingual (English first, German below, since 2026-12-30); new are `FIRMWARE-ABGLEICH.md`,
 this file and [`TESTEN.md`](TESTEN.md).
 
 ## 8. Renamed identifiers (not mixable with the original)
@@ -262,3 +127,138 @@ SD card, rollback, uninstall, preservation of the community variant).
 **Verified in a vehicle** (testers since 2026-11-03, most recently a remote tester with beta.17 on 2026-12-08; details in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): installation with backups on the radio and the SD card, start, boot protection with a journal, counter files, capture of the factory stream, installation of the CarPlay hooks through the GOT slot (beta.17), uninstall with a final check; in the last three tests the radio stayed stable. In beta.17 the CarPlay connection broke off, the cause is not proven.
 **Not verified:** a picture from the iPhone in the cluster, guidance in the cluster (text and arrows), fallback to the factory map after a session, ignition cycles, long drives and **everything that is new in beta.18** (levels, journal and log of the hooks, schema A, saving of the crash files). The original, too, is untested in a vehicle according to its author.
 **Volunteer testers are welcome** – please read [`TESTEN.md`](TESTEN.md).
+
+---
+
+<a id="deutsch"></a>
+
+# Änderungen gegenüber der US-Originalversion
+
+> **Dieses Repository ist ausschließlich für den EU-Markt und das Gerät `MST2_EU_VW_P0879D` bestimmt.**
+> Es ist **nicht** für Nordamerika (US/NAR) und nicht für andere Geräte gedacht. Für das US-Gerät `MST2_US_VW_P0867D` bitte das
+> Original-Repository verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>.
+> **Am Fahrzeug geprüft: Installation, Start, Boot-Schutz, Zähler, Mitschnitt des Werksstroms, Deinstallation und (beta.17) der Einbau der CarPlay-Haken; das Radio blieb in den Tests mit beta.15 bis beta.17 stabil. Offen: ein Bild vom iPhone ist im Kombi noch nie erschienen** (in beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt; beta.18 schaltet die Haken in Stufen zu und ist nur am Rechner geprüft; siehe [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md) und [`TESTEN.md`](TESTEN.md)).
+
+Ausgangspunkt ist das Original `tehfalcon-vw/mst2-nar-carplay-maps` (Version 0.1.0-beta.1, MIT-Lizenz), das auf
+`cartellone99/delphi-carplay-cluster-bridge` (MIT) aufbaut. Die Lizenz- und Herkunftshinweise bleiben in `LICENSE` und
+`NOTICE` erhalten. Die frühere Entwicklung steht unverändert in der Git-Historie.
+
+## 1. Zielgerät und Markt
+
+- **Neu:** Zielbeschreibung [`targets/MST2_EU_VW_P0879D.json`](../targets/MST2_EU_VW_P0879D.json) für den Zug `MST2_EU_VW_P0879D`
+  (MU `0879`, Variante `STD2Nav_EU_VW`), erzeugt mit `tools/make-target.cjs` aus dem originalen Firmwarepaket.
+- **Entfernt:** die Zielbeschreibung des US-Geräts (`MST2_US_VW_P0867D`), die US-spezifische Befehlshülle für den Paketbau
+  (`tools/build-p0867d-stage.cjs`) und alle US-/NAR-Bezüge in Dokumentation, Tests und Meldungen.
+  **Unterstützung für US-Geräte gibt es hier nicht mehr.**
+- `tools/verify-target.cjs` akzeptiert nur noch Ziele der Region `EU`; `tools/build-iap2-config.cjs` prüft gegen das EU-Ziel.
+- **Kombi:** nur Active Info Display der 1. Generation (AID 1; 12,3 Zoll, 1440×540 Pixel; Produktion bis Kalenderwoche 47/2018).
+  **Nicht geeignet:** AID 2 / „Digital Cockpit Pro" (10,25 Zoll, 1280×480; ab Kalenderwoche 48/2018 und Facelift) und das **Zwischenmodell 3G0 920 790 E** (ab 2020, Angabe des Projekteigners). Neu in der
+  Zielbeschreibung (`cluster`), im README, in `TESTEN.md` und in der Installer-Meldung; der Installer kann es nicht prüfen.
+- **Vorgesehene Hardware:** Radio **3Q0 035 864** (ohne Index-Buchstabe oder A, B, C; Delphi-MST2, Softwarestand `MST2_EU_VW_P0879D`) und Kombi
+  **AID 1: 5NA 920 791** (ohne Index-Buchstabe oder A, B); Angabe und Annahme des Projekteigners, nicht geprüft. Das Original nennt nur Zug und Variante, keine Teilenummern. Neu in der
+  Zielbeschreibung (`hardware`), im README, in `TESTEN.md` und in der Installer-Meldung; der Installer kann Teilenummern nicht prüfen.
+- **Kartenfenster:** 1010×376 Pixel (nach Angabe des Projekteigners die Kartenfläche des dortigen Kombis; Sicherheitsfläche 1010×248 ab y = 58) und die Größenangabe 244×91 mm **unverändert aus dem Original**.
+  **Offener Punkt:** 244×91 mm entsprechen rechnerisch einem 10,25-Zoll-Panel (AID 2); ein 12,3-Zoll-Panel wäre etwa 293×110 mm. Ob die
+  Werte zu einem AID 1 passen, ist am Fahrzeug nicht geprüft; sie wurden bewusst nicht ohne Test geändert.
+
+## 2. Firmware-Abgleich
+
+Alle Daten wurden gegen die Firmwaredateien verglichen; Einzelheiten und Tabellen in
+[`FIRMWARE-ABGLEICH.md`](FIRMWARE-ABGLEICH.md). Kurz: Von 14 Pflichtdateien sind **6 bytegleich** mit dem Original
+(iAP2-Treiber, `libiap2client`, `libAirPlay`, `libAirPlaySupport`, `dsiifc.jar`, `mm-ipod`), **8 weichen ab**
+(`iap2.cfg`, `MediaHandler`, `runHMI.sh`, `bundles.properties`, `CarPlay`, `ClusterServices`, `NavigationServer`, `Most`); dazu
+unterscheiden sich `STDF.bin` und `procman_core.cfg` (6408 → 6444 Byte). Alle 18 festen Adressen und Funktionsanfänge der
+Hooks stimmen mit der EU-Firmware überein.
+
+## 3. Programmcode
+
+- **`native/` (RGI-Kern, Video, QNX-Hooks):** Die Logik ist **nicht mehr unverändert**. Bezeichner und Meldungen wurden geändert (Tabelle in Abschnitt 8); die Hook-Adressen aus dem Original gelten, weil die betroffenen Bibliotheken bytegleich sind.
+  Dazu kommt eigener Code (Einzelheiten je Version im [`CHANGELOG.md`](../CHANGELOG.md)): getakteter Videostrom wie beim Werk (Profile W/U, Einstellungsdatei), Videoteil mit Sitzung, Wiedereinstieg und Rückgabe an das Werk, Prüfung des CarPlay-Ziels und der Einbau der CarPlay-Haken in zwei Schichten (GOT-Eintrag, Code-Patch),
+  Beschreibungen der zweiten Anzeige (ab beta.18 fest Schema A), Karten-Anforderung (`showUI`/`forceKeyFrame`), Schutz vor Bildfehlern (Bildspeicher Version 2, Verlustmeldung, Schlüsselbild-Anforderung), Zähler für die Diagnose, Boot-Schleifen-Schutz mit Journal, der Mitschnitt des Werksstroms und ab beta.18 die **Stufen der CarPlay-Haken** mit dauerhaftem Journal und Protokoll in `/persistence` (`dcc_ap.h`): das Werks-CarPlay geht immer zuerst.
+- **`hmi/` (Java-Bündel):** Verhalten **unverändert**, nur das Paket heißt jetzt `mst2.eu.cluster`. Es lässt sich gegen das
+  `MIBHMI` des EU-Geräts übersetzen; alle sieben aufgerufenen Stock-Klassen und die Ereignisnummern für die Sichtbarkeit der
+  Karte (`1074841845`, `1074841846`) sind dort vorhanden.
+- **Neu:** `hmi/build.sh` und `hmi/test.sh` (Linux/macOS) neben den PowerShell-Skripten.
+
+## 4. Paketbau und Werkzeuge
+
+- **`tools/build-stage.cjs`** (neu, allgemein) ersetzt den US-spezifischen Bauer. Es erzeugt zusätzlich `stage.conf` mit den
+  Erwartungswerten des Ziels, die der Installer liest.
+- **`tools/make-target.cjs`** (neu): erzeugt eine Zielbeschreibung aus einer Firmware und bricht ab, wenn die Funktionsanfänge
+  nicht zur Vorlage passen.
+- **`tools/verify-static-bindings.cjs`** (neu): prüft die festen Adressen gegen die entpackte Firmware (18 Prüfungen).
+- **`tools/rehearse-install.sh`** (neu): spielt Prüfen, Installieren und Deinstallieren auf einem Nachbau des Dateibaums durch.
+- **`tools/docker/Dockerfile`** (neu): Linux-Umgebung für Bau und Tests (Node 22, Clang, LLD, CMake, `mksh`).
+- **Änderung `runHMI.sh`:** Das Original ersetzte die ganze Datei durch eine fertig gebaute Fassung. Jetzt wird **nur die erste
+  Zuweisung des Boot-Klassenpfads** um unser Jar ergänzt; der Rest der Datei bleibt funktional unverändert. **Seit beta.12** wird die Datei beim Bau
+  vorbereitet und **CRC-neutral** ausgeliefert (gleiche Länge und CRC32 wie das Original, siehe `FAHRZEUGTESTS.md`), nicht mehr auf dem Radio umgeschrieben. So bleibt eine
+  bekannte Community-Variante (zusätzliche Zeile, z. B. der Dual-Navigations-Patch NavIgnore) erhalten. Die Zielbeschreibung
+  kennt diese Variante als `knownVariants`.
+
+## 5. Installer und Deinstaller
+
+- Gesteuert von `stage.conf` statt fest eingebauter Werte; **Prüfmodus** `ksh install.sh --check` ändert nichts.
+- **SD-Karte zuerst:** Ist die SD-Karte nicht beschreibbar, wird **vor jeder Änderung** abgebrochen (auch im Prüfmodus gemeldet).
+- **Doppelte Sicherung:** Jede geänderte oder überschriebene Datei wird auf dem Gerät **und** auf der SD-Karte gesichert,
+  jede Kopie einzeln mit `cmp` geprüft, auf der Karte zusätzlich `MANIFEST.txt`. Vorhandene Sicherungsordner werden nie überschrieben.
+- Bei einem Fehler stellt der Installer die Originale selbst her und lässt beide Sicherungen liegen.
+- **Deinstaller:** stellt die Originale her und prüft sie, legt eine Kopie der Geräte-Sicherung auf der SD-Karte ab und
+  entfernt dann **alles** von diesem Projekt vom Gerät (Nutzlast **und** Sicherung auf dem Gerät), prüft auf Reste.
+  Die Sicherungen auf der SD-Karte bleiben zur Analyse erhalten. `BACKUP_DIR_OVERRIDE` erlaubt die Wiederherstellung aus
+  einer Kopie der Sicherung.
+- Meldungen zweisprachig (Deutsch zuerst); Löschziele mit `${VAR:?}` abgesichert.
+- **Beta 2, Werkzeug-Schicht `installer/tools.sh`:** Der erste Test in einem echten Radio (Beta 1) brach sofort ab, weil dem Radio beim
+  Start `dirname`, `cksum`, `id`, `tail`, `uptime` und `expr` fehlen. Seitdem rufen die Skripte direkt nur noch `cp rm mkdir rmdir chmod ls mount grep`
+  auf; alles andere geht über Funktionen, die das Programm nutzen, wenn es da ist, und sonst eine reine Shell-Lösung verwenden (Vergleich:
+  `cmp`, `diff`, SHA-256, `cksum`, zuletzt nur die Größe). Fehlt etwas Zwingendes, bricht der Installer **vor jeder Änderung** mit einer klaren Meldung ab.
+  Die Prüfung der Zeilen von `runHMI.sh` ist byte-genau ohne `head`/`tail`. Das SD-Skript schreibt zusätzlich `werkzeuge_<KENNUNG>.txt`
+  (PATH und Inhalt der Programmordner des Radios). Die Proben laufen jetzt auch in einer eingeschränkten Umgebung (`LIMITED=1`).
+- **Beta 3:** Der zweite Test im Radio zeigte die echte Programmliste (u. a. **kein `rmdir`**, `cmp`, `wc`, `head`, `tail`, `sha256sum`; vorhanden `awk`, `touch`, `date`, `sync`, `mv`, `cat`).
+  `rmdir` ist nicht mehr zwingend (Ersatz: `rm -r`, nur bei leerem Ordner). Proben jetzt mit genau dieser Liste (`LIMITED=1`) und mit nur den sieben zwingenden Programmen (`LIMITED=2`).
+- **Beta 4:** Das SD-Paket enthält nur noch die Ordner `install` und `uninstall` (die Prüfung läuft als Schritt 1 der Installation und bricht vor jeder Änderung ab); eine Anleitung in Englisch. Die Kennung eines Laufs hängt jetzt auch von Laufnummer und Aktion ab (der Zufallsstand des Radios ist beim Start immer gleich).
+- **Beta 5, Korrektur des Absturzes im NavigationServer:** Der Fahrzeugtest von Beta 4 zeigte beim Start `run fault ... signal 11 ... ip 0 NavigationServer` und den Notfall-Update-Bildschirm beim Anschließen des iPhones.
+  Wahrscheinliche Ursache: `dcc_qnx.h` definierte `RTLD_DEFAULT` als 0 und `RTLD_NEXT` als -1; das echte QNX-6.5-`<dlfcn.h>` hat **-2 und -3**. `dlsym` lieferte dadurch NULL, und `video_gate.c`
+  rief das Ergebnis ohne Prüfung auf (Sprung an Adresse 0). Korrektur: richtige Werte, neue Hilfsfunktionen `include/dcc_resolve.h` (erst `RTLD_NEXT`, dann die benannte Bibliothek `libc.so.3`, bzw. `libAirPlaySupport.so`
+  für `AES_CBCFrame_Init`), **nie** ein NULL-Aufruf (`open`/`close`/`write`/`writev` liefern -1, `spawn` -1). Der Code kommt aus dem Original, dessen Autor ihn nach eigener Angabe nie an einem Delphi-Gerät erprobt hat; die
+  neuen Werte stimmen mit dem Toolchain-Header und mit den am Gerät geprüften Schwesterprojekten überein. **Das ist eine begründete Vermutung, am Fahrzeug nicht bestätigt.** Hinweis: Mit den richtigen Werten
+  laufen die Hooks erstmals tatsächlich; vorher konnten sie ins Leere laufen. Neu ist außerdem eine SD-Karte `logs`, die Systemlog und Absturzdateien sichert, ohne etwas zu ändern.
+- **Beta 18, Stufen der CarPlay-Haken:** Der Installer entfernt ein altes Stufen-Journal (`/persistence/mst2-eu-ap.dat`; das Protokoll bleibt, damit frühere Läufe lesbar bleiben), der Deinstaller entfernt Journal und beide Protokolldateien. Das SD-Skript sichert Journal, Protokolle und die Absturzdateien aus `/persistence/coredumps` (nur Lesen und Kopieren, begrenzt) und setzt mit `mst2-eu-rearm` die Stufen zurück. Einzelheiten: [`SCHUTZ.md`](SCHUTZ.md).
+
+## 6. Tests
+
+Stand beta.18: 103 Tests (`npm test`; das Original hat 19), dazu die CMake-Tests des RGI-Kerns (unverändert) und 10 Prüfprogramme des Videoteils (im Original 7), Host-Tests der nativen Teile (Stufen-Journal, Protokoll und Verbindungslogik 107 Prüfungen, Haken 112, Steuerung 68, Videoteil im `NavigationServer` 71 und 7 ohne Uhr, Beschreibungen 49, Ziel-Prüfung 18 und weitere),
+die ARM-Prüfung und der Installer-Probelauf. Neu gegenüber dem Original: Tests für den allgemeinen Paketbau, `stage.conf`, die EU-Zielbeschreibung, den Erhalt fremder Zuweisungen im Boot-Klassenpfad, die SD-Prüfung und das vollständige Entfernen, die CRC-Neutralität, die Diagnose (`tools/diagnose.cjs`) und die H.264-Leseroutine (`tools/h264probe.cjs`).
+
+## 7. Dokumentation
+
+README, `ARCHITECTURE.md` und die Unter-READMEs sind zweisprachig (Englisch zuerst, Deutsch darunter, seit 2026-12-30); neu sind
+`FIRMWARE-ABGLEICH.md`, diese Datei und [`TESTEN.md`](TESTEN.md).
+
+## 8. Umbenannte Bezeichner (nicht mit dem Original mischbar)
+
+| Original (US) | Hier (EU) |
+|---|---|
+| `/extbin/apps/mst2-nar-carplay-maps` | `/extbin/apps/mst2-eu-carplay-maps` |
+| `/extbin/apps/mst2-nar-carplay-maps-backup` | `/extbin/apps/mst2-eu-carplay-maps-backup` |
+| `libmst2_nar_ipod.so`, `…_launch.so`, `…_video_gate.so`, `…_airplay.so` | `libmst2_eu_ipod.so`, `…_launch.so`, `…_video_gate.so`, `…_airplay.so` |
+| `mst2-nar-rgi-hmi.jar` | `mst2-eu-rgi-hmi.jar` |
+| Java-Paket `mst2.nar.cluster`, Bündelname `MST2NARRGI` | `mst2.eu.cluster`, `MST2EURGI` |
+| `/dev/shmem/mst2-nar-rgi.state`, `…-ready`, `….log`, `mst2_nar_alt111` | `/dev/shmem/mst2-eu-rgi.state`, `…-ready`, `….log`, `mst2_eu_alt111` |
+| iAP2-Komponentenname `MST2 NAR Cluster` | `MST2 EUR Cluster` (gleiche Länge, 16 Zeichen) |
+| C-Symbole `dcc_p0867d_airplay_resolve`, `struct dcc_p0867d_airplay_target` | `dcc_airplay_hook_resolve`, `struct dcc_airplay_hook_target` |
+
+Der geänderte iAP2-Komponentenname ist das Einzige, was ein iPhone sieht; er wurde nicht am Gerät geprüft.
+
+## 9. Unverändert
+
+RGI-Dekoder und Sitzungslogik, Videopipeline (AVCC → Annex B, MPEG-TS, Wiederherstellung auf den Werkspfad), Hook-Logik,
+Verhalten des HMI-Bündels, `LICENSE` und `NOTICE`.
+
+## 10. Was geprüft ist – und was nicht
+
+Geprüft (ohne Fahrzeug): Host- und Protokolltests, ARM-Bau und -Prüfung, Übersetzung des HMI-Bündels gegen das EU-`MIBHMI`,
+Firmware-Abgleich (siehe oben), Installer-Probelauf auf einem Nachbau (Prüfmodus, Installation, doppelte Sicherung, nicht
+beschreibbare SD-Karte, Rückrollen, Deinstallation, Erhalt der Community-Variante).
+**Am Fahrzeug geprüft** (Tester seit 2026-11-03, zuletzt ein Fernprüfer mit beta.17 am 2026-12-08; Einzelheiten in [`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)): Installation mit Sicherungen auf Radio und SD-Karte, Start, Boot-Schutz mit Journal, Zähler-Dateien, Mitschnitt des Werksstroms, Einbau der CarPlay-Haken über den GOT-Eintrag (beta.17), Deinstallation mit Nachkontrolle; das Radio blieb in den letzten drei Tests stabil. In beta.17 brach die CarPlay-Verbindung ab, die Ursache ist nicht belegt.
+**Nicht geprüft:** ein Bild vom iPhone im Kombi, Führung im Kombi (Text und Pfeile), Rückfall auf die Werkskarte nach einer Sitzung, Zündungswechsel, Langfahrten und **alles, was in beta.18 neu ist** (Stufen, Journal und Protokoll der Haken, Schema A, Sicherung der Absturzdateien). Auch das Original ist nach Angabe seines Autors am Fahrzeug nicht erprobt.
+**Freiwillige Tester sind willkommen** – bitte [`TESTEN.md`](TESTEN.md) lesen.

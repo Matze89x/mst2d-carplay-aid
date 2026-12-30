@@ -1,6 +1,71 @@
-# Der Mitschnitt des Werksstroms (ab beta.13)
+# The capture of the factory stream (from beta.13)
 
-**Deutsch zuerst – English version below: [English](#english).**
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
+
+> **In short:** the radio's navigation sends the map picture for the cluster as an H.264 video stream to the device
+> `/dev/transport_server/spawn/isoTX`. How exactly that stream is built on **this** radio and **this** cluster (packet ids, timestamps, block size,
+> PAT/PMT, SPS/PPS) is not known; our own stream has been an assumption so far. From beta.13 the video part writes the **structure** of this
+> factory stream to a text file, **read-only**. **No picture data** is recorded. Whether this works in a radio is **not checked**.
+
+## Why
+
+With an iPhone connected the radio resets after a few minutes; CarPlay and the map in the cluster have not appeared yet
+([`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Before adapting our video stream further we want to see **what the factory itself writes**. A project tested with a different
+cluster (`5NA 920 790 D`) gives numbers for its stream ([`QUELLEN.md`](QUELLEN.md)); they do not automatically apply to the cluster intended here
+(`5NA 920 791`). The capture is the only evidence for **this** device.
+
+## What is recorded
+
+The video part (`libmst2_eu_video_gate.so`, loaded into the `NavigationServer`) sees every write to `isoTX` anyway. From it one line per write is made with
+size, time and a count of the packet ids (PIDs). In addition:
+
+- the PCR values (clock marks) and, per picture, the **header** of the picture packet: stream id, PTS/DTS, the **types** of the video units (for example 9, 7, 8, 5 for AUD, SPS, PPS, IDR);
+- the PAT and PMT packets (they describe the stream: which PID carries what);
+- SPS and PPS (picture size and profile; configuration, not picture content);
+- the first 96 bytes of the first two writes and, if the data is not a transport stream at all, the first 64 bytes of it;
+- every 10 seconds a summary (writes, bytes, packets, null packets, counter errors, gaps between writes);
+- the opening and closing of `isoTX` and the names of other devices under `/dev/transport_server/`.
+
+**Not recorded** is picture data (the payload of the slices). Map content, position and destination cannot be read from the file. If the stream starts with a
+video packet, the first 96 bytes hold its header and the first bytes of the picture data; that is not enough to recognise a picture.
+The file is text and can be read with any editor.
+
+## How it works and what is limited
+
+- **Read-only:** the factory data goes on unchanged. The analysis reads a few header bytes per 188-byte packet, with no allocation, no file access, no lock that makes anything wait.
+  A second simultaneous call is not recorded instead of waiting.
+- **Fixed memory:** at most 520 events and 32 raw pieces; there is no wrap-around. After writing begins: 300 detail events, then silence; after a
+  pause of 5 s or more and after the 60th second of one stream 100 more each. The summaries go on.
+- **File:** `/dev/shmem/mst2-eu-factory-ts.log` in RAM, at most 90,000 bytes. The SD card's permanent logger copies it like the other
+  `mst2-eu-*` files as `hook_mst2-eu-factory-ts.log` into the run folder. After a restart it is gone from the radio.
+- **Written by the video part's thread**, not by the one that writes the factory data. The video part starts its thread only at the first open of `isoTX`
+  (not when the library is loaded, see [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+- **Off:** the emergency file `mst2-eu-disable` (an empty file in the main folder of an SD card) and the self-protection (three crashes in a row) switch the capture off as well.
+- **The file only appears if the radio's navigation shows its map in the cluster.** Without factory navigation or without a map view in the cluster it stays absent; that is a result too.
+
+## What the file looks like
+
+See the German section above (the example lines are the same). The numbers are an **example** from the computer test, not measured. `t` is milliseconds since the first
+event, PIDs and hex values are hexadecimal, PTS/DTS in 90 kHz, PCR in 27 MHz. `sync` is the position of the first sync byte `0x47` (`none`: none found), `cc` the number of
+packet counter errors, `left` leftover bytes behind the last whole packet. `B` lines: `PAT`, `PMT`, `SPS`, `PPS`, `FIRST`, `RAW`, `PATH`. `clock=none` means the radio's clock could not be
+read and all `t` are 0.
+
+## What we do with it
+
+From the file we read how the factory stream is built and build ours accordingly (**beta.15, implemented**: profile W, [`VIDEOPROFIL.md`](VIDEOPROFIL.md); `tools/diagnose.cjs` derives the numbers from this file): the PID of the PMT, which PID carries the clock, how far the clock leads the
+picture time, how big the blocks are, how often null packets appear, which picture size SPS states. Only then is our stream more than an assumption. Even then it is open
+whether the cluster accepts it.
+
+## What we do not know
+
+- Whether the factory stream runs through `write` or `writev` on `isoTX` at all. If it runs differently the file stays at the `O` lines and device names; then we at least know that.
+- Whether the capture runs in the radio without side effects. It was checked with artificial and random data on a computer (`native/delphi-qnx/host_test.sh`), not on a radio.
+
+---
+
+<a id="deutsch"></a>
+
+# Der Mitschnitt des Werksstroms (ab beta.13)
 
 > **Kurz:** Die Navigation des Radios schickt das Kartenbild für das Kombi als H.264-Videostrom an das Gerät
 > `/dev/transport_server/spawn/isoTX`. Wie genau dieser Strom bei **diesem** Radio und **diesem** Kombi aufgebaut ist (Paketnummern, Zeitstempel, Blockgröße,
@@ -70,68 +135,3 @@ mehr als eine Annahme. Auch dann ist offen, ob das Kombi ihn annimmt.
 
 - Ob der Werksstrom überhaupt über `write` oder `writev` auf `isoTX` läuft. Läuft er anders, bleibt die Datei bei den `O`-Zeilen und Gerätenamen; dann wissen wir wenigstens das.
 - Ob der Mitschnitt im Radio ohne Nebenwirkung läuft. Er wurde mit künstlichen und zufälligen Daten auf einem Rechner geprüft (`native/delphi-qnx/host_test.sh`), nicht auf einem Radio.
-
----
-
-<a id="english"></a>
-
-# The capture of the factory stream (from beta.13)
-
-> **In short:** the radio's navigation sends the map picture for the cluster as an H.264 video stream to the device
-> `/dev/transport_server/spawn/isoTX`. How exactly that stream is built on **this** radio and **this** cluster (packet ids, timestamps, block size,
-> PAT/PMT, SPS/PPS) is not known; our own stream has been an assumption so far. From beta.13 the video part writes the **structure** of this
-> factory stream to a text file, **read-only**. **No picture data** is recorded. Whether this works in a radio is **not checked**.
-
-## Why
-
-With an iPhone connected the radio resets after a few minutes; CarPlay and the map in the cluster have not appeared yet
-([`FAHRZEUGTESTS.md`](FAHRZEUGTESTS.md)). Before adapting our video stream further we want to see **what the factory itself writes**. A project tested with a different
-cluster (`5NA 920 790 D`) gives numbers for its stream ([`QUELLEN.md`](QUELLEN.md)); they do not automatically apply to the cluster intended here
-(`5NA 920 791`). The capture is the only evidence for **this** device.
-
-## What is recorded
-
-The video part (`libmst2_eu_video_gate.so`, loaded into the `NavigationServer`) sees every write to `isoTX` anyway. From it one line per write is made with
-size, time and a count of the packet ids (PIDs). In addition:
-
-- the PCR values (clock marks) and, per picture, the **header** of the picture packet: stream id, PTS/DTS, the **types** of the video units (for example 9, 7, 8, 5 for AUD, SPS, PPS, IDR);
-- the PAT and PMT packets (they describe the stream: which PID carries what);
-- SPS and PPS (picture size and profile; configuration, not picture content);
-- the first 96 bytes of the first two writes and, if the data is not a transport stream at all, the first 64 bytes of it;
-- every 10 seconds a summary (writes, bytes, packets, null packets, counter errors, gaps between writes);
-- the opening and closing of `isoTX` and the names of other devices under `/dev/transport_server/`.
-
-**Not recorded** is picture data (the payload of the slices). Map content, position and destination cannot be read from the file. If the stream starts with a
-video packet, the first 96 bytes hold its header and the first bytes of the picture data; that is not enough to recognise a picture.
-The file is text and can be read with any editor.
-
-## How it works and what is limited
-
-- **Read-only:** the factory data goes on unchanged. The analysis reads a few header bytes per 188-byte packet, with no allocation, no file access, no lock that makes anything wait.
-  A second simultaneous call is not recorded instead of waiting.
-- **Fixed memory:** at most 520 events and 32 raw pieces; there is no wrap-around. After writing begins: 300 detail events, then silence; after a
-  pause of 5 s or more and after the 60th second of one stream 100 more each. The summaries go on.
-- **File:** `/dev/shmem/mst2-eu-factory-ts.log` in RAM, at most 90,000 bytes. The SD card's permanent logger copies it like the other
-  `mst2-eu-*` files as `hook_mst2-eu-factory-ts.log` into the run folder. After a restart it is gone from the radio.
-- **Written by the video part's thread**, not by the one that writes the factory data. The video part starts its thread only at the first open of `isoTX`
-  (not when the library is loaded, see [`ARCHITECTURE.md`](ARCHITECTURE.md)).
-- **Off:** the emergency file `mst2-eu-disable` (an empty file in the main folder of an SD card) and the self-protection (three crashes in a row) switch the capture off as well.
-- **The file only appears if the radio's navigation shows its map in the cluster.** Without factory navigation or without a map view in the cluster it stays absent; that is a result too.
-
-## What the file looks like
-
-See the German section above (the example lines are the same). The numbers are an **example** from the computer test, not measured. `t` is milliseconds since the first
-event, PIDs and hex values are hexadecimal, PTS/DTS in 90 kHz, PCR in 27 MHz. `sync` is the position of the first sync byte `0x47` (`none`: none found), `cc` the number of
-packet counter errors, `left` leftover bytes behind the last whole packet. `B` lines: `PAT`, `PMT`, `SPS`, `PPS`, `FIRST`, `RAW`, `PATH`. `clock=none` means the radio's clock could not be
-read and all `t` are 0.
-
-## What we do with it
-
-From the file we read how the factory stream is built and build ours accordingly (**beta.15, implemented**: profile W, [`VIDEOPROFIL.md`](VIDEOPROFIL.md); `tools/diagnose.cjs` derives the numbers from this file): the PID of the PMT, which PID carries the clock, how far the clock leads the
-picture time, how big the blocks are, how often null packets appear, which picture size SPS states. Only then is our stream more than an assumption. Even then it is open
-whether the cluster accepts it.
-
-## What we do not know
-
-- Whether the factory stream runs through `write` or `writev` on `isoTX` at all. If it runs differently the file stays at the `O` lines and device names; then we at least know that.
-- Whether the capture runs in the radio without side effects. It was checked with artificial and random data on a computer (`native/delphi-qnx/host_test.sh`), not on a radio.

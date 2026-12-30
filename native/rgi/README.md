@@ -1,6 +1,173 @@
 # Routenführungs-Kern / Route-guidance core
 
-**Deutsch zuerst – English version below: [English](#english).**
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
+
+Portable C99 parsing and session logic for CarPlay Route Guidance Information (RGI). It validates frames and TLVs,
+maintains atomic route state, decides by time whether the guidance is shown, and prepares the iAP2 Identify declarations used by the Delphi
+hook.
+
+**Origin:** up to beta.24 `dcc_route.c`, `dcc_log.c`, `dcc_rgi.c`, `dcc_identify.c` and the headers were byte-identical to two MIT forks; in beta.25 `dcc_route.c`/`.h`, `relay.c` and the tests are partly substantially rewritten, and files of our own were added (`dcc_hold.*`, `dcc_switch.h`, `dcc_trace.h`, `rgi_start.c`). Exact statements and copyright lines: [`../../NOTICE`](../../NOTICE); overview of the whole path: [`../../docs/PFEILE.md`](../../docs/PFEILE.md).
+
+```sh
+cmake -S native/rgi -B build/rgi
+cmake --build build/rgi
+ctest --test-dir build/rgi --output-on-failure
+```
+
+## Parts
+
+| File | Job |
+|---|---|
+| `src/dcc_rgi.c` | validate frames and TLVs (0x5200..0x5204), find fields, `dcc_field_known` |
+| `src/dcc_route.c` | route model, atomic (an error changes nothing), snapshot for the state file |
+| `src/dcc_log.c` | reader of the iAP2 driver log: `CTRL[...]` frames and two text marks, the same in every split |
+| `src/dcc_hold.c` | time logic as pure functions with an injected clock (32 bit, wrap-safe) and the guard (`DccGuide`) |
+| `include/dcc_switch.h` | decision for the arrow switch (when to read, what a character means), pure, no file access |
+| `include/dcc_trace.h` | line format of the numbers-only trace, pure, no libc |
+| `../delphi-qnx/src/relay.c` | loop in the radio: reads the log, calls the guard, writes state file, markers, counters, trace; reads the switch |
+| `../delphi-qnx/src/rgi_start.c` | sender of the 0x5200 request (in the CarPlay process); reads the switch |
+
+## State file `/dev/shmem/mst2-eu-rgi.state` [host tests only, UNPROVEN in the radio]
+
+`key=value` lines in this order, written in place (no rename):
+`active, state(0..6), type, angle, lht, roads, dist, step, street, after, rtt, dest, eta, mstate, junction, lanes=N, lane0..laneN-1`.
+While `active=0` only `active=0` and `state=N` are in it (no churn for the reader). Values outside what the HMI reader accepts (an angle
+beyond +-1000, an ETA above 99999999999) are skipped as a field in the relay already.
+
+| Value | Meaning |
+|---|---|
+| `rtt` | remaining time in s; -1 unknown. 0 counts as unknown when the SAME message carries no remaining distance above 0 (the phone sends 0 before it has a route; the distance of an older message does not count). 0 with a remaining distance above 0 in the same message is a real 0 |
+| `eta` | arrival (epoch, s); only valid when `rtt>0` and the distance is known, else -1 |
+
+On the `rtt` rule [read from files, recording of the first drive]: the first message with state 1 carries `rtt` 0, an arrival time equal to the
+phone clock's "now", and no remaining distance; the next message carries `rtt` and distance, and its arrival time minus `rtt` is exactly the "now"
+of the first. The rule therefore holds whether or not an arrival time comes with it (it is a superset of that pattern). The HMI reader
+(`Snapshot.timeKnown`) expects the same: known is `rtt>0` or (`rtt==0` and distance known); with the rule in the relay no false 0 arrives there.
+Only rebuilt synthetically, UNPROVEN in the radio: the test `beta19_test` (message 11 gives -1, message 12 gives 1020).
+| `after` | street after the current maneuver (0x5202, field 4 of the CURRENT maneuver) |
+| `mstate` | maneuver state 0..255, -1 unknown; `junction` -1/0/1 |
+
+### When is `active=1`? (pure functions in `dcc_hold.h`, the clock is injected)
+
+`active=1` exactly when the route is known AND (state 1, OR state 5 and at most `DCC_REROUTE_HOLD_MS` since the last state 1, OR state 2
+and at most `DCC_ARRIVE_SHOW_MS` since the arrival) AND at most `DCC_HIDE_MS` since the last 0x5201. State 0 is not dropped at once
+(`DCC_END_HOLD_MS`) and only forgotten after `DCC_END_FORGET_MS`. States 3/4/6: not shown, route and cache stay.
+The constants are in the table above; limits are inclusive (45000 ms: still shown, 45001: hidden). The clock may wrap (49.7 days), a step
+back counts as "no time passed", after a very long silence the verdict stays "hidden" (the ages saturate, no revival).
+**Silence never clears the route or the cache**, it only hides. They are cleared only on: a new session / log restart,
+`DCC_END_FORGET_MS` in state 0, or a recognisably new route (state 0 -> other, the first non-empty list names index 0, and before the pause the
+drive was at an index > 0: the maneuvers stored BEFORE the pause go; a flicker of state 0 inside a drive changes nothing). The new-route
+rule is the relay's reading of the contract text [assumption].
+
+Why: the phone sends 0x5202 once per index and 0x5201 only about every 5 s while the car stands (5.0 to 5.25 s, with one gap of 9.5 s; delta clock of the recording of the first drive). The old idle loop in the
+relay cleared the whole route after about 5 s without a 0x5201, so arrow and angle were gone [read from files: recording of the first drive;
+the sequence is a SYNTHETIC rebuild in `tests/fixture_beta19.h`, no measurement data is in the repository].
+
+## Markers and counters
+
+Markers (`/dev/shmem/`, a small text each): `mst2-eu-rgi-seen` (`1` from the first valid 0x52xx message of the session, else `0`),
+`mst2-eu-rgi-loc` (`1` once `[FFFB] LocationInformation` appeared in the iAP2 log in this session, else `0`),
+`mst2-eu-rgi-session` (running session number, decimal, from 1).
+
+The markers are written IN PLACE (no truncation first): no reader sees an empty file in between. Only when the new text is shorter than the old one
+(the session number after the wrap) the file is truncated and written again. On a new session the order is `loc`, `session`, `seen`: the sender
+notices the new number only when `loc` and `seen` are already reset. If a write fails (file can not be opened or written) the relay counts it
+(`marker_write_failed`), remembers the marker and tries again in the idle pass about every 0.8 s until it works; an old value stays until then. A
+session number that is already in the file when the relay starts (mm-ipod was restarted in the same boot) is continued (old + 1; with a missing or
+empty file, no digit at the start, 0, 999999999 or more, or more than 9 digits: 1), so that the sender notices the change reliably.
+
+**Session boundary** (decision of the relay, [read from files] in six recorded logs, UNPROVEN in the radio with this build):
+`[1D00] StartIdentification` appears exactly once in each of the six logs, long before the first `[FFFB] LocationInformation`, as the first iAP2
+message of the link (each log holds exactly one link); the first one after the start of the relay or of the log belongs to the session that is
+already running, every further one starts a new session. The relay reads the log from byte 0, so this assumption also holds when it starts later
+than the driver. A second `StartIdentification` in the same log (re-identification, replug) appears in none of the logs: UNPROVEN. A new session
+also starts when the log gets shorter (mm-ipod restarted) or has to be opened again (also UNPROVEN: logs up to 0.8 MB are never cut; if the driver
+cuts a running log, route and cache are lost). Limit: if the log is cut AND grows beyond the old read position before the next idle check, this is not noticed.
+
+Counters in `/dev/shmem/mst2-eu-stage-rgi.txt` (stage `rgi`, `dcc_stage.h`; uint32 values): see the German list above (the names are the contract; new:
+`switch_off_active`, `switch_changes`, `marker_write_failed`, `trace_clears`).
+`route_messages_not_applied` counts only 0x5201, 0x5202 and 0x5204 that the decoder accepted and the route model refused anyway (also a component that
+is not ours). Own 0x5200 (`own_5200_seen`) and 0x5203 (`rx_5203`) count neither as applied nor as not applied. Always
+`rx_5201 + rx_5202 + rx_5204 == route_messages_applied + route_messages_not_applied` (the host tests check it in every run). `route_active` is what
+is shown (switch and time logic together), not the state of the model. The sender counts `switch_off_active` and `switch_changes` as well, in its own
+file `/dev/shmem/mst2-eu-stage-rgisend.txt` (stage `rgisend`).
+`state_seq` is the last up to 8 changes of RouteGuidanceState (newest last) as ONE number: a leading 1, then one digit per change
+(`103603161` = 0 3 6 0 3 1 6 1; the 1 keeps a leading 0). At most `166666666`.
+
+The counter file is written at most every 1.6 s while something counted, and every 12.8 s for the byte counter alone; events (file
+`mst2-eu-stage-events.log`) are rare: log opened, first location report of the radio, first applied message, new session.
+
+## Arrow chain switch `/dev/shmem/mst2-eu-feat-arrows` [host tests only, UNPROVEN in the radio]
+
+A small RAM file. When its FIRST character is `0` the arrow chain is OFF; any other file, an empty file and a missing file mean ON (decision in
+`include/dcc_switch.h`). Relay and sender read it at most once per second (the clock of the respective process, 32 bit, wrap-safe; a clock that
+steps back reads at once), without blocking (`open`, a 1-byte `read`, `close`).
+
+| Part | Effect when OFF |
+|---|---|
+| Relay | Publishes `active=0` (the state file holds only `active=0` and `state=N`). Route, cache and time logic stay untouched, the relay keeps reading and decoding; after ON the arrow is back at once with the cache from before. Counter `switch_off_active=1`, `route_active=0` |
+| Sender (`rgi_start.c`) | Sends no 0x5200, like `nosend`; counter `switch_off_active=1`. After ON it asks again (the session and the waiting state keep running, an old `loc=1` counts) |
+
+Both count every change (`switch_changes`; a file that already says `0` at the first read is a change). The shared event log gets lines for at most
+the first 6 (relay) and 4 (sender) changes; every change is in the relay's trace.
+
+Limits: if `open` fails (for example too many open files) this can not be told from "file missing" without `errno`: a short ON is then possible
+[assumption]. If only the `read` fails, the last verdict stays. Who writes the file is not part of this core.
+
+## Numbers-only trace `/dev/shmem/mst2-eu-rgi.trace` [host tests only, UNPROVEN in the radio]
+
+One line per event, NUMBERS ONLY (no text, no coordinates, no street names: of a text only its length is in it; the test `trace_test` feeds texts
+with digits, separators and control characters and checks that no byte of them reaches the line).
+
+```
+t=<ms since relay start> m=<5201|5202|5204|E> s= i= ty= an= d= st= r= D= ln= tl=<street>,<after> a=<0|1>[ e=<code> v=<number>]
+```
+
+| Field | Meaning |
+|---|---|
+| `m` | message 5201, 5202, 5204; `E` for an event line |
+| `s i ty an d st r D ln` | state, current index, type of the current maneuver, angle, distance, step, remaining time, remaining distance, lane count (unknown: -1, angle 1000) |
+| `tl` | length of the street and of the street after it in bytes (never the text) |
+| `a` | 1 when shown (switch and time logic together), else 0 |
+| `e`, `v` | only with `m=E`: event and number (with `5` the session number, else 0) |
+
+Event codes: `1` hide (silence), `2` state 0 ends the guidance, `3` cache forgotten, `4` new route, `5` new session, `6` first location report of the session,
+`7` switch OFF, `8` switch ON. A line is written for every applied 0x5202 and 0x5204, for every 0x5201 with a new state, new index or new type, for the first
+0x5201 of a session, and as a sign of life for every 10th 0x5201 (by `rx_5201`).
+
+The file holds at most 16 KiB (`DCC_TRACE_LIMIT`). When a line would pass that, the same file is EMPTIED (no rename: that did not work in the radio) and starts
+again with a line `R t=<ms> k=1 n=<number of clears since the relay started> c=<radio clock ms>`; counter `trace_clears`. At the start of the relay `R t=0 k=0 n=0 c=<radio clock ms>`
+is APPENDED (not truncated): the trace survives a restart of mm-ipod, `k=0` marks it. Writing the trace file may fail without touching anything else
+(state file, markers and counters stay the same).
+
+Loss on a clear: 16 KiB are about 170 to 230 lines [assumption from the line format, not measured]. How many minutes that is depends on the message rate and has not been measured: the sign of life comes after every 10th 0x5201, so about every 50 s when standing (a 0x5201 about every 5 s), about every 10 s at one 0x5201 per second; lines for every 0x5202 and 0x5204 and for every change of state, index or type come on top. The SD logger
+(template `delphi_aktion.sh.vorlage` of the SD installer) copies every `/dev/shmem/mst2-eu-*` as `hook_*` every 5 to 15 s and overwrites the same file doing so: the
+history from before a clear is NOT on the card afterwards [read from files, the loop in that template].
+
+## Tolerance
+
+A value out of range (type above 53, state above 6, lane status above 2, angle beyond +-1000, unknown field id) skips ONLY that field and counts
+`fields_ignored`. Frame and length errors (and a wrong field width or invalid UTF-8) reject the whole message, which then changes nothing.
+A repeated field id 0 (addressing) is evaluated. The maneuver cache holds 16 entries (ring; the current maneuver and the current lane window are never pushed out).
+
+## Tests (all on the host, no proof for the radio)
+
+`core_test`, `identify_test`, `log_test` (marks in every split, order, near misses), `route_test` (model, tolerance, lanes also before the
+0x5201, caches, 40000 damaged frames), `hold_test` (every limit on both sides, wrap, step back, guard), `beta19_test` (SYNTHETIC rebuild of the
+first drive, 32 messages, a 9.2 s gap on the time axis of the rebuild (the real delta clock shows 9.5 s); `rtt` 0 without a distance in the same message gives -1), `trace_test` (exact lines, numbers at their limits, buffer
+overflow gives 0, text does not get through), `switch_test` (when to read, what a character means, clock wrap and step) and, in
+`native/delphi-qnx/host_test.sh`, `relay_host` (the real loop with a fake file system and clock: state file, markers in order and in place, a failing
+write, continuing session number, the switch in every form and once per second, trace with its limit and clearing, counter invariant, clock wrap) and
+`rgi_start_host` (sender: nothing sent while OFF, at once after ON, read at most once per second, counters).
+
+Sanitizer run (host only; the files and the clock of the host tests are fakes, so they are renamed with `-DSAN_BUILD` and the test runs as an ordinary
+program): `clang -std=gnu99 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-builtin -DSAN_BUILD -I... -c
+native/delphi-qnx/test/relay_host.c` (likewise `rgi_start_host.c` and the tests of this folder with `src/*.c`), then link without `-fsanitize` against
+GCC's runtime (`-L/usr/lib/gcc/<target>/12 -lasan -lubsan`), because the clang of the build image has no runtime of its own.
+
+---
+
+<a id="deutsch"></a>
 
 Portable C99-Auswertung und Sitzungslogik für CarPlay Route Guidance Information (RGI). Prüft Rahmen und TLVs, führt einen
 atomaren Routenzustand, entscheidet nach Zeit, ob die Führung gezeigt wird, und bereitet die iAP2-Identify-Angaben für den
@@ -191,170 +358,3 @@ Sanitizer-Lauf (nur Host; die Dateien und die Uhr der Hosttests sind Fälschunge
 läuft als normales Programm): `clang -std=gnu99 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-builtin -DSAN_BUILD -I... -c
 native/delphi-qnx/test/relay_host.c` (ebenso `rgi_start_host.c` und die Tests dieses Ordners samt `src/*.c`), dann linken ohne `-fsanitize` gegen die
 Laufzeit von GCC (`-L/usr/lib/gcc/<ziel>/12 -lasan -lubsan`), weil dem clang des Build-Images die eigene Laufzeit fehlt.
-
----
-
-<a id="english"></a>
-
-Portable C99 parsing and session logic for CarPlay Route Guidance Information (RGI). It validates frames and TLVs,
-maintains atomic route state, decides by time whether the guidance is shown, and prepares the iAP2 Identify declarations used by the Delphi
-hook.
-
-**Origin:** up to beta.24 `dcc_route.c`, `dcc_log.c`, `dcc_rgi.c`, `dcc_identify.c` and the headers were byte-identical to two MIT forks; in beta.25 `dcc_route.c`/`.h`, `relay.c` and the tests are partly substantially rewritten, and files of our own were added (`dcc_hold.*`, `dcc_switch.h`, `dcc_trace.h`, `rgi_start.c`). Exact statements and copyright lines: [`../../NOTICE`](../../NOTICE); overview of the whole path: [`../../docs/PFEILE.md`](../../docs/PFEILE.md).
-
-```sh
-cmake -S native/rgi -B build/rgi
-cmake --build build/rgi
-ctest --test-dir build/rgi --output-on-failure
-```
-
-## Parts
-
-| File | Job |
-|---|---|
-| `src/dcc_rgi.c` | validate frames and TLVs (0x5200..0x5204), find fields, `dcc_field_known` |
-| `src/dcc_route.c` | route model, atomic (an error changes nothing), snapshot for the state file |
-| `src/dcc_log.c` | reader of the iAP2 driver log: `CTRL[...]` frames and two text marks, the same in every split |
-| `src/dcc_hold.c` | time logic as pure functions with an injected clock (32 bit, wrap-safe) and the guard (`DccGuide`) |
-| `include/dcc_switch.h` | decision for the arrow switch (when to read, what a character means), pure, no file access |
-| `include/dcc_trace.h` | line format of the numbers-only trace, pure, no libc |
-| `../delphi-qnx/src/relay.c` | loop in the radio: reads the log, calls the guard, writes state file, markers, counters, trace; reads the switch |
-| `../delphi-qnx/src/rgi_start.c` | sender of the 0x5200 request (in the CarPlay process); reads the switch |
-
-## State file `/dev/shmem/mst2-eu-rgi.state` [host tests only, UNPROVEN in the radio]
-
-`key=value` lines in this order, written in place (no rename):
-`active, state(0..6), type, angle, lht, roads, dist, step, street, after, rtt, dest, eta, mstate, junction, lanes=N, lane0..laneN-1`.
-While `active=0` only `active=0` and `state=N` are in it (no churn for the reader). Values outside what the HMI reader accepts (an angle
-beyond +-1000, an ETA above 99999999999) are skipped as a field in the relay already.
-
-| Value | Meaning |
-|---|---|
-| `rtt` | remaining time in s; -1 unknown. 0 counts as unknown when the SAME message carries no remaining distance above 0 (the phone sends 0 before it has a route; the distance of an older message does not count). 0 with a remaining distance above 0 in the same message is a real 0 |
-| `eta` | arrival (epoch, s); only valid when `rtt>0` and the distance is known, else -1 |
-
-On the `rtt` rule [read from files, recording of the first drive]: the first message with state 1 carries `rtt` 0, an arrival time equal to the
-phone clock's "now", and no remaining distance; the next message carries `rtt` and distance, and its arrival time minus `rtt` is exactly the "now"
-of the first. The rule therefore holds whether or not an arrival time comes with it (it is a superset of that pattern). The HMI reader
-(`Snapshot.timeKnown`) expects the same: known is `rtt>0` or (`rtt==0` and distance known); with the rule in the relay no false 0 arrives there.
-Only rebuilt synthetically, UNPROVEN in the radio: the test `beta19_test` (message 11 gives -1, message 12 gives 1020).
-| `after` | street after the current maneuver (0x5202, field 4 of the CURRENT maneuver) |
-| `mstate` | maneuver state 0..255, -1 unknown; `junction` -1/0/1 |
-
-### When is `active=1`? (pure functions in `dcc_hold.h`, the clock is injected)
-
-`active=1` exactly when the route is known AND (state 1, OR state 5 and at most `DCC_REROUTE_HOLD_MS` since the last state 1, OR state 2
-and at most `DCC_ARRIVE_SHOW_MS` since the arrival) AND at most `DCC_HIDE_MS` since the last 0x5201. State 0 is not dropped at once
-(`DCC_END_HOLD_MS`) and only forgotten after `DCC_END_FORGET_MS`. States 3/4/6: not shown, route and cache stay.
-The constants are in the table above; limits are inclusive (45000 ms: still shown, 45001: hidden). The clock may wrap (49.7 days), a step
-back counts as "no time passed", after a very long silence the verdict stays "hidden" (the ages saturate, no revival).
-**Silence never clears the route or the cache**, it only hides. They are cleared only on: a new session / log restart,
-`DCC_END_FORGET_MS` in state 0, or a recognisably new route (state 0 -> other, the first non-empty list names index 0, and before the pause the
-drive was at an index > 0: the maneuvers stored BEFORE the pause go; a flicker of state 0 inside a drive changes nothing). The new-route
-rule is the relay's reading of the contract text [assumption].
-
-Why: the phone sends 0x5202 once per index and 0x5201 only about every 5 s while the car stands (5.0 to 5.25 s, with one gap of 9.5 s; delta clock of the recording of the first drive). The old idle loop in the
-relay cleared the whole route after about 5 s without a 0x5201, so arrow and angle were gone [read from files: recording of the first drive;
-the sequence is a SYNTHETIC rebuild in `tests/fixture_beta19.h`, no measurement data is in the repository].
-
-## Markers and counters
-
-Markers (`/dev/shmem/`, a small text each): `mst2-eu-rgi-seen` (`1` from the first valid 0x52xx message of the session, else `0`),
-`mst2-eu-rgi-loc` (`1` once `[FFFB] LocationInformation` appeared in the iAP2 log in this session, else `0`),
-`mst2-eu-rgi-session` (running session number, decimal, from 1).
-
-The markers are written IN PLACE (no truncation first): no reader sees an empty file in between. Only when the new text is shorter than the old one
-(the session number after the wrap) the file is truncated and written again. On a new session the order is `loc`, `session`, `seen`: the sender
-notices the new number only when `loc` and `seen` are already reset. If a write fails (file can not be opened or written) the relay counts it
-(`marker_write_failed`), remembers the marker and tries again in the idle pass about every 0.8 s until it works; an old value stays until then. A
-session number that is already in the file when the relay starts (mm-ipod was restarted in the same boot) is continued (old + 1; with a missing or
-empty file, no digit at the start, 0, 999999999 or more, or more than 9 digits: 1), so that the sender notices the change reliably.
-
-**Session boundary** (decision of the relay, [read from files] in six recorded logs, UNPROVEN in the radio with this build):
-`[1D00] StartIdentification` appears exactly once in each of the six logs, long before the first `[FFFB] LocationInformation`, as the first iAP2
-message of the link (each log holds exactly one link); the first one after the start of the relay or of the log belongs to the session that is
-already running, every further one starts a new session. The relay reads the log from byte 0, so this assumption also holds when it starts later
-than the driver. A second `StartIdentification` in the same log (re-identification, replug) appears in none of the logs: UNPROVEN. A new session
-also starts when the log gets shorter (mm-ipod restarted) or has to be opened again (also UNPROVEN: logs up to 0.8 MB are never cut; if the driver
-cuts a running log, route and cache are lost). Limit: if the log is cut AND grows beyond the old read position before the next idle check, this is not noticed.
-
-Counters in `/dev/shmem/mst2-eu-stage-rgi.txt` (stage `rgi`, `dcc_stage.h`; uint32 values): see the German list above (the names are the contract; new:
-`switch_off_active`, `switch_changes`, `marker_write_failed`, `trace_clears`).
-`route_messages_not_applied` counts only 0x5201, 0x5202 and 0x5204 that the decoder accepted and the route model refused anyway (also a component that
-is not ours). Own 0x5200 (`own_5200_seen`) and 0x5203 (`rx_5203`) count neither as applied nor as not applied. Always
-`rx_5201 + rx_5202 + rx_5204 == route_messages_applied + route_messages_not_applied` (the host tests check it in every run). `route_active` is what
-is shown (switch and time logic together), not the state of the model. The sender counts `switch_off_active` and `switch_changes` as well, in its own
-file `/dev/shmem/mst2-eu-stage-rgisend.txt` (stage `rgisend`).
-`state_seq` is the last up to 8 changes of RouteGuidanceState (newest last) as ONE number: a leading 1, then one digit per change
-(`103603161` = 0 3 6 0 3 1 6 1; the 1 keeps a leading 0). At most `166666666`.
-
-The counter file is written at most every 1.6 s while something counted, and every 12.8 s for the byte counter alone; events (file
-`mst2-eu-stage-events.log`) are rare: log opened, first location report of the radio, first applied message, new session.
-
-## Arrow chain switch `/dev/shmem/mst2-eu-feat-arrows` [host tests only, UNPROVEN in the radio]
-
-A small RAM file. When its FIRST character is `0` the arrow chain is OFF; any other file, an empty file and a missing file mean ON (decision in
-`include/dcc_switch.h`). Relay and sender read it at most once per second (the clock of the respective process, 32 bit, wrap-safe; a clock that
-steps back reads at once), without blocking (`open`, a 1-byte `read`, `close`).
-
-| Part | Effect when OFF |
-|---|---|
-| Relay | Publishes `active=0` (the state file holds only `active=0` and `state=N`). Route, cache and time logic stay untouched, the relay keeps reading and decoding; after ON the arrow is back at once with the cache from before. Counter `switch_off_active=1`, `route_active=0` |
-| Sender (`rgi_start.c`) | Sends no 0x5200, like `nosend`; counter `switch_off_active=1`. After ON it asks again (the session and the waiting state keep running, an old `loc=1` counts) |
-
-Both count every change (`switch_changes`; a file that already says `0` at the first read is a change). The shared event log gets lines for at most
-the first 6 (relay) and 4 (sender) changes; every change is in the relay's trace.
-
-Limits: if `open` fails (for example too many open files) this can not be told from "file missing" without `errno`: a short ON is then possible
-[assumption]. If only the `read` fails, the last verdict stays. Who writes the file is not part of this core.
-
-## Numbers-only trace `/dev/shmem/mst2-eu-rgi.trace` [host tests only, UNPROVEN in the radio]
-
-One line per event, NUMBERS ONLY (no text, no coordinates, no street names: of a text only its length is in it; the test `trace_test` feeds texts
-with digits, separators and control characters and checks that no byte of them reaches the line).
-
-```
-t=<ms since relay start> m=<5201|5202|5204|E> s= i= ty= an= d= st= r= D= ln= tl=<street>,<after> a=<0|1>[ e=<code> v=<number>]
-```
-
-| Field | Meaning |
-|---|---|
-| `m` | message 5201, 5202, 5204; `E` for an event line |
-| `s i ty an d st r D ln` | state, current index, type of the current maneuver, angle, distance, step, remaining time, remaining distance, lane count (unknown: -1, angle 1000) |
-| `tl` | length of the street and of the street after it in bytes (never the text) |
-| `a` | 1 when shown (switch and time logic together), else 0 |
-| `e`, `v` | only with `m=E`: event and number (with `5` the session number, else 0) |
-
-Event codes: `1` hide (silence), `2` state 0 ends the guidance, `3` cache forgotten, `4` new route, `5` new session, `6` first location report of the session,
-`7` switch OFF, `8` switch ON. A line is written for every applied 0x5202 and 0x5204, for every 0x5201 with a new state, new index or new type, for the first
-0x5201 of a session, and as a sign of life for every 10th 0x5201 (by `rx_5201`).
-
-The file holds at most 16 KiB (`DCC_TRACE_LIMIT`). When a line would pass that, the same file is EMPTIED (no rename: that did not work in the radio) and starts
-again with a line `R t=<ms> k=1 n=<number of clears since the relay started> c=<radio clock ms>`; counter `trace_clears`. At the start of the relay `R t=0 k=0 n=0 c=<radio clock ms>`
-is APPENDED (not truncated): the trace survives a restart of mm-ipod, `k=0` marks it. Writing the trace file may fail without touching anything else
-(state file, markers and counters stay the same).
-
-Loss on a clear: 16 KiB are about 170 to 230 lines [assumption from the line format, not measured]. How many minutes that is depends on the message rate and has not been measured: the sign of life comes after every 10th 0x5201, so about every 50 s when standing (a 0x5201 about every 5 s), about every 10 s at one 0x5201 per second; lines for every 0x5202 and 0x5204 and for every change of state, index or type come on top. The SD logger
-(template `delphi_aktion.sh.vorlage` of the SD installer) copies every `/dev/shmem/mst2-eu-*` as `hook_*` every 5 to 15 s and overwrites the same file doing so: the
-history from before a clear is NOT on the card afterwards [read from files, the loop in that template].
-
-## Tolerance
-
-A value out of range (type above 53, state above 6, lane status above 2, angle beyond +-1000, unknown field id) skips ONLY that field and counts
-`fields_ignored`. Frame and length errors (and a wrong field width or invalid UTF-8) reject the whole message, which then changes nothing.
-A repeated field id 0 (addressing) is evaluated. The maneuver cache holds 16 entries (ring; the current maneuver and the current lane window are never pushed out).
-
-## Tests (all on the host, no proof for the radio)
-
-`core_test`, `identify_test`, `log_test` (marks in every split, order, near misses), `route_test` (model, tolerance, lanes also before the
-0x5201, caches, 40000 damaged frames), `hold_test` (every limit on both sides, wrap, step back, guard), `beta19_test` (SYNTHETIC rebuild of the
-first drive, 32 messages, a 9.2 s gap on the time axis of the rebuild (the real delta clock shows 9.5 s); `rtt` 0 without a distance in the same message gives -1), `trace_test` (exact lines, numbers at their limits, buffer
-overflow gives 0, text does not get through), `switch_test` (when to read, what a character means, clock wrap and step) and, in
-`native/delphi-qnx/host_test.sh`, `relay_host` (the real loop with a fake file system and clock: state file, markers in order and in place, a failing
-write, continuing session number, the switch in every form and once per second, trace with its limit and clearing, counter invariant, clock wrap) and
-`rgi_start_host` (sender: nothing sent while OFF, at once after ON, read at most once per second, counters).
-
-Sanitizer run (host only; the files and the clock of the host tests are fakes, so they are renamed with `-DSAN_BUILD` and the test runs as an ordinary
-program): `clang -std=gnu99 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-builtin -DSAN_BUILD -I... -c
-native/delphi-qnx/test/relay_host.c` (likewise `rgi_start_host.c` and the tests of this folder with `src/*.c`), then link without `-fsanitize` against
-GCC's runtime (`-L/usr/lib/gcc/<target>/12 -lasan -lubsan`), because the clang of the build image has no runtime of its own.

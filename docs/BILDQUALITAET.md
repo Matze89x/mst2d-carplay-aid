@@ -1,116 +1,6 @@
-# Bildqualität: Artefakte, Bildrate, Synchronität (ab beta.17)
-
-**Deutsch zuerst – English version below: [English](#english).**
-
-> **Die ehrliche Antwort zuerst:** Dass „zu 100 % alles perfekt übermittelt und angezeigt wird", kann **niemand** zusichern – auch dieses Projekt nicht. Das Bild hängt von drei Dingen ab, die wir nicht in der Hand haben
-> (dem iPhone mit seiner iOS-Version, dem Decoder im Kombi, dem Übertragungsweg), und ein Test im Auto mit dem Kartenstrom steht **noch aus** (beta.15 und beta.16 haben noch gar keinen Bildstrom bis ins Kombi gebracht).
-> Was wir tun können und in beta.17 **eingebaut** haben: (1) jeden Verlust zwischen den Teilen **bemerken**, statt ihn still zu übergehen; (2) bei einem Verlust das **letzte gute Bild halten**, statt ein Zwischenbild ohne sein
-> Vorbild zu zeigen, und sofort ein **neues Schlüsselbild anfordern**; (3) **messen**, was das iPhone wirklich sendet und wo etwas verloren geht, damit die offenen Fragen nach dem nächsten Lauf mit **Zahlen** beantwortet werden
-> statt mit Vermutungen. **Alles davon ist nur am Rechner geprüft (Modultests, Stresstest, ARM-Bau); nichts ist im Radio oder im Auto geprüft.**
-
-## 1. Was Anwender berichten – und was dahinterstecken kann
-
-Berichte von Anwendern verwandter Projekte (Mitteilung des Auftraggebers): „Bild zeigt Artefakte bei längerer Fahrt", „Bildrate passt nicht", „Bildsynchronität passt nicht". Für **dieses** Projekt ist nichts davon gemessen, weil der Kartenstrom das Kombi noch nicht erreicht hat. Die folgende Tabelle sammelt, **welche Ursachen in unserem Weg möglich sind** und welcher Schritt der Diagnose ([`DIAGNOSE.md`](DIAGNOSE.md), Abschnitt „Bildqualität") sie zeigt:
-
-| Beobachtung | Mögliche Ursache in unserem Weg | Zeigt sich in |
-|---|---|---|
-| Blöcke, Streifen, Verschmieren, das sich nicht von selbst erholt | **Bilddaten gingen zwischen CarPlay-Teil und Videoteil verloren** (gemeinsamer Speicher überschrieben, bevor er gelesen wurde); danach wäre ein Zwischenbild ohne sein Vorbild gezeigt worden (bis beta.16 **unbemerkt**) | q6 (`slot_loss_events`, `slot_publishes_lost`) |
-| dito | **Die Warteschlange zum Kombi lief über** (iPhone-Strom größer als der Kanal): bis beta.16 konnte dabei eine Bildeinheit mitten im Paket abgeschnitten werden und das Schlüsselbild fehlte danach | q7 (`queue_overflows`), q3 (Auslastung) |
-| dito | Das Kombi decodiert den **Strom des iPhones** nicht sauber (anderes Profil als der Werksstrom: High statt Baseline, CABAC, B-Bilder, größere Auflösung) | q1, q9, q10 und **ein Mensch** (Foto/Video des Kombis) |
-| Ein Fehler bleibt lange stehen | **Großer Abstand zwischen Schlüsselbildern**: das iPhone sendet eines nur zu Beginn oder auf Anforderung | q4 (`idr_gap_max_ms`) |
-| Fehler, der **im Kombi** entsteht | Das Radio **sieht** das nicht (es kennt nur, was es hineinschreibt) | nur ein Mensch |
-| Bildrate zu niedrig, Ruckeln | iPhone: Karten-App zeichnet 15 statt 30 Bilder/s (siehe Abschnitt 4); Sender-Politik/Wärme; **Strom größer als der Kanal** (Bilder warten oder werden verworfen); **stehende Karte** (kein Fehler: das iPhone sendet dann kaum Bilder) | q2, q3, q5, q7 |
-| Bild „hinkt hinterher" / nicht synchron | Warteschlange bis etwa 0,8 s (1536 Pakete); Vorlauf der Zeitstempel (`lead_ms`: 0 werksnah, 840 ms bei der Zusatz-Datei) und Takt (26 oder 34 Pakete je 13 ms) | q3, q7, `clock_resyncs`; **Probefahrt mit beiden Dateien** |
-| Karte springt zur Werkskarte zurück | 2 s ohne Bild (`stop_no_frames_2s`), 5 s ohne Schlüsselbild nach einem Verlust (`stop_no_key_frame`), Telefon beendet das Bild (`stop_phone_stopped`) | q5, q6, `stop_*` |
-
-## 2. Was seit beta.17 eingebaut ist (nur am Rechner geprüft)
-
-1. **Verluste bemerken.** Der gemeinsame Speicher (Zwischenablage für das jeweils neueste Bild; „Slot", Version 2) zählt je Bild die Folgenummer um 2 weiter. Springt sie beim Lesen um mehr als 2, sind Bilder überschrieben worden, bevor der Videoteil sie las: das wird gezählt (`slot_loss_events`, `slot_publishes_lost`) und löst die Wiederherstellung aus. Das Urteil „Lesen fehlgeschlagen" wird nur noch gefällt, wenn die Folgenummer **stillsteht** (vorher konnte ein gleichzeitiges Schreiben einen falschen Abbruch auslösen).
-2. **Kein Zwischenbild ohne Vorbild.** Nach einem Verlust wird das nächste Zwischenbild **nicht weitergegeben**; das Kombi behält das letzte gute Bild, bis ein neues Schlüsselbild kommt.
-3. **Neues Schlüsselbild anfordern – der Rückweg.** Der Videoteil im `NavigationServer` schreibt den Grund (1 Sprung im Speicher, 2 Überlauf der Warteschlange, 4 Warten auf das Schlüsselbild, 8 Abbruch ohne Schlüsselbild) in den gemeinsamen Speicher zurück; der CarPlay-Teil liest ihn und sendet `forceKeyFrame` an das iPhone (dieselbe Steuerung wie `showUI`). **Regel:** eine Episode je Verlust; der erste Befehl sofort, Wiederholungen nach 1, 2, 4, 8 s (Obergrenze 8 s), höchstens 12 Versuche, mindestens 500 ms zwischen zwei Episoden; die Episode endet, sobald ein neues Schlüsselbild veröffentlicht wurde. Kommt es nach 5 s nicht, gibt das Radio die Karte an die Werksanzeige zurück (`stop_no_key_frame`), statt ein kaputtes Bild zu halten.
-4. **Warteschlange.** Bei Überlauf wird nur Wartendes verworfen; die gerade gesendete Bildeinheit bleibt **vollständig** (kein abgeschnittenes PES-Paket, Zähler lückenlos, Zeitstempel zurückgesetzt), das Schlüsselbild wird neu eingereiht, wenn es hineinpasst, sonst wird ein neues angefordert.
-5. **Konfiguration.** Leere und unveränderte Videokonfigurationen zählen nicht mehr als Wechsel; ein Bild über 244 KB (Größe des gemeinsamen Speichers: 250 000 Byte) wird nicht abgeschnitten, sondern verworfen und ein neues Schlüsselbild angefordert.
-6. **Zwei Fehler behoben, die die Messung verfälscht hätten:** das Lesen der Bildart (Exp-Golomb) lieferte nur den Suffix statt `2^k−1+Suffix` (I/P/B wären vertauscht gezählt worden); eine Vergleichsfunktion der C-Bibliothek, die im CarPlay-Programm nicht vorhanden ist, wurde durch eine eigene Schleife ersetzt (sonst hätte die Prüfung `verify.sh` das Teil abgelehnt).
-7. **Messen.** Zähler für die Form des Stroms (Bilder und Kilobyte je Sekunde, Lücken zwischen Bildern, Abstand der Schlüsselbilder), für P/B/I, größtes Bild, die Wiederherstellung und die Warteschlange (Liste in [`DIAGNOSE.md`](DIAGNOSE.md)); dazu die **SPS/PPS** des iPhone-Stroms im Ereignisprotokoll, die `tools/h264probe.cjs` liest (Profil, Level, Größe, Referenzbilder, CAVLC/CABAC, B-Bilder, angekündigte Bildrate).
-
-**Geprüft am Rechner:** 10 Modultests des Videoweges (darunter ein Stresstest mit gleichzeitigem Schreiben und Lesen), 71 Prüfungen des Videoteils mit künstlichem Strom (einschließlich eines Prüfers für den erzeugten Transportstrom: Zählerfolge, PES-Längen), 68 der Steuerung (Wiederherstellung), ARM-Bau und `verify.sh`. **Nicht geprüft:** alles im Radio und im Auto.
-
-## 3. Individualitäten – was bei wem anders sein kann
-
-| Individualität | Warum sie zählt | Was belegt ist | Was offen ist / wie es gemessen wird |
-|---|---|---|---|
-| **Strom des iPhones** (Profil, Level, Größe, CABAC, B-Bilder) | Der Werksstrom ist **Baseline 3.1, 800×480, 1 Referenzbild, CAVLC, ohne B-Bilder, ohne Zeitangabe in der SPS** (aus dem Mitschnitt des Testers, beta.15, am Rechner gelesen). Wir reichen den Strom des iPhones **unverändert** durch (Pass-through) | der Werksstrom (siehe links) | was das iPhone sendet: **offen** bis zum ersten Lauf mit beta.17 → q1, q9, q10 |
-| **Decoder im Kombi** | Welche Profile/Größen das Kombi annimmt, ist **nicht dokumentiert**; die Werkskarte ist immer Baseline 3.1 | – | nur durch Probefahrt: Foto/Video des Kombis (Schritt „Das Kombi zeigt die Karte") |
-| **Bildrate des iPhones** | Wir bieten dem Telefon als Obergrenze `maxFPS 25` an (bis beta.17: 30; ob 25 ruhiger läuft, ist ungeprüft). Unter der Obergrenze entscheidet das iPhone selbst (Abschnitt 4) | die Beschreibung, die wir anbieten | tatsächliche Rate: q2 |
-| **Datenmenge gegen Kanal** | Der Kanal zum Kombi ist mit 26 Paketen je 13 ms ≈ **2,8 Mbit/s Nutzdaten** (werksnah, 345,6 KB/s) bzw. 34 Paketen je 13 ms ≈ **3,7 Mbit/s** (Zusatz-Datei, 456,1 KB/s) fest; das Werk selbst sendet im Mittel ≈ 3 Mbit/s | die Kapazität (Rechnung aus den Paketzahlen) | Bitrate des iPhones: q3; Überlauf: q7 |
-| **Verlust zwischen den Teilen** | siehe Abschnitt 1 | Erkennung und Wiederherstellung sind eingebaut und am Rechner geprüft | wie oft es im Radio passiert: q6 |
-| **Antwort des iPhones auf `forceKeyFrame`** | Das Telefon (oder ein Funk-Adapter dazwischen) kann den Befehl **ignorieren**; dann kommt kein neues Schlüsselbild | `showUI` und `forceKeyFrame` nutzen denselben Weg; ob das iPhone `forceKeyFrame` annimmt, ist **nicht gemessen** | q6 (`recover_*`, `keyframe_*`) |
-| **Stehende Karte** | Steht die Karte still, sendet das iPhone möglicherweise länger als 2 s kein Bild; der Videoteil gibt die Karte dann an die Werksanzeige zurück (`STALE_MS 2000`), und beim nächsten Bild übernimmt er sie wieder → mögliches **Hin und Her** | **offen** (reine Konstruktionsfrage, nicht gemessen) | `au_gaps_over_1000ms`, `stop_no_frames_2s`, `window_au_min` (Sekunden ohne Bild) |
-| **Lange Fahrt** | Wärme am iPhone (nach der Analyse der iOS-Binärdateien durch Luka: Bildratengrenze 15 bzw. 5 bei höheren Wärmestufen, **nicht** an einem echten iPhone nachgemessen), Warteschlange, Speicher | – | Messdauer q11 (unter 10 min Strom: „sagt nichts"); **mindestens 30 min** fahren |
-| **Takt und Zeitstempel** | 26 oder 34 Pakete je 13 ms, Vorlauf 0 oder 840 ms, PAT/PMT nur im ersten Block oder alle 3 Blöcke: das Kombi nimmt vielleicht nur eines davon sauber an | PIDs und Tabellen: **byteweise gleich** zu denen des verwandten Projekts (am Rechner nachgerechnet) | welcher Takt im Kombi besser aussieht: **nur Probefahrt**, siehe [`VIDEOPROFIL.md`](VIDEOPROFIL.md) |
-| **Anderes iPhone / andere iOS-Version** | Sender-Politik und Karten-App ändern sich mit iOS (die Analyse von Luka betrifft iOS 26.6 und 27.0 als Binärdateien) | – | Bericht des Testers: iPhone-Modell, iOS-Version, Kabel oder Adapter (Vorlage in der Anleitung) |
-| **Andere Radios, Kombis, Firmware** | Dieses Projekt gilt für das Radio `MST2_EU_VW_P0879D` (MU 0879) und das AID `5NA 920 791 B`; das Kombi des Testers ist ein 12,3″-Kombi | – | Einzelfall; Ergebnisse gelten nicht automatisch für andere |
-| **Wechsel der Größe/Drehung im Lauf** | jede neue Konfiguration beginnt mit einem neuen Schlüsselbild (Bild stockt kurz) | Behandlung eingebaut | q10 |
-
-## 4. Bildrate: was das iPhone entscheidet – und der Hebel, den wir **nicht** eingebaut haben
-
-Quelle: die öffentliche Dokumentation eines **anderen** Projekts ([`luka-dev/mib2q-carplay-rgi`](https://github.com/luka-dev/mib2q-carplay-rgi), GPL-3.0, Ordner `docs/altscreen-and-video/`, für Audi MHI2Q mit Qualcomm-Prozessor, iOS 26.6/27.0; wir haben **nichts** übernommen, nur Fakten gelesen, siehe [`QUELLEN.md`](QUELLEN.md)). Vieles davon ist an einem **Labor-Telefon (vphone)** gemessen, nicht an einem echten iPhone, und nicht an unserem Radio:
-
-- Das iPhone wählt die Rate in einer **Leiter nach der geschätzten Bandbreite** (unter 0,5 Mbit/s 10 Bilder/s, unter 1 Mbit/s 20, unter 4 Mbit/s 30, sonst 60) und begrenzt sie auf das angebotene `maxFPS`. Bei einer **USB-Verbindung** mit CarPlay nimmt es die Obergrenze **direkt**. Die Leiter wählt standardmäßig nie 10 oder 20, weil die Untergrenze 1 Mbit/s beträgt.
-- Ohne weitere Angaben zeichnet die Karten-App die zweite Anzeige im Labor mit **15 Bildern/s** (gemessen: 16–21 Bilder/s am Ausgang). Mit der Fahrzeug-Kennung **PPID** (Teil der iAP2-Identifikation, Parameter 34) wählt das Telefon aus seinem Fahrzeugprofil-Katalog das Profil **`mapsRefreshRate=30`**: im Labor **29,7 Bilder/s** am Ausgang (`PPID_PROFILE_COMPARISON.md`, `ALTSCREEN_FRAME_RATE.md` im Projekt von Luka). Die Wirkung hängt von der auf dem Telefon installierten Profil-Version ab und kehrt bei einer Verbindung ohne PPID zurück.
-- **Unser Radio schickt – nach dem iAP2-Protokoll des Radios aus dem beta.16-Lauf des Testers (`shm_iap2.log`, die Meldung `IdentificationInformation`) – keine PPID:** gesendet werden Name, Modell, Hersteller, Seriennummer, Firmware, Hardware-Version, die Nachrichtenlisten, Stromquelle, die externen Zubehör-Protokolle, Sprachen, die Transportkomponenten (USB-Host mit CarPlay, Bluetooth) und die Positionskomponente, also die Parameter 0–10, 12, 13, 16, 17, 22 und 30, **kein Parameter 34**. Ob die Karten-App bei **diesem** Telefon deshalb mit 15 Bildern/s zeichnet, ist **nicht gemessen**: q2 zeigt es mit dem nächsten Lauf (das Telefon kündigt in der SPS meist **keine** Bildrate an; die Zahl in q2 ist die tatsächlich eingetroffene).
-- Das Telefon hat eine **ausgehende Warteschlange von 67 ms** Bilddauer: stockt das Auslesen des Sockets kurz, verwirft es Bilder, auch bei reichlich Bandbreite. Unser Empfangsfaden schreibt nur in den gemeinsamen Speicher (ein Bild, immer das neueste, ohne auf den Videoteil zu warten) und kann daher **nicht** durch den Videoteil aufgehalten werden; ob andere Verzögerungen im CarPlay-Programm des Radios dazukommen, ist **nicht gemessen**.
-
-**Hebel (nicht eingebaut, nur dokumentiert):**
-
-| Hebel | Wirkung (laut Quelle) | Warum nicht eingebaut |
-|---|---|---|
-| **PPID** an die Identifikation anhängen (`mapsRefreshRate=30`) | Karten-App zeichnet 30 statt 15 Bilder/s (Labor) | Die Kennung wählt ein **Fahrzeugprofil mit weiteren Einstellungen** je nach installierter Profil-Version; ob ein Wert, der in einer Version nur die Bildrate ändert, in einer anderen mehr bewirkt, wissen wir nicht. Entscheidung des Auftraggebers; erst nach q2 sinnvoll |
-| **Regelmäßiges Schlüsselbild** anfordern (z. B. alle 2 s, wie bei tetesh) | begrenzt, wie lange ein Fehler stehen bleibt | kostet Kanal (ein Schlüsselbild ist groß); Funk-Adapter ignorieren den Befehl vielleicht; erst nach q4/q6 |
-| **Umcodieren** im Radio (Plan B, Abschnitt 5) | feste Größe, Profil, Rate, Schlüsselbildabstand, Bitrate | großer Aufwand, Zugriff auf Decoder/Encoder des Radios nötig, mehr Verzögerung; erst wenn q1/q3/q7 zeigen, dass der Durchreich-Weg nicht reicht |
-| **Telemetrie des Telefons lesen** (Opcode 5 im Strom 111: eingereichte Bilder, verworfene Bilder) | zeigt, ob das iPhone selbst Bilder verwirft | nur dokumentiert (Luka); Aufwand gegen Nutzen nach dem ersten Lauf |
-| **Letztes Bild wiederholen** bei stehender Karte | verhindert das Hin und Her (Abschnitt 3) | erst klären, ob es überhaupt auftritt (`au_gaps_over_1000ms`) |
-
-## 5. tetesh: wie läuft das dort mit FPS und Video?
-
-Projekt [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod) (Dokumentation `docs/en`): **Android Auto** (nicht CarPlay) im Kombi `5NA 920 790 D` an einem Radio **ohne** Werksnavigation, im Auto erprobt. **Nach der Dokumentation des Projekts** (von uns nicht nachgeprüft):
-
-- Das Projekt **decodiert** das Bild des Android-Telefons und **codiert es neu** mit dem Hardware-Encoder des Radios: **Baseline, Level 3.1, 25 Bilder/s, Zielrate etwa 5 Mbit/s, ein Schlüsselbild alle 50 Bilder (≈ 2 s)**.
-- Gesendet wird **ein Bild je 40-ms-Takt** (25 Bilder/s), gewählt nach dem vollständigen Decodieren; die Zeitstempel liegen **840 ms vor der Sendeuhr** (Budget 13 ms je Block + 40 ms Decodierung + 200 ms Stau = 812 ms, aufgerundet auf das 40-ms-Raster). Blöcke zu **34 Paketen alle 13 ms**, ein Taktpaket am Blockanfang, PAT/PMT in jedem Bild.
-- Damit hat das Projekt **volle Kontrolle**: feste Größe, Profil, Rate, Schlüsselbild-Abstand – ein Fehler im Bild steht höchstens ≈ 2 s. Der Preis: Umcodieren kostet Rechenzeit und Verzögerung und braucht Zugriff auf Decoder und Encoder des Radios.
-
-**Was wir davon haben und was nicht:** Wir **reichen den Strom des iPhones durch** (kein Umcodieren): wenig Last, kein Zusatzzugriff, die Werksnavigation bleibt – aber **keine Kontrolle** über das, was das iPhone sendet. Von tetesh stammt nur die **Zusatz-Datei** `OPTIONAL_ALT_TS_CONF` (34 Pakete je 13 ms, Vorlauf 840 ms, PAT/PMT alle 3 Blöcke) als **zweiter Versuch** für die Pacing-Zahlen; PIDs und Tabellen sind **byteweise gleich** zu denen des Projekts (am Rechner nachgerechnet). Dessen Gegenmittel gegen Fehler (regelmäßiges Schlüsselbild) ersetzen wir durch **Verlust erkennen → Bild halten → Schlüsselbild anfordern**, was ein Fehler **im Kombi** nicht abdeckt. **Lizenz:** das Projekt steht unter einer gemischten Lizenz mit nicht kommerziellen Bedingungen, unseres unter MIT: **kein Code, kein Text übernommen** ([`QUELLEN.md`](QUELLEN.md)). Dessen Ergebnis gilt für ein **anderes Kombi** und Android Auto; es gilt **nicht automatisch** für das AID `5NA 920 791 B`.
-
-## 6. Plan B: Umcodieren (nur wenn die Messung es verlangt)
-
-Nur wenn der nächste Lauf zeigt, dass (a) das Kombi den Strom des iPhones nicht sauber zeigt (q1 weicht ab **und** Fotos zeigen Fehler), oder (b) der Kanal den Strom nicht trägt (q3 über 100 %, q7 Überläufe, auch mit der Zusatz-Datei). Dann wäre die Richtung: Strom im Radio decodieren und mit **fester** Größe, Baseline 3.1, 25 Bildern/s, Bitrate unter der Kapazität und Schlüsselbild alle ≈ 2 s neu codieren (so macht es tetesh). **Nicht begonnen**; hängt davon ab, ob die Hardware-Decoder/Encoder des Radios aus unserem Teil erreichbar sind (offen).
-
-## 7. Was der nächste Lauf des Testers klärt
-
-| Frage | Antwort in | Danach |
-|---|---|---|
-| Kommt überhaupt ein Strom im Kombi an? | Ketten-Abschnitt „Kartenbild" (b13–b18) und das Foto | Wenn nein: erst das (Haken, Schema, `isoTX`), nicht die Bildqualität |
-| Was sendet das iPhone (Profil/Größe/Bildrate)? | q1, q2, q9 | Bei Abweichung vom Werk und Fehlern im Foto: Plan B in Betracht ziehen |
-| Passt der Strom in den Kanal? | q3, q7 | Bei Überlauf: Zusatz-Datei (34/13) probieren, danach Plan B |
-| Gehen Bilder verloren? Hilft die Wiederherstellung? | q6 | Bei „aufgegeben": das Telefon (oder der Adapter) ignoriert `forceKeyFrame` → Plan B oder regelmäßiges Schlüsselbild |
-| Wie weit sind Schlüsselbilder auseinander? | q4 | Über 10 s: Hebel „regelmäßiges Schlüsselbild" |
-| Stört die stehende Karte? | q5, `stop_no_frames_2s` | Hebel „letztes Bild wiederholen" |
-| Hält es eine längere Fahrt? | q11 (mindestens 30 min Strom) | – |
-| Sieht das Bild im Kombi sauber aus? | **nur ein Mensch:** Foto/Video, Beschreibung („Blöcke", „Streifen", „Einfrieren", „grün") | – |
-
-## 8. Grenzen (ehrlich)
-
-- Die Zähler zeigen, was **im Radio** gezählt wurde; PASS heißt „nichts gefunden", **nicht** „das Kombi zeigt ein fehlerfreies Bild".
-- Alles in diesem Dokument über das Verhalten des **iPhones** (Bildrate, Leiter, Wärme, Warteschlange, `mapsRefreshRate`) stammt aus der **Analyse eines anderen Projekts** (Binärdateien, Labor-Telefon); an einem echten iPhone und an **unserem** Radio ist es **nicht gemessen**.
-- Die Wiederherstellung ist **am Rechner** geprüft (künstliche Verluste, Stresstest, Gegenstelle als Prüfstück); dass das iPhone `forceKeyFrame` annimmt und mit einem Schlüsselbild antwortet, ist **offen**.
-- Die Lesbarkeit der SPS/PPS-Prüfung ist an echten x264-Strömen gegen `ffprobe` geprüft; **welches Profil das Kombi akzeptiert**, ist unbekannt.
-- **100 %** lässt sich nicht zusichern. Mit beta.17 lässt sich jeder Fehler **erkennen, zählen und (soweit er bei uns entsteht) beheben**; was bleibt, wird gemessen und danach entschieden.
-
----
-
-<a id="english"></a>
-
 # Picture quality: artefacts, frame rate, sync (from beta.17)
+
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
 > **The honest answer first:** nobody can promise that "everything is transmitted and shown perfectly, 100 %" – neither can this project. The picture depends on three things we do not control (the iPhone with its iOS version, the
 > decoder in the cluster, the transmission path), and a car test with the map stream is **still outstanding** (beta.15 and beta.16 did not yet bring a picture stream into the cluster at all).
@@ -215,3 +105,113 @@ Only if the next run shows that (a) the cluster does not show the iPhone stream 
 - The recovery is checked **on a computer** (artificial losses, stress test, counterpart as test piece); that the iPhone accepts `forceKeyFrame` and answers with a key frame is **open**.
 - The SPS/PPS reader is checked on real x264 streams against `ffprobe`; **which profile the cluster accepts** is unknown.
 - **100 %** cannot be promised. With beta.17 every error can be **noticed, counted and (as far as it arises with us) repaired**; what remains is measured and decided afterwards.
+
+---
+
+<a id="deutsch"></a>
+
+# Bildqualität: Artefakte, Bildrate, Synchronität (ab beta.17)
+
+> **Die ehrliche Antwort zuerst:** Dass „zu 100 % alles perfekt übermittelt und angezeigt wird", kann **niemand** zusichern – auch dieses Projekt nicht. Das Bild hängt von drei Dingen ab, die wir nicht in der Hand haben
+> (dem iPhone mit seiner iOS-Version, dem Decoder im Kombi, dem Übertragungsweg), und ein Test im Auto mit dem Kartenstrom steht **noch aus** (beta.15 und beta.16 haben noch gar keinen Bildstrom bis ins Kombi gebracht).
+> Was wir tun können und in beta.17 **eingebaut** haben: (1) jeden Verlust zwischen den Teilen **bemerken**, statt ihn still zu übergehen; (2) bei einem Verlust das **letzte gute Bild halten**, statt ein Zwischenbild ohne sein
+> Vorbild zu zeigen, und sofort ein **neues Schlüsselbild anfordern**; (3) **messen**, was das iPhone wirklich sendet und wo etwas verloren geht, damit die offenen Fragen nach dem nächsten Lauf mit **Zahlen** beantwortet werden
+> statt mit Vermutungen. **Alles davon ist nur am Rechner geprüft (Modultests, Stresstest, ARM-Bau); nichts ist im Radio oder im Auto geprüft.**
+
+## 1. Was Anwender berichten – und was dahinterstecken kann
+
+Berichte von Anwendern verwandter Projekte (Mitteilung des Auftraggebers): „Bild zeigt Artefakte bei längerer Fahrt", „Bildrate passt nicht", „Bildsynchronität passt nicht". Für **dieses** Projekt ist nichts davon gemessen, weil der Kartenstrom das Kombi noch nicht erreicht hat. Die folgende Tabelle sammelt, **welche Ursachen in unserem Weg möglich sind** und welcher Schritt der Diagnose ([`DIAGNOSE.md`](DIAGNOSE.md), Abschnitt „Bildqualität") sie zeigt:
+
+| Beobachtung | Mögliche Ursache in unserem Weg | Zeigt sich in |
+|---|---|---|
+| Blöcke, Streifen, Verschmieren, das sich nicht von selbst erholt | **Bilddaten gingen zwischen CarPlay-Teil und Videoteil verloren** (gemeinsamer Speicher überschrieben, bevor er gelesen wurde); danach wäre ein Zwischenbild ohne sein Vorbild gezeigt worden (bis beta.16 **unbemerkt**) | q6 (`slot_loss_events`, `slot_publishes_lost`) |
+| dito | **Die Warteschlange zum Kombi lief über** (iPhone-Strom größer als der Kanal): bis beta.16 konnte dabei eine Bildeinheit mitten im Paket abgeschnitten werden und das Schlüsselbild fehlte danach | q7 (`queue_overflows`), q3 (Auslastung) |
+| dito | Das Kombi decodiert den **Strom des iPhones** nicht sauber (anderes Profil als der Werksstrom: High statt Baseline, CABAC, B-Bilder, größere Auflösung) | q1, q9, q10 und **ein Mensch** (Foto/Video des Kombis) |
+| Ein Fehler bleibt lange stehen | **Großer Abstand zwischen Schlüsselbildern**: das iPhone sendet eines nur zu Beginn oder auf Anforderung | q4 (`idr_gap_max_ms`) |
+| Fehler, der **im Kombi** entsteht | Das Radio **sieht** das nicht (es kennt nur, was es hineinschreibt) | nur ein Mensch |
+| Bildrate zu niedrig, Ruckeln | iPhone: Karten-App zeichnet 15 statt 30 Bilder/s (siehe Abschnitt 4); Sender-Politik/Wärme; **Strom größer als der Kanal** (Bilder warten oder werden verworfen); **stehende Karte** (kein Fehler: das iPhone sendet dann kaum Bilder) | q2, q3, q5, q7 |
+| Bild „hinkt hinterher" / nicht synchron | Warteschlange bis etwa 0,8 s (1536 Pakete); Vorlauf der Zeitstempel (`lead_ms`: 0 werksnah, 840 ms bei der Zusatz-Datei) und Takt (26 oder 34 Pakete je 13 ms) | q3, q7, `clock_resyncs`; **Probefahrt mit beiden Dateien** |
+| Karte springt zur Werkskarte zurück | 2 s ohne Bild (`stop_no_frames_2s`), 5 s ohne Schlüsselbild nach einem Verlust (`stop_no_key_frame`), Telefon beendet das Bild (`stop_phone_stopped`) | q5, q6, `stop_*` |
+
+## 2. Was seit beta.17 eingebaut ist (nur am Rechner geprüft)
+
+1. **Verluste bemerken.** Der gemeinsame Speicher (Zwischenablage für das jeweils neueste Bild; „Slot", Version 2) zählt je Bild die Folgenummer um 2 weiter. Springt sie beim Lesen um mehr als 2, sind Bilder überschrieben worden, bevor der Videoteil sie las: das wird gezählt (`slot_loss_events`, `slot_publishes_lost`) und löst die Wiederherstellung aus. Das Urteil „Lesen fehlgeschlagen" wird nur noch gefällt, wenn die Folgenummer **stillsteht** (vorher konnte ein gleichzeitiges Schreiben einen falschen Abbruch auslösen).
+2. **Kein Zwischenbild ohne Vorbild.** Nach einem Verlust wird das nächste Zwischenbild **nicht weitergegeben**; das Kombi behält das letzte gute Bild, bis ein neues Schlüsselbild kommt.
+3. **Neues Schlüsselbild anfordern – der Rückweg.** Der Videoteil im `NavigationServer` schreibt den Grund (1 Sprung im Speicher, 2 Überlauf der Warteschlange, 4 Warten auf das Schlüsselbild, 8 Abbruch ohne Schlüsselbild) in den gemeinsamen Speicher zurück; der CarPlay-Teil liest ihn und sendet `forceKeyFrame` an das iPhone (dieselbe Steuerung wie `showUI`). **Regel:** eine Episode je Verlust; der erste Befehl sofort, Wiederholungen nach 1, 2, 4, 8 s (Obergrenze 8 s), höchstens 12 Versuche, mindestens 500 ms zwischen zwei Episoden; die Episode endet, sobald ein neues Schlüsselbild veröffentlicht wurde. Kommt es nach 5 s nicht, gibt das Radio die Karte an die Werksanzeige zurück (`stop_no_key_frame`), statt ein kaputtes Bild zu halten.
+4. **Warteschlange.** Bei Überlauf wird nur Wartendes verworfen; die gerade gesendete Bildeinheit bleibt **vollständig** (kein abgeschnittenes PES-Paket, Zähler lückenlos, Zeitstempel zurückgesetzt), das Schlüsselbild wird neu eingereiht, wenn es hineinpasst, sonst wird ein neues angefordert.
+5. **Konfiguration.** Leere und unveränderte Videokonfigurationen zählen nicht mehr als Wechsel; ein Bild über 244 KB (Größe des gemeinsamen Speichers: 250 000 Byte) wird nicht abgeschnitten, sondern verworfen und ein neues Schlüsselbild angefordert.
+6. **Zwei Fehler behoben, die die Messung verfälscht hätten:** das Lesen der Bildart (Exp-Golomb) lieferte nur den Suffix statt `2^k−1+Suffix` (I/P/B wären vertauscht gezählt worden); eine Vergleichsfunktion der C-Bibliothek, die im CarPlay-Programm nicht vorhanden ist, wurde durch eine eigene Schleife ersetzt (sonst hätte die Prüfung `verify.sh` das Teil abgelehnt).
+7. **Messen.** Zähler für die Form des Stroms (Bilder und Kilobyte je Sekunde, Lücken zwischen Bildern, Abstand der Schlüsselbilder), für P/B/I, größtes Bild, die Wiederherstellung und die Warteschlange (Liste in [`DIAGNOSE.md`](DIAGNOSE.md)); dazu die **SPS/PPS** des iPhone-Stroms im Ereignisprotokoll, die `tools/h264probe.cjs` liest (Profil, Level, Größe, Referenzbilder, CAVLC/CABAC, B-Bilder, angekündigte Bildrate).
+
+**Geprüft am Rechner:** 10 Modultests des Videoweges (darunter ein Stresstest mit gleichzeitigem Schreiben und Lesen), 71 Prüfungen des Videoteils mit künstlichem Strom (einschließlich eines Prüfers für den erzeugten Transportstrom: Zählerfolge, PES-Längen), 68 der Steuerung (Wiederherstellung), ARM-Bau und `verify.sh`. **Nicht geprüft:** alles im Radio und im Auto.
+
+## 3. Individualitäten – was bei wem anders sein kann
+
+| Individualität | Warum sie zählt | Was belegt ist | Was offen ist / wie es gemessen wird |
+|---|---|---|---|
+| **Strom des iPhones** (Profil, Level, Größe, CABAC, B-Bilder) | Der Werksstrom ist **Baseline 3.1, 800×480, 1 Referenzbild, CAVLC, ohne B-Bilder, ohne Zeitangabe in der SPS** (aus dem Mitschnitt des Testers, beta.15, am Rechner gelesen). Wir reichen den Strom des iPhones **unverändert** durch (Pass-through) | der Werksstrom (siehe links) | was das iPhone sendet: **offen** bis zum ersten Lauf mit beta.17 → q1, q9, q10 |
+| **Decoder im Kombi** | Welche Profile/Größen das Kombi annimmt, ist **nicht dokumentiert**; die Werkskarte ist immer Baseline 3.1 | – | nur durch Probefahrt: Foto/Video des Kombis (Schritt „Das Kombi zeigt die Karte") |
+| **Bildrate des iPhones** | Wir bieten dem Telefon als Obergrenze `maxFPS 25` an (bis beta.17: 30; ob 25 ruhiger läuft, ist ungeprüft). Unter der Obergrenze entscheidet das iPhone selbst (Abschnitt 4) | die Beschreibung, die wir anbieten | tatsächliche Rate: q2 |
+| **Datenmenge gegen Kanal** | Der Kanal zum Kombi ist mit 26 Paketen je 13 ms ≈ **2,8 Mbit/s Nutzdaten** (werksnah, 345,6 KB/s) bzw. 34 Paketen je 13 ms ≈ **3,7 Mbit/s** (Zusatz-Datei, 456,1 KB/s) fest; das Werk selbst sendet im Mittel ≈ 3 Mbit/s | die Kapazität (Rechnung aus den Paketzahlen) | Bitrate des iPhones: q3; Überlauf: q7 |
+| **Verlust zwischen den Teilen** | siehe Abschnitt 1 | Erkennung und Wiederherstellung sind eingebaut und am Rechner geprüft | wie oft es im Radio passiert: q6 |
+| **Antwort des iPhones auf `forceKeyFrame`** | Das Telefon (oder ein Funk-Adapter dazwischen) kann den Befehl **ignorieren**; dann kommt kein neues Schlüsselbild | `showUI` und `forceKeyFrame` nutzen denselben Weg; ob das iPhone `forceKeyFrame` annimmt, ist **nicht gemessen** | q6 (`recover_*`, `keyframe_*`) |
+| **Stehende Karte** | Steht die Karte still, sendet das iPhone möglicherweise länger als 2 s kein Bild; der Videoteil gibt die Karte dann an die Werksanzeige zurück (`STALE_MS 2000`), und beim nächsten Bild übernimmt er sie wieder → mögliches **Hin und Her** | **offen** (reine Konstruktionsfrage, nicht gemessen) | `au_gaps_over_1000ms`, `stop_no_frames_2s`, `window_au_min` (Sekunden ohne Bild) |
+| **Lange Fahrt** | Wärme am iPhone (nach der Analyse der iOS-Binärdateien durch Luka: Bildratengrenze 15 bzw. 5 bei höheren Wärmestufen, **nicht** an einem echten iPhone nachgemessen), Warteschlange, Speicher | – | Messdauer q11 (unter 10 min Strom: „sagt nichts"); **mindestens 30 min** fahren |
+| **Takt und Zeitstempel** | 26 oder 34 Pakete je 13 ms, Vorlauf 0 oder 840 ms, PAT/PMT nur im ersten Block oder alle 3 Blöcke: das Kombi nimmt vielleicht nur eines davon sauber an | PIDs und Tabellen: **byteweise gleich** zu denen des verwandten Projekts (am Rechner nachgerechnet) | welcher Takt im Kombi besser aussieht: **nur Probefahrt**, siehe [`VIDEOPROFIL.md`](VIDEOPROFIL.md) |
+| **Anderes iPhone / andere iOS-Version** | Sender-Politik und Karten-App ändern sich mit iOS (die Analyse von Luka betrifft iOS 26.6 und 27.0 als Binärdateien) | – | Bericht des Testers: iPhone-Modell, iOS-Version, Kabel oder Adapter (Vorlage in der Anleitung) |
+| **Andere Radios, Kombis, Firmware** | Dieses Projekt gilt für das Radio `MST2_EU_VW_P0879D` (MU 0879) und das AID `5NA 920 791 B`; das Kombi des Testers ist ein 12,3″-Kombi | – | Einzelfall; Ergebnisse gelten nicht automatisch für andere |
+| **Wechsel der Größe/Drehung im Lauf** | jede neue Konfiguration beginnt mit einem neuen Schlüsselbild (Bild stockt kurz) | Behandlung eingebaut | q10 |
+
+## 4. Bildrate: was das iPhone entscheidet – und der Hebel, den wir **nicht** eingebaut haben
+
+Quelle: die öffentliche Dokumentation eines **anderen** Projekts ([`luka-dev/mib2q-carplay-rgi`](https://github.com/luka-dev/mib2q-carplay-rgi), GPL-3.0, Ordner `docs/altscreen-and-video/`, für Audi MHI2Q mit Qualcomm-Prozessor, iOS 26.6/27.0; wir haben **nichts** übernommen, nur Fakten gelesen, siehe [`QUELLEN.md`](QUELLEN.md)). Vieles davon ist an einem **Labor-Telefon (vphone)** gemessen, nicht an einem echten iPhone, und nicht an unserem Radio:
+
+- Das iPhone wählt die Rate in einer **Leiter nach der geschätzten Bandbreite** (unter 0,5 Mbit/s 10 Bilder/s, unter 1 Mbit/s 20, unter 4 Mbit/s 30, sonst 60) und begrenzt sie auf das angebotene `maxFPS`. Bei einer **USB-Verbindung** mit CarPlay nimmt es die Obergrenze **direkt**. Die Leiter wählt standardmäßig nie 10 oder 20, weil die Untergrenze 1 Mbit/s beträgt.
+- Ohne weitere Angaben zeichnet die Karten-App die zweite Anzeige im Labor mit **15 Bildern/s** (gemessen: 16–21 Bilder/s am Ausgang). Mit der Fahrzeug-Kennung **PPID** (Teil der iAP2-Identifikation, Parameter 34) wählt das Telefon aus seinem Fahrzeugprofil-Katalog das Profil **`mapsRefreshRate=30`**: im Labor **29,7 Bilder/s** am Ausgang (`PPID_PROFILE_COMPARISON.md`, `ALTSCREEN_FRAME_RATE.md` im Projekt von Luka). Die Wirkung hängt von der auf dem Telefon installierten Profil-Version ab und kehrt bei einer Verbindung ohne PPID zurück.
+- **Unser Radio schickt – nach dem iAP2-Protokoll des Radios aus dem beta.16-Lauf des Testers (`shm_iap2.log`, die Meldung `IdentificationInformation`) – keine PPID:** gesendet werden Name, Modell, Hersteller, Seriennummer, Firmware, Hardware-Version, die Nachrichtenlisten, Stromquelle, die externen Zubehör-Protokolle, Sprachen, die Transportkomponenten (USB-Host mit CarPlay, Bluetooth) und die Positionskomponente, also die Parameter 0–10, 12, 13, 16, 17, 22 und 30, **kein Parameter 34**. Ob die Karten-App bei **diesem** Telefon deshalb mit 15 Bildern/s zeichnet, ist **nicht gemessen**: q2 zeigt es mit dem nächsten Lauf (das Telefon kündigt in der SPS meist **keine** Bildrate an; die Zahl in q2 ist die tatsächlich eingetroffene).
+- Das Telefon hat eine **ausgehende Warteschlange von 67 ms** Bilddauer: stockt das Auslesen des Sockets kurz, verwirft es Bilder, auch bei reichlich Bandbreite. Unser Empfangsfaden schreibt nur in den gemeinsamen Speicher (ein Bild, immer das neueste, ohne auf den Videoteil zu warten) und kann daher **nicht** durch den Videoteil aufgehalten werden; ob andere Verzögerungen im CarPlay-Programm des Radios dazukommen, ist **nicht gemessen**.
+
+**Hebel (nicht eingebaut, nur dokumentiert):**
+
+| Hebel | Wirkung (laut Quelle) | Warum nicht eingebaut |
+|---|---|---|
+| **PPID** an die Identifikation anhängen (`mapsRefreshRate=30`) | Karten-App zeichnet 30 statt 15 Bilder/s (Labor) | Die Kennung wählt ein **Fahrzeugprofil mit weiteren Einstellungen** je nach installierter Profil-Version; ob ein Wert, der in einer Version nur die Bildrate ändert, in einer anderen mehr bewirkt, wissen wir nicht. Entscheidung des Auftraggebers; erst nach q2 sinnvoll |
+| **Regelmäßiges Schlüsselbild** anfordern (z. B. alle 2 s, wie bei tetesh) | begrenzt, wie lange ein Fehler stehen bleibt | kostet Kanal (ein Schlüsselbild ist groß); Funk-Adapter ignorieren den Befehl vielleicht; erst nach q4/q6 |
+| **Umcodieren** im Radio (Plan B, Abschnitt 5) | feste Größe, Profil, Rate, Schlüsselbildabstand, Bitrate | großer Aufwand, Zugriff auf Decoder/Encoder des Radios nötig, mehr Verzögerung; erst wenn q1/q3/q7 zeigen, dass der Durchreich-Weg nicht reicht |
+| **Telemetrie des Telefons lesen** (Opcode 5 im Strom 111: eingereichte Bilder, verworfene Bilder) | zeigt, ob das iPhone selbst Bilder verwirft | nur dokumentiert (Luka); Aufwand gegen Nutzen nach dem ersten Lauf |
+| **Letztes Bild wiederholen** bei stehender Karte | verhindert das Hin und Her (Abschnitt 3) | erst klären, ob es überhaupt auftritt (`au_gaps_over_1000ms`) |
+
+## 5. tetesh: wie läuft das dort mit FPS und Video?
+
+Projekt [`tetesh/mst2-delphi-mod`](https://github.com/tetesh/mst2-delphi-mod) (Dokumentation `docs/en`): **Android Auto** (nicht CarPlay) im Kombi `5NA 920 790 D` an einem Radio **ohne** Werksnavigation, im Auto erprobt. **Nach der Dokumentation des Projekts** (von uns nicht nachgeprüft):
+
+- Das Projekt **decodiert** das Bild des Android-Telefons und **codiert es neu** mit dem Hardware-Encoder des Radios: **Baseline, Level 3.1, 25 Bilder/s, Zielrate etwa 5 Mbit/s, ein Schlüsselbild alle 50 Bilder (≈ 2 s)**.
+- Gesendet wird **ein Bild je 40-ms-Takt** (25 Bilder/s), gewählt nach dem vollständigen Decodieren; die Zeitstempel liegen **840 ms vor der Sendeuhr** (Budget 13 ms je Block + 40 ms Decodierung + 200 ms Stau = 812 ms, aufgerundet auf das 40-ms-Raster). Blöcke zu **34 Paketen alle 13 ms**, ein Taktpaket am Blockanfang, PAT/PMT in jedem Bild.
+- Damit hat das Projekt **volle Kontrolle**: feste Größe, Profil, Rate, Schlüsselbild-Abstand – ein Fehler im Bild steht höchstens ≈ 2 s. Der Preis: Umcodieren kostet Rechenzeit und Verzögerung und braucht Zugriff auf Decoder und Encoder des Radios.
+
+**Was wir davon haben und was nicht:** Wir **reichen den Strom des iPhones durch** (kein Umcodieren): wenig Last, kein Zusatzzugriff, die Werksnavigation bleibt – aber **keine Kontrolle** über das, was das iPhone sendet. Von tetesh stammt nur die **Zusatz-Datei** `OPTIONAL_ALT_TS_CONF` (34 Pakete je 13 ms, Vorlauf 840 ms, PAT/PMT alle 3 Blöcke) als **zweiter Versuch** für die Pacing-Zahlen; PIDs und Tabellen sind **byteweise gleich** zu denen des Projekts (am Rechner nachgerechnet). Dessen Gegenmittel gegen Fehler (regelmäßiges Schlüsselbild) ersetzen wir durch **Verlust erkennen → Bild halten → Schlüsselbild anfordern**, was ein Fehler **im Kombi** nicht abdeckt. **Lizenz:** das Projekt steht unter einer gemischten Lizenz mit nicht kommerziellen Bedingungen, unseres unter MIT: **kein Code, kein Text übernommen** ([`QUELLEN.md`](QUELLEN.md)). Dessen Ergebnis gilt für ein **anderes Kombi** und Android Auto; es gilt **nicht automatisch** für das AID `5NA 920 791 B`.
+
+## 6. Plan B: Umcodieren (nur wenn die Messung es verlangt)
+
+Nur wenn der nächste Lauf zeigt, dass (a) das Kombi den Strom des iPhones nicht sauber zeigt (q1 weicht ab **und** Fotos zeigen Fehler), oder (b) der Kanal den Strom nicht trägt (q3 über 100 %, q7 Überläufe, auch mit der Zusatz-Datei). Dann wäre die Richtung: Strom im Radio decodieren und mit **fester** Größe, Baseline 3.1, 25 Bildern/s, Bitrate unter der Kapazität und Schlüsselbild alle ≈ 2 s neu codieren (so macht es tetesh). **Nicht begonnen**; hängt davon ab, ob die Hardware-Decoder/Encoder des Radios aus unserem Teil erreichbar sind (offen).
+
+## 7. Was der nächste Lauf des Testers klärt
+
+| Frage | Antwort in | Danach |
+|---|---|---|
+| Kommt überhaupt ein Strom im Kombi an? | Ketten-Abschnitt „Kartenbild" (b13–b18) und das Foto | Wenn nein: erst das (Haken, Schema, `isoTX`), nicht die Bildqualität |
+| Was sendet das iPhone (Profil/Größe/Bildrate)? | q1, q2, q9 | Bei Abweichung vom Werk und Fehlern im Foto: Plan B in Betracht ziehen |
+| Passt der Strom in den Kanal? | q3, q7 | Bei Überlauf: Zusatz-Datei (34/13) probieren, danach Plan B |
+| Gehen Bilder verloren? Hilft die Wiederherstellung? | q6 | Bei „aufgegeben": das Telefon (oder der Adapter) ignoriert `forceKeyFrame` → Plan B oder regelmäßiges Schlüsselbild |
+| Wie weit sind Schlüsselbilder auseinander? | q4 | Über 10 s: Hebel „regelmäßiges Schlüsselbild" |
+| Stört die stehende Karte? | q5, `stop_no_frames_2s` | Hebel „letztes Bild wiederholen" |
+| Hält es eine längere Fahrt? | q11 (mindestens 30 min Strom) | – |
+| Sieht das Bild im Kombi sauber aus? | **nur ein Mensch:** Foto/Video, Beschreibung („Blöcke", „Streifen", „Einfrieren", „grün") | – |
+
+## 8. Grenzen (ehrlich)
+
+- Die Zähler zeigen, was **im Radio** gezählt wurde; PASS heißt „nichts gefunden", **nicht** „das Kombi zeigt ein fehlerfreies Bild".
+- Alles in diesem Dokument über das Verhalten des **iPhones** (Bildrate, Leiter, Wärme, Warteschlange, `mapsRefreshRate`) stammt aus der **Analyse eines anderen Projekts** (Binärdateien, Labor-Telefon); an einem echten iPhone und an **unserem** Radio ist es **nicht gemessen**.
+- Die Wiederherstellung ist **am Rechner** geprüft (künstliche Verluste, Stresstest, Gegenstelle als Prüfstück); dass das iPhone `forceKeyFrame` annimmt und mit einem Schlüsselbild antwortet, ist **offen**.
+- Die Lesbarkeit der SPS/PPS-Prüfung ist an echten x264-Strömen gegen `ffprobe` geprüft; **welches Profil das Kombi akzeptiert**, ist unbekannt.
+- **100 %** lässt sich nicht zusichern. Mit beta.17 lässt sich jeder Fehler **erkennen, zählen und (soweit er bei uns entsteht) beheben**; was bleibt, wird gemessen und danach entschieden.
