@@ -23,17 +23,19 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-30, beta.40)
+## Where we stand (2026-12-30, beta.41)
+
+beta.41 changes the boot protection after a report from a car: a radio that is woken for a moment again and again while the car is parked could switch the mod off although nothing had crashed (assumed cause, the journal is still to come). Twelve such starts are allowed now instead of three. Not run in a car yet.
 
 beta.40 carries the same libraries and decoder as beta.38 and beta.39; in the interface bundle one place of the menu is changed so that it also shows on `P0883D`. New: the package also installs on `P0883D` (checked on a computer only, no car report yet), and the SD cards show clearer screens.
 
 | Car | Cluster | Version | Result |
 |---|---|---|---|
-| Passat B8 GTE 2017 | AID 1, 12.3 inch, `3G0 920 795 B` (HW 404, SW 2153) | beta.38, built by the tester from this source | **Map, factory arrows, remaining distance and arrival time work** (report by @Hates1209, [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8215551635)). Logs and the long-run test are still to come. |
+| Passat B8 GTE 2017 | AID 1, 12.3 inch, `3G0 920 795 B` (HW 404, SW 2153) | beta.38, built by the tester from this source | **Map, factory arrows in every cluster view, street name, distance, arrival time, track title and cover work; 20 pictures/s run well** (reports by @Hates1209, [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8219848585)). Not working there: the map stays dark by day, "Picture directly". Open: after three hours parked the menu and the cluster map were gone until a reinstall (boot protection suspected, changed in beta.41). |
 | Polo GTI 2019 | AID 2, 10.25 inch, `2G0 920 790 B` | fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), based on beta.34 | Map in 13 drives, measured (see table below). Its changes are part of this package since beta.35/36. |
 | Tiguan (project owner) | AID 1, 12.3 inch, `5NA 920 791 B` (HW 409, SW 3197) | beta.28 | Map shown, shaky (one freeze, one restart). beta.38 has not run there yet. |
 
-What is **not** confirmed yet: long drives and many ignition cycles with beta.38, the menu switch "Picture directly" on the 12.3 inch cluster, cover art in the cluster, our own package beta.38 on the 10.25 inch cluster.
+What is **not** confirmed yet: long drives and many ignition cycles, our own package on the 10.25 inch cluster, anything on `P0883D`, beta.39 to beta.41 in any car. Known not to work on the 12.3 inch cluster: the menu switch "Picture directly", and the map stays dark by day.
 
 ## Thank you
 
@@ -148,7 +150,7 @@ Solid lines are the default, the dotted line is the menu switch "Picture directl
 
 The factory encoder is called only about 12.6 times a second, so the default way cannot pass on more. Without an own choice the 12.3 inch cluster is offered 20 pictures/s, the 10.25 inch cluster 12 (15 with "Picture directly").
 
-**Debug data only on request:** the mod writes logs only when a file named `mst2-eu-debug` lies on the SD card.
+**Debug data only on request:** the mod collects logs only when a file named `mst2-eu-debug` lies on the SD card. How they get onto the card (menu entry, tester card, or by hand): [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md).
 
 ## Requirements
 
@@ -285,17 +287,19 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-30, beta.40)
+## Wo wir stehen (2026-12-30, beta.41)
+
+beta.41 ändert den Boot-Schutz nach einem Bericht aus einem Auto: Ein Radio, das im Stand immer wieder kurz aufgeweckt wird, konnte die Erweiterung abschalten, obwohl nichts abgestürzt war (vermutete Ursache, das Journal steht noch aus). Statt drei sind jetzt zwölf solcher Starts erlaubt. Noch nicht im Auto gelaufen.
 
 beta.40 trägt dieselben Bibliotheken und denselben Decoder wie beta.38 und beta.39; im Oberflächen-Bündel ist eine Stelle im Menü geändert, damit es auch auf `P0883D` erscheint. Neu: Das Paket installiert sich auch auf `P0883D` (nur am Rechner geprüft, noch kein Bericht aus einem Auto), und die SD-Karten zeigen klarere Bildschirme.
 
 | Auto | Kombi | Fassung | Ergebnis |
 |---|---|---|---|
-| Passat B8 GTE 2017 | AID 1, 12,3 Zoll, `3G0 920 795 B` (HW 404, SW 2153) | beta.38, vom Tester aus diesem Quelltext gebaut | **Karte, Werks-Pfeile, Restentfernung und Ankunftszeit laufen** (Bericht von @Hates1209, [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8215551635)). Protokolle und Dauertest folgen noch. |
+| Passat B8 GTE 2017 | AID 1, 12,3 Zoll, `3G0 920 795 B` (HW 404, SW 2153) | beta.38, vom Tester aus diesem Quelltext gebaut | **Karte, Werks-Pfeile in jeder Kombi-Ansicht, Straßenname, Entfernung, Ankunftszeit, Titel und Cover laufen; 20 Bilder/s laufen gut** (Berichte von @Hates1209, [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8219848585)). Dort nicht: Die Karte bleibt am Tag dunkel, „Bild direkt". Offen: Nach drei Stunden Standzeit waren Menü und Kombi-Karte weg bis zur Neuinstallation (Verdacht Boot-Schutz, in beta.41 geändert). |
 | Polo GTI 2019 | AID 2, 10,25 Zoll, `2G0 920 790 B` | Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid) auf Basis beta.34 | Karte in 13 Fahrten, gemessen (Tabelle unten). Seine Änderungen sind seit beta.35/36 Teil dieses Pakets. |
 | Tiguan (Projekteigner) | AID 1, 12,3 Zoll, `5NA 920 791 B` (HW 409, SW 3197) | beta.28 | Karte sichtbar, wackelig (ein Hänger, ein Neustart). beta.38 ist dort noch nicht gelaufen. |
 
-**Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel mit beta.38, der Menüschalter „Bild direkt" am 12,3-Zoll-Kombi, das Cover im Kombi, unser eigenes Paket beta.38 am 10,25-Zoll-Kombi.
+**Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel, unser eigenes Paket am 10,25-Zoll-Kombi, alles auf `P0883D`, beta.39 bis beta.41 in irgendeinem Auto. Bekannt, dass es am 12,3-Zoll-Kombi nicht geht: der Menüschalter „Bild direkt", und die Karte bleibt am Tag dunkel.
 
 ## Danke
 
@@ -377,7 +381,7 @@ Bild direkt (Menüschalter, ab Werk aus):
 
 Der Werks-Encoder wird nur etwa 12,6-mal pro Sekunde aufgerufen, mehr kann der Standardweg nicht weitergeben. Ohne eigene Wahl werden dem 12,3-Zoll-Kombi 20 Bilder/s angeboten, dem 10,25-Zoll-Kombi 12 (15 mit „Bild direkt").
 
-**Debug-Daten nur auf Wunsch:** die Erweiterung schreibt Protokolle nur, wenn eine Datei namens `mst2-eu-debug` auf der SD-Karte liegt.
+**Debug-Daten nur auf Wunsch:** Die Erweiterung sammelt Protokolle nur, wenn eine Datei namens `mst2-eu-debug` auf der SD-Karte liegt. Wie sie auf die Karte kommen (Menüeintrag, Tester-Karte oder von Hand): [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md).
 
 ## Voraussetzungen
 

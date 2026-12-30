@@ -1,4 +1,4 @@
-# Protection against boot loops (beta.38)
+# Protection against boot loops (beta.41)
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
@@ -9,7 +9,7 @@ Our parts are loaded at every start of the radio. A fault early in a start would
 - A small journal `/persistence/mst2-eu-boot.dat` (15 bytes) counts starts that were **not confirmed**.
 - A start is confirmed when the radio has been up for **2 minutes**.
 - **After an installation (trial run):** two unconfirmed starts are allowed, the third switches all parts off.
-- **After the first confirmation:** three unconfirmed starts are allowed, the fourth switches all parts off.
+- **After the first confirmation:** twelve unconfirmed starts are allowed, the thirteenth switches all parts off. (Up to beta.40: three. A plug-in hybrid that wakes the radio for a moment while it is parked reached that without any fault, see [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7).)
 - Switched off means: the radio runs as without the project. Nothing is broken, the files stay until the uninstall.
 - A short normal start (ignition off before the 2 minutes are over) is recognised and not counted, at most nine times in a row.
 - **For the driver:** after installing let the first start run for at least 2 minutes, and avoid several very short starts in a row.
@@ -43,7 +43,7 @@ The boot protection ran in vehicle tests and tripped once in a tester's own buil
 
 <a id="deutsch"></a>
 
-# Schutz vor Boot-Schleifen (beta.38)
+# Schutz vor Boot-Schleifen (beta.41)
 
 Unsere Teile werden bei jedem Start des Radios geladen. Ein Fehler früh im Start würde sich endlos wiederholen. Zwei Schutzmechanismen verhindern das.
 
@@ -52,7 +52,7 @@ Unsere Teile werden bei jedem Start des Radios geladen. Ein Fehler früh im Star
 - Ein kleines Journal `/persistence/mst2-eu-boot.dat` (15 Byte) zählt Starts, die **nicht bestätigt** wurden.
 - Ein Start ist bestätigt, wenn das Radio **2 Minuten** gelaufen ist.
 - **Nach einer Installation (Probelauf):** zwei unbestätigte Starts sind erlaubt, der dritte schaltet alle Teile ab.
-- **Nach der ersten Bestätigung:** drei unbestätigte Starts sind erlaubt, der vierte schaltet alle Teile ab.
+- **Nach der ersten Bestätigung:** zwölf unbestätigte Starts sind erlaubt, der dreizehnte schaltet alle Teile ab. (Bis beta.40: drei. Ein Plug-in-Hybrid, der das Radio im Stand kurz aufweckt, erreichte das ohne jeden Fehler, siehe [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7).)
 - Abgeschaltet heißt: das Radio läuft wie ohne das Projekt. Nichts ist kaputt, die Dateien bleiben bis zur Deinstallation.
 - Ein kurzer normaler Start (Zündung aus, bevor die 2 Minuten um sind) wird erkannt und nicht gezählt, höchstens neunmal in Folge.
 - **Für den Fahrer:** nach der Installation den ersten Start mindestens 2 Minuten laufen lassen und nicht mehrere sehr kurze Starts hintereinander machen.

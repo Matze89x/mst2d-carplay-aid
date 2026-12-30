@@ -23,12 +23,15 @@ public final class DailyCheck {
         ok(!p.look(0,false)&&!p.look(0,false)&&!p.look(2,false)&&!p.look(0,false)&&!p.look(0,false)&&p.look(1,false),"in a row");
     }
 
+    /** DCC_BOOT_RUNS_OK of dcc_boot.h (beta.41: 12, before 3). */
+    private static final int RUNS_OK=12;
+
     /** What the native parts do at a start (dcc_boot_decide): count, trip above the limit. */
     private static boolean boot(File journal)throws Exception{
         Object[] r=Guard.parse(journal.exists()?get(journal):null);
         char phase=r==null?'P':((Character)r[0]).charValue(),reason=r==null?'-':((Character)r[2]).charValue();int boots=r==null?1:((Integer)r[1]).intValue()+1;
         if(phase=='T')return false;
-        if(boots>(phase=='P'?2:3)){put(journal,Guard.format('T',boots,'B'));return false;}
+        if(boots>(phase=='P'?2:RUNS_OK)){put(journal,Guard.format('T',boots,'B'));return false;}
         put(journal,Guard.format(phase,boots,reason));
         return true;
     }
@@ -46,10 +49,11 @@ public final class DailyCheck {
         ok(boot(journal)&&Guard.takeBack(s,j,n)&&boot(journal)&&boot(journal)&&!boot(journal),"trial phase: the short trip is free, two crashes in a row still trip");
         ok(!Guard.takeBack(s,j,n)&&Guard.isTripped(get(journal)),"a tripped breaker is not touched");
         put(journal,Guard.format('O',0,'-'));
-        ok(boot(journal)&&boot(journal)&&boot(journal)&&!boot(journal),"three crashes in a row still trip");
+        for(int i=0;i<RUNS_OK;i++)ok(boot(journal),"crash "+i+" after a confirmed install still runs");
+        ok(!boot(journal)&&Guard.isTripped(get(journal)),"the 13th crash in a row trips");
         put(journal,Guard.format('O',0,'-'));
         int starts=0;while(boot(journal)){starts++;Guard.takeBack(s,j,n);ok(starts<50,"ends");}
-        ok(starts==Guard.TAKE_BACKS+3,"a radio that crashes with the ignition off: ends after "+starts);
+        ok(starts==Guard.TAKE_BACKS+RUNS_OK,"a radio that crashes with the ignition off: ends after "+starts);
         put(journal,Guard.format('O',1,'-'));put(state,"0");
         ok(!Guard.takeBack(s,j,n),"the native parts stayed off this boot");
         put(state,"1");put(none,"");ok(!Guard.takeBack(s,j,n),"no journal by design");none.delete();

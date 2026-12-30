@@ -1052,8 +1052,8 @@ static void pace(uint32_t now)
  * per episode, not per frame; the controller of the phone side repeats the command with growing gaps for as long as the episode lasts. */
 static void raise_need(uint32_t reason, uint32_t now);
 #ifdef DCC_FEED
-/* ---- the phone picture through the factory encoder (src/ve_feed.c): one test run in the car walks through the ways by the number of phone connections
- * (dcc_phase.h: 1st factory encoder, 2nd the earlier carrier way, from the 3rd factory encoder again) ---- */
+/* ---- the phone picture through the factory encoder (src/ve_feed.c). dcc_phase.h counts the phone connections; the way no longer follows that
+ * number (the test sequence of beta.34 is gone): factory encoder, or the stream carried as it is when the menu switch "direct" is on ---- */
 
 static int switch_file(const char *path, int fallback, uint32_t *number)
 {

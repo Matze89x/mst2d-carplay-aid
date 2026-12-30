@@ -4,6 +4,24 @@
 
 Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
 
+## beta.41 – 2026-12-30 – Boot-Schutz verträgt kurzes Aufwecken / boot protection tolerates short wake-ups
+
+**Deutsch:** Anlass ist ein Bericht aus einem Auto ([Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): Nach drei Stunden Standzeit waren Menü und Kombi-Karte weg und kamen nicht wieder. Das Start-Journal von danach liegt noch nicht vor; die Ursache ist also vermutet, nicht bewiesen.
+
+- **Boot-Schutz:** Nach einer einmal bestätigten Installation sind jetzt zwölf unbestätigte Starts in Folge erlaubt (vorher drei), der dreizehnte schaltet ab. Grund: Ein Auto, das das Radio im Stand kurz aufweckt (Laden, Timer, App), startet es immer wieder für weniger Zeit, als unser Teil in der Oberfläche zum Hochfahren braucht. Solche Starts konnten weder bestätigt noch als „normal ausgeschaltet" erkannt werden, und der vierte schaltete alles ab, ohne dass etwas abgestürzt war. Der Probelauf direkt nach der Installation ist unverändert streng (zwei Starts, der dritte schaltet ab). Fehler einer Telefonverbindung fängt weiterhin die Stufenleiter der CarPlay-Haken.
+- **Debug-Beschreibung berichtigt:** Die Datei `mst2-eu-debug` lässt die Teile nur sammeln. Auf die Karte kommen die Daten über den Menüeintrag, über die Karte des Tester-Pakets oder von Hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). Eine Karte, die nur aus diesem Repository gebaut ist, hat keinen Logger; das stand bisher nirgends.
+- **Menü:** Die Meldung nach „Protokolle auf Karte" nannte einen falschen Ordnernamen; richtig ist `logs-from-menu`.
+- **Aufgeräumt:** Die Kommentare zum Verbindungszähler im Bild-Teil beschrieben noch die alte Testfolge beim Ab- und Anstecken. Die Folge ist seit beta.36 aus; der Zähler bleibt, weil jede neue Verbindung damit frisch beginnt.
+- Nichts davon ist in einem Auto gelaufen.
+
+**English:** the reason is a report from a car ([issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): after three hours parked the menu and the cluster map were gone and did not come back. The boot journal from after that is not available yet, so the cause is assumed, not proven.
+
+- **Boot protection:** after an install that was confirmed once, twelve unconfirmed starts in a row are allowed now (before: three), the thirteenth switches off. Reason: a car that wakes the radio for a moment while it is parked (charging, timer, app) starts it again and again for less time than our part in the interface needs to come up. Such starts could neither be confirmed nor recognised as "switched off normally", and the fourth switched everything off although nothing had crashed. The trial run right after an install is as strict as before (two starts, the third switches off). Faults of a phone connection are still caught by the ladder of the CarPlay hooks.
+- **Debug description corrected:** the file `mst2-eu-debug` only makes the parts collect. The data get onto the card through the menu entry, through the card of the tester package, or by hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). A card built from this repository alone has no logger; that was written nowhere before.
+- **Menu:** the message after "Save logs to card" named a wrong folder; the right one is `logs-from-menu`.
+- **Cleaned up:** the comments on the connection counter in the picture part still described the old test sequence for unplugging and plugging in. That sequence has been off since beta.36; the counter stays because every new connection starts afresh with it.
+- None of this has run in a car.
+
 ## beta.40 – 2026-12-30 – zweiter Softwarestand P0883D / second software train P0883D
 
 **Deutsch:** Die Bibliotheken und der Decoder sind Byte für Byte dieselben wie in beta.38 und beta.39. Im HMI-Bündel ist eine Stelle im Menü geändert (siehe unten). Für `P0879D` ändert sich am Verhalten nichts.

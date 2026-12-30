@@ -43,7 +43,13 @@
 #define DCC_BOOT_NOJOURNAL DCC_BOOT_RAM "-nojournal"
 #define DCC_BOOT_KILL "/dev/shmem/mst2-eu-disable"
 #define DCC_BOOT_RUNS_PROBE 2u
-#define DCC_BOOT_RUNS_OK 3u
+/* beta.41: 12 instead of 3. A car that wakes the radio for a moment while it is parked (charging, timer, an app; reported from a plug-in
+ * hybrid) starts it again and again for less than the time the HMI bundle needs to come up, so those starts can neither be confirmed nor
+ * taken back (PowerOff, Guard.takeBack), and the fourth one switched every part off although nothing had crashed. An install that was
+ * confirmed once has shown that its parts start; what is left for the breaker in this phase is a fault early in a start, and that one is
+ * still stopped, after 12 starts instead of 3. Faults of a phone connection are stopped by the ladder of dcc_ap.h, not here.
+ * The trial phase after an install is unchanged (DCC_BOOT_RUNS_PROBE). */
+#define DCC_BOOT_RUNS_OK 12u
 #define DCC_BOOT_STABLE_MS 120000u
 #define DCC_BOOT_WAIT_MS 1500
 #define DCC_BOOT_RECORD 15u

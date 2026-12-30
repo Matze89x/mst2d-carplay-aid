@@ -165,22 +165,26 @@ void test_main(void){
     drop(DCC_BOOT_JOURNAL);new_boot();
     check(dcc_guard_start("gate")==1&&journal_is('P',1,'-'),"journal removed (reinstall / rearm): trial run again");
 
-    /* confirmed boot: counter back to 0, then three unconfirmed boots may run and the fourth trips */
+    /* confirmed boot: counter back to 0, then DCC_BOOT_RUNS_OK unconfirmed boots may run and the next one trips */
     dcc_boot_confirm();
     check(journal_is('O',0,'-')&&dcc_boot_confirmed,"confirm: phase O, 0 boots");
     dcc_boot_confirmed=0;dcc_boot_confirm();
     check(journal_is('O',0,'-')&&dcc_boot_confirmed,"confirm is idempotent");
-    for(i=1;i<=3;i++){
+    check(DCC_BOOT_RUNS_OK==12u&&DCC_BOOT_RUNS_PROBE==2u,"limits: 12 unconfirmed boots after a confirmed install, 2 in the trial phase");
+    for(i=1;i<=(int)DCC_BOOT_RUNS_OK;i++){
         new_boot();
         check(dcc_guard_start("gate")==1&&journal_is('O',(unsigned)i,'-'),"confirmed install: unconfirmed boot runs");
     }
     new_boot();
-    check(dcc_guard_start("gate")==0&&journal_is('T',4,'B'),"confirmed install: 4th unconfirmed boot in a row trips");
+    check(dcc_guard_start("gate")==0&&journal_is('T',DCC_BOOT_RUNS_OK+1u,'B'),"confirmed install: the 13th unconfirmed boot in a row trips");
 
     /* a confirmation in between resets the count */
     reset_all();
+    r.phase='O';r.boots=DCC_BOOT_RUNS_OK;r.reason='-';dcc_boot_format(text,&r);put_journal(text);
+    check(dcc_guard_start("gate")==0&&journal_is('T',DCC_BOOT_RUNS_OK+1u,'B'),"12 unconfirmed boots before: this one is the 13th and trips");
+    reset_all();
     put_journal("J1 O 03 - B1A0\n");
-    check(dcc_guard_start("gate")==0&&journal_is('T',4,'B'),"3 unconfirmed boots before: this one is the 4th and trips");
+    check(dcc_guard_start("gate")==1&&journal_is('O',4,'-'),"3 unconfirmed boots before (the old limit): this one runs");
     reset_all();
     put_journal("J1 O 02 - ");   /* placeholder, replaced below */
     drop(DCC_BOOT_JOURNAL);
@@ -364,11 +368,11 @@ void test_main(void){
         check(made==1&&rt.tries==1&&rt.state==DCC_BOOT_RETRY_NOTHING&&journal_is('T',4,'B')&&fsync_calls==base&&!dcc_boot_confirmed,"scenario 5: phase T: one look, nothing written, never confirmed, no second attempt, no 'gave up'");}
         check(count_in(GUARD_LOG,"gave up")==0&&count_in(GUARD_LOG,"boot confirmed")==0,"scenario 5: no confirmation line either");
         /* ... also when the whole boot started with the breaker tripping */
-        reset_all();put_journal("J1 O 03 - B1A0\n");
-        check(dcc_guard_start("gate")==0&&journal_is('T',4,'B'),"scenario 5b: the 4th unconfirmed boot trips");
+        reset_all();put_journal("J1 O 12 - 54C2\n");
+        check(dcc_guard_start("gate")==0&&journal_is('T',DCC_BOOT_RUNS_OK+1u,'B'),"scenario 5b: the 13th unconfirmed boot trips");
         dcc_boot_retry_init(&rt);
         made=run_ticks(&rt,120000u,300000u,1000u);
-        check(made==1&&rt.state==DCC_BOOT_RETRY_NOTHING&&journal_is('T',4,'B'),"scenario 5b: a part of a tripped boot never confirms it");
+        check(made==1&&rt.state==DCC_BOOT_RETRY_NOTHING&&journal_is('T',DCC_BOOT_RUNS_OK+1u,'B'),"scenario 5b: a part of a tripped boot never confirms it");
 
         /* 6) a boot that was not allowed, a boot without a usable journal, nothing asked yet: nothing to confirm, ends after one look */
         reset_all();put_journal("J1 P 01 - 0423\n");dcc_boot_cached=0;dcc_boot_retry_init(&rt);
@@ -450,10 +454,10 @@ void test_main(void){
         check(has_file(DCC_BOOT_KILL)&&first_of(DCC_BOOT_STATE)=='0',"trip line: the kill file and the state file are as before");
 
         /* the journal cannot be written when it trips: the line says the trip holds for this boot only */
-        reset_all();put_journal("J1 O 03 - B1A0\n");
+        reset_all();put_journal("J1 O 12 - 54C2\n");
         fsync_fails=1;
         check(dcc_guard_start("gate")==0,"trip line: tripping with a journal that cannot be flushed: still off");
-        check(count_in(GUARD_LOG,"PROTECTION TRIPPED: boot 4 in a row did not stay up: every part off for THIS boot (journal not written)\n")==1,"trip line: ... and the line says: this boot only, journal not written");
+        check(count_in(GUARD_LOG,"PROTECTION TRIPPED: boot 13 in a row did not stay up: every part off for THIS boot (journal not written)\n")==1,"trip line: ... and the line says: this boot only, journal not written");
         fsync_fails=0;
 
         /* a process that arrives before the kill file exists but after the decision "0": it reads the state file and says it once, whatever its part */

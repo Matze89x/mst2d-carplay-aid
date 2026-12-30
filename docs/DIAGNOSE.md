@@ -4,7 +4,11 @@
 
 ## Getting logs
 
-Debug data are written **only** when an empty file `mst2-eu-debug` lies in the top folder of the SD card and the card is inserted before the radio is switched on. The logging card copies them into run folders `sd_lauf<N>_<id>` inside `mst2d-carplay-aid`.
+Debug data are collected **only** when an empty file `mst2-eu-debug` lies in the top folder of the SD card and the card is inserted before the radio is switched on. The file alone does not put anything on the card: the parts collect in the memory of the radio. There are three ways to get the data onto the card:
+
+1. **Menu:** CarPlay AID > "Save logs to card". It writes a folder `logs-from-menu/run-N`. Not available while the boot protection has switched the parts off (the menu is gone then).
+2. **Tester card:** the SD card of the tester package carries a logging script that copies everything into run folders `sd_lauf<N>_<id>` inside `mst2d-carplay-aid` at every start, also when the protection has tripped. This script is not part of this repository; a card built from the repository alone has no logger.
+3. **By hand** from a shell on the radio (read and copy only): `cp /persistence/mst2-eu-* /dev/shmem/mst2-eu-* <folder on the card>/`
 
 Only numbers and fixed words are written: no picture data, no positions, no names.
 
@@ -50,7 +54,11 @@ Under each failing step stands what the counter says and what to look at next. W
 
 ## Protokolle bekommen
 
-Debug-Daten entstehen **nur**, wenn eine leere Datei `mst2-eu-debug` im obersten Ordner der SD-Karte liegt und die Karte steckt, bevor das Radio eingeschaltet wird. Die Protokollkarte kopiert sie in Lauf-Ordner `sd_lauf<N>_<Kennung>` im Ordner `mst2d-carplay-aid`.
+Debug-Daten werden **nur** gesammelt, wenn eine leere Datei `mst2-eu-debug` im obersten Ordner der SD-Karte liegt und die Karte steckt, bevor das Radio eingeschaltet wird. Die Datei allein bringt nichts auf die Karte: Die Teile sammeln im Speicher des Radios. Es gibt drei Wege, die Daten auf die Karte zu bekommen:
+
+1. **Menü:** CarPlay AID > „Protokolle auf Karte". Es entsteht ein Ordner `logs-from-menu/run-N`. Nicht möglich, solange der Boot-Schutz die Teile abgeschaltet hat (dann fehlt das Menü).
+2. **Tester-Karte:** Die SD-Karte des Tester-Pakets trägt ein Protokoll-Skript, das bei jedem Start alles in Lauf-Ordner `sd_lauf<N>_<Kennung>` im Ordner `mst2d-carplay-aid` kopiert, auch wenn der Schutz ausgelöst hat. Dieses Skript gehört nicht zu diesem Repository; eine Karte, die nur aus dem Repository gebaut ist, hat keinen Logger.
+3. **Von Hand** in einer Shell auf dem Radio (nur lesen und kopieren): `cp /persistence/mst2-eu-* /dev/shmem/mst2-eu-* <Ordner auf der Karte>/`
 
 Geschrieben werden nur Zahlen und feste Wörter: keine Bilddaten, keine Positionen, keine Namen.
 

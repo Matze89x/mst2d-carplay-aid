@@ -146,7 +146,7 @@ final class MenuCatalog {
         {"service.refresh", "Aktualisieren", "Refresh", "Od\u015bwie\u017c"},
         {"service.logs", "Protokolle auf Karte", "Save logs to card", "Zapisz logi na kart\u0119"},
         {"logs.saving", "Protokolle werden gespeichert, Karte noch nicht entnehmen.", "Saving the logs, leave the card in.", "Zapisuj\u0119 logi, nie wyjmuj jeszcze karty."},
-        {"logs.saved", "Gespeichert auf der Karte: logi-z-menu /", "Saved on the card: logi-z-menu /", "Zapisane na karcie: logi-z-menu /"},
+        {"logs.saved", "Gespeichert auf der Karte: logs-from-menu /", "Saved on the card: logs-from-menu /", "Zapisane na karcie: logs-from-menu /"},
         {"logs.nocard", "Keine Karte gefunden. Karte einstecken und noch einmal dr\u00fccken.", "No card found. Put the card in and press again.", "Nie widz\u0119 karty. W\u0142\u00f3\u017c kart\u0119 i naci\u015bnij jeszcze raz."},
         {"logs.failed", "Karte nicht beschreibbar. Karte einstecken und das Radio neu starten.", "The card cannot be written. Leave it in and restart the radio.", "Nie da si\u0119 pisa\u0107 na karcie. Zostaw kart\u0119 i uruchom radio ponownie."},
         {"status.dirty", "Ge\u00e4ndert \u00b7 bitte speichern", "Changed \u00b7 please save", "Zmienione \u00b7 trzeba zapisa\u0107"},
