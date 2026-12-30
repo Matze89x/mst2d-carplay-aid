@@ -147,7 +147,8 @@ test('stageConf names the interface version of the prepared runHMI.sh and refuse
 
 test('install.sh refuses a radio whose runHMI.sh names another interface version, using the shell only', () => {
   const install = read('installer', 'install.sh');
-  const start = install.indexOf('if [ -n "${EXPECT_HMI_VERSION:-}" ]; then');
+  // the check of the install path starts a line (beta.42: the update path has the same check, indented, on the saved file)
+  const start = install.indexOf('\nif [ -n "${EXPECT_HMI_VERSION:-}" ]; then') + 1;
   const end = install.indexOf('\nfi\n', start);
   assert.ok(start > 0 && end > start, 'the version check is in install.sh');
   assert.ok(start < install.indexOf('# CRC-Vertrag:'), 'the version check comes before the size comparison with the radio');

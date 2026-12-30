@@ -264,6 +264,18 @@ function hmiVersionOf(data) {
   return found.length === 1 ? found[0].slice('VERSION='.length) : '';
 }
 
+// beta.42: the versions an installed package can be updated from in place (install.sh, do_update). The first one is beta.41 (owner's decision:
+// older installations are uninstalled once and installed anew). Every jump in this list is rehearsed before a release.
+const UPDATE_FIRST_BETA = 41;
+function updateFrom(version) {
+  const m = /^(.*-beta\.)(\d+)$/.exec(String(version));
+  if (!m) return '';
+  const now = Number(m[2]);
+  const list = [];
+  for (let n = UPDATE_FIRST_BETA; n < now; n += 1) list.push(m[1] + n);
+  return list.join(' ');
+}
+
 function stageConf(target, patched = {}, payload = {}, version = '', startPath = '') {
   const line = (name, value) => {
     if (!/^[A-Za-z0-9_. -]+$/.test(String(value))) throw new Error(`unsafe value for ${name}`);
@@ -276,6 +288,7 @@ function stageConf(target, patched = {}, payload = {}, version = '', startPath =
     line('TARGET_TRAIN', target.release),
     line('TARGET_MU', target.muVersion),
     ...(version ? [line('STAGE_VERSION', version)] : []),
+    ...(version && updateFrom(version) ? [line('UPDATE_FROM', updateFrom(version))] : []),
     ...(startPath ? [line('STARTPATH', startPath)] : []),
     line('EXPECT_IAP2', pair(expected(target, INPUTS.iap2))),
     line('EXPECT_BUNDLES', pair(expected(target, INPUTS.bundles))),
@@ -425,4 +438,4 @@ function main(rawArgv) {
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; } }
-module.exports = { build, stageConf, patchBundles, patchHmi, patchProcman, patchIap2, patchIap2Bildtest, chooseStartPath, checkProcmanStartPath, START_PATHS, DEFAULT_START_PATH, validateArmElf, validateJar, jarEntryNames, checkJarAgainstSources, checkShellScript, nativeStaleness, INSTALL, JAR };
+module.exports = { build, stageConf, updateFrom, patchBundles, patchHmi, patchProcman, patchIap2, patchIap2Bildtest, chooseStartPath, checkProcmanStartPath, START_PATHS, DEFAULT_START_PATH, validateArmElf, validateJar, jarEntryNames, checkJarAgainstSources, checkShellScript, nativeStaleness, INSTALL, JAR };

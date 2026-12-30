@@ -4,6 +4,28 @@
 
 Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
 
+## beta.42 – 2026-12-30 – Update ohne Deinstallation (ab beta.41), Deinstaller für jede Version / update without uninstalling (from beta.41), uninstaller for any version
+
+**Deutsch:** Die Programme sind unverändert die von beta.41. Geändert sind nur Installer und Deinstaller.
+
+- **Update an Ort und Stelle:** Ist beta.41 oder neuer installiert, aktualisiert `install.sh` des neueren Pakets, statt abzubrechen. Ablauf: Version und Softwarestand prüfen; die Sicherung der Originale auf dem Radio prüfen (sie wird nicht angefasst); neue Dateien neben die alten legen und prüfen; alle Teile über den Aus-Schalter abschalten; tauschen; Journale frisch (der nächste Start ist wieder ein Probelauf); Aus-Schalter weg. Die Einstellungen bleiben.
+- **Die Sicherung der Originale wird nie überschrieben:** Das Update liest sie nur, legt vor dem Tausch eine zweite Kopie auf die Karte und vergleicht sie nach dem Tausch mit ihrem Zustand von vorher, bevor die Teile wieder eingeschaltet werden.
+- **Stromausfall beim Update:** Die Teile bleiben aus, das Radio läuft wie ab Werk. Derselbe Lauf noch einmal führt das Update zu Ende.
+- **Sprünge:** Ein Paket nennt in `stage.conf` (`UPDATE_FROM`), von welchen Versionen es aktualisiert. Alles andere wird abgelehnt, ohne etwas zu ändern: ältere Versionen (beta.40 und darunter), neuere Versionen, ein anderer Softwarestand, eine fehlende oder unpassende Sicherung, ein unklarer Zustand der Systemdateien. Dann gilt: erst deinstallieren.
+- **Deinstaller für jede Version:** Er nahm die Originale schon bisher aus der Sicherung auf dem Radio und entfernte den ganzen eigenen Ordner. Neu: Im Persistenz-Speicher entfernt er jede Datei, deren Name mit `mst2-eu-` beginnt, auch solche, die erst eine spätere Version anlegt; die Schlussprüfung sucht danach genauso.
+- **Tests:** `test/update.test.cjs` spielt Update, Ablehnungen, abgebrochenes Update und Deinstallation über Kreuz mit `/bin/sh` auf einem Nachbau durch. Gegenproben mit absichtlich kaputten Skripten schlagen an.
+- Nur am Rechner geprüft. Auf einem Radio ist noch kein Update gelaufen.
+
+**English:** the programs are unchanged, those of beta.41. Only the installer and the uninstaller are changed.
+
+- **Update in place:** when beta.41 or later is installed, `install.sh` of the newer package updates instead of stopping. Sequence: check version and software train; check the backup of the originals on the radio (it is not touched); put the new files next to the old ones and verify; switch all parts off with the off switch; swap; fresh journals (the next start is a trial run again); off switch away. The settings stay.
+- **The backup of the originals is never overwritten:** the update only reads it, puts a second copy on the card before the swap, and compares it after the swap with its state from before, before the parts are switched on again.
+- **Power cut during the update:** the parts stay off, the radio runs as from the factory. Running the same card again completes the update.
+- **Jumps:** a package names in `stage.conf` (`UPDATE_FROM`) the versions it updates from. Anything else is refused without changing anything: older versions (beta.40 and below), newer versions, another software train, a missing or unfitting backup, an unclear state of the system files. Then: uninstall first.
+- **Uninstaller for any version:** it already took the originals from the backup on the radio and removed the whole own folder. New: in the persistence storage it removes every file whose name starts with `mst2-eu-`, also files that only a later version creates; the final check looks for them the same way.
+- **Tests:** `test/update.test.cjs` plays update, refusals, a cut-off update and uninstalling across versions with `/bin/sh` on a stand-in. Cross-checks with deliberately broken scripts fail as they should.
+- Checked on a computer only. No update has run on a radio yet.
+
 ## beta.41 – 2026-12-30 – Boot-Schutz verträgt kurzes Aufwecken / boot protection tolerates short wake-ups
 
 **Deutsch:** Anlass ist ein Bericht aus einem Auto ([Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): Nach drei Stunden Standzeit waren Menü und Kombi-Karte weg und kamen nicht wieder. Das Start-Journal von danach liegt noch nicht vor; die Ursache ist also vermutet, nicht bewiesen.

@@ -200,6 +200,252 @@ g() {
     LC_ALL=C grep "$@"
 }
 
+# ---- Update (beta.42) -------------------------------------------------------------------------------------------------------------------
+# Eine vorhandene Installation ab beta.41 wird an Ort und Stelle auf diesen Stand gebracht. Regeln:
+#   - nur von einem Stand, den stage.conf in UPDATE_FROM nennt (jeder genannte Sprung ist am Rechner geprobt); sonst: erst deinstallieren
+#   - die Sicherung der Originale auf dem Radio muss vollstaendig sein und zum Softwarestand passen; sie wird NICHT angefasst
+#   - die vier Systemdateien muessen die vorbereiteten Dateien dieses Pakets sein oder deren Laenge haben (dann werden sie ersetzt)
+#   - die neue Nutzlast wird erst als <Ziel>.new daneben gelegt und geprueft; erst wenn alles da ist, wird getauscht
+#   - waehrend des Tauschs liegt der Aus-Schalter /persistence/mst2-eu-off: faellt der Strom aus, bleiben alle Teile aus (Werkszustand im Betrieb),
+#     bis das Update mit derselben Karte zu Ende gelaufen ist (Markierung .updating im eigenen Ordner) oder deinstalliert wurde
+#   - die Einstellungen im eigenen Ordner und in /persistence bleiben; nach dem Update gilt wieder der Probelauf des Boot-Schutzes
+# An existing installation from beta.41 on is brought to this version in place. Rules:
+#   - only from a version that stage.conf names in UPDATE_FROM (every named jump is rehearsed on a computer); otherwise: uninstall first
+#   - the backup of the stock files on the radio must be complete and fit the software train; it is NOT touched
+#   - the four system files must be the prepared files of this package or have their length (then they are replaced)
+#   - the new payload is first put next to the old one as <target>.new and verified; only when everything is there, it is swapped
+#   - during the swap the off switch /persistence/mst2-eu-off is set: if the power fails, all parts stay off (factory behaviour) until the update
+#     has run to its end with the same card (mark .updating in the own folder) or the mod was uninstalled
+#   - the settings in the own folder and in /persistence stay; after the update the trial run of the boot protection applies again
+UPDATING=$INSTALL_DIR/.updating
+OFF_SWITCH=$PERSIST_DIR/mst2-eu-off
+
+update_stop() {   # nach Beginn des Tauschs / after the swap has begun
+    echo "FEHLER: $1"
+    echo "  ERROR: $2"
+    echo "Das Update ist NICHT fertig. Alle Teile bleiben ausgeschaltet (das Radio laeuft wie ab Werk), bis es fertig ist."
+    echo "  The update is NOT complete. All parts stay switched off (the radio runs as from the factory) until it is."
+    echo "Karte stecken lassen und das Radio neu starten: das Update wird wiederholt. Hilft das nicht: Deinstallationskarte (Karte 2)."
+    echo "  Leave the card in and restart the radio: the update is repeated. If that does not help: uninstall card (card 2)."
+    t_sync
+    exit 1
+}
+
+upd_backup_state() {   # Zustand der Sicherung auf dem Radio als Text: je Datei Groesse und, wenn moeglich, SHA-256 / state of the backup on the radio as text
+    for _bf in $BACKUP_FILES; do
+        if [ "$H_sha256sum" = "1" ]; then
+            echo "$_bf $(t_size "$BACKUP_DIR/$_bf") $(t_sha "$BACKUP_DIR/$_bf")"
+        else
+            echo "$_bf $(t_size "$BACKUP_DIR/$_bf")"
+        fi
+    done
+}
+
+upd_pair() {   # Nummer -> _src (vorbereitete Datei), _dst (Datei auf dem Radio), _m (Rechte) / number -> prepared file, file on the radio, mode
+    case $1 in
+        1) _src=$SELF_DIR/patched/cfg/iap2.cfg; _dst=$APP_ROOT/cfg/iap2.cfg; _m=644 ;;
+        2) _src=$HMI_PREPARED; _dst=$HMI_LIVE; _m=755 ;;
+        3) _src=$SELF_DIR/patched/hmi/HMI/config/bundles.properties; _dst=$APP_ROOT/hmi/HMI/config/bundles.properties; _m=644 ;;
+        4) _src=$SELF_DIR/patched/etc/procman_core.cfg; _dst=$ETC_DIR/procman_core.cfg; _m=644 ;;
+    esac
+}
+
+do_update() {
+    INST_TRAIN=""; INST_VERSION=""
+    read -r INST_TRAIN INST_VERSION _rest < "$MARKER" 2>/dev/null
+    echo "Installiert / installed: ${INST_TRAIN:-?} ${INST_VERSION:-?}   Paket / package: $TARGET_TRAIN ${STAGE_VERSION:-?}"
+    [ -n "${STAGE_VERSION:-}" ] || fail "dieses Paket nennt keine Version: kein Update moeglich; zuerst deinstallieren" "this package names no version: no update possible; uninstall first"
+    [ "$INST_TRAIN" = "$TARGET_TRAIN" ] || fail "installiert ist ein Paket fuer einen anderen Softwarestand (${INST_TRAIN:-unbekannt}); zuerst deinstallieren - es wurde nichts geaendert" "the installed package is for another software train (${INST_TRAIN:-unknown}); uninstall first - nothing was changed"
+    if [ "$INST_VERSION" = "$STAGE_VERSION" ] && [ ! -e "$UPDATING" ]; then
+        fail "bereits installiert (Version $INST_VERSION); nichts zu tun" "already installed (version $INST_VERSION); nothing to do"
+    fi
+    if [ "$INST_VERSION" != "$STAGE_VERSION" ]; then
+        case " ${UPDATE_FROM:-} " in
+            *" $INST_VERSION "*) ;;
+            *) fail "von Version ${INST_VERSION:-unbekannt} gibt es kein Update auf $STAGE_VERSION (moeglich von: ${UPDATE_FROM:-keiner}); zuerst mit der Deinstallationskarte deinstallieren - es wurde nichts geaendert" "there is no update from version ${INST_VERSION:-unknown} to $STAGE_VERSION (possible from: ${UPDATE_FROM:-none}); uninstall with the uninstall card first - nothing was changed" ;;
+        esac
+    fi
+    [ -e "$UPDATING" ] && echo "Ein frueheres Update wurde unterbrochen; es wird jetzt zu Ende gefuehrt. / An earlier update was interrupted; it is completed now."
+
+    # Sicherung der Originale auf dem Radio: vollstaendig und vom richtigen Softwarestand / backup of the stock files on the radio: complete and of the right train
+    [ -d "$BACKUP_DIR" ] || fail "die Sicherung der Originale fehlt auf dem Radio ($BACKUP_DIR); zuerst deinstallieren - es wurde nichts geaendert" "the backup of the stock files is missing on the radio ($BACKUP_DIR); uninstall first - nothing was changed"
+    HMI_LIVE=$APP_ROOT/hmi/HMI/runHMI.sh
+    HMI_VARIANT=STOCK
+    [ -f "$BACKUP_DIR/runHMI.variant" ] && read -r HMI_VARIANT < "$BACKUP_DIR/runHMI.variant"
+    case " $HMI_VARIANTS " in
+        *" $HMI_VARIANT "*) ;;
+        *) fail "die Sicherung nennt eine unbekannte Variante von runHMI.sh ($HMI_VARIANT)" "the backup names an unknown variant of runHMI.sh ($HMI_VARIANT)" ;;
+    esac
+    expect_pair "$BACKUP_DIR/iap2.cfg" "$EXPECT_IAP2" "Sicherung / backup iap2.cfg"
+    expect_pair "$BACKUP_DIR/bundles.properties" "$EXPECT_BUNDLES" "Sicherung / backup bundles.properties"
+    expect_pair "$BACKUP_DIR/procman_core.cfg" "$EXPECT_PROCMAN" "Sicherung / backup procman_core.cfg"
+    eval "HMI_EXPECT=\$EXPECT_HMI_$HMI_VARIANT"
+    expect_pair "$BACKUP_DIR/runHMI.sh" "$HMI_EXPECT" "Sicherung / backup runHMI.sh ($HMI_VARIANT)"
+    if [ -n "${EXPECT_HMI_VERSION:-}" ]; then      # wie bei der Installation, hier an der gesicherten Datei / as at install time, here on the saved file
+        HMI_VERSION_OK=0
+        _n=0
+        while IFS= read -r _l && [ "$_n" -lt 40 ]; do
+            _n=$((_n + 1))
+            case "$_l" in "VERSION=$EXPECT_HMI_VERSION") HMI_VERSION_OK=1; break ;; esac
+        done < "$BACKUP_DIR/runHMI.sh"
+        [ "$HMI_VERSION_OK" = "1" ] || fail "das Radio hat einen anderen Softwarestand als dieses Paket (erwartet: Oberflaeche $EXPECT_HMI_VERSION, $TARGET_TRAIN) - es wurde nichts geaendert" "the radio has another software version than this package (expected: interface $EXPECT_HMI_VERSION, $TARGET_TRAIN) - nothing was changed"
+    fi
+
+    # Paket pruefen wie bei der Installation / check the package as at install time
+    case $HMI_VARIANT in
+        STOCK) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.sh ;;
+        NAVIGNORE) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.navignore.sh ;;
+        *) HMI_PREPARED="" ;;
+    esac
+    [ -n "$HMI_PREPARED" ] && [ -f "$HMI_PREPARED" ] || fail "das Paket enthaelt keine vorbereitete runHMI.sh fuer die Variante $HMI_VARIANT - es wurde nichts geaendert" "the package has no prepared runHMI.sh for variant $HMI_VARIANT - nothing was changed"
+    eval "HMI_PREPARED_EXPECT=\$EXPECT_PATCHED_HMI_$HMI_VARIANT"
+    expect_pair "$HMI_PREPARED" "$HMI_PREPARED_EXPECT" "vorbereitete runHMI.sh / prepared runHMI.sh ($HMI_VARIANT)"
+    expect_pair "$SELF_DIR/patched/etc/procman_core.cfg" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
+    package_pair "$SELF_DIR/payload/libmst2_eu_ipod.so" EXPECT_PAYLOAD_IPOD "libmst2_eu_ipod.so"
+    package_pair "$SELF_DIR/payload/libmst2_eu_launch.so" EXPECT_PAYLOAD_LAUNCH "libmst2_eu_launch.so"
+    package_pair "$SELF_DIR/payload/libmst2_eu_video_gate.so" EXPECT_PAYLOAD_GATE "libmst2_eu_video_gate.so"
+    package_pair "$SELF_DIR/payload/libmst2_eu_airplay.so" EXPECT_PAYLOAD_AIRPLAY "libmst2_eu_airplay.so"
+    package_pair "$SELF_DIR/payload/mst2-eu-rgi-hmi.jar" EXPECT_PAYLOAD_JAR "mst2-eu-rgi-hmi.jar"
+    if [ -n "${EXPECT_PAYLOAD_DECODER:-}" ] || [ -f "$SELF_DIR/payload/mst2-eu-decoder" ]; then
+        package_pair "$SELF_DIR/payload/mst2-eu-decoder" EXPECT_PAYLOAD_DECODER "mst2-eu-decoder"
+    fi
+    package_pair "$SELF_DIR/patched/cfg/iap2.cfg" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
+    package_pair "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
+    [ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
+
+    # Zustand der vier Systemdateien: die vorbereitete Datei dieses Pakets (bleibt) oder gleiche Laenge (wird ersetzt); alles andere ist unklar
+    # state of the four system files: the prepared file of this package (stays) or the same length (is replaced); anything else is unclear
+    [ -f "$HMI_LIVE" ] || fail "Datei fehlt: $HMI_LIVE" "missing file: $HMI_LIVE"
+    g -q "$JAR_REF" "$HMI_LIVE" || fail "runHMI.sh auf dem Radio traegt unser Jar nicht: der Zustand ist unklar; zuerst deinstallieren - es wurde nichts geaendert" "runHMI.sh on the radio does not carry our jar: the state is unclear; uninstall first - nothing was changed"
+    UPD_SYS=""
+    for _p in 1 2 3 4; do
+        upd_pair "$_p"
+        [ -f "$_dst" ] || fail "Datei fehlt: $_dst" "missing file: $_dst"
+        if t_same "$_src" "$_dst"; then
+            continue
+        fi
+        [ "$(t_size "$_src")" = "$(t_size "$_dst")" ] || fail "$_dst ist weder die Datei dieses Pakets noch hat sie deren Laenge: der Zustand ist unklar; zuerst deinstallieren - es wurde nichts geaendert" "$_dst is neither the file of this package nor has it its length: the state is unclear; uninstall first - nothing was changed"
+        UPD_SYS="$UPD_SYS $_p"
+    done
+
+    # Die Sicherung der Originale wird beim Update NIE geschrieben. Zur Kontrolle wird ihr Zustand jetzt festgehalten und am Ende verglichen.
+    # The backup of the stock files is NEVER written during an update. As a check its state is recorded now and compared at the end.
+    BK_BEFORE=$(upd_backup_state)
+
+    if [ "$CHECK_ONLY" = "1" ]; then
+        echo
+        echo "Pruefung bestanden: Update von $INST_VERSION auf $STAGE_VERSION ist moeglich. Am Geraet wurde NICHTS geaendert."
+        echo "  Check passed: the update from $INST_VERSION to $STAGE_VERSION is possible. NOTHING was changed on the unit."
+        exit 0
+    fi
+
+    # Zweite Kopie der Originale auf DIESE Karte (sie kann eine andere sein als die der ersten Installation). Es wird nur gelesen, was auf dem
+    # Radio liegt; klappt die Kopie nicht, geht das Update trotzdem weiter (die Sicherung auf dem Radio ist geprueft und bleibt).
+    # A second copy of the stock files onto THIS card (it may be another one than the card of the first installation). The backup on the radio
+    # is only read; if the copy fails, the update goes on anyway (the backup on the radio is verified and stays).
+    SD_COPY=0
+    if [ ! -e "$SD_BACKUP_DIR" ] && sd_writable "$SD_BACKUP_DIR" && mkdir -p "$SD_BACKUP_DIR" 2>/dev/null; then
+        SD_COPY=1
+        for _f in $BACKUP_FILES; do
+            cp "$BACKUP_DIR/$_f" "$SD_BACKUP_DIR/$_f" 2>/dev/null && t_same "$BACKUP_DIR/$_f" "$SD_BACKUP_DIR/$_f" || SD_COPY=0
+        done
+        echo "$HMI_VARIANT" > "$SD_BACKUP_DIR/runHMI.variant" 2>/dev/null || SD_COPY=0
+        echo "Kopie der Originaldateien vom Radio, angelegt vor dem Update $INST_VERSION -> $STAGE_VERSION ($TARGET_TRAIN). Aufheben. / Copy of the stock files from the radio, made before the update. Keep it." > "$SD_BACKUP_DIR/LIESMICH.txt" 2>/dev/null || SD_COPY=0
+    fi
+    if [ "$SD_COPY" = "1" ]; then
+        echo "Kopie der Originale auf der Karte / copy of the stock files on the card: $SD_BACKUP_DIR"
+    else
+        echo "Hinweis: Die Originale konnten nicht zusaetzlich auf die Karte kopiert werden; die Sicherung auf dem Radio ist geprueft und bleibt."
+        echo "  Note: the stock files could not be copied to the card as well; the backup on the radio is verified and stays."
+    fi
+
+    mount -uw / >/dev/null 2>&1
+    mount -uw "$APP_ROOT" >/dev/null 2>&1
+    t_writetest "$APP_ROOT" || fail "$APP_ROOT ist nicht beschreibbar; nichts wurde geaendert" "$APP_ROOT is not writable; nothing was changed"
+    [ -z "$UPD_SYS" ] || t_writetest "$ETC_DIR" || fail "$ETC_DIR ist nicht beschreibbar; nichts wurde geaendert" "$ETC_DIR is not writable; nothing was changed"
+    t_writetest "$PERSIST_DIR" || fail "$PERSIST_DIR ist nicht beschreibbar: ohne Aus-Schalter und Boot-Schutz wird nicht aktualisiert; nichts wurde geaendert" "$PERSIST_DIR is not writable: no update without the off switch and the boot protection; nothing was changed"
+
+    # 1. neue Nutzlast daneben legen und pruefen (aendert noch nichts, was laeuft) / put the new payload next to the old one and verify (changes nothing that runs)
+    remove_new_leftovers
+    for _f in $PAYLOAD_FILES; do
+        [ -f "$SELF_DIR/payload/$_f" ] || continue
+        _m=755; [ "$_f" = "mst2-eu-rgi-hmi.jar" ] && _m=644
+        if cp "$SELF_DIR/payload/$_f" "$INSTALL_DIR/$_f.new" && chmod "$_m" "$INSTALL_DIR/$_f.new" && t_same "$SELF_DIR/payload/$_f" "$INSTALL_DIR/$_f.new"; then
+            :
+        else
+            remove_new_leftovers
+            t_sync
+            fail "$_f liess sich nicht neben die alte Datei legen (Platz? Karte?); die installierte Version ist unveraendert" "$_f could not be put next to the old file (space? card?); the installed version is unchanged"
+        fi
+    done
+
+    # 2. Markierung und Aus-Schalter, dann erst tauschen / mark and off switch first, then swap
+    OFF_OURS=1
+    if [ -e "$UPDATING" ]; then
+        g -q 'off=owner' "$UPDATING" && OFF_OURS=0
+    else
+        [ -e "$OFF_SWITCH" ] && OFF_OURS=0
+        if [ "$OFF_OURS" = "1" ]; then _o=ours; else _o=owner; fi
+        echo "$INST_VERSION -> $STAGE_VERSION off=$_o" > "$UPDATING" || { remove_new_leftovers; fail "Markierung .updating nicht schreibbar; die installierte Version ist unveraendert" "the mark .updating cannot be written; the installed version is unchanged"; }
+    fi
+    if [ "$OFF_OURS" = "1" ] && [ ! -e "$OFF_SWITCH" ]; then
+        echo update > "$OFF_SWITCH" || { rm -f "${UPDATING:?}"; remove_new_leftovers; fail "Aus-Schalter nicht schreibbar; die installierte Version ist unveraendert" "the off switch cannot be written; the installed version is unchanged"; }
+    fi
+    t_sync
+    t_have MountPathSync && MountPathSync "$PERSIST_DIR" >/dev/null 2>&1
+
+    # 3. tauschen / swap
+    for _f in $PAYLOAD_FILES; do
+        _m=755; [ "$_f" = "mst2-eu-rgi-hmi.jar" ] && _m=644
+        if [ ! -f "$SELF_DIR/payload/$_f" ]; then
+            rm -f "${INSTALL_DIR:?}/${_f:?}"      # ein Paket ohne diese Datei laesst keine alte stehen / a package without this file leaves no old one behind
+            continue
+        fi
+        if [ "$H_mv" = "1" ] && t_mv "$INSTALL_DIR/$_f.new" "$INSTALL_DIR/$_f" && t_same "$SELF_DIR/payload/$_f" "$INSTALL_DIR/$_f"; then
+            COPY_ATOMIC=$((COPY_ATOMIC + 1))
+        else
+            rm -f "${INSTALL_DIR:?}/${_f:?}.new"
+            copy_checked "$SELF_DIR/payload/$_f" "$INSTALL_DIR/$_f" "$_m" || update_stop "$_f liess sich nicht ersetzen" "$_f could not be replaced"
+        fi
+    done
+    for _p in $UPD_SYS; do
+        upd_pair "$_p"
+        copy_checked "$_src" "$_dst" "$_m" || update_stop "$_dst liess sich nicht ersetzen" "$_dst could not be replaced"
+    done
+
+    # 4. frische Journale (Probelauf), neue Markierung, Aus-Schalter weg / fresh journals (trial run), new marker, off switch away
+    rm -f "${JOURNAL:?}" "${AP_JOURNAL:?}"
+    [ ! -e "$JOURNAL" ] && [ ! -e "$AP_JOURNAL" ] || update_stop "die Journale liessen sich nicht entfernen" "the journals could not be removed"
+    echo "$TARGET_TRAIN $STAGE_VERSION" > "$MARKER" || update_stop "die Markierung liess sich nicht schreiben" "the marker could not be written"
+    read -r _t _v _rest < "$MARKER" 2>/dev/null
+    [ "$_v" = "$STAGE_VERSION" ] || update_stop "die Markierung traegt nicht die neue Version" "the marker does not carry the new version"
+    # Kontrolle VOR dem Wiedereinschalten: die Sicherung der Originale ist noch genau die von vorhin / check BEFORE switching on again: the backup is still exactly the one from before
+    [ "$(upd_backup_state)" = "$BK_BEFORE" ] || update_stop "die Sicherung der Originale auf dem Radio hat sich waehrend des Updates veraendert" "the backup of the stock files on the radio changed during the update"
+    if [ "$OFF_OURS" = "1" ]; then
+        rm -f "${OFF_SWITCH:?}"
+        [ ! -e "$OFF_SWITCH" ] || update_stop "der Aus-Schalter liess sich nicht entfernen" "the off switch could not be removed"
+    else
+        echo "Hinweis: Der Aus-Schalter $OFF_SWITCH lag schon vor dem Update dort; er bleibt (die Teile bleiben aus, bis er entfernt wird)."
+        echo "  Note: the off switch $OFF_SWITCH was there before the update; it stays (the parts stay off until it is removed)."
+    fi
+    rm -f "${UPDATING:?}"
+    remove_new_leftovers
+    t_sync
+    t_have MountPathSync && MountPathSync "$APP_ROOT"
+    t_have MountPathSync && MountPathSync "$PERSIST_DIR" >/dev/null 2>&1
+
+    echo "Dateien: $COPY_ATOMIC ueber <Ziel>.new und mv ersetzt, $COPY_DIRECT direkt kopiert. / files: $COPY_ATOMIC replaced via <target>.new and mv, $COPY_DIRECT copied directly."
+    echo
+    echo "Update erfolgreich abgeschlossen: $INST_VERSION -> $STAGE_VERSION"
+    echo "  Update completed successfully: $INST_VERSION -> $STAGE_VERSION"
+    echo "Die Sicherung der Originale auf dem Radio ist unveraendert (vor und nach dem Update verglichen): $BACKUP_DIR"
+    echo "  The backup of the stock files on the radio is unchanged (compared before and after the update): $BACKUP_DIR"
+    echo "Die Einstellungen sind geblieben. Der naechste Start ist wieder ein Probelauf des Boot-Schutzes."
+    echo "  The settings were kept. The next boot is a trial run of the boot protection again."
+    echo "Das Geraet von Hand neu starten. / Reboot the unit manually."
+    exit 0
+}
+
 # CRC-Vertrag / CRC contract: Die SystemManager des Radios prueft Laenge und CRC32 von /etc/procman_core.cfg und runHMI.sh. Darum werden
 # die geaenderten Dateien NICHT auf dem Radio erzeugt, sondern fertig mitgeliefert (patched/): gleiche Laenge und gleiche CRC32 wie das Original,
 # beim Bau mit tools/crc-neutral.cjs hergestellt und geprueft. Auf dem Radio gibt es kein cksum zum Nachrechnen.
@@ -236,7 +482,9 @@ if [ "$(t_same_method)" = "groesse-size" ]; then
 fi
 [ -d "$SELF_DIR/payload" ] || fail "Ordner payload fehlt" "payload directory is missing"
 [ -d "$SELF_DIR/patched" ] || fail "Ordner patched fehlt" "patched directory is missing"
-[ ! -e "$MARKER" ] || fail "bereits installiert; zuerst uninstall.sh ausfuehren" "already installed; run uninstall.sh first"
+# beta.42: eine vorhandene Installation wird aktualisiert, wenn stage.conf ihren Stand in UPDATE_FROM nennt (do_update endet immer selbst)
+# beta.42: an existing installation is updated when stage.conf names its version in UPDATE_FROM (do_update always ends by itself)
+[ ! -e "$MARKER" ] || do_update
 [ ! -e "$BACKUP_DIR" ] || fail "Sicherungsordner existiert schon; bitte aufbewahren und die frühere Installation pruefen" "backup directory already exists; preserve it and inspect the previous install"
 
 # Zuerst die SD-Karte: nicht beschreibbar = Abbruch, bevor irgendetwas geprueft oder geaendert wird

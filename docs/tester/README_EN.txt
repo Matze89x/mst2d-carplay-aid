@@ -137,6 +137,14 @@ END OF THE TEST
 End the route, unplug the iPhone, ignition off, wait 2 minutes, only then pull card 1.
 Never pull a card while the radio is running.
 
+CHANGING TO A NEWER VERSION (from beta.42)
+- beta.41 or later is installed: prepare card 1 with the NEW package (empty the card first, keep a copy of the old folder
+  mst2d-carplay-aid for us), put it in, restart the radio. BLUE, then GREEN: the radio was updated. Your settings and
+  the backup of the original files on the radio stay. Restart the radio once more by hand.
+  RED: nothing or not everything was changed; leave the card in and restart once. If it stays RED, use card 2.
+- beta.40 or older is installed: uninstall with card 2 first, then install with card 1.
+- No update has run on a radio yet. If you are the first, please send the folder from card 1.
+
 UNINSTALL
 1. Card 1 out. Card 2 into slot 1. Restart the radio.
 2. BLUE, then GREEN and the picture stays: it was cleaned up. Restart the radio ONCE more.

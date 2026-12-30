@@ -9,6 +9,12 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 > The installer checks the files of the radio and refuses every other unit without changing anything.
 > For US units use the original: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
+> [!TIP]
+> **New in beta.42: update without uninstalling, and a complete uninstall for any version.** Both from beta.41 on.
+> A newer package updates an installed one in place (settings and the backup of the original files stay), and the uninstall card
+> always puts the radio back to the factory files with nothing left behind. How it works, step by step: [`docs/UPDATE.md`](docs/UPDATE.md).
+> Rehearsed on a computer with the real packages; not yet run on a radio.
+
 > [!CAUTION]
 > **Beta.** The project changes startup files of the radio and can cause a boot loop. Use it only with stable power, a working root shell,
 > verified backups and a recovery method you have tried before. At your own risk, private use only.
@@ -23,7 +29,9 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-30, beta.41)
+## Where we stand (2026-12-30, beta.42)
+
+beta.42 changes only the installer: an installed beta.41 or later can be updated in place, and the uninstaller no longer depends on the installed version. The programs are those of beta.41. Checked on a computer only.
 
 beta.41 changes the boot protection after a report from a car: a radio that is woken for a moment again and again while the car is parked could switch the mod off although nothing had crashed (assumed cause, the journal is still to come). Twelve such starts are allowed now instead of three. Not run in a car yet.
 
@@ -225,13 +233,19 @@ What the installer does for safety:
 
 **Before any later software update of the radio: uninstall this package first.**
 
+### Changing to a newer version of this package (from beta.42)
+
+- **Installed is beta.41 or later:** run `install.sh` of the newer package. It recognises the installed version and updates in place: the new files are put next to the old ones, verified and then swapped; the backup of the original files on the radio is not touched; your settings stay; the next start is a trial run again. While the files are swapped, all parts are switched off, so a power cut leaves the radio running as from the factory until the update has been repeated.
+- **Installed is beta.40 or older:** uninstall first, then install. The installer refuses anything else and changes nothing.
+- A package updates only from the versions it names (`UPDATE_FROM` in `stage.conf`). Every one of these jumps is rehearsed on a computer before a release. **No update has run on a radio yet.**
+
 ## Uninstall / recover
 
 ```sh
 ksh /path/to/card/uninstall.sh
 ```
 
-The uninstaller restores the four original files, compares them, copies the backup to the card (`sd-backup/vor-deinstallation-<n>`) and removes everything of this project from the radio. Then it checks that nothing is left. If the HMI does not start but the root shell works, run `uninstall.sh` first. Without a shell only your prepared recovery method remains.
+The uninstaller restores the four original files, compares them, copies the backup to the card (`sd-backup/vor-deinstallation-<n>`) and removes everything of this project from the radio. Then it checks that nothing is left. It takes the originals from the backup on the radio, so it does not need the card the package was installed from, and it does not matter which version is installed (from beta.42 it also removes files that only a later version creates). If the HMI does not start but the root shell works, run `uninstall.sh` first. Without a shell only your prepared recovery method remains.
 
 ## Documentation
 
@@ -247,6 +261,7 @@ The uninstaller restores the four original files, compares them, copies the back
 | For testers | [`docs/TESTEN.md`](docs/TESTEN.md) |
 | Checksums of the radio | [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md) |
 | Related projects and sources | [`docs/QUELLEN.md`](docs/QUELLEN.md), [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md) |
+| Updating without uninstalling, and uninstalling any version (from beta.41) | [`docs/UPDATE.md`](docs/UPDATE.md) |
 | Wireless CarPlay (plan only, nothing built) | [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md) |
 
 ## Outlook: wireless CarPlay
@@ -273,6 +288,12 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 > Der Installer prüft die Dateien des Radios und lehnt jedes andere Gerät ab, ohne etwas zu ändern.
 > Für US-Geräte bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
+> [!TIP]
+> **Neu in beta.42: Update ohne Deinstallation und vollständige Deinstallation für jede Version.** Beides ab beta.41.
+> Ein neueres Paket aktualisiert ein installiertes an Ort und Stelle (Einstellungen und die Sicherung der Originaldateien bleiben), und die
+> Deinstallationskarte setzt das Radio immer auf die Werksdateien zurück, ohne dass etwas zurückbleibt. Schritt für Schritt: [`docs/UPDATE.md`](docs/UPDATE.md#deutsch).
+> Am Rechner mit den echten Paketen geprobt; auf einem Radio noch nicht gelaufen.
+
 > [!CAUTION]
 > **Beta.** Das Projekt ändert Startdateien des Radios und kann eine Boot-Schleife auslösen. Nur mit stabiler Stromversorgung, funktionierendem Root-Zugang,
 > geprüften Sicherungen und einem vorher erprobten Wiederherstellungsweg nutzen. Auf eigene Gefahr, nur privat.
@@ -287,7 +308,9 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-30, beta.41)
+## Wo wir stehen (2026-12-30, beta.42)
+
+beta.42 ändert nur den Installer: Eine installierte beta.41 oder neuer lässt sich an Ort und Stelle aktualisieren, und der Deinstaller hängt nicht mehr von der installierten Version ab. Die Programme sind die von beta.41. Nur am Rechner geprüft.
 
 beta.41 ändert den Boot-Schutz nach einem Bericht aus einem Auto: Ein Radio, das im Stand immer wieder kurz aufgeweckt wird, konnte die Erweiterung abschalten, obwohl nichts abgestürzt war (vermutete Ursache, das Journal steht noch aus). Statt drei sind jetzt zwölf solcher Starts erlaubt. Noch nicht im Auto gelaufen.
 
@@ -424,13 +447,19 @@ Was der Installer zur Sicherheit tut:
 
 **Vor jedem späteren Software-Update des Radios: dieses Paket zuerst deinstallieren.**
 
+### Auf eine neuere Version dieses Pakets wechseln (ab beta.42)
+
+- **Installiert ist beta.41 oder neuer:** `install.sh` des neueren Pakets starten. Es erkennt die installierte Version und aktualisiert an Ort und Stelle: Die neuen Dateien werden neben die alten gelegt, geprüft und dann getauscht; die Sicherung der Originaldateien auf dem Radio wird nicht angefasst; die Einstellungen bleiben; der nächste Start ist wieder ein Probelauf. Während des Tauschs sind alle Teile ausgeschaltet. Fällt der Strom aus, läuft das Radio wie ab Werk, bis das Update wiederholt wurde.
+- **Installiert ist beta.40 oder älter:** erst deinstallieren, dann installieren. Alles andere lehnt der Installer ab und ändert nichts.
+- Ein Paket aktualisiert nur von den Versionen, die es nennt (`UPDATE_FROM` in `stage.conf`). Jeder dieser Sprünge wird vor einer Veröffentlichung am Rechner geprobt. **Auf einem Radio ist noch kein Update gelaufen.**
+
 ## Deinstallieren / Wiederherstellen
 
 ```sh
 ksh /pfad/zur/karte/uninstall.sh
 ```
 
-Der Deinstaller stellt die vier Originaldateien wieder her, vergleicht sie, kopiert die Sicherung auf die Karte (`sd-backup/vor-deinstallation-<n>`) und entfernt alles von diesem Projekt vom Radio. Danach prüft er, dass nichts übrig ist. Startet das HMI nicht, der Root-Zugang geht aber noch: zuerst `uninstall.sh` ausführen. Ohne Zugang bleibt nur der vorbereitete Wiederherstellungsweg.
+Der Deinstaller stellt die vier Originaldateien wieder her, vergleicht sie, kopiert die Sicherung auf die Karte (`sd-backup/vor-deinstallation-<n>`) und entfernt alles von diesem Projekt vom Radio. Danach prüft er, dass nichts übrig ist. Die Originale nimmt er aus der Sicherung auf dem Radio; er braucht also nicht die Karte, von der installiert wurde, und es ist gleich, welche Version installiert ist (ab beta.42 entfernt er auch Dateien, die erst eine spätere Version anlegt). Startet das HMI nicht, der Root-Zugang geht aber noch: zuerst `uninstall.sh` ausführen. Ohne Zugang bleibt nur der vorbereitete Wiederherstellungsweg.
 
 ## Dokumentation
 

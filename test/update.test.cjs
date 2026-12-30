@@ -1,0 +1,294 @@
+'use strict';
+// beta.42: the update in place (installer/install.sh, do_update) and the universal uninstaller, run for real with /bin/sh on a stand-in radio
+// made of small synthetic files. Needs root (install.sh refuses otherwise); the project's build container runs as root.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const { updateFrom } = require('../tools/build-stage.cjs');
+
+const root = path.resolve(__dirname, '..');
+const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
+const skip = isRoot ? false : 'needs root (run in the build container)';
+const JAR_REF = '/extbin/apps/mst2-eu-carplay-maps/mst2-eu-rgi-hmi.jar';
+const TRAIN = 'MST2_EU_VW_TEST';
+const PAYLOAD = ['libmst2_eu_ipod.so', 'libmst2_eu_launch.so', 'libmst2_eu_video_gate.so', 'libmst2_eu_airplay.so', 'mst2-eu-rgi-hmi.jar', 'mst2-eu-decoder'];
+const KEYS = { 'libmst2_eu_ipod.so': 'IPOD', 'libmst2_eu_launch.so': 'LAUNCH', 'libmst2_eu_video_gate.so': 'GATE', 'libmst2_eu_airplay.so': 'AIRPLAY', 'mst2-eu-rgi-hmi.jar': 'JAR', 'mst2-eu-decoder': 'DECODER' };
+
+const pair = (text) => `${Buffer.byteLength(text)} ${crypto.createHash('sha256').update(text).digest('hex')}`;
+const put = (file, text, mode = 0o644) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); fs.chmodSync(file, mode); };
+const get = (file) => fs.readFileSync(file, 'utf8');
+
+// the stand-in stock files and their prepared counterparts (same length, as the CRC contract demands)
+const STOCK = {
+  iap2: 'iap2 stock ............\n',
+  bundles: 'bundles stock ...............................................\n',
+  procman: 'CarPlay -c15\nNavigationServer NavServer.cfg\n#' + '.'.repeat(60) + '\n',
+  hmi: '#!/bin/sh\nVERSION=H29.319.115\n#' + '.'.repeat(80) + '\n',
+};
+const PATCHED = {
+  iap2: 'iap2 patched ..........\n',
+  bundles: 'bundles patched .............................................\n',
+  procman: 'CarPlay -c15\nNavigationServer NavServer.cfg\n#LD_PRELOAD=/x/mst2-eu-carplay-maps' + '.'.repeat(26) + '\n',
+  hmi: '#!/bin/sh\nVERSION=H29.319.115\n#' + JAR_REF + '.'.repeat(80 - JAR_REF.length) + '\n',
+};
+for (const k of Object.keys(STOCK)) assert.equal(STOCK[k].length, PATCHED[k].length, k);
+
+function makeStage(dir, version, updateFrom, patched = PATCHED) {
+  for (const f of ['install.sh', 'uninstall.sh', 'tools.sh']) fs.copyFileSync(path.join(root, 'installer', f), path.join(dir, f));
+  const rows = [
+    `TARGET_ID='test'`, `TARGET_TRAIN='${TRAIN}'`, `TARGET_MU='0000'`, `STAGE_VERSION='${version}'`,
+    ...(updateFrom ? [`UPDATE_FROM='${updateFrom}'`] : []),
+    `HMI_VARIANTS='STOCK'`, `EXPECT_HMI_VERSION='H29.319.115'`,
+    `EXPECT_IAP2='${pair(STOCK.iap2)}'`, `EXPECT_BUNDLES='${pair(STOCK.bundles)}'`, `EXPECT_PROCMAN='${pair(STOCK.procman)}'`, `EXPECT_HMI_STOCK='${pair(STOCK.hmi)}'`,
+    `EXPECT_PATCHED_HMI_STOCK='${pair(patched.hmi)}'`, `EXPECT_PATCHED_PROCMAN='${pair(patched.procman)}'`,
+    `EXPECT_PATCHED_IAP2='${pair(patched.iap2)}'`, `EXPECT_PATCHED_BUNDLES='${pair(patched.bundles)}'`,
+  ];
+  for (const f of PAYLOAD) {
+    const text = `${f} of ${version}\n`;
+    put(path.join(dir, 'payload', f), text, 0o755);
+    rows.push(`EXPECT_PAYLOAD_${KEYS[f]}='${pair(text)}'`);
+  }
+  put(path.join(dir, 'patched/cfg/iap2.cfg'), patched.iap2);
+  put(path.join(dir, 'patched/hmi/HMI/config/bundles.properties'), patched.bundles);
+  put(path.join(dir, 'patched/etc/procman_core.cfg'), patched.procman);
+  put(path.join(dir, 'patched/hmi/HMI/runHMI.sh'), patched.hmi, 0o755);
+  put(path.join(dir, 'stock/iap2.cfg'), STOCK.iap2);
+  put(path.join(dir, 'stock/bundles.properties'), STOCK.bundles);
+  put(path.join(dir, 'stock/procman_core.cfg'), STOCK.procman);
+  put(path.join(dir, 'stock/runHMI.sh'), STOCK.hmi, 0o755);
+  fs.writeFileSync(path.join(dir, 'stage.conf'), rows.join('\n') + '\n');
+  return dir;
+}
+
+function world() {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'mst2 update-'));      // a space in the path on purpose
+  const w = { top, app: path.join(top, 'apps'), etc: path.join(top, 'etc'), persist: path.join(top, 'persistence'), n: 0 };
+  put(path.join(w.app, 'cfg/iap2.cfg'), STOCK.iap2);
+  put(path.join(w.app, 'hmi/HMI/config/bundles.properties'), STOCK.bundles);
+  put(path.join(w.app, 'hmi/HMI/runHMI.sh'), STOCK.hmi, 0o755);
+  put(path.join(w.etc, 'procman_core.cfg'), STOCK.procman);
+  fs.mkdirSync(w.persist);
+  w.own = path.join(w.app, 'mst2-eu-carplay-maps');
+  w.backup = path.join(w.app, 'mst2-eu-carplay-maps-backup');
+  w.stage = (version, from, patched) => makeStage(fs.mkdtempSync(path.join(top, 'stage-')), version, from, patched);
+  w.run = (stage, script, ...args) => {
+    w.n += 1;
+    return spawnSync('/bin/sh', [path.join(stage, script), ...args], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, APP_ROOT: w.app, ETC_DIR: w.etc, PERSIST_DIR: w.persist, SD_BACKUP_DIR: path.join(top, `sd-${w.n}`) },
+    });
+  };
+  w.live = () => ({
+    iap2: get(path.join(w.app, 'cfg/iap2.cfg')), bundles: get(path.join(w.app, 'hmi/HMI/config/bundles.properties')),
+    hmi: get(path.join(w.app, 'hmi/HMI/runHMI.sh')), procman: get(path.join(w.etc, 'procman_core.cfg')),
+  });
+  w.payloadOf = (version) => PAYLOAD.every((f) => get(path.join(w.own, f)) === `${f} of ${version}\n`);
+  w.snapshot = () => {
+    const out = {};
+    const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else out[p] = get(p); } };
+    walk(w.app); walk(w.etc); walk(w.persist);
+    return out;
+  };
+  w.done = () => fs.rmSync(top, { recursive: true, force: true });
+  return w;
+}
+
+const V40 = '0.1.0-beta.40', V41 = '0.1.0-beta.41', V42 = '0.1.0-beta.42', V39 = '0.1.0-beta.39';
+const FROM = V41;      // what a beta.42 package lists: updates start at beta.41
+
+function installed(w, version = V41) {
+  const r = w.run(w.stage(version, ''), 'install.sh');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(get(path.join(w.own, '.installed')).trim(), `${TRAIN} ${version}`);
+}
+
+test('stageConf lists the versions an update is possible from: beta.41 up to the one before', () => {
+  assert.equal(updateFrom(V42), V41);
+  assert.equal(updateFrom('0.1.0-beta.44'), '0.1.0-beta.41 0.1.0-beta.42 0.1.0-beta.43');
+  assert.equal(updateFrom(V41), '');
+  assert.equal(updateFrom(V40), '');
+  assert.equal(updateFrom('1.0.0'), '');
+  assert.match(fs.readFileSync(path.join(root, 'tools/build-stage.cjs'), 'utf8'), /line\('UPDATE_FROM', updateFrom\(version\)\)/);
+});
+
+test('update in place: new payload, settings and backup untouched, trial run again, nothing left over', { skip }, () => {
+  const w = world();
+  try {
+    installed(w);
+    fs.writeFileSync(path.join(w.own, 'cards.mode'), 'x\n');                       // the owner's choice
+    fs.writeFileSync(path.join(w.persist, 'mst2-eu-menu.conf'), 'fps=15\n');       // the menu's settings
+    fs.writeFileSync(path.join(w.persist, 'mst2-eu-boot.dat'), 'J1 T 04 B 50CF\n'); // a tripped protection
+    fs.writeFileSync(path.join(w.persist, 'mst2-eu-ap.dat'), 'A1 0 0 2 0 01 0000\n');
+    const backupBefore = fs.readdirSync(w.backup).sort().map((f) => f + '=' + get(path.join(w.backup, f)));
+    const sdBefore = fs.readdirSync(w.top).filter((f) => f.startsWith('sd-'));
+    const stage = w.stage(V42, FROM);
+    const check = w.run(stage, 'install.sh', '--check');
+    assert.equal(check.status, 0, check.stdout + check.stderr);
+    assert.match(check.stdout, /update from 0\.1\.0-beta\.41 to 0\.1\.0-beta\.42 is possible/);
+    assert.ok(w.payloadOf(V41), '--check changes nothing');
+    const r = w.run(stage, 'install.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(w.payloadOf(V42), 'the payload is the new one');
+    assert.equal(get(path.join(w.own, '.installed')).trim(), `${TRAIN} ${V42}`);
+    assert.deepEqual(fs.readdirSync(w.backup).sort().map((f) => f + '=' + get(path.join(w.backup, f))), backupBefore, 'the backup on the radio is untouched');
+    assert.equal(get(path.join(w.backup, 'runHMI.sh')), STOCK.hmi);
+    assert.equal(get(path.join(w.own, 'cards.mode')), 'x\n');
+    assert.equal(get(path.join(w.persist, 'mst2-eu-menu.conf')), 'fps=15\n');
+    assert.ok(!fs.existsSync(path.join(w.persist, 'mst2-eu-boot.dat')), 'boot journal fresh: trial run');
+    assert.ok(!fs.existsSync(path.join(w.persist, 'mst2-eu-ap.dat')));
+    assert.ok(!fs.existsSync(path.join(w.persist, 'mst2-eu-off')), 'the off switch is gone again');
+    assert.deepEqual(fs.readdirSync(w.own).filter((f) => f === '.updating' || f.endsWith('.new')), []);
+    assert.deepEqual(w.live(), PATCHED, 'the four system files are the prepared ones');
+    const sdNew = fs.readdirSync(w.top).filter((f) => f.startsWith('sd-') && !sdBefore.includes(f));
+    assert.equal(sdNew.length, 1, 'the update puts one copy of the stock files on this card (--check puts none)');
+    for (const [f, text] of [['iap2.cfg', STOCK.iap2], ['bundles.properties', STOCK.bundles], ['procman_core.cfg', STOCK.procman], ['runHMI.sh', STOCK.hmi]]) {
+      assert.equal(get(path.join(w.top, sdNew[0], f)), text, 'copy on the card: ' + f);
+    }
+    // the same card again: nothing to do, nothing changed
+    const before = w.snapshot();
+    const again = w.run(stage, 'install.sh');
+    assert.notEqual(again.status, 0);
+    assert.match(again.stdout, /already installed \(version 0\.1\.0-beta\.42\); nothing to do/);
+    assert.deepEqual(w.snapshot(), before);
+  } finally { w.done(); }
+});
+
+test('update is refused, with nothing changed, for a version not in the list, another train, a missing or foreign backup, an unclear system file', { skip }, () => {
+  const cases = [
+    ['beta.40: below the first version that can be updated', (w) => fs.writeFileSync(path.join(w.own, '.installed'), `${TRAIN} ${V40}\n`), /no update from version 0\.1\.0-beta\.40/],
+    ['beta.39', (w) => fs.writeFileSync(path.join(w.own, '.installed'), `${TRAIN} ${V39}\n`), /no update from version 0\.1\.0-beta\.39/],
+    ['newer than the card', (w) => fs.writeFileSync(path.join(w.own, '.installed'), `${TRAIN} 0.1.0-beta.43\n`), /no update from version 0\.1\.0-beta\.43/],
+    ['marker without a version', (w) => fs.writeFileSync(path.join(w.own, '.installed'), `${TRAIN}\n`), /no update from version unknown/],
+    ['another train', (w) => fs.writeFileSync(path.join(w.own, '.installed'), `MST2_EU_VW_OTHER ${V41}\n`), /another software train/],
+    ['backup folder missing', (w) => fs.rmSync(w.backup, { recursive: true }), /backup of the stock files is missing/],
+    ['backup file of another size', (w) => fs.writeFileSync(path.join(w.backup, 'iap2.cfg'), 'short\n'), /unexpected size/],
+    ['backup of another interface version', (w) => fs.writeFileSync(path.join(w.backup, 'runHMI.sh'), STOCK.hmi.replace('.115', '.120')), /SHA-256|another software version/],
+    ['system file of another length', (w) => fs.appendFileSync(path.join(w.etc, 'procman_core.cfg'), 'more\n'), /state is unclear/],
+    ['runHMI.sh without our jar', (w) => fs.writeFileSync(path.join(w.app, 'hmi/HMI/runHMI.sh'), STOCK.hmi), /does not carry our jar/],
+  ];
+  for (const [name, breakIt, message] of cases) {
+    const w = world();
+    try {
+      installed(w);
+      breakIt(w);
+      const before = w.snapshot();
+      const r = w.run(w.stage(V42, FROM), 'install.sh');
+      assert.notEqual(r.status, 0, name);
+      assert.match(r.stdout, message, name + '\n' + r.stdout);
+      assert.deepEqual(w.snapshot(), before, name + ': nothing changed');
+    } finally { w.done(); }
+  }
+});
+
+test('update replaces a system file of an older package when it has the same length', { skip }, () => {
+  const w = world();
+  try {
+    installed(w);
+    const newer = { ...PATCHED, iap2: 'iap2 patched NEWER ....\n' };
+    assert.equal(newer.iap2.length, PATCHED.iap2.length);
+    const r = w.run(w.stage(V42, FROM, newer), 'install.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(w.live(), newer);
+    assert.equal(get(path.join(w.backup, 'iap2.cfg')), STOCK.iap2);
+  } finally { w.done(); }
+});
+
+test('an update that was cut off is completed by the same card; meanwhile the off switch keeps all parts off', { skip }, () => {
+  const w = world();
+  try {
+    installed(w);
+    // the state a power cut leaves in the middle of the swap: mark, off switch, half of the payload new, a leftover .new, old marker
+    fs.writeFileSync(path.join(w.own, '.updating'), `${V41} -> ${V42} off=ours\n`);
+    fs.writeFileSync(path.join(w.persist, 'mst2-eu-off'), 'update\n');
+    fs.writeFileSync(path.join(w.own, 'libmst2_eu_ipod.so'), `libmst2_eu_ipod.so of ${V42}\n`);
+    fs.writeFileSync(path.join(w.own, 'libmst2_eu_launch.so.new'), 'half');
+    const stage = w.stage(V42, FROM);
+    const r = w.run(stage, 'install.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /earlier update was interrupted/);
+    assert.equal(get(path.join(w.backup, 'runHMI.sh')), STOCK.hmi, 'backup untouched by a completed cut-off update');
+    assert.equal(get(path.join(w.backup, 'procman_core.cfg')), STOCK.procman);
+    assert.ok(w.payloadOf(V42));
+    assert.ok(!fs.existsSync(path.join(w.persist, 'mst2-eu-off')));
+    assert.deepEqual(fs.readdirSync(w.own).filter((f) => f === '.updating' || f.endsWith('.new')), []);
+    // cut off after the marker was written: the version is already the new one, the mark is still there
+    fs.writeFileSync(path.join(w.own, '.updating'), `${V41} -> ${V42} off=ours\n`);
+    fs.writeFileSync(path.join(w.persist, 'mst2-eu-off'), 'update\n');
+    const r2 = w.run(stage, 'install.sh');
+    assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+    assert.ok(!fs.existsSync(path.join(w.persist, 'mst2-eu-off')) && !fs.existsSync(path.join(w.own, '.updating')));
+  } finally { w.done(); }
+});
+
+test('an off switch the owner set before the update stays', { skip }, () => {
+  const w = world();
+  try {
+    installed(w);
+    fs.writeFileSync(path.join(w.persist, 'mst2-eu-off'), '');
+    const r = w.run(w.stage(V42, FROM), 'install.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(fs.existsSync(path.join(w.persist, 'mst2-eu-off')));
+    assert.match(r.stdout, /was there before the update; it stays/);
+  } finally { w.done(); }
+});
+
+test('uninstall is universal: an older or a newer card removes an updated or a half-updated installation, nothing remains', { skip }, () => {
+  for (const [name, prepare, cardVersion] of [
+    ['older card after an update', (w) => assert.equal(w.run(w.stage(V42, FROM), 'install.sh').status, 0), V40],
+    ['newer card on an older installation', () => {}, V42],
+    ['cut-off update', (w) => { fs.writeFileSync(path.join(w.own, '.updating'), 'x'); fs.writeFileSync(path.join(w.persist, 'mst2-eu-off'), 'update\n'); fs.writeFileSync(path.join(w.own, 'mst2-eu-decoder.new'), 'half'); }, V42],
+  ]) {
+    const w = world();
+    try {
+      installed(w);
+      prepare(w);
+      fs.writeFileSync(path.join(w.persist, 'mst2-eu-boot.dat'), 'J1 O 00 - 5483\n');
+      fs.writeFileSync(path.join(w.persist, 'mst2-eu-something-new.dat'), 'a file only a later version knows\n');
+      fs.writeFileSync(path.join(w.persist, 'other-owner.dat'), 'not ours\n');
+      fs.writeFileSync(path.join(w.own, 'file-of-a-later-version.bin'), 'x');
+      const r = w.run(w.stage(cardVersion, ''), 'uninstall.sh');
+      assert.equal(r.status, 0, name + '\n' + r.stdout + r.stderr);
+      assert.deepEqual(w.live(), STOCK, name + ': the four files are the originals again');
+      assert.ok(!fs.existsSync(w.own) && !fs.existsSync(w.backup), name);
+      assert.deepEqual(fs.readdirSync(w.persist), ['other-owner.dat'], name + ': only foreign files stay in the persistence folder');
+      assert.deepEqual(fs.readdirSync(w.app).filter((f) => f.startsWith('mst2-eu')), [], name);
+    } finally { w.done(); }
+  }
+});
+
+test('the backup of the stock files is never written by an update: not on success, not on a refusal, not when the card cannot take a copy', { skip }, () => {
+  const install = fs.readFileSync(path.join(root, 'installer/install.sh'), 'utf8');
+  const body = install.slice(install.indexOf('\ndo_update() {'), install.indexOf('\n}\n', install.indexOf('\ndo_update() {')));
+  assert.ok(body.length > 2000);
+  // nothing in the update writes into the backup folder: it is only read (cp FROM it, compare, read)
+  for (const line of body.split('\n')) {
+    if (!line.includes('$BACKUP_DIR')) continue;
+    assert.doesNotMatch(line, /(>\s*"\$BACKUP_DIR|rm\s[^|]*\$BACKUP_DIR|mv\s[^|]*\$BACKUP_DIR|chmod\s[^|]*\$BACKUP_DIR|cp\s+"[^"]*"\s+"\$BACKUP_DIR)/, line.trim());
+  }
+  assert.match(body, /\[ "\$\(upd_backup_state\)" = "\$BK_BEFORE" \] \|\| update_stop/);
+  assert.ok(body.indexOf('upd_backup_state)" = "$BK_BEFORE"') < body.indexOf('rm -f "${OFF_SWITCH:?}"'), 'the backup is compared before the parts are switched on again');
+  // a fresh installation never writes over an existing backup either
+  assert.match(install, /\[ ! -e "\$BACKUP_DIR" \] \|\| fail "Sicherungsordner existiert schon/);
+  const w = world();
+  try {
+    installed(w);
+    const times = () => fs.readdirSync(w.backup).sort().map((f) => { const st = fs.statSync(path.join(w.backup, f)); return `${f} ${st.size} ${st.mtimeMs} ${st.ino}`; });
+    const before = times();
+    // the card cannot take the copy (target exists already): the update goes on, the backup on the radio stays
+    fs.mkdirSync(path.join(w.top, `sd-${w.n + 1}`));
+    const r = w.run(w.stage(V42, FROM), 'install.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /could not be copied to the card as well/);
+    assert.deepEqual(times(), before, 'same files, same size, same time, same inode: not rewritten');
+    // marker without the backup: no update and no fresh installation over it
+    fs.rmSync(path.join(w.own, '.installed'));
+    const again = w.run(w.stage(V42, FROM), 'install.sh');
+    assert.notEqual(again.status, 0);
+    assert.match(again.stdout, /backup directory already exists/);
+    assert.deepEqual(times(), before);
+  } finally { w.done(); }
+});

@@ -134,6 +134,14 @@ ENDE DES TESTS
 Route beenden, iPhone abstecken, Zündung aus, 2 Minuten warten, erst dann Karte 1 ziehen.
 Karten nie im laufenden Betrieb ziehen.
 
+AUF EINE NEUERE VERSION WECHSELN (ab beta.42)
+- Installiert ist beta.41 oder neuer: Karte 1 mit dem NEUEN Paket vorbereiten (Karte vorher leeren, den alten Ordner
+  mst2d-carplay-aid für uns aufheben), einstecken, Radio neu starten. BLAU, dann GRÜN: Das Radio wurde aktualisiert.
+  Die Einstellungen und die Sicherung der Originaldateien auf dem Radio bleiben. Radio noch einmal von Hand neu starten.
+  ROT: Es wurde nichts oder nicht alles geändert; Karte stecken lassen und einmal neu starten. Bleibt es ROT: Karte 2.
+- Installiert ist beta.40 oder älter: erst mit Karte 2 deinstallieren, dann mit Karte 1 installieren.
+- Auf einem Radio ist noch kein Update gelaufen. Wer der Erste ist: bitte den Ordner von Karte 1 schicken.
+
 DEINSTALLATION
 1. Karte 1 raus. Karte 2 in Slot 1. Radio neu starten.
 2. BLAU, dann GRÜN und das Bild bleibt stehen: Es wurde aufgeräumt. Radio noch EINMAL neu starten.

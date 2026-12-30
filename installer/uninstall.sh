@@ -268,6 +268,14 @@ rm -f "${JOURNAL:?}"
 for f in "$PERSIST_DIR/mst2-eu-menu.conf" "$PERSIST_DIR/mst2-eu-aid" "$AP_JOURNAL" "$AP_LOG" "$AP_LOG_OLD" "$PERSIST_DIR/mst2-eu-off" "$PERSIST_DIR/mst2-eu-drive.log" "$PERSIST_DIR/mst2-eu-drive.log.1" "$PERSIST_DIR/mst2-eu-drive.log.tmp"; do   # mst2-eu-off: der persistente Aus-Schalter (beta.25) / the persistent kill file (beta.25)
     rm -f "${f:?}"
 done
+# beta.42, universell: alles in $PERSIST_DIR, dessen Name mit mst2-eu- beginnt, gehoert diesem Projekt und geht mit - auch Dateien, die erst ein
+# spaeterer Stand anlegt und die diese Karte noch nicht beim Namen kennt (nur Dateien, keine Ordner)
+# beta.42, universal: everything in $PERSIST_DIR whose name starts with mst2-eu- belongs to this project and goes too - also files that only a
+# later version creates and that this card does not know by name yet (files only, no folders)
+for f in "$PERSIST_DIR"/mst2-eu-*; do
+    [ -f "$f" ] || continue
+    rm -f "$f"
+done
 remove_new_leftovers
 t_sync
 t_have MountPathSync && MountPathSync "$APP_ROOT"
@@ -294,6 +302,12 @@ for f in "$PERSIST_DIR/mst2-eu-menu.conf" "$PERSIST_DIR/mst2-eu-aid" "$JOURNAL" 
         echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $f"
         echo "  ERROR: leftovers remain on the unit: $f"
     fi
+done
+for f in "$PERSIST_DIR"/mst2-eu-*; do
+    [ -e "$f" ] || continue
+    LEFT=1
+    echo "FEHLER: Es sind Reste auf dem Geraet geblieben: $f"
+    echo "  ERROR: leftovers remain on the unit: $f"
 done
 [ "$LEFT" = "0" ] || exit 1
 
