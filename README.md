@@ -1,4 +1,4 @@
-# MST2 CarPlay Maps – CarPlay navigation in the instrument cluster for Delphi MST2 (EU only: `MST2_EU_VW_P0879D` and `P0883D`)
+# MST2 CarPlay Maps – CarPlay navigation in the instrument cluster (Delphi MST2, EU)
 
 **Deutsche Fassung: [weiter unten](#deutsch).**
 
@@ -260,7 +260,7 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 
 <a id="deutsch"></a>
 
-# MST2 CarPlay Maps – CarPlay-Navigation im Kombi für Delphi-MST2 (nur EU: `MST2_EU_VW_P0879D` und `P0883D`)
+# MST2 CarPlay Maps – CarPlay-Navigation im Kombi (Delphi MST2, EU)
 
 > [!IMPORTANT]
 > **Nur für den Softwarestand `MST2_EU_VW_P0879D` (MU 0879) und, ab beta.40, `MST2_EU_VW_P0883D` (MU 0883)** (EU, Variante `STD2Nav_EU_VW`, Radio **3Q0 035 864 C**, Delphi-MST2 mit Navigation, „Discover Media").
