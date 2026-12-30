@@ -58,6 +58,22 @@ If you test or find something, please open an issue. Every report helps everyone
 
 **Not suitable:** every other software train (also other EU trains such as P0867D, P0890D, P0891D), US and China units, units without navigation, TechniSat/Preh units (train ends in `T`). **Not tested:** cluster `3G0 920 790 E` and other clusters.
 
+### Important: a higher version number is NOT a newer software
+
+Many people take the number as a running count. For these two EU versions that is wrong. We compared both original update packages file by file (2026-12-30):
+
+| Version | Built on (date stamped into the programs) | Interface (HMI) version |
+|---|---|---|
+| `P0879D` (MU 0879) | **12 December 2019** | H29.319.115 |
+| `P0891D` (MU 0891) | **19 July 2018** | H29.319.58 |
+
+- **`P0879D` is the later build, although its number is lower.** `P0891D` is about 17 months older.
+- The files inside the two update packages carry the same dates (2019-12 and 2018-07).
+- A car in this project had 0891 before and has 0879 now.
+- So going from 0879 to 0891 is not an update but a step back to an older build, and this mod does not install there.
+- What we could NOT check: the other versions that are around (`P0867D`, `P0876D`, `P0883D`, `P0890D` ...). We do not have their packages, so we cannot say which of them is older or newer. If you have one of them, the date is easy to read: unpack `EXTBIN_APPS.bin` and look at the file dates, or search a program such as `bin/CarPlay` for a text like `Dec 12 2019`. Reports are welcome in the [issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
+- How far the mod could also serve `P0891D` is being looked at: most of the parts we use are identical in both versions, the navigation program differs. Nothing is built for it yet.
+
 ## How it works
 
 ```mermaid
@@ -287,6 +303,22 @@ Wer testet oder etwas findet: bitte ein Issue aufmachen. Jeder Bericht hilft all
 **Das Kombi wird von selbst erkannt.** Der Werks-Encoder des Radios ist auf das Kombi eingestellt, für das das Auto codiert ist: sein Eingabepuffer hat beim AID 1 576.000 Byte und beim AID 2 577.536 Byte (beides in Autos gemessen). Bei jeder anderen Größe tut die Erweiterung nichts, und die Werkskarte bleibt.
 
 **Nicht geeignet:** jeder andere Softwarestand (auch andere EU-Stände wie P0867D, P0890D, P0891D), Geräte für USA und China, Geräte ohne Navigation, TechniSat/Preh-Geräte (Stand endet auf `T`). **Nicht getestet:** Kombi `3G0 920 790 E` und andere Kombis.
+
+### Wichtig: Eine höhere Versionsnummer ist NICHT die neuere Software
+
+Viele halten die Nummer für eine fortlaufende Zählung. Für diese zwei EU-Stände stimmt das nicht. Wir haben beide Original-Update-Pakete Datei für Datei verglichen (2026-12-30):
+
+| Stand | Gebaut am (Datum, das in den Programmen steht) | Stand der Bedienoberfläche (HMI) |
+|---|---|---|
+| `P0879D` (MU 0879) | **12. Dezember 2019** | H29.319.115 |
+| `P0891D` (MU 0891) | **19. Juli 2018** | H29.319.58 |
+
+- **`P0879D` ist der spätere Bau, obwohl die Nummer kleiner ist.** `P0891D` ist etwa 17 Monate älter.
+- Die Dateien in den beiden Update-Paketen tragen dieselben Daten (2019-12 und 2018-07).
+- Ein Auto in diesem Projekt hatte vorher 0891 und hat jetzt 0879.
+- Der Wechsel von 0879 auf 0891 ist also kein Update, sondern ein Schritt zurück auf einen älteren Bau, und dieser Mod installiert sich dort nicht.
+- Was wir NICHT prüfen konnten: die anderen Stände, die im Umlauf sind (`P0867D`, `P0876D`, `P0883D`, `P0890D` ...). Deren Pakete haben wir nicht, also können wir nicht sagen, welcher davon älter oder neuer ist. Wer eines hat, liest das Datum leicht ab: `EXTBIN_APPS.bin` entpacken und auf die Datei-Daten schauen, oder in einem Programm wie `bin/CarPlay` nach einem Text wie `Dec 12 2019` suchen. Berichte gern in den [Issues](https://github.com/Matze89x/mst2d-carplay-aid/issues).
+- Wie weit der Mod auch `P0891D` bedienen kann, wird gerade geprüft: Die meisten Teile, die wir nutzen, sind in beiden Ständen gleich, das Navigationsprogramm ist anders. Gebaut ist dafür noch nichts.
 
 ## Wie es arbeitet
 
