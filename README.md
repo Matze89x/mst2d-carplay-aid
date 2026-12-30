@@ -207,8 +207,7 @@ The uninstaller restores the four original files, compares them, copies the back
 | All switches, option files and state files | [`docs/SCHALTER.md`](docs/SCHALTER.md) |
 | Boot protection | [`docs/SCHUTZ.md`](docs/SCHUTZ.md) |
 | Reading the logs (`tools/diagnose.cjs`) | [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md) |
-| Picture quality and frame rate | [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md), [`docs/VIDEOPROFIL.md`](docs/VIDEOPROFIL.md) |
-| Archive: vehicle tests up to beta.24, changelog beta.1 to beta.31, differences from the US original | [`docs/archive/`](docs/archive/) |
+| Picture quality and frame rate | [`docs/BILDQUALITAET.md`](docs/BILDQUALITAET.md) |
 | For testers | [`docs/TESTEN.md`](docs/TESTEN.md) |
 | Checksums of the radio | [`docs/INTEGRITAET.md`](docs/INTEGRITAET.md), [`docs/FIRMWARE-ABGLEICH.md`](docs/FIRMWARE-ABGLEICH.md) |
 | Related projects and sources | [`docs/QUELLEN.md`](docs/QUELLEN.md), [`docs/VERGLEICH_AANAV.md`](docs/VERGLEICH_AANAV.md) |
