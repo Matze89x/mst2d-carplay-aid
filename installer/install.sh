@@ -292,6 +292,19 @@ fi
 package_pair "$SELF_DIR/patched/cfg/iap2.cfg" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
 package_pair "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
 [ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
+# beta.40: Stand der Oberflaeche. Zwei Softwarestaende (P0879D, P0883D) haben gleich grosse Dateien; ohne sha256sum auf dem Radio saehe die
+# Groessenpruefung keinen Unterschied. Darum wird die Zeile VERSION=... der runHMI.sh des Radios gelesen (nur Shell, erste 40 Zeilen).
+# beta.40: interface version. Two software trains (P0879D, P0883D) have files of the same size; without sha256sum on the radio the size check
+# sees no difference. So the line VERSION=... of the radio's runHMI.sh is read (shell only, first 40 lines).
+if [ -n "${EXPECT_HMI_VERSION:-}" ]; then
+    HMI_VERSION_OK=0
+    _n=0
+    while IFS= read -r _l && [ "$_n" -lt 40 ]; do
+        _n=$((_n + 1))
+        case "$_l" in "VERSION=$EXPECT_HMI_VERSION") HMI_VERSION_OK=1; break ;; esac
+    done < "$HMI_LIVE"
+    [ "$HMI_VERSION_OK" = "1" ] || fail "das Radio hat einen anderen Softwarestand als dieses Paket (erwartet: Oberflaeche $EXPECT_HMI_VERSION, $TARGET_TRAIN) - es wurde nichts geaendert" "the radio has another software version than this package (expected: interface $EXPECT_HMI_VERSION, $TARGET_TRAIN) - nothing was changed"
+fi
 # CRC-Vertrag: gleiche Laenge wie die Datei auf dem Radio / CRC contract: same length as the file on the radio
 [ "$(t_size "$HMI_PREPARED")" = "$(t_size "$HMI_LIVE")" ] || fail "vorbereitete runHMI.sh hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared runHMI.sh does not have the length of the file on the radio (CRC contract)"
 [ "$(t_size "$SELF_DIR/patched/etc/procman_core.cfg")" = "$(t_size "$ETC_DIR/procman_core.cfg")" ] || fail "vorbereitete procman_core.cfg hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared procman_core.cfg does not have the length of the file on the radio (CRC contract)"

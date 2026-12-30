@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { stageConf, jarEntryNames, checkJarAgainstSources, checkShellScript } = require('../tools/build-stage.cjs');
 const eu = require('../targets/MST2_EU_VW_P0879D.json');
 const { version: PKG_VERSION } = require('../package.json');   // the version number lives in package.json only
@@ -131,4 +132,44 @@ test('uninstall.sh removes the option files of the owner and everything else in 
   assert.match(uninstall, /remove_new_leftovers/);
   assert.match(uninstall, /"\$AP_LOG_OLD" "\$PERSIST_DIR\/mst2-eu-off" "\$PERSIST_DIR\/mst2-eu-drive\.log" "\$PERSIST_DIR\/mst2-eu-drive\.log\.1" "\$PERSIST_DIR\/mst2-eu-drive\.log\.tmp"; do[\s\S]*"\$AP_LOG_OLD" "\$PERSIST_DIR\/mst2-eu-off" "\$PERSIST_DIR\/mst2-eu-drive\.log" "\$PERSIST_DIR\/mst2-eu-drive\.log\.1" "\$PERSIST_DIR\/mst2-eu-drive\.log\.tmp"; do/, 'the persistent kill file and the record of the last drives are removed and checked at the end');
   assert.doesNotMatch(uninstall, /rm\s+-rf/);
+});
+
+// beta.40: zwei Softwarestaende mit gleich grossen Dateien / two software trains with files of the same size
+test('stageConf names the interface version of the prepared runHMI.sh and refuses variants that disagree', () => {
+  const hmi = (v) => Buffer.from(`#!/bin/sh\n# x\nVERSION=${v}\nBOOTCLASSPATH="a"\n`, 'latin1');
+  assert.match(stageConf(eu, { HMI_STOCK: hmi('H29.319.115'), HMI_NAVIGNORE: hmi('H29.319.115'), IAP2: Buffer.from('x') }), /^EXPECT_HMI_VERSION='H29\.319\.115'$/m);
+  assert.match(stageConf(eu, { HMI_STOCK: hmi('H29.319.120') }), /^EXPECT_HMI_VERSION='H29\.319\.120'$/m);
+  assert.throws(() => stageConf(eu, { HMI_STOCK: hmi('H29.319.115'), HMI_NAVIGNORE: hmi('H29.319.120') }), /VERSION=/);
+  assert.throws(() => stageConf(eu, { HMI_STOCK: Buffer.from('#!/bin/sh\nnothing\n') }), /VERSION=/);
+  assert.throws(() => stageConf(eu, { HMI_STOCK: Buffer.from('VERSION=A\nVERSION=B\n') }), /VERSION=/);
+  assert.doesNotMatch(stageConf(eu), /EXPECT_HMI_VERSION/, 'without prepared files the old shape stays');
+});
+
+test('install.sh refuses a radio whose runHMI.sh names another interface version, using the shell only', () => {
+  const install = read('installer', 'install.sh');
+  const start = install.indexOf('if [ -n "${EXPECT_HMI_VERSION:-}" ]; then');
+  const end = install.indexOf('\nfi\n', start);
+  assert.ok(start > 0 && end > start, 'the version check is in install.sh');
+  assert.ok(start < install.indexOf('# CRC-Vertrag:'), 'the version check comes before the size comparison with the radio');
+  const block = install.slice(start, end + 4);
+  assert.doesNotMatch(block, /\b(grep|sed|awk|cat|head|cmp|sha256sum)\b/, 'no helper program in the version check');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mst2-hmiver-'));
+  try {
+    const run = (content, expect) => {
+      fs.writeFileSync(path.join(dir, 'runHMI.sh'), content);
+      const script = `fail() { echo "FAIL: $2"; exit 1; }\nTARGET_TRAIN=T\nHMI_LIVE='${path.join(dir, 'runHMI.sh')}'\nEXPECT_HMI_VERSION='${expect}'\n${block}\necho PASSED\n`;
+      return spawnSync('/bin/sh', ['-c', script], { env: { PATH: '' }, encoding: 'utf8' });
+    };
+    const body = (v) => `#!/bin/sh\n\n# comment\nVERSION=${v}\nBOOTCLASSPATH="x"\n`;
+    assert.match(run(body('H29.319.115'), 'H29.319.115').stdout, /PASSED/);
+    let r = run(body('H29.319.120'), 'H29.319.115');
+    assert.equal(r.status, 1); assert.match(r.stdout, /another software version/);
+    r = run(body('H29.319.1150'), 'H29.319.115');
+    assert.equal(r.status, 1, 'a longer version text is not accepted');
+    r = run('#!/bin/sh\n', 'H29.319.115');
+    assert.equal(r.status, 1, 'a cut-off runHMI.sh is refused');
+    r = run(`${'\n'.repeat(45)}VERSION=H29.319.115\n`, 'H29.319.115');
+    assert.equal(r.status, 1, 'only the first 40 lines count');
+    assert.match(run(body('H29.319.120'), '').stdout, /PASSED/, 'a stage.conf without the row behaves as before');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

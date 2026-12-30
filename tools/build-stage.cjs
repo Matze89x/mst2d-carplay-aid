@@ -258,6 +258,12 @@ function checkProcmanStartPath(finished, original, startPath) {
 
 // Erwartungswerte fuer den Installer als Shell-Datei. Nur Ziffern, Hexzeichen und Bezeichner, daher sicher.
 // Expected values for the installer as a shell file. Digits, hex and identifiers only, hence safe.
+// Die Zeile VERSION=... aus den ersten 40 Zeilen einer runHMI.sh (genau eine, sonst '') / the VERSION=... line of the first 40 lines of a runHMI.sh
+function hmiVersionOf(data) {
+  const found = data.toString('latin1').split('\n').slice(0, 40).filter((l) => /^VERSION=[A-Za-z0-9.]+$/.test(l));
+  return found.length === 1 ? found[0].slice('VERSION='.length) : '';
+}
+
 function stageConf(target, patched = {}, payload = {}, version = '', startPath = '') {
   const line = (name, value) => {
     if (!/^[A-Za-z0-9_. -]+$/.test(String(value))) throw new Error(`unsafe value for ${name}`);
@@ -279,6 +285,16 @@ function stageConf(target, patched = {}, payload = {}, version = '', startPath =
   const variants = (target.knownVariants || {})[INPUTS.hmi] || [];
   for (const v of variants) rows.push(line(`EXPECT_HMI_${v.name.toUpperCase()}`, pair(v)));
   rows.push(line('HMI_VARIANTS', ['STOCK', ...variants.map((v) => v.name.toUpperCase())].join(' ')));
+  // beta.40: Stand der Oberflaeche als Klartext (Zeile VERSION=... in runHMI.sh). Zwei Softwarestaende koennen Dateien GLEICHER Groesse haben
+  // (P0879D und P0883D: runHMI.sh, procman_core.cfg, iap2.cfg, bundles.properties). Ein Radio ohne sha256sum prueft nur Groessen und wuerde das
+  // Paket des anderen Stands annehmen. Diese Zeile liest install.sh ohne jedes Hilfsprogramm.
+  // beta.40: interface version as plain text (line VERSION=... in runHMI.sh). Two software trains can have files of the SAME size; a radio
+  // without sha256sum checks sizes only and would accept the package of the other train. install.sh reads this line without any helper program.
+  const hmiVersions = Object.entries(patched).filter(([name]) => name.startsWith('HMI_')).map(([, data]) => hmiVersionOf(data));
+  if (hmiVersions.length) {
+    if (!hmiVersions[0] || hmiVersions.some((v) => v !== hmiVersions[0])) throw new Error('runHMI.sh: no single VERSION= line in the first 40 lines of every prepared variant');
+    rows.push(line('EXPECT_HMI_VERSION', hmiVersions[0]));
+  }
   // Vorbereitete, CRC-neutrale Dateien (Groesse = Groesse des Originals): fuer die Pruefung auf dem Radio
   // prepared CRC-neutral files (size = size of the original): for the check on the radio
   for (const [name, data] of Object.entries(patched)) rows.push(line(`EXPECT_PATCHED_${name}`, `${data.length} ${sha256(data)}`));
