@@ -1,6 +1,6 @@
 #!/bin/ksh
 
-# MST2 CarPlay Maps - Installer (Beta). Gesteuert von stage.conf / driven by stage.conf.
+# MST2 CarPlay AID - Installer (Beta). Gesteuert von stage.conf / driven by stage.conf.
 # NUR fuer MST2_EU_VW_P0879D (EU) (Radio 3Q0 035 864, Index leer/A/B/C) mit Kombi AID 1 5NA 920 791 (Index leer/A/B) (12,3 Zoll, 1440x540). Nicht fuer US/Nordamerika, nicht fuer andere Zuege, nicht fuer AID 2.
 # ONLY for MST2_EU_VW_P0879D (EU) (radio 3Q0 035 864, index none/A/B/C) with cluster AID 1 5NA 920 791 (index none/A/B) (12.3 inch, 1440x540). Not for US/North America, not for other trains, not for AID 2.
 # Not for US/North America and not for other trains. Jedes abweichende Geraet wird abgelehnt. / Any other unit is refused.
@@ -463,7 +463,7 @@ if [ -z "$SD_BACKUP_DIR" ]; then
     SD_BACKUP_DIR=$SELF_DIR/sd-backup/backup-$SDN
 fi
 
-echo "MST2 CarPlay Maps - Installer (Beta)"
+echo "MST2 CarPlay AID - Installer (Beta)"
 echo "Ziel / Target: $TARGET_TRAIN (MU $TARGET_MU), Kennung / id: $TARGET_ID"
 echo "Paketversion / package version: ${STAGE_VERSION:-unbekannt / unknown}"
 echo "Startpfad / start path: ${STARTPATH:-kette}"
@@ -632,8 +632,8 @@ echo "$HMI_VARIANT" > "$SD_BACKUP_DIR/runHMI.variant" || discard_incomplete_back
     done
 } > "$SD_BACKUP_DIR/MANIFEST.txt" || discard_incomplete_backup "SD-Sicherung nicht vollstaendig"
 {
-    echo "Sicherung der Originaldateien vor der Installation von MST2 CarPlay Maps. Zur Analyse aufbewahren."
-    echo "  Backup of the original files before installing MST2 CarPlay Maps. Keep for analysis."
+    echo "Sicherung der Originaldateien vor der Installation von MST2 CarPlay AID. Zur Analyse aufbewahren."
+    echo "  Backup of the original files before installing MST2 CarPlay AID. Keep for analysis."
 } > "$SD_BACKUP_DIR/LIESMICH.txt" || discard_incomplete_backup "SD-Sicherung nicht vollstaendig"
 for f in $BACKUP_FILES; do
     t_same "$SD_BACKUP_DIR/$f" "$BACKUP_DIR/$f" || discard_incomplete_backup "SD-Sicherung weicht von der Geraete-Sicherung ab ($f)"

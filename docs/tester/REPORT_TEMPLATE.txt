@@ -1,4 +1,4 @@
-MST2 CarPlay Maps beta.31 - Rückmeldung / report
+MST2 CarPlay AID beta.31 - Rückmeldung / report
 ================================================
 Radio software (z. B. / e.g. MST2_EU_VW_P0879D):
 Kombi-Teilenummer / cluster part number:

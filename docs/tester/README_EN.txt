@@ -1,4 +1,4 @@
-MST2 CarPlay Maps - tester package 0.1.0-beta.31 - instructions (English)
+MST2 CarPlay AID - tester package 0.1.0-beta.31 - instructions (English)
 =========================================================================
 Source and documentation: https://github.com/Matze89x/mst2d-carplay-aid
 

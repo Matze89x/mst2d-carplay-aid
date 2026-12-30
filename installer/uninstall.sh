@@ -94,7 +94,7 @@ remove_new_leftovers() {
 [ -f "$SELF_DIR/tools.sh" ] || fail "tools.sh fehlt in $SELF_DIR" "tools.sh is missing in $SELF_DIR"
 . "$SELF_DIR/tools.sh" || fail "tools.sh nicht lesbar" "tools.sh is unreadable"
 
-echo "MST2 CarPlay Maps - Deinstallation (Beta)"
+echo "MST2 CarPlay AID - Deinstallation (Beta)"
 echo "  uninstaller"
 t_report
 t_isroot || fail "als root starten (Root-Shell)" "run this script from a root shell"

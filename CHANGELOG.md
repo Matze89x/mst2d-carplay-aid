@@ -14,6 +14,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Sprünge:** Ein Paket nennt in `stage.conf` (`UPDATE_FROM`), von welchen Versionen es aktualisiert. Alles andere wird abgelehnt, ohne etwas zu ändern: ältere Versionen (beta.40 und darunter), neuere Versionen, ein anderer Softwarestand, eine fehlende oder unpassende Sicherung, ein unklarer Zustand der Systemdateien. Dann gilt: erst deinstallieren.
 - **Deinstaller für jede Version:** Er nahm die Originale schon bisher aus der Sicherung auf dem Radio und entfernte den ganzen eigenen Ordner. Neu: Im Persistenz-Speicher entfernt er jede Datei, deren Name mit `mst2-eu-` beginnt, auch solche, die erst eine spätere Version anlegt; die Schlussprüfung sucht danach genauso.
 - **Tests:** `test/update.test.cjs` spielt Update, Ablehnungen, abgebrochenes Update und Deinstallation über Kreuz mit `/bin/sh` auf einem Nachbau durch. Gegenproben mit absichtlich kaputten Skripten schlagen an.
+- **Name:** Installer, Deinstaller, Kartenbilder und Tester-Anleitung sagen jetzt „MST2 CarPlay AID“ wie das Projekt. Der Ordner auf dem Radio heißt unverändert `mst2-eu-carplay-maps`, damit Update und Deinstallation weiter passen.
 - Nur am Rechner geprüft. Auf einem Radio ist noch kein Update gelaufen.
 
 **English:** the programs are unchanged, those of beta.41. Only the installer and the uninstaller are changed.
@@ -24,6 +25,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Jumps:** a package names in `stage.conf` (`UPDATE_FROM`) the versions it updates from. Anything else is refused without changing anything: older versions (beta.40 and below), newer versions, another software train, a missing or unfitting backup, an unclear state of the system files. Then: uninstall first.
 - **Uninstaller for any version:** it already took the originals from the backup on the radio and removed the whole own folder. New: in the persistence storage it removes every file whose name starts with `mst2-eu-`, also files that only a later version creates; the final check looks for them the same way.
 - **Tests:** `test/update.test.cjs` plays update, refusals, a cut-off update and uninstalling across versions with `/bin/sh` on a stand-in. Cross-checks with deliberately broken scripts fail as they should.
+- **Name:** installer, uninstaller, card screens and tester instructions now say "MST2 CarPlay AID" like the project. The folder on the radio keeps its name `mst2-eu-carplay-maps`, so update and uninstall still fit.
 - Checked on a computer only. No update has run on a radio yet.
 
 ## beta.41 – 2026-12-30 – Boot-Schutz verträgt kurzes Aufwecken / boot protection tolerates short wake-ups
