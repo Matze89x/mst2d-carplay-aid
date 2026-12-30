@@ -4,6 +4,22 @@
 
 Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
 
+## beta.39 – 2026-12-30 – klarere Bildschirme der SD-Karten, Doku neu / clearer screens of the SD cards, documentation rewritten
+
+**Deutsch:** An den Teilen im Radio (Bibliotheken, Decoder, HMI-Bündel) ist gegenüber beta.38 **nichts geändert**; ihre Prüfsummen sind gleich.
+
+- **SD-Karten des Tester-Pakets:** Während der Installation und Deinstallation zeigt das Radio jetzt eigene Bilder mit englischem Text: „PLEASE WAIT" (blau), „INSTALLATION COMPLETE" bzw. „UNINSTALL COMPLETE" (grün, mit den nächsten Schritten: Karte entfernen, Radio von Hand neu starten) und „STOPPED" (rot). Unser Bild ersetzt das Werksbild erst, wenn es wirklich läuft; sonst bleibt alles wie bisher. Nur am Rechner geprobt, an keinem Radio gelaufen.
+- **Bauwerkzeug:** Der Kommentar am Kopf von `tools/build-stage.cjs` nannte `bildtest` den Standard. Das Ziel setzt `kette` (nötig für die Werks-Pfeile); der Kommentar sagt das jetzt. Kein geändertes Verhalten.
+- **Dokumentation:** README und alle Seiten neu und kurz auf den heutigen Stand, Englisch zuerst; eine Grafik aller Wege in `docs/ARCHITECTURE.md`; ältere Texte in `docs/archive/`.
+- **Aus einem Auto (zu beta.38):** Karte, Werks-Pfeile, Restentfernung und Ankunftszeit laufen an einem 12,3-Zoll-Kombi (Issue 7).
+
+**English:** nothing is changed in the parts inside the radio (libraries, decoder, HMI bundle) compared with beta.38; their checksums are the same.
+
+- **SD cards of the tester package:** during installation and uninstall the radio now shows own pictures with English text: "PLEASE WAIT" (blue), "INSTALLATION COMPLETE" or "UNINSTALL COMPLETE" (green, with the next steps: remove the card, restart the radio by hand) and "STOPPED" (red). Our picture replaces the factory one only once it really runs; otherwise everything stays as before. Rehearsed on a computer only, not run on any radio.
+- **Build tool:** the header comment of `tools/build-stage.cjs` called `bildtest` the default. The target sets `kette` (needed for the factory arrows); the comment says so now. No change in behaviour.
+- **Documentation:** README and all pages rewritten short for today's state, English first; a diagram of all paths in `docs/ARCHITECTURE.md`; older texts in `docs/archive/`.
+- **From a car (on beta.38):** map, factory arrows, remaining distance and arrival time work on a 12.3 inch cluster (issue 7).
+
 ## beta.38 – 2026-12-28 – zwei Fehler aus beta.37 behoben, Bildrate je Bildweg / two faults of beta.37 fixed, frame rate by picture way
 
 **Nur am Rechner geprüft, in keinem Auto gelaufen.** Beide Fehler hat @orzech1994 beim Lesen von beta.37 gefunden (Issue 7); sie betreffen das 10,25-Zoll-Kombi.

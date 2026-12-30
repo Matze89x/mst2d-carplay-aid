@@ -79,6 +79,8 @@ INSTALLATION
 1. Engine running. Take the navigation card out of slot 2. No other card with a delphi.sh in the radio.
 2. Card 1 into slot 1. Restart the radio (hold the power button for about 10 seconds).
 3. The radio shows BLUE (running), then GREEN (done). On RED: take a photo, do nothing else, use card 2.
+   From beta.39 the screens carry English text: PLEASE WAIT, INSTALLATION COMPLETE, UNINSTALL COMPLETE or STOPPED.
+   If your radio shows the plain factory pictures instead, the colours mean the same.
 4. Restart the radio once more, then wait 2 minutes. Card 1 stays in.
 5. Put the navigation card back into slot 2.
 Not more than two short starts (under 2 minutes) in a row: otherwise the boot protection switches all parts off.

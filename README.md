@@ -21,7 +21,9 @@
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-30, beta.38)
+## Where we stand (2026-12-30, beta.39)
+
+beta.39 is beta.38 with clearer screens of the SD card package and new documentation; the parts inside the radio are unchanged.
 
 | Car | Cluster | Version | Result |
 |---|---|---|---|
@@ -249,7 +251,9 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-30, beta.38)
+## Wo wir stehen (2026-12-30, beta.39)
+
+beta.39 ist beta.38 mit klareren Bildschirmen der SD-Karten und neuer Dokumentation; die Teile im Radio sind unverändert.
 
 | Auto | Kombi | Fassung | Ergebnis |
 |---|---|---|---|

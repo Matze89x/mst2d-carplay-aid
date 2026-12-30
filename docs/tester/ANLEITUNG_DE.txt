@@ -77,6 +77,8 @@ INSTALLATION
 1. Motor an. Navigations-Karte aus Slot 2 nehmen. Keine andere Karte mit einer delphi.sh im Radio.
 2. Karte 1 in Slot 1. Radio neu starten (Ein/Aus-Knopf etwa 10 Sekunden halten).
 3. Das Radio zeigt BLAU (läuft), dann GRÜN (fertig). Bei ROT: Foto machen, nichts weiter tun, Karte 2 benutzen.
+   Ab beta.39 tragen die Bilder englischen Text: PLEASE WAIT, INSTALLATION COMPLETE, UNINSTALL COMPLETE oder STOPPED.
+   Zeigt das Radio stattdessen die schlichten Werksbilder, bedeuten die Farben dasselbe.
 4. Radio noch einmal neu starten, dann 2 Minuten warten. Karte 1 bleibt stecken.
 5. Navigations-Karte wieder in Slot 2.
 Nicht mehr als zwei kurze Starts (unter 2 Minuten) hintereinander: sonst schaltet der Boot-Schutz alle Teile aus.

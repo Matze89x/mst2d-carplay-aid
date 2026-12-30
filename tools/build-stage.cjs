@@ -9,12 +9,14 @@
 //   node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir> [<NavIgnore-runHMI.sh>] [--start-path=bildtest|kette]
 //
 // Startpfad / start path (Bau-Variante der drei Startdateien / build variant of the startup files):
-//   bildtest (Standard / default): MediaHandler in procman_core.cfg bleibt wie im Original (kein LD_PRELOAD, keine iPod-/launch-Bibliothek);
+//   bildtest (nur Rueckfall, wenn weder Schalter, Umgebung noch Ziel etwas sagen / fallback only, when neither the switch, the environment nor the target says anything):
+//                    Karte OHNE Werks-Pfeile / map WITHOUT factory arrows. MediaHandler in procman_core.cfg bleibt wie im Original (kein LD_PRELOAD, keine iPod-/launch-Bibliothek);
 //                    iap2.cfg = Original mit genau einer Aenderung ([nowplaying] enable=yes, Original: no), KEIN [ident]-Abschnitt.
 //                    Nur NavigationServer (Video) und CarPlay (AirPlay) bekommen ihre Bibliothek (LD_PRELOAD).
 //                    MediaHandler stays as in the original (no LD_PRELOAD, no iPod/launch library); iap2.cfg = original with exactly one
 //                    change ([nowplaying] enable=yes, original: no), NO [ident] section. Only NavigationServer (video) and CarPlay (AirPlay) get their library.
-//   kette: wie bis beta.25 (launch-Bibliothek auf MediaHandler, [ident] 0x5200/0x5203 in iap2.cfg) / as up to beta.25 (iPod chain).
+//   kette (vom Ziel MST2_EU_VW_P0879D gesetzt, noetig fuer die Werks-Pfeile / set by the target MST2_EU_VW_P0879D, needed for the factory arrows):
+//                    launch-Bibliothek auf MediaHandler, [ident] 0x5200/0x5203 in iap2.cfg / launch library on MediaHandler, [ident] in iap2.cfg (iPod chain).
 // Waehlbar ueber --start-path=..., die Umgebungsvariable MST2_STAGE_STARTPATH oder "stage.startPath" im Ziel (in dieser Reihenfolge).
 // Selectable by --start-path=..., the environment variable MST2_STAGE_STARTPATH or "stage.startPath" in the target (in this order).
 
