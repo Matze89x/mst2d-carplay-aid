@@ -31,7 +31,7 @@ int main(void)
 {
     static const char *const names[] = { "nav", "dec", "idle" };
     static const char *const many[] = { "in", "dec", "put", "out", "gaps", "gap_sum", "gap_max", "gaps200", "work_sum", "lost" };
-    struct dcc_measure m = { 0, { 0 }, { 0 } };
+    struct dcc_measure m = { 0, { 0 }, { 0 }, 0, 0 };
     uint32_t v[10] = { 12u, 99u, 7u, 4294967295u, 4294967295u, 4294967295u, 4294967295u, 4294967295u, 4294967295u, 4294967295u };
     uint32_t now, last[3] = { 0, 0, 0 }, last_any = 0, lines = 0, starts = 0;
     char line[320];

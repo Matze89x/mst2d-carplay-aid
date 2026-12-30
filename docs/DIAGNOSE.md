@@ -1,4 +1,4 @@
-# Reading the logs: `tools/diagnose.cjs` (beta.44)
+# Reading the logs: `tools/diagnose.cjs` (beta.45)
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
@@ -10,13 +10,14 @@ Debug data are collected **only** when an empty file `mst2-eu-debug` lies in the
 2. **Tester card:** the SD card of the tester package carries a logging script that copies everything into run folders `sd_lauf<N>_<id>` inside `mst2d-carplay-aid` at every start, also when the protection has tripped. The card installs only once: at every later start it changes nothing on the radio and only writes logs, so it can stay in for the whole test. This script is not part of this repository; a card built from the repository alone has no logger.
 3. **By hand** from a shell on the radio (read and copy only): `cp /persistence/mst2-eu-* /dev/shmem/mst2-eu-* <folder on the card>/`
 
-**What is in a log folder, and what is not.** The debug files of this project hold only numbers and fixed words: no picture data, no positions, no street or destination names, no VIN. Three things in a folder are not debug files and can hold more:
+**What is in a log folder, and what is not (from beta.45).** A log folder is made so that it can be passed on. It holds numbers and fixed words: no picture data, no position of the car, no street or destination names, no name of the phone, no VIN.
 
-- `mst2-eu-rgi.state` is the working file of the arrows. While a route is active it holds the name of the current street and of the next one, as they were at the moment of the copy. End the route before you save logs, or delete this file from the folder.
-- The system log and the process list are the radio's own. We do not control what the radio writes there.
-- The tester card also saves crash files of the radio (`*.core`). They are images of a program's memory. Never post one publicly.
-
-So look into a folder before you post it in an issue.
+- The working file of the arrows (`mst2-eu-rgi.state`) holds street names inside the radio while a route runs. In every copy the three lines `street=`, `after=` and `say=` are left out. A copy made by hand (way 3) is not filtered: delete this file from the folder before you pass it on.
+- The system log of the radio is copied without its position lines (the GPS sentences the radio sends to the phone) and without any line that carries a 17-character token shaped like a VIN.
+- The tester card does not copy the radio's own connection log (`iap2.log`: position, name of the phone) and no memory images of crashed programs (`*.core`); it only notes that they exist.
+- Still in the folder, on purpose: the software train of the radio, the version of this package, which cluster size was recognised, the clock of the radio, the list of running programs.
+- Only for the owner of the car: with the file `mst2-eu-debug-full` in the top folder of the tester card the connection log, the unfiltered system log and the memory images are copied as well. Such a folder is private. Never post it.
+- **Older folders:** a log folder made with a card up to beta.44 can hold street names, positions, the name of the phone and memory images. Please delete old folders and archives, do not pass them on, and remove the attachment if you added one to an issue.
 
 ## The tool
 
@@ -74,7 +75,7 @@ The tool turns them into a section "Measurement over time" with averages, the we
 
 <a id="deutsch"></a>
 
-# Protokolle lesen: `tools/diagnose.cjs` (beta.44)
+# Protokolle lesen: `tools/diagnose.cjs` (beta.45)
 
 ## Protokolle bekommen
 
@@ -84,13 +85,14 @@ Debug-Daten werden **nur** gesammelt, wenn eine leere Datei `mst2-eu-debug` im o
 2. **Tester-Karte:** Die SD-Karte des Tester-Pakets trägt ein Protokoll-Skript, das bei jedem Start alles in Lauf-Ordner `sd_lauf<N>_<Kennung>` im Ordner `mst2d-carplay-aid` kopiert, auch wenn der Schutz ausgelöst hat. Die Karte installiert nur einmal: Bei jedem weiteren Start ändert sie nichts am Radio und schreibt nur Protokolle, sie kann also für den ganzen Test stecken bleiben. Dieses Skript gehört nicht zu diesem Repository; eine Karte, die nur aus dem Repository gebaut ist, hat keinen Logger.
 3. **Von Hand** in einer Shell auf dem Radio (nur lesen und kopieren): `cp /persistence/mst2-eu-* /dev/shmem/mst2-eu-* <Ordner auf der Karte>/`
 
-**Was in einem Protokoll-Ordner steht und was nicht.** Die Debug-Dateien dieses Projekts enthalten nur Zahlen und feste Wörter: keine Bilddaten, keine Positionen, keine Straßen- oder Zielnamen, keine FIN. Drei Dinge in einem Ordner sind keine Debug-Dateien und können mehr enthalten:
+**Was in einem Protokoll-Ordner steht und was nicht (ab beta.45).** Ein Protokoll-Ordner ist so gemacht, dass man ihn weitergeben kann. Er enthält Zahlen und feste Wörter: keine Bilddaten, keine Position des Autos, keine Straßen- oder Zielnamen, keinen Namen des Telefons, keine FIN.
 
-- `mst2-eu-rgi.state` ist die Arbeitsdatei der Pfeile. Solange eine Route läuft, stehen darin der Name der aktuellen und der nächsten Straße, so wie sie im Moment der Kopie waren. Route beenden, bevor Protokolle gespeichert werden, oder diese Datei aus dem Ordner löschen.
-- Systemprotokoll und Prozessliste stammen vom Radio selbst. Was das Radio dort hineinschreibt, bestimmen nicht wir.
-- Die Tester-Karte sichert außerdem Absturzdateien des Radios (`*.core`). Das sind Abbilder des Speichers eines Programms. Nie öffentlich posten.
-
-Also einen Ordner ansehen, bevor er in ein Issue gestellt wird.
+- Die Arbeitsdatei der Pfeile (`mst2-eu-rgi.state`) enthält im Radio bei laufender Route Straßennamen. In jeder Kopie fehlen die drei Zeilen `street=`, `after=` und `say=`. Eine Kopie von Hand (Weg 3) ist nicht gefiltert: diese Datei vor dem Weitergeben aus dem Ordner löschen.
+- Das Systemprotokoll des Radios wird ohne seine Positionszeilen kopiert (die GPS-Sätze, die das Radio dem Telefon schickt) und ohne jede Zeile mit einer 17 Zeichen langen Folge in der Form einer FIN.
+- Die Tester-Karte kopiert das eigene Verbindungsprotokoll des Radios nicht (`iap2.log`: Position, Name des Telefons) und keine Speicherabbilder abgestürzter Programme (`*.core`); sie vermerkt nur, dass es sie gibt.
+- Weiterhin im Ordner, mit Absicht: der Softwarestand des Radios, die Version dieses Pakets, welche Kombi-Größe erkannt wurde, die Uhr des Radios, die Liste der laufenden Programme.
+- Nur für den Besitzer des Autos: Liegt im obersten Ordner der Tester-Karte die Datei `mst2-eu-debug-full`, werden auch das Verbindungsprotokoll, das ungefilterte Systemprotokoll und die Speicherabbilder kopiert. So ein Ordner ist privat. Niemals veröffentlichen.
+- **Ältere Ordner:** Ein Protokoll-Ordner von einer Karte bis beta.44 kann Straßennamen, Positionen, den Namen des Telefons und Speicherabbilder enthalten. Alte Ordner und Archive bitte löschen, nicht weitergeben, und den Anhang entfernen, falls einer an einem Issue hängt.
 
 ## Das Werkzeug
 

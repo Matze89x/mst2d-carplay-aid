@@ -1,24 +1,74 @@
 # Changelog
 
-**English and German in one entry / Englisch und Deutsch in einem Eintrag.** Newest version first. Versions beta.1 to beta.31: [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md).
+**English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7, logs still to come). / Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7, Protokolle folgen noch).
+Newest version first. Every version from beta.1 to beta.45 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-## beta.44 – 2026-12-30 – Messung im Verlauf (nur mit Debug-Datei), Menü-Protokolle lesbar / measurement over time (debug file only), menu logs readable
+Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.39 to beta.45 were checked on a computer only and have not run on a radio yet.
 
-**Deutsch:**
+## All versions at a glance
 
-- **Neu, nur mit der Debug-Datei `mst2-eu-debug`:** Der Bildteil schreibt alle zwei Minuten je eine Zeile zu Prozessorlast, Bildern und Verzögerung in `mst2-eu-measure.log` (Speicher des Radios). Die drei Messungen liegen 40 Sekunden auseinander, damit keine die andere verfälscht.
-  - `cpu`: Prozessorzeit des NavigationServers, des Decoder-Programms und Leerlauf beider Kerne.
-  - `pictures`: Einheiten vom iPhone, decodierte Bilder, neue Bilder am Encoder, Bilder des Encoders, längste Lücke, Arbeitszeit des Decoders.
-  - `delay`: Zeit vom iPhone-Bild im Bildteil bis in den Puffer des Werks-Encoders (nur unser Anteil; Encoder, Leitung und Kombi sieht das Radio nicht).
-- **Ohne Debug-Datei** wird davon nichts gelesen und nichts geschrieben (eigener Test). Im Bildweg selbst ist nur eine Subtraktion je Bild dazugekommen.
-- **`tools/diagnose.cjs`:** neuer Abschnitt „Messung im Verlauf“ mit Mittelwerten, schwächsten zwei Minuten und Tabelle. **Fehler behoben:** Ordner, die aus dem Menü gespeichert wurden (`logs-from-menu/run-N`), fand das Werkzeug bisher gar nicht, weil die Dateien dort die Namen des Radios tragen; jetzt werden sie gelesen.
-- Nicht gemessen: die Last des Grafikprozessors (keine verlässliche Stelle bekannt) und unser Teil im CarPlay-Programm.
-- Der gemeinsame Speicherblock zwischen Bildteil und Decoder-Programm hat Version 4 (ein Feld am Ende dazu); beide Dateien kommen aus demselben Paket.
-- Update von beta.41, beta.42 und beta.43 mit Karte 1. Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
+| Version | Date | What changed | Details |
+|---|---|---|---|
+| **beta.45** | 2026-12-30 | Privacy of the log folders, measurement asks the debug switch less often | below |
+| **beta.44** | 2026-12-30 | Measurement over time (debug file only), menu logs readable | below |
+| **beta.43** | 2026-12-30 | Boot protection counts short starts only after a crash | below |
+| **beta.42** | 2026-12-30 | Update without uninstalling (from beta.41), uninstaller for any version | below |
+| **beta.41** | 2026-12-30 | Boot protection tolerates short wake-ups | below |
+| **beta.40** | 2026-12-30 | Second software train P0883D | below |
+| **beta.39** | 2026-12-30 | Clearer screens of the SD cards, documentation rewritten | below |
+| **beta.38** | 2026-12-28 | Two faults of beta.37 fixed, frame rate by picture way | below |
+| **beta.37** | 2026-12-28 | Follow-up for both clusters after the hints in issue 7 | below |
+| **beta.36** | 2026-12-28 | Both clusters in one package (AID 1 and AID 2) | below |
+| **beta.35** | 2026-12-28 | One version: the state that drove in cars, arrow start path as default | below |
+| **beta.34** | 2026-12-26 | Decoder as its own program, test stages with a result list | below |
+| **beta.33** | 2026-12-26 | Four switches for testing the decoder | below |
+| **beta.32** | 2026-12-26 | Decoder corrections | below |
+| beta.31 | 2026-12-25 | Menu in the radio and cover art in the cluster (experiment) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.30 | 2026-12-25 | Title and artist in the cluster | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.29 | 2026-12-25 | Factory arrows on, picture size 800×480 | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.28 | 2026-12-16 | Phone picture through the factory encoder; first map picture in a car | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.27 | 2026-12-14 | Test picture in the factory format | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.26 | 2026-12-12 | Display values, carrier limits and start path after the reference behaviour | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.25 | 2026-12-11 | Evaluation of the runs beta.19 to beta.24 in the project owner's vehicle | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.19–24 | 2026-12-08 – 12-11 | Test runs in the vehicle; described in the entry of beta.25 | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.18 | 2026-12-08 | Third radio test evaluated: factory CarPlay first, hooks in levels | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.17 | 2026-12-08 | Second radio test evaluated: hooks through the GOT slot | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.16 | 2026-12-07 | First radio test evaluated, CarPlay hook and factory-like stream | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.15 | 2026-12-03 | Clear diagnosis and a factory-like video stream | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.14 | 2026-12-03 | Protection against boot loops and foreign processes | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.13 | 2026-12-02 | Capture of the factory stream (read-only) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.12 | 2026-12-02 | Installation that keeps the checksums of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.11 | 2026-11-12 | Stability: no threads at load time, kill switch, crash marks | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.10 | 2026-11-12 | Video path: two faults fixed that only a real stream showed | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.9 | 2026-11-12 | Description of the second display switchable ("schema B") | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.8 | 2026-11-12 | Start message `0x5200` the iPhone waits for before it sends route data | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.7 | 2026-11-06 | Route-guidance component no longer offered after a rejection | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.6 | 2026-11-05 | Uninstall with verified source, roll-back and final check (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.5 | 2026-11-03 | Crash of the NavigationServer at start fixed | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+| beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 
-**English:**
+## beta.45 – 2026-12-30 – Privacy of the log folders, measurement asks the debug switch less often
+
+Checked on a computer only, not yet run on a radio. This version is about the privacy of everybody who tests.
+
+- **Privacy: a log folder no longer carries personal data.** We went through every file that can reach a card. What we found and changed:
+  - **Street names.** The working file of the arrows (`mst2-eu-rgi.state`) holds the name of the current road, of the next road and the whole instruction while a route runs. Both ways of saving logs (the menu entry "Save logs to card" and the tester card) copied it as it was. Now these three lines (`street=`, `after=`, `say=`) are left out of every copy. The file inside the radio stays as it is, the arrows need it.
+  - **Position of the car and name of the phone.** The tester card also copied the radio's own connection log (`iap2.log`). It holds the position of the car (the GPS sentences the radio sends to the phone) and the name of the phone. It is no longer copied.
+  - **System log.** The system log of the radio can hold single position lines of the same kind (two in about 31,000 lines we read). Such lines are left out, and so is every line with a 17-character token shaped like a vehicle identification number. The menu entry writes the system log to the memory of the radio first; only the filtered copy reaches the card.
+  - **Memory images.** Files of crashed programs (`*.core`) can hold anything the program had in memory. The tester card no longer copies them, it only notes that they exist.
+- **Vehicle identification number (VIN):** none was found in any of the 2,464 log files we have from cars, and no part of this package reads it. The filter is a precaution.
+- **Still written, on purpose:** the software train of the radio (for example `MST2_EU_VW_P0879D`), the version of this package, which of the two cluster sizes was recognised, the clock of the radio, counters and fixed words. These are needed to read a log and are the same for every car of that kind.
+- **For the owner of the car only:** with a second file `mst2-eu-debug-full` in the top folder of the tester card, the radio's own log, the unfiltered system log and the memory images are copied as before. Such a folder is private. Never post it.
+- **Please delete older log folders and archives.** A log folder made with a tester card up to beta.44 can hold the things listed above. Do not pass old folders on; if you attached one to an issue, please remove the attachment. Please delete older packages as well, so that nobody installs them by mistake.
+- **Bug fixed in the measurement of beta.44:** the video part asked the rule of the debug switch on every turn of its worker. Every question counts in that rule while the marker file is not found yet, and a part without a clock ends the search after a fixed number of questions. So the search for `mst2-eu-debug` could end long before its three minutes were over when the card was ready late. Now the rule is asked every two seconds while the answer is open. The times of the measurement are as in beta.44; daily use without the debug file is unchanged.
+- **Tests:** own tests for every point above, each proven by taking the filter out once (the test must then fail): street lines, position lines, 17-character tokens, overlong lines, a left-over raw system log, memory images, the radio's own log, and the late marker file in the measurement.
+- Changed programs: the video part (`libmst2_eu_video_gate.so`) and the interface bundle (`mst2-eu-rgi-hmi.jar`). All other files of the package are those of beta.44.
+- Update from beta.41, beta.42, beta.43 and beta.44 with card 1.
+
+## beta.44 – 2026-12-30 – Measurement over time (debug file only), menu logs readable
 
 - **New, only with the debug file `mst2-eu-debug`:** every two minutes the video part writes one line each about processor load, pictures and delay into `mst2-eu-measure.log` (memory of the radio). The three measurements are taken 40 seconds apart, so that none falsifies another.
   - `cpu`: processor time of the NavigationServer, of the decoder program, and the idle time of both cores.
@@ -30,17 +80,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - The shared memory block between the video part and the decoder program has version 4 (one field added at the end); both files come from the same package.
 - Update from beta.41, beta.42 and beta.43 with card 1. Checked on a computer only, not yet run on a radio.
 
-## beta.43 – 2026-12-30 – Boot-Schutz zählt kurze Starts nur noch bei einem Absturz / boot protection counts short starts only after a crash
-
-**Deutsch:**
-
-- **Warum:** Der Boot-Schutz zählte jeden Start, der keine 2 Minuten lief. Ein Auto, das das Radio im Stand immer wieder kurz aufweckt (Laden, Aufschließen), konnte so alle Teile abschalten, obwohl nichts abgestürzt war (Bericht aus Issue 7; beta.41 hatte die Grenze nur von 3 auf 12 angehoben).
-- **Neu:** Das Radio legt bei einem Absturz selbst eine Datei ab (`/persistence/coredumps/<Programm>.core`). Hat der Start davor keine solche Datei für eines unserer vier Wirtsprogramme hinterlassen, wird er aus der Zählung zurückgenommen – höchstens neunmal in Folge ohne bestätigten Start. Danach zählt wieder jeder Start (Fehler ohne Absturzdatei werden so spätestens mit Start 22 gestoppt).
-- **Unverändert:** Eine Absturzschleife stoppt mit dem dreizehnten Start. Der Probelauf nach der Installation (zwei Starts, der dritte schaltet ab). Das Journalformat. Lassen sich die Dateizeiten nicht lesen, gilt die alte Regel.
-- Die Namen der Absturzdateien sind für NavigationServer und MediaHandler auf einem Radio gesehen; für CarPlay und mm-ipod sind sie angenommen.
-- Update von beta.41 und beta.42 mit Karte 1. Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
-
-**English:**
+## beta.43 – 2026-12-30 – Boot protection counts short starts only after a crash
 
 - **Why:** the boot protection counted every start that did not run for 2 minutes. A car that wakes the radio again and again for a moment while parked (charging, unlocking) could switch all parts off although nothing had crashed (report in issue 7; beta.41 only raised the limit from 3 to 12).
 - **New:** when a program crashes, the radio itself leaves a file (`/persistence/coredumps/<program>.core`). If the start before left no such file for one of our four host programs, it is taken back from the count – at most nine times in a row without a confirmed start. After that every start counts again (faults without a crash file are stopped with start 22 at the latest).
@@ -48,20 +88,9 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - The names of the crash files have been seen on a radio for NavigationServer and MediaHandler; for CarPlay and mm-ipod they are assumed.
 - Update from beta.41 and beta.42 with card 1. Checked on a computer only, not yet run on a radio.
 
-## beta.42 – 2026-12-30 – Update ohne Deinstallation (ab beta.41), Deinstaller für jede Version / update without uninstalling (from beta.41), uninstaller for any version
+## beta.42 – 2026-12-30 – Update without uninstalling (from beta.41), uninstaller for any version
 
-**Deutsch:** Die Programme sind unverändert die von beta.41. Geändert sind nur Installer und Deinstaller.
-
-- **Update an Ort und Stelle:** Ist beta.41 oder neuer installiert, aktualisiert `install.sh` des neueren Pakets, statt abzubrechen. Ablauf: Version und Softwarestand prüfen; die Sicherung der Originale auf dem Radio prüfen (sie wird nicht angefasst); neue Dateien neben die alten legen und prüfen; alle Teile über den Aus-Schalter abschalten; tauschen; Journale frisch (der nächste Start ist wieder ein Probelauf); Aus-Schalter weg. Die Einstellungen bleiben.
-- **Die Sicherung der Originale wird nie überschrieben:** Das Update liest sie nur, legt vor dem Tausch eine zweite Kopie auf die Karte und vergleicht sie nach dem Tausch mit ihrem Zustand von vorher, bevor die Teile wieder eingeschaltet werden.
-- **Stromausfall beim Update:** Die Teile bleiben aus, das Radio läuft wie ab Werk. Derselbe Lauf noch einmal führt das Update zu Ende.
-- **Sprünge:** Ein Paket nennt in `stage.conf` (`UPDATE_FROM`), von welchen Versionen es aktualisiert. Alles andere wird abgelehnt, ohne etwas zu ändern: ältere Versionen (beta.40 und darunter), neuere Versionen, ein anderer Softwarestand, eine fehlende oder unpassende Sicherung, ein unklarer Zustand der Systemdateien. Dann gilt: erst deinstallieren.
-- **Deinstaller für jede Version:** Er nahm die Originale schon bisher aus der Sicherung auf dem Radio und entfernte den ganzen eigenen Ordner. Neu: Im Persistenz-Speicher entfernt er jede Datei, deren Name mit `mst2-eu-` beginnt, auch solche, die erst eine spätere Version anlegt; die Schlussprüfung sucht danach genauso.
-- **Tests:** `test/update.test.cjs` spielt Update, Ablehnungen, abgebrochenes Update und Deinstallation über Kreuz mit `/bin/sh` auf einem Nachbau durch. Gegenproben mit absichtlich kaputten Skripten schlagen an.
-- **Name:** Installer, Deinstaller, Kartenbilder und Tester-Anleitung sagen jetzt „MST2 CarPlay AID“ wie das Projekt. Der Ordner auf dem Radio heißt unverändert `mst2-eu-carplay-maps`, damit Update und Deinstallation weiter passen.
-- Nur am Rechner geprüft. Auf einem Radio ist noch kein Update gelaufen.
-
-**English:** the programs are unchanged, those of beta.41. Only the installer and the uninstaller are changed.
+the programs are unchanged, those of beta.41. Only the installer and the uninstaller are changed.
 
 - **Update in place:** when beta.41 or later is installed, `install.sh` of the newer package updates instead of stopping. Sequence: check version and software train; check the backup of the originals on the radio (it is not touched); put the new files next to the old ones and verify; switch all parts off with the off switch; swap; fresh journals (the next start is a trial run again); off switch away. The settings stay.
 - **The backup of the originals is never overwritten:** the update only reads it, puts a second copy on the card before the swap, and compares it after the swap with its state from before, before the parts are switched on again.
@@ -72,18 +101,9 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Name:** installer, uninstaller, card screens and tester instructions now say "MST2 CarPlay AID" like the project. The folder on the radio keeps its name `mst2-eu-carplay-maps`, so update and uninstall still fit.
 - Checked on a computer only. No update has run on a radio yet.
 
-## beta.41 – 2026-12-30 – Boot-Schutz verträgt kurzes Aufwecken / boot protection tolerates short wake-ups
+## beta.41 – 2026-12-30 – Boot protection tolerates short wake-ups
 
-**Deutsch:** Anlass ist ein Bericht aus einem Auto ([Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): Nach drei Stunden Standzeit waren Menü und Kombi-Karte weg und kamen nicht wieder. Das Start-Journal von danach liegt noch nicht vor; die Ursache ist also vermutet, nicht bewiesen.
-
-- **Boot-Schutz:** Nach einer einmal bestätigten Installation sind jetzt zwölf unbestätigte Starts in Folge erlaubt (vorher drei), der dreizehnte schaltet ab. Grund: Ein Auto, das das Radio im Stand kurz aufweckt (Laden, Timer, App), startet es immer wieder für weniger Zeit, als unser Teil in der Oberfläche zum Hochfahren braucht. Solche Starts konnten weder bestätigt noch als „normal ausgeschaltet" erkannt werden, und der vierte schaltete alles ab, ohne dass etwas abgestürzt war. Der Probelauf direkt nach der Installation ist unverändert streng (zwei Starts, der dritte schaltet ab). Fehler einer Telefonverbindung fängt weiterhin die Stufenleiter der CarPlay-Haken.
-- **Debug-Beschreibung berichtigt:** Die Datei `mst2-eu-debug` lässt die Teile nur sammeln. Auf die Karte kommen die Daten über den Menüeintrag, über die Karte des Tester-Pakets oder von Hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). Eine Karte, die nur aus diesem Repository gebaut ist, hat keinen Logger; das stand bisher nirgends.
-- **Menü:** Die Meldung nach „Protokolle auf Karte" nannte einen falschen Ordnernamen; richtig ist `logs-from-menu`.
-- **Aufgeräumt:** Die Kommentare zum Verbindungszähler im Bild-Teil beschrieben noch die alte Testfolge beim Ab- und Anstecken. Die Folge ist seit beta.36 aus; der Zähler bleibt, weil jede neue Verbindung damit frisch beginnt.
-- **Neuer Dauertest am Rechner:** Der Bild-Teil wird 24-mal hintereinander ab- und angesteckt (Pausen von 0,3 bis 8 Sekunden, auch 0,3 Sekunden nach dem Anstecken wieder gezogen, auch mit „Stopp" vom Telefon). Nach jedem Durchgang muss das Bild wieder laufen und der Teil im Ausgangszustand sein. Bestanden; ein Fehler im Code wurde dabei nicht gefunden.
-- Nichts davon ist in einem Auto gelaufen.
-
-**English:** the reason is a report from a car ([issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): after three hours parked the menu and the cluster map were gone and did not come back. The boot journal from after that is not available yet, so the cause is assumed, not proven.
+the reason is a report from a car ([issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): after three hours parked the menu and the cluster map were gone and did not come back. The boot journal from after that is not available yet, so the cause is assumed, not proven.
 
 - **Boot protection:** after an install that was confirmed once, twelve unconfirmed starts in a row are allowed now (before: three), the thirteenth switches off. Reason: a car that wakes the radio for a moment while it is parked (charging, timer, app) starts it again and again for less time than our part in the interface needs to come up. Such starts could neither be confirmed nor recognised as "switched off normally", and the fourth switched everything off although nothing had crashed. The trial run right after an install is as strict as before (two starts, the third switches off). Faults of a phone connection are still caught by the ladder of the CarPlay hooks.
 - **Debug description corrected:** the file `mst2-eu-debug` only makes the parts collect. The data get onto the card through the menu entry, through the card of the tester package, or by hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). A card built from this repository alone has no logger; that was written nowhere before.
@@ -92,19 +112,9 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **New endurance test on the computer:** the picture part is unplugged and plugged in again 24 times in a row (pauses from 0.3 to 8 seconds, also pulled 0.3 seconds after plugging in, also with "stop" from the phone). After every cycle the picture has to run again and the part has to be in its starting state. Passed; it found no fault in the code.
 - None of this has run in a car.
 
-## beta.40 – 2026-12-30 – zweiter Softwarestand P0883D / second software train P0883D
+## beta.40 – 2026-12-30 – Second software train P0883D
 
-**Deutsch:** Die Bibliotheken und der Decoder sind Byte für Byte dieselben wie in beta.38 und beta.39. Im HMI-Bündel ist eine Stelle im Menü geändert (siehe unten). Für `P0879D` ändert sich am Verhalten nichts.
-
-- **Neu: `MST2_EU_VW_P0883D` (MU 0883) wird unterstützt.** Eigene Zieldatei `targets/MST2_EU_VW_P0883D.json`, erzeugt mit `tools/make-target.cjs`. Der Vergleich der Original-Pakete ergab: gebaut am 22. Oktober 2021; die Teile für CarPlay, iPhone und Zielführung sind Byte für Byte gleich; die Programme, an denen wir andocken, unterscheiden sich nur im Baudatum; alle 18 Prüfungen der Andockstellen bestehen mit denselben Adressen; alle 19.400 Klassen der Bedienoberfläche haben dieselben Namen und Signaturen; `procman_core.cfg`, `iap2.cfg` und `bundles.properties` sind gleich. Anders ist nur `runHMI.sh` (die Versionsnummer in zwei Zeilen), darum trägt das Paket für 0883 eine eigene vorbereitete Fassung dieser einen Datei.
-- **Menü auf 0883:** Das Menü hängte sich bisher nur an den Oberflächen-Stand von 0879 (`H29.319.115`). Jetzt auch an den von 0883 (`H29.319.120-202003251528`), so wie im Original-Menü von tetesh; dort nimmt die Kachel ihr Aussehen vom vorhandenen Werkseintrag. Die erlaubten Stände stehen in der neuen kleinen Klasse `SkinBuilds`, mit Test (`hmi/test-menuview.sh`, 14 Prüfungen). Gegenprobe: Das Bündel gegen die Klassenliste von 0879 und gegen die von 0883 gebaut ergibt dieselben Dateien.
-- **Stand wird im Klartext geprüft:** Die vier Systemdateien von 0879 und 0883 sind gleich groß. Ein Radio hat beim Start kein `sha256sum`, der Installer verglich dort bisher nur Größen und hätte das Paket des anderen Stands angenommen. Jetzt steht in `stage.conf` die Zeile `EXPECT_HMI_VERSION`, und `install.sh` liest die Zeile `VERSION=…` aus der `runHMI.sh` des Radios (nur Shell, ohne Hilfsprogramm). Passt sie nicht: Abbruch, nichts wird geändert. Mit Tests, auch mit absichtlich kaputter Prüfung gegengeprobt.
-- **Ein Paket für beide Stände:** Die SD-Karten tragen beide Fassungen und wählen selbst nach der Versionszeile in `runHMI.sh` des Radios. Danach prüft das gewählte Paket wie bisher jede Datei gegen seine Prüfsummen; passt etwas nicht, wird nichts geändert.
-- **Nicht dabei für 0883:** die Community-Variante von `runHMI.sh` (NavIgnore). Für 0883 kennen wir keine; ein solches Radio wird abgelehnt.
-- **Nur am Rechner geprüft.** Auf einem Radio mit 0883 ist das Paket nicht gelaufen.
-- **README:** Baudaten von drei Ständen (0891: 2018-07, 0879: 2019-12, 0883: 2021-10), was in 0883 wirklich neu ist, und der Rat, den Stand nicht zu wechseln.
-
-**English:** the libraries and the decoder are byte for byte those of beta.38 and beta.39. In the HMI bundle one place in the menu is changed (see below). The behaviour on `P0879D` does not change.
+the libraries and the decoder are byte for byte those of beta.38 and beta.39. In the HMI bundle one place in the menu is changed (see below). The behaviour on `P0879D` does not change.
 
 - **New: `MST2_EU_VW_P0883D` (MU 0883) is supported.** Own target file `targets/MST2_EU_VW_P0883D.json`, generated with `tools/make-target.cjs`. Comparing the original packages showed: built on 22 October 2021; the CarPlay, iPhone and route guidance parts are identical byte for byte; the programs we hook differ only in the build date; all 18 checks of the hook points pass with the same addresses; all 19,400 classes of the interface have the same names and signatures; `procman_core.cfg`, `iap2.cfg` and `bundles.properties` are the same. Only `runHMI.sh` differs (the version number in two lines), so the package for 0883 carries its own prepared version of this one file.
 - **Menu on 0883:** the menu attached only to the interface build of 0879 (`H29.319.115`). Now also to the one of 0883 (`H29.319.120-202003251528`), as in the original menu by tetesh; there the tile takes its look from the existing factory entry. The accepted builds live in the new small class `SkinBuilds`, with a test (`hmi/test-menuview.sh`, 14 checks). Cross-check: the bundle built against the class list of 0879 and against the one of 0883 gives the same files.
@@ -114,33 +124,16 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Checked on a computer only.** The package has not run on a radio with 0883.
 - **README:** build dates of three trains (0891: 2018-07, 0879: 2019-12, 0883: 2021-10), what is really new in 0883, and the advice not to change the version.
 
-## beta.39 – 2026-12-30 – klarere Bildschirme der SD-Karten, Doku neu / clearer screens of the SD cards, documentation rewritten
+## beta.39 – 2026-12-30 – Clearer screens of the SD cards, documentation rewritten
 
-**Deutsch:** An den Teilen im Radio (Bibliotheken, Decoder, HMI-Bündel) ist gegenüber beta.38 **nichts geändert**; ihre Prüfsummen sind gleich.
-
-- **SD-Karten des Tester-Pakets:** Während der Installation und Deinstallation zeigt das Radio jetzt eigene Bilder mit englischem Text: „PLEASE WAIT" (blau), „INSTALLATION COMPLETE" bzw. „UNINSTALL COMPLETE" (grün, mit den nächsten Schritten: Karte entfernen, Radio von Hand neu starten) und „STOPPED" (rot). Unser Bild ersetzt das Werksbild erst, wenn es wirklich läuft; sonst bleibt alles wie bisher. Nur am Rechner geprobt, an keinem Radio gelaufen.
-- **Bauwerkzeug:** Der Kommentar am Kopf von `tools/build-stage.cjs` nannte `bildtest` den Standard. Das Ziel setzt `kette` (nötig für die Werks-Pfeile); der Kommentar sagt das jetzt. Kein geändertes Verhalten.
-- **Dokumentation:** README und alle Seiten neu und kurz auf den heutigen Stand, Englisch zuerst; eine Grafik aller Wege in `docs/ARCHITECTURE.md`; ältere Texte in `docs/archive/`.
-- **Aus einem Auto (zu beta.38):** Karte, Werks-Pfeile, Restentfernung und Ankunftszeit laufen an einem 12,3-Zoll-Kombi (Issue 7).
-
-**English:** nothing is changed in the parts inside the radio (libraries, decoder, HMI bundle) compared with beta.38; their checksums are the same.
+nothing is changed in the parts inside the radio (libraries, decoder, HMI bundle) compared with beta.38; their checksums are the same.
 
 - **SD cards of the tester package:** during installation and uninstall the radio now shows own pictures with English text: "PLEASE WAIT" (blue), "INSTALLATION COMPLETE" or "UNINSTALL COMPLETE" (green, with the next steps: remove the card, restart the radio by hand) and "STOPPED" (red). Our picture replaces the factory one only once it really runs; otherwise everything stays as before. Rehearsed on a computer only, not run on any radio.
 - **Build tool:** the header comment of `tools/build-stage.cjs` called `bildtest` the default. The target sets `kette` (needed for the factory arrows); the comment says so now. No change in behaviour.
 - **Documentation:** README and all pages rewritten short for today's state, English first; a diagram of all paths in `docs/ARCHITECTURE.md`; older texts in `docs/archive/`.
 - **From a car (on beta.38):** map, factory arrows, remaining distance and arrival time work on a 12.3 inch cluster (issue 7).
 
-## beta.38 – 2026-12-28 – zwei Fehler aus beta.37 behoben, Bildrate je Bildweg / two faults of beta.37 fixed, frame rate by picture way
-
-**Nur am Rechner geprüft, in keinem Auto gelaufen.** Beide Fehler hat @orzech1994 beim Lesen von beta.37 gefunden (Issue 7); sie betreffen das 10,25-Zoll-Kombi.
-
-- **Menü speicherte eine Bildrate, die niemand gewählt hat:** Speichern im Menü, bevor das Kombi erkannt war, schrieb `settings.fps=20` dauerhaft fest, auch wenn nur die Sprache geändert wurde. Auf dem 10,25-Zoll-Kombi blieb es danach bei 20. Jetzt wird die Bildrate nur gespeichert, wenn der Eigner selbst eine gewählt hat; sonst folgt sie Kombi und Bildweg.
-- **Menü schrieb die Bildgröße in die Einstelldatei:** Eine Ansicht, die vor der Erkennung gewählt wurde, trug die Größe 800×480 bis zum nächsten Start. Jetzt schreibt das Menü nur noch die Ansicht (neuer Schlüssel `view`, 0 bis 3) und nie eine Größe; die Zahlen setzt der CarPlay-Teil aus dem erkannten Kombi ein.
-- **Der direkte Weg prüfte die Bildgröße nicht:** Ein Strom mit der Größe des anderen Kombis wäre unverändert ans Kombi gegangen. Jetzt merkt sich der Videoteil die Größe aus dem Schlüsselbild und nimmt für diese Verbindung den Decoder, wenn sie nicht genau zum Fenster passt (Zähler `direct_size_refused`). Solange das Kombi nicht erkannt ist, wird nichts geändert.
-- **Bildrate 10,25-Zoll-Kombi je Bildweg:** 12 Bilder/s über den Werks-Encoder (mehr reicht er nicht weiter), 15 mit „Bild direkt". beta.37 hatte 15 für beide; die stabilen 15er-Fahrten im Polo waren aber alle auf dem direkten Weg. Schaltet man dort „Bild direkt" um und hat keine eigene Bildrate gewählt, verbindet das Radio CarPlay neu, damit das Telefon die neue Rate erfährt. Das 12,3-Zoll-Kombi bleibt bei 20.
-- **Doku:** `docs/SCHALTER.md` beschreibt die Werte ohne Datei je Kombi und Bildweg, den Schlüssel `view` und erstmals die zwei Bildwege mit ihren Zählern. Die Vergleichstabelle in der README ist nach den Hinweisen von @orzech1994 berichtigt (nur neue Bilder gezählt).
-- **Tests:** eigene Tests für alle vier Punkte (Menü, Einstelldatei, Größenprüfung, Ablauf im Nachbau des Videoteils); jeder wurde gegengeprüft, indem der Fehler absichtlich wieder eingebaut wurde.
-- **Nicht geändert:** Eine `settings.fps=20`, die beta.36/beta.37 oder ein älteres Menü schon gespeichert hat, bleibt stehen (sie ist von einer eigenen Wahl nicht zu unterscheiden). Abhilfe: im Menü einmal eine andere Bildrate speichern.
+## beta.38 – 2026-12-28 – Two faults of beta.37 fixed, frame rate by picture way
 
 **Checked on a computer only, not run in any car.** Both faults were found by @orzech1994 reading beta.37 (issue 7); they concern the 10.25 inch cluster.
 
@@ -152,15 +145,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Tests:** own tests for all four points (menu, settings file, size check, a run in the stand-in of the video part); each one was cross-checked by putting the fault back in on purpose.
 - **Not changed:** a `settings.fps=20` that beta.36/beta.37 or an older menu has already stored stays (it cannot be told from an own choice). Remedy: save another rate in the menu once.
 
-## beta.37 – 2026-12-28 – Nacharbeit zu beiden Kombis nach den Hinweisen aus Issue 7 / follow-up for both clusters after the hints in issue 7
-
-**Nur am Rechner geprüft, in keinem Auto gelaufen.**
-
-- **Bildrate 10,25-Zoll-Kombi:** ohne eigene Datei jetzt 15 Bilder/s statt 10. Mit 15 liefen die stabilen Fahrten im Polo (Hinweis von @orzech1994).
-- **Unvollständige `display.conf`:** eine Datei, die nur einzelne Werte nennt (zum Beispiel nur `fps`), baut jetzt auf den Werten des erkannten Kombis auf. Bisher fiel sie auf feste 1010×376 zurück, was auf einem 12,3-Zoll-Kombi falsch war (Hinweis von @orzech1994).
-- **FFmpeg-Änderung:** `native/delphi-qnx/feed/README.md` sagte noch, die Datei liege bei. Sie liegt nicht im Repository; dort steht jetzt der Link zur Datei im Fork und ihre Prüfsumme.
-- **Tests:** das Decoder-Programm ist jetzt auch für das 10,25-Zoll-Fenster geprüft (`veprogram_host.c`); `host_test.sh` lässt die CMake-Tests von `native/video` und `native/rgi` mitlaufen, damit sie vor einem Push nicht mehr fehlen können.
-- **Ausgewertet, ohne Änderung am Programm:** die Zähler aus allen Anhängen von Issue 7 (sieben Fahrten im Polo). In allen steht die Puffergröße 577.536 Byte.
+## beta.37 – 2026-12-28 – Follow-up for both clusters after the hints in issue 7
 
 **Checked on a computer only, not run in any car.**
 
@@ -170,19 +155,7 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **Tests:** the decoder program is now checked for the 10.25 inch window as well (`veprogram_host.c`); `host_test.sh` runs the CMake tests of `native/video` and `native/rgi` too, so they cannot be missed before a push again.
 - **Evaluated, no change to the program:** the counters from all attachments of issue 7 (seven drives in the Polo). All of them show the buffer size 577,536 bytes.
 
-## beta.36 – 2026-12-28 – beide Kombis in einem Paket (AID 1 und AID 2) / both clusters in one package (AID 1 and AID 2)
-
-**Nur am Rechner geprüft, in keinem Auto gelaufen.**
-
-- **Erkennung:** Der Videoteil erkennt das Kombi an der Größe des Eingabepuffers des Werks-Encoders: 576.000 Byte = 12,3 Zoll (AID 1, Fenster 800×480), 577.536 Byte = 10,25 Zoll (AID 2, Fenster 1010×376 in Zeilen zu 1024 Byte). Beide Größen sind in Autos gemessen (Issue 7 und unsere Fahrt mit beta.28). Bei jeder anderen Größe wird nichts geschrieben, die Werkskarte bleibt.
-- **Fenster zur Laufzeit:** Decoder-Programm und Videoteil arbeiten mit dem erkannten Fenster. Jedes fertige Bild trägt die Größe, für die es eingepasst wurde; ein Bild für das andere Fenster wird nie gezeigt (das kommt höchstens einmal direkt nach der ersten Erkennung vor).
-- **Gemerkt:** Das Ergebnis steht in `/dev/shmem/mst2-eu-aid` und bleibt in `/persistence/mst2-eu-aid` (eine Ziffer, 1 oder 2). Der nächste Start beginnt damit gleich richtig. Die Deinstallation entfernt die Datei.
-- **Bildgröße fürs Telefon:** Ohne eigene `display.conf` bietet der CarPlay-Teil dem Telefon die Werte des erkannten Kombis an (12,3 Zoll: 800×480, 20 Bilder/s; 10,25 Zoll: 1010×376, 10 Bilder/s, die im Polo gefahrenen Werte). Der Installer schreibt deshalb keine `display.conf` mehr vor und entfernt eine, die genau einer früheren Voreinstellung entspricht. Eine selbst geänderte Datei bleibt und gilt.
-- **Menü:** „Ansicht" und „Bilder pro Sekunde" schreiben die Werte des erkannten Kombis.
-- **Vor der ersten Erkennung** (Neuinstallation, bis die Karte einmal im Kombi lief) gilt das 12,3-Zoll-Fenster. In einem Auto mit 10,25-Zoll-Kombi ist das Bild der ersten Verbindung deshalb eingepasst statt genau passend; ab der nächsten Verbindung stimmt es.
-- **Neue Zähler:** `feed_window_kind` (0 = noch nichts erkannt, 1, 2), `feed_window_changes`, `display_cluster_kind`.
-- **README:** Liste der geeigneten Radios und Kombis neu geschrieben.
-- **Test korrigiert:** `native/video/tests/feed_test.c` prüfte in beta.35 noch die Puffergröße des 10,25-Zoll-Kombis und schlug fehl (gemeldet von @Hates1209 in Issue 7). Er prüft jetzt beide Größen. Der Fehler lag nur im Test, nicht im Programm.
+## beta.36 – 2026-12-28 – Both clusters in one package (AID 1 and AID 2)
 
 **Checked on a computer only, not run in any car.**
 
@@ -196,20 +169,10 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - **README:** the list of suitable radios and clusters is rewritten.
 - **Test corrected:** `native/video/tests/feed_test.c` still checked the buffer size of the 10.25 inch cluster in beta.35 and failed (reported by @Hates1209 in issue 7). It now checks both sizes. The fault was in the test only, not in the program.
 
-## beta.35 – 2026-12-28 – eine Fassung: der im Auto erprobte Stand, Pfeil-Startpfad als Standard / one version: the state that drove in cars, arrow start path as default
+## beta.35 – 2026-12-28 – One version: the state that drove in cars, arrow start path as default
 
-**Deutsch:** Diese Fassung ist am Rechner gebaut und geprüft. Im Auto gelaufen ist **nicht dieses Paket**, sondern der Quelltext, aus dem es besteht: in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), Stand `784a7e9`) und, mit dem Fenster 800×480, in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). Im Auto des Projekteigners (`5NA 920 791 B`) ist beta.35 noch nicht gelaufen.
-- **Übernommen aus dem Fork** (dort im Auto erprobt): Bau mit `-mno-unaligned-access` für alle Bibliotheken; Warteschlange für acht Bildeinheiten und Rückgriff auf die letzten Einheiten; 1:1-Kopie, wenn das Telefonbild schon die Fenstergröße hat; ein stehendes Bild bleibt gültig, solange das Telefon sich meldet; Decoder mit NEON und eigener Farbwandlung, eine Stufe unter CarPlay; Karteneinstellungen ohne Abstecken (`showUI` mit der Kennung des Kombi-Displays, dann ein Schlüsselbild); Zoom und Kartenansicht vom Lenkrad; Pfeile und Texte auch ohne CarPlay-Karte; Titelbild über den Bildserver `4700002`; CarPlay auf dem MEDIA-Bildschirm, Play/Pause; Menü mit Polnisch, weniger Einträgen und „Protokolle auf die Karte"; das Protokoll des iAP2-Treibers wird bei 4 MB geleert; Nachtmodus-Haken aus der Bibliothek selbst.
-- **Ein Weg statt Testfolge:** jede Verbindung läuft über den Werks-Encoder, der Decoder läuft als eigenes Programm mit NEON und Absturzschutz.
-- **Fenster des 12,3-Zoll-Kombis:** 800×480, sichtbarer Teil 127/52/546/346, 20 Bilder/s als Voreinstellung, auch im Menü (dort bisher 10 und die Maße des 10,25-Zoll-Kombis). Die Ansichten „mehr Karte" und „mittig" sind für dieses Fenster gerechnet, nicht im Auto gesehen. Das 10,25-Zoll-Kombi (1010×376) wird von dieser Fassung **nicht** bedient; dafür ist der Fork da.
-- **Pfeile – Ursache gefunden:** Das Relais, das die Anweisungen des Telefons liest, läuft nur mit dem Startpfad `kette` (Bibliothek am MediaHandler). Der Standard des Bauwerkzeugs war `bildtest`, ohne diese Bibliothek. Ein so gebautes Paket kann keine Pfeile zeigen: die Zustandsdatei entsteht nie (`state_reads_ok=0`, `state_reads_failed` zählt hoch, keine Datei `mst2-eu-stage-rgi.txt`). So war es bei unserer Fahrt mit beta.28. **Ab jetzt ist `kette` der Standard des Ziels.** Zweite Bedingung: Bei der Kartenansicht „mit Anweisungen" zeichnet das Telefon die Anweisungen selbst; die Werks-Pfeile gehören zur Ansicht „nur Karte".
-- **Debug-Schalter:** Zähler-Dateien, Ereignisprotokoll, Spuren und Fahrt-Aufzeichnung entstehen nur noch, wenn auf der SD-Karte eine Datei `mst2-eu-debug` liegt (geprüft in den ersten drei Minuten nach dem Start). Ohne die Datei schreibt die Erweiterung keine Debug-Daten. Einzelheiten in [`docs/SCHALTER.md`](docs/SCHALTER.md).
-- **Aufgeräumt:** Die Teststufen und die Versuchsschalter des Bild-Decoders sind ganz entfernt (Videoteil, Menü, `tools/stufen.cjs`); es gilt eine feste Einstellung. Die versteckte Menüseite des Forks ist entfernt. Der Zurück-Pfeil im Menü wird immer gezeichnet (der Ladeversuch einer Bilddatei, die dieses Projekt nie installiert, meldete auf jedem Skin einen Fehler). Der Ordner von „Protokolle auf Karte" heißt `logs-from-menu/run-N`.
-- **Entfernt:** das README des Forks und seine polnische Fassung, sein Werkzeug für ein Release-ZIP, die FFmpeg-Änderung als Datei (sie wird beim Bau als `FF_PATCH` angegeben, nichts von FFmpeg liegt im Repository).
-- Tests: der Bereichstest des Bildes folgt jetzt dem Fenster des Baus; der Farbtest läuft nur auf x86-64 und wird sonst übersprungen.
-- **Danke** an alle, die mitgeholfen haben: [@orzech1994](https://github.com/orzech1994) für den Fork mit 13 Fahrten und den Befunden dazu, [@Hates1209](https://github.com/Hates1209) für den ersten Lauf mit einem 12,3-Zoll-Kombi und den genauen Bericht, [@costyn33l](https://github.com/costyn33l) für die FFmpeg-Änderung und die Ideen aus seinem Projekt, und [tetesh](https://github.com/tetesh/mst2-delphi-mod) für das Menü. Dieses Projekt kommt nur voran, weil jeder seine Ergebnisse offen teilt.
+This version is built and checked on a computer. What ran in cars is **not this package** but the source it consists of: in a Polo with the 10.25" cluster (fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), state `784a7e9`) and, with the 800×480 window, in a Passat with the 12.3" cluster `3G0 920 795 B` (report in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). beta.35 has not yet run in the project owner's car (`5NA 920 791 B`).
 
-**English:** This version is built and checked on a computer. What ran in cars is **not this package** but the source it consists of: in a Polo with the 10.25" cluster (fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), state `784a7e9`) and, with the 800×480 window, in a Passat with the 12.3" cluster `3G0 920 795 B` (report in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). beta.35 has not yet run in the project owner's car (`5NA 920 791 B`).
 - **Taken over from the fork** (tried in a car there): build with `-mno-unaligned-access` for all libraries; a queue of eight picture units and a history of the last units; 1:1 copy when the phone picture already has the window size; a standing picture stays valid while the phone gives a sign of life; decoder with NEON and its own colour conversion, one priority below CarPlay; map settings without unplugging (`showUI` with the id of the cluster display, then one key frame); zoom and map view from the steering wheel; arrows and texts also without the CarPlay map; cover art through the picture server `4700002`; CarPlay on the MEDIA screen, play/pause; menu with Polish, fewer entries and "save logs to the card"; the log of the iAP2 driver is emptied at 4 MB; night mode hook taken from the library itself.
 - **One way instead of a test sequence:** every connection goes through the factory encoder, the decoder runs as a program of its own with NEON and the crash guard.
 - **Window of the 12.3" cluster:** 800×480, visible part 127/52/546/346, 20 pictures/s as the default, in the menu too (it had 10 and the numbers of the 10.25" cluster). The views "more map" and "centred" are computed for this window, not seen in a car. The 10.25" cluster (1010×376) is **not** served by this version; the fork is there for it.
@@ -220,17 +183,10 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - Tests: the range test of the picture now follows the window of the build; the colour test runs on x86-64 only and is skipped elsewhere.
 - **Thank you** to everyone who helped: [@orzech1994](https://github.com/orzech1994) for the fork with 13 drives and the findings from them, [@Hates1209](https://github.com/Hates1209) for the first run with a 12.3" cluster and the precise report, [@costyn33l](https://github.com/costyn33l) for the FFmpeg change and the ideas from his project, and [tetesh](https://github.com/tetesh/mst2-delphi-mod) for the menu. This project only moves forward because everyone shares results openly.
 
-## beta.34 – 2026-12-26 – Decoder als eigenes Programm, Teststufen mit Ergebnisliste / decoder as its own program, test stages with a result list
+## beta.34 – 2026-12-26 – Decoder as its own program, test stages with a result list
 
-**Deutsch:** Nur am Rechner geprüft, nicht im Auto. Das Decoder-Programm ist in keinem Radio gelaufen.
-- **Decoder als eigenes Programm** (`mst2-eu-decoder`, `native/delphi-qnx/feed/ve_program.c`): Der Videoteil im NavigationServer startet es, reicht ihm die Bilder des Telefons über einen gemeinsamen Speicher und holt die fertigen Fensterbilder (800×480) dort ab. Ein Fehler im Decoder beendet nur dieses Programm; der NavigationServer läuft weiter.
-- **Wächter:** Zählt das Programm drei Sekunden nicht weiter, gilt es als beendet und wird mit dem nächsten Bild neu gestartet, nach einem Lauf mit NEON ohne NEON. Nach fünf Enden, oder wenn es zweimal gar nicht anläuft, übernimmt der Decoder im NavigationServer bis zum nächsten Start des Radios. Ein hängendes Programm beendet sich selbst (Alarm nach 5 s), ebenso eines, dessen NavigationServer weg ist (10 s).
-- **Teststufen** im Menü (Seite „Versuche“, „Teststufe Kartenbild“) und als Datei `feat-stage`: Automatik und fünf feste Kombinationen, umschaltbar ohne neue Karte, wirksam ab dem nächsten Bild. Tabelle in `docs/SCHALTER.md`.
-- **Ergebnisliste je Stufe:** `/dev/shmem/mst2-eu-stage-stufen.txt` (Sekunden mit Bild, Bilder, Abstand zwischen zwei Bildern, Ruckler über 200 ms, Daten zum Kombi, Decoder-Fehler, Programm-Enden). `node tools/stufen.cjs <Ordner>` liest sie und nennt die Stufe, die am besten lief.
-- Installer: sechste Datei `mst2-eu-decoder` (geprüft wie die anderen, bei der Deinstallation entfernt). Ein Paket ohne die Datei bleibt gültig.
-- Neue Zähler `feed_ext_*`, `feed_stage`, `feed_gap_*` in der Diagnose.
+Checked on a computer only, not in a car. The decoder program has not run in any radio.
 
-**English:** Checked on a computer only, not in a car. The decoder program has not run in any radio.
 - **Decoder as a program of its own** (`mst2-eu-decoder`, `native/delphi-qnx/feed/ve_program.c`): the video part inside the NavigationServer starts it, hands it the phone's pictures through shared memory and takes the finished window pictures (800×480) from there. A fault inside the decoder ends that program only; the NavigationServer keeps running.
 - **Watcher:** when the program stops counting for three seconds it is taken as ended and started again with the next picture, without NEON if it ran with NEON. After five ends, or two starts that never came to life, the decoder inside the NavigationServer takes over until the next start of the radio. A hanging program ends itself (alarm after 5 s), and so does one whose NavigationServer is gone (10 s).
 - **Test stages** in the menu (page "Experiments", "Test stage map picture") and as the file `feat-stage`: automatic and five fixed combinations, switchable without a new card, in force from the next picture. Table in `docs/SCHALTER.md`.
@@ -238,34 +194,238 @@ Status 2026-12-30: beta.38 runs in one car with map, factory arrows, remaining d
 - Installer: a sixth file `mst2-eu-decoder` (checked like the others, removed by the uninstall). A package without the file stays valid.
 - New counters `feed_ext_*`, `feed_stage`, `feed_gap_*` in the diagnosis.
 
-## beta.33 – 2026-12-26 – Vier Schalter zum Durchtesten des Bild-Decoders / four switches for testing the decoder
+## beta.33 – 2026-12-26 – Four switches for testing the decoder
 
-**Deutsch:** Die übrigen Unterschiede aus `docs/VERGLEICH_AANAV.md` sind eingebaut und einzeln schaltbar (Menü, Seite „Versuche“, und `docs/SCHALTER.md`). Nur am Rechner geprüft, nicht im Auto.
-- **Bild vorab verkleinern** (ab Werk an): das Telefonbild wird im Decoder-Faden auf 800×480 gebracht; der Faden des Werks-Encoders kopiert nur noch.
-- **Datenbremse** (ab Werk aus, Menü: 3500 kbit/s): geht zu viel zum Kombi, bleibt das gezeigte Bild länger stehen.
-- **Absturzschutz** (ab Werk an): ein Fehler im Decoder wird abgefangen, die Werkskarte bleibt; nach drei Fehlern bleibt der Decoder bis zum nächsten Start aus.
-- **Schneller Decoder mit NEON** (ab Werk aus, nur mit Absturzschutz): braucht einen Bau mit geändertem FFmpeg, siehe `native/delphi-qnx/feed/README.md`.
-- Neue Zähler `feed_*` in der Diagnose. Der Decoder läuft weiter im NavigationServer; ein eigenes Programm dafür gibt es noch nicht.
+The remaining differences from `docs/VERGLEICH_AANAV.md` are built in and can be switched one by one (menu, page "Experiments", and `docs/SCHALTER.md`). Checked on a computer only, not in a car.
 
-**English:** The remaining differences from `docs/VERGLEICH_AANAV.md` are built in and can be switched one by one (menu, page "Experiments", and `docs/SCHALTER.md`). Checked on a computer only, not in a car.
 - **Fit the picture beforehand** (on by default): the phone picture is brought to 800×480 on the decoder thread; the thread of the factory encoder only copies.
 - **Data limit** (off by default, menu: 3500 kbit/s): when too much goes to the cluster, the picture on show stays longer.
 - **Crash guard** (on by default): a fault inside the decoder is caught and the factory map stays; after three faults the decoder stays off until the next start.
 - **Fast decoder with NEON** (off by default, only with the crash guard): needs a build with a modified FFmpeg, see `native/delphi-qnx/feed/README.md`.
 - New counters `feed_*` in the diagnosis. The decoder still runs inside the NavigationServer; there is no separate program for it yet.
 
-## beta.32 – 2026-12-26 – Korrekturen am Bild-Decoder / decoder corrections
+## beta.32 – 2026-12-26 – Decoder corrections
 
-**Deutsch:** Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (`docs/VERGLEICH_AANAV.md`; kein Code übernommen). Nur am Rechner geprüft, nicht im Auto.
-- **Fehler behoben:** Der Decoder holt seinen Speicher nicht mehr über die ausgerichtete Anforderung der C-Bibliothek des Radios (dort als Absturzursache nach einigen Minuten gemeldet), sondern über eine eigene Schicht auf einfachem `malloc` (`native/delphi-qnx/feed/ve_mem.c`). Die Prüfung `verify.sh` lässt `posix_memalign` nicht mehr zu.
-- **Fehler behoben:** Helligkeitsbereich des iPhone-Bildes (0–255) wird auf den des Kombis (16–235) umgerechnet.
-- **Sicherheit:** Die Bildübergabe im NavigationServer lässt nur noch einen Faden zur Zeit hinein.
-- Bau: FFmpeg mit `--disable-fast-unaligned`; der Decoder-Bau bricht bei Thumb-Code ab.
-- Noch offen: Decoder als eigenes Programm, NEON, Verkleinern außerhalb der Übergabe, Datenbremse.
+Corrections to the picture decoder after comparing with another project on the same radio software (`docs/VERGLEICH_AANAV.md`; no code taken). Checked on a computer only, not in a car.
 
-**English:** Corrections to the picture decoder after comparing with another project on the same radio software (`docs/VERGLEICH_AANAV.md`; no code taken). Checked on a computer only, not in a car.
 - **Bug fixed:** the decoder no longer gets its memory from the aligned allocation of the radio's C library (reported there as the cause of a crash after some minutes) but from its own layer on plain `malloc` (`native/delphi-qnx/feed/ve_mem.c`). `verify.sh` no longer allows `posix_memalign`.
 - **Bug fixed:** the range of the iPhone picture (0–255) is converted to the cluster's (16–235).
 - **Safety:** the hand-over in the NavigationServer lets in one thread at a time.
 - Build: FFmpeg with `--disable-fast-unaligned`; the decoder build stops on Thumb code.
 - Still open: decoder as its own program, NEON, scaling outside the hand-over, data limit.
+
+---
+
+# Deutsch
+
+Neueste Version zuerst. Jede Version von beta.1 bis beta.45 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+
+Stand 2026-12-30: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.39 bis beta.45 sind nur am Rechner geprüft und noch auf keinem Radio gelaufen.
+
+## Alle Versionen auf einen Blick
+
+| Version | Datum | Was sich geändert hat | Einzelheiten |
+|---|---|---|---|
+| **beta.45** | 2026-12-30 | Datenschutz der Log-Ordner, Messung fragt den Debug-Schalter seltener | unten |
+| **beta.44** | 2026-12-30 | Messung im Verlauf (nur mit Debug-Datei), Menü-Protokolle lesbar | unten |
+| **beta.43** | 2026-12-30 | Boot-Schutz zählt kurze Starts nur noch bei einem Absturz | unten |
+| **beta.42** | 2026-12-30 | Update ohne Deinstallation (ab beta.41), Deinstaller für jede Version | unten |
+| **beta.41** | 2026-12-30 | Boot-Schutz verträgt kurzes Aufwecken | unten |
+| **beta.40** | 2026-12-30 | Zweiter Softwarestand P0883D | unten |
+| **beta.39** | 2026-12-30 | Klarere Bildschirme der SD-Karten, Doku neu | unten |
+| **beta.38** | 2026-12-28 | Zwei Fehler aus beta.37 behoben, Bildrate je Bildweg | unten |
+| **beta.37** | 2026-12-28 | Nacharbeit zu beiden Kombis nach den Hinweisen aus Issue 7 | unten |
+| **beta.36** | 2026-12-28 | Beide Kombis in einem Paket (AID 1 und AID 2) | unten |
+| **beta.35** | 2026-12-28 | Eine Fassung: der im Auto erprobte Stand, Pfeil-Startpfad als Standard | unten |
+| **beta.34** | 2026-12-26 | Decoder als eigenes Programm, Teststufen mit Ergebnisliste | unten |
+| **beta.33** | 2026-12-26 | Vier Schalter zum Durchtesten des Bild-Decoders | unten |
+| **beta.32** | 2026-12-26 | Korrekturen am Bild-Decoder | unten |
+| beta.31 | 2026-12-25 | Menü im Radio und Titelbild im Kombi (Versuch) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.30 | 2026-12-25 | Titel und Interpret im Kombi | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.29 | 2026-12-25 | Werks-Pfeile an, Bildgröße 800×480 | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.28 | 2026-12-16 | Telefonbild über den Werks-Encoder; erstes Kartenbild im Auto | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.27 | 2026-12-14 | Testbild im Werksformat | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.26 | 2026-12-12 | Anzeigewerte, Träger-Grenzen und Startpfad nach dem Referenzverhalten | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.25 | 2026-12-11 | Auswertung der Läufe beta.19 bis beta.24 im Fahrzeug des Projekteigners | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.19–24 | 2026-12-08 – 12-11 | Testläufe im Fahrzeug; beschrieben im Eintrag zu beta.25 | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.18 | 2026-12-08 | Dritter Radiotest ausgewertet: Werks-CarPlay zuerst, Haken in Stufen | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.17 | 2026-12-08 | Zweiter Radiotest ausgewertet: Haken über den GOT-Eintrag | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.16 | 2026-12-07 | Erster Radiotest ausgewertet, CarPlay-Haken und werksnaher Strom | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.15 | 2026-12-03 | Klare Diagnose und werksnaher Videostrom | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.14 | 2026-12-03 | Schutz vor Boot-Schleifen und fremden Prozessen | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.13 | 2026-12-02 | Mitschnitt des Werksstroms (nur lesend) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.12 | 2026-12-02 | Installation, die die Prüfsummen des Radios erhält | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.11 | 2026-11-12 | Stabilität: keine Threads beim Laden, Kill-Switch, Absturzmarken | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.10 | 2026-11-12 | Videoweg: zwei Fehler behoben, die erst ein echter Strom zeigte | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.9 | 2026-11-12 | Beschreibung der zweiten Anzeige umschaltbar („Schema B“) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.8 | 2026-11-12 | Start-Nachricht `0x5200`, auf die das iPhone vor den Routendaten wartet | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.7 | 2026-11-06 | Routenführungs-Komponente nach einer Ablehnung nicht mehr angeboten | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.6 | 2026-11-05 | Deinstallation mit geprüfter Quelle, Rückbau und Nachkontrolle (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.5 | 2026-11-03 | Absturz des NavigationServers beim Start behoben | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+| beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.45 – 2026-12-30 – Datenschutz der Log-Ordner, Messung fragt den Debug-Schalter seltener
+
+Nur am Rechner geprüft, noch auf keinem Radio gelaufen. In dieser Version geht es um den Datenschutz aller, die testen.
+
+- **Datenschutz: Ein Log-Ordner enthält keine persönlichen Daten mehr.** Wir sind jede Datei durchgegangen, die auf eine Karte gelangen kann. Was wir gefunden und geändert haben:
+  - **Straßennamen.** Die Arbeitsdatei der Pfeile (`mst2-eu-rgi.state`) enthält bei laufender Route den Namen der aktuellen Straße, der nächsten Straße und die ganze Anweisung. Beide Wege, Protokolle zu sichern (der Menüpunkt „Logs auf Karte speichern“ und die Tester-Karte), haben sie unverändert kopiert. Jetzt fehlen diese drei Zeilen (`street=`, `after=`, `say=`) in jeder Kopie. Die Datei im Radio bleibt, wie sie ist, die Pfeile brauchen sie.
+  - **Position des Autos und Name des Telefons.** Die Tester-Karte hat auch das eigene Verbindungsprotokoll des Radios (`iap2.log`) kopiert. Darin stehen die Position des Autos (die GPS-Sätze, die das Radio dem Telefon schickt) und der Name des Telefons. Es wird nicht mehr kopiert.
+  - **Systemprotokoll.** Das Systemprotokoll des Radios kann einzelne solche Positionszeilen enthalten (zwei in rund 31.000 gelesenen Zeilen). Diese Zeilen werden weggelassen, ebenso jede Zeile mit einer 17 Zeichen langen Folge in der Form einer Fahrgestellnummer. Der Menüpunkt schreibt das Systemprotokoll erst in den Speicher des Radios; auf die Karte kommt nur die gefilterte Kopie.
+  - **Speicherabbilder.** Dateien abgestürzter Programme (`*.core`) können alles enthalten, was das Programm im Speicher hatte. Die Tester-Karte kopiert sie nicht mehr, sie vermerkt nur, dass es sie gibt.
+- **Fahrgestellnummer (FIN):** In keiner der 2.464 Log-Dateien, die wir aus Autos haben, steht eine, und kein Teil dieses Pakets liest sie. Der Filter ist eine Vorsichtsmaßnahme.
+- **Weiterhin geschrieben, mit Absicht:** der Softwarestand des Radios (zum Beispiel `MST2_EU_VW_P0879D`), die Version dieses Pakets, welche der zwei Kombi-Größen erkannt wurde, die Uhr des Radios, Zähler und feste Wörter. Das braucht man, um ein Protokoll zu lesen, und es ist bei jedem Auto dieser Art gleich.
+- **Nur für den Besitzer des Autos:** Liegt im obersten Ordner der Tester-Karte zusätzlich die Datei `mst2-eu-debug-full`, werden das eigene Protokoll des Radios, das ungefilterte Systemprotokoll und die Speicherabbilder wie bisher kopiert. So ein Ordner ist privat. Niemals veröffentlichen.
+- **Bitte ältere Log-Ordner und Archive löschen.** Ein Log-Ordner von einer Tester-Karte bis beta.44 kann das oben Genannte enthalten. Alte Ordner nicht weitergeben; wer einen an ein Issue gehängt hat, entfernt bitte den Anhang. Auch ältere Pakete bitte löschen, damit sie niemand versehentlich installiert.
+- **Fehler in der Messung von beta.44 behoben:** Der Bildteil hat die Regel des Debug-Schalters bei jedem Durchlauf seines Arbeiters gefragt. Jede Frage zählt in dieser Regel, solange die Markierungsdatei noch nicht gefunden ist, und ein Teil ohne Uhr beendet die Suche nach einer festen Zahl von Fragen. So konnte die Suche nach `mst2-eu-debug` lange vor ihren drei Minuten enden, wenn die Karte spät bereit war. Jetzt wird die Regel alle zwei Sekunden gefragt, solange die Antwort offen ist. Die Zeiten der Messung sind wie in beta.44; der Alltag ohne Debug-Datei ist unverändert.
+- **Tests:** eigene Tests für jeden Punkt oben, jeder einmal dadurch bewiesen, dass der Filter herausgenommen wurde (der Test muss dann scheitern): Straßenzeilen, Positionszeilen, 17-Zeichen-Folgen, überlange Zeilen, ein liegen gebliebenes rohes Systemprotokoll, Speicherabbilder, das eigene Protokoll des Radios und die späte Markierungsdatei in der Messung.
+- Geänderte Programme: der Bildteil (`libmst2_eu_video_gate.so`) und das Oberflächen-Bündel (`mst2-eu-rgi-hmi.jar`). Alle anderen Dateien des Pakets sind die von beta.44.
+- Update von beta.41, beta.42, beta.43 und beta.44 mit Karte 1.
+
+## beta.44 – 2026-12-30 – Messung im Verlauf (nur mit Debug-Datei), Menü-Protokolle lesbar
+
+- **Neu, nur mit der Debug-Datei `mst2-eu-debug`:** Der Bildteil schreibt alle zwei Minuten je eine Zeile zu Prozessorlast, Bildern und Verzögerung in `mst2-eu-measure.log` (Speicher des Radios). Die drei Messungen liegen 40 Sekunden auseinander, damit keine die andere verfälscht.
+  - `cpu`: Prozessorzeit des NavigationServers, des Decoder-Programms und Leerlauf beider Kerne.
+  - `pictures`: Einheiten vom iPhone, decodierte Bilder, neue Bilder am Encoder, Bilder des Encoders, längste Lücke, Arbeitszeit des Decoders.
+  - `delay`: Zeit vom iPhone-Bild im Bildteil bis in den Puffer des Werks-Encoders (nur unser Anteil; Encoder, Leitung und Kombi sieht das Radio nicht).
+- **Ohne Debug-Datei** wird davon nichts gelesen und nichts geschrieben (eigener Test). Im Bildweg selbst ist nur eine Subtraktion je Bild dazugekommen.
+- **`tools/diagnose.cjs`:** neuer Abschnitt „Messung im Verlauf“ mit Mittelwerten, schwächsten zwei Minuten und Tabelle. **Fehler behoben:** Ordner, die aus dem Menü gespeichert wurden (`logs-from-menu/run-N`), fand das Werkzeug bisher gar nicht, weil die Dateien dort die Namen des Radios tragen; jetzt werden sie gelesen.
+- Nicht gemessen: die Last des Grafikprozessors (keine verlässliche Stelle bekannt) und unser Teil im CarPlay-Programm.
+- Der gemeinsame Speicherblock zwischen Bildteil und Decoder-Programm hat Version 4 (ein Feld am Ende dazu); beide Dateien kommen aus demselben Paket.
+- Update von beta.41, beta.42 und beta.43 mit Karte 1. Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
+
+## beta.43 – 2026-12-30 – Boot-Schutz zählt kurze Starts nur noch bei einem Absturz
+
+- **Warum:** Der Boot-Schutz zählte jeden Start, der keine 2 Minuten lief. Ein Auto, das das Radio im Stand immer wieder kurz aufweckt (Laden, Aufschließen), konnte so alle Teile abschalten, obwohl nichts abgestürzt war (Bericht aus Issue 7; beta.41 hatte die Grenze nur von 3 auf 12 angehoben).
+- **Neu:** Das Radio legt bei einem Absturz selbst eine Datei ab (`/persistence/coredumps/<Programm>.core`). Hat der Start davor keine solche Datei für eines unserer vier Wirtsprogramme hinterlassen, wird er aus der Zählung zurückgenommen – höchstens neunmal in Folge ohne bestätigten Start. Danach zählt wieder jeder Start (Fehler ohne Absturzdatei werden so spätestens mit Start 22 gestoppt).
+- **Unverändert:** Eine Absturzschleife stoppt mit dem dreizehnten Start. Der Probelauf nach der Installation (zwei Starts, der dritte schaltet ab). Das Journalformat. Lassen sich die Dateizeiten nicht lesen, gilt die alte Regel.
+- Die Namen der Absturzdateien sind für NavigationServer und MediaHandler auf einem Radio gesehen; für CarPlay und mm-ipod sind sie angenommen.
+- Update von beta.41 und beta.42 mit Karte 1. Nur am Rechner geprüft, noch auf keinem Radio gelaufen.
+
+## beta.42 – 2026-12-30 – Update ohne Deinstallation (ab beta.41), Deinstaller für jede Version
+
+Die Programme sind unverändert die von beta.41. Geändert sind nur Installer und Deinstaller.
+
+- **Update an Ort und Stelle:** Ist beta.41 oder neuer installiert, aktualisiert `install.sh` des neueren Pakets, statt abzubrechen. Ablauf: Version und Softwarestand prüfen; die Sicherung der Originale auf dem Radio prüfen (sie wird nicht angefasst); neue Dateien neben die alten legen und prüfen; alle Teile über den Aus-Schalter abschalten; tauschen; Journale frisch (der nächste Start ist wieder ein Probelauf); Aus-Schalter weg. Die Einstellungen bleiben.
+- **Die Sicherung der Originale wird nie überschrieben:** Das Update liest sie nur, legt vor dem Tausch eine zweite Kopie auf die Karte und vergleicht sie nach dem Tausch mit ihrem Zustand von vorher, bevor die Teile wieder eingeschaltet werden.
+- **Stromausfall beim Update:** Die Teile bleiben aus, das Radio läuft wie ab Werk. Derselbe Lauf noch einmal führt das Update zu Ende.
+- **Sprünge:** Ein Paket nennt in `stage.conf` (`UPDATE_FROM`), von welchen Versionen es aktualisiert. Alles andere wird abgelehnt, ohne etwas zu ändern: ältere Versionen (beta.40 und darunter), neuere Versionen, ein anderer Softwarestand, eine fehlende oder unpassende Sicherung, ein unklarer Zustand der Systemdateien. Dann gilt: erst deinstallieren.
+- **Deinstaller für jede Version:** Er nahm die Originale schon bisher aus der Sicherung auf dem Radio und entfernte den ganzen eigenen Ordner. Neu: Im Persistenz-Speicher entfernt er jede Datei, deren Name mit `mst2-eu-` beginnt, auch solche, die erst eine spätere Version anlegt; die Schlussprüfung sucht danach genauso.
+- **Tests:** `test/update.test.cjs` spielt Update, Ablehnungen, abgebrochenes Update und Deinstallation über Kreuz mit `/bin/sh` auf einem Nachbau durch. Gegenproben mit absichtlich kaputten Skripten schlagen an.
+- **Name:** Installer, Deinstaller, Kartenbilder und Tester-Anleitung sagen jetzt „MST2 CarPlay AID“ wie das Projekt. Der Ordner auf dem Radio heißt unverändert `mst2-eu-carplay-maps`, damit Update und Deinstallation weiter passen.
+- Nur am Rechner geprüft. Auf einem Radio ist noch kein Update gelaufen.
+
+## beta.41 – 2026-12-30 – Boot-Schutz verträgt kurzes Aufwecken
+
+Anlass ist ein Bericht aus einem Auto ([Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)): Nach drei Stunden Standzeit waren Menü und Kombi-Karte weg und kamen nicht wieder. Das Start-Journal von danach liegt noch nicht vor; die Ursache ist also vermutet, nicht bewiesen.
+
+- **Boot-Schutz:** Nach einer einmal bestätigten Installation sind jetzt zwölf unbestätigte Starts in Folge erlaubt (vorher drei), der dreizehnte schaltet ab. Grund: Ein Auto, das das Radio im Stand kurz aufweckt (Laden, Timer, App), startet es immer wieder für weniger Zeit, als unser Teil in der Oberfläche zum Hochfahren braucht. Solche Starts konnten weder bestätigt noch als „normal ausgeschaltet" erkannt werden, und der vierte schaltete alles ab, ohne dass etwas abgestürzt war. Der Probelauf direkt nach der Installation ist unverändert streng (zwei Starts, der dritte schaltet ab). Fehler einer Telefonverbindung fängt weiterhin die Stufenleiter der CarPlay-Haken.
+- **Debug-Beschreibung berichtigt:** Die Datei `mst2-eu-debug` lässt die Teile nur sammeln. Auf die Karte kommen die Daten über den Menüeintrag, über die Karte des Tester-Pakets oder von Hand ([`docs/DIAGNOSE.md`](docs/DIAGNOSE.md)). Eine Karte, die nur aus diesem Repository gebaut ist, hat keinen Logger; das stand bisher nirgends.
+- **Menü:** Die Meldung nach „Protokolle auf Karte" nannte einen falschen Ordnernamen; richtig ist `logs-from-menu`.
+- **Aufgeräumt:** Die Kommentare zum Verbindungszähler im Bild-Teil beschrieben noch die alte Testfolge beim Ab- und Anstecken. Die Folge ist seit beta.36 aus; der Zähler bleibt, weil jede neue Verbindung damit frisch beginnt.
+- **Neuer Dauertest am Rechner:** Der Bild-Teil wird 24-mal hintereinander ab- und angesteckt (Pausen von 0,3 bis 8 Sekunden, auch 0,3 Sekunden nach dem Anstecken wieder gezogen, auch mit „Stopp" vom Telefon). Nach jedem Durchgang muss das Bild wieder laufen und der Teil im Ausgangszustand sein. Bestanden; ein Fehler im Code wurde dabei nicht gefunden.
+- Nichts davon ist in einem Auto gelaufen.
+
+## beta.40 – 2026-12-30 – Zweiter Softwarestand P0883D
+
+Die Bibliotheken und der Decoder sind Byte für Byte dieselben wie in beta.38 und beta.39. Im HMI-Bündel ist eine Stelle im Menü geändert (siehe unten). Für `P0879D` ändert sich am Verhalten nichts.
+
+- **Neu: `MST2_EU_VW_P0883D` (MU 0883) wird unterstützt.** Eigene Zieldatei `targets/MST2_EU_VW_P0883D.json`, erzeugt mit `tools/make-target.cjs`. Der Vergleich der Original-Pakete ergab: gebaut am 22. Oktober 2021; die Teile für CarPlay, iPhone und Zielführung sind Byte für Byte gleich; die Programme, an denen wir andocken, unterscheiden sich nur im Baudatum; alle 18 Prüfungen der Andockstellen bestehen mit denselben Adressen; alle 19.400 Klassen der Bedienoberfläche haben dieselben Namen und Signaturen; `procman_core.cfg`, `iap2.cfg` und `bundles.properties` sind gleich. Anders ist nur `runHMI.sh` (die Versionsnummer in zwei Zeilen), darum trägt das Paket für 0883 eine eigene vorbereitete Fassung dieser einen Datei.
+- **Menü auf 0883:** Das Menü hängte sich bisher nur an den Oberflächen-Stand von 0879 (`H29.319.115`). Jetzt auch an den von 0883 (`H29.319.120-202003251528`), so wie im Original-Menü von tetesh; dort nimmt die Kachel ihr Aussehen vom vorhandenen Werkseintrag. Die erlaubten Stände stehen in der neuen kleinen Klasse `SkinBuilds`, mit Test (`hmi/test-menuview.sh`, 14 Prüfungen). Gegenprobe: Das Bündel gegen die Klassenliste von 0879 und gegen die von 0883 gebaut ergibt dieselben Dateien.
+- **Stand wird im Klartext geprüft:** Die vier Systemdateien von 0879 und 0883 sind gleich groß. Ein Radio hat beim Start kein `sha256sum`, der Installer verglich dort bisher nur Größen und hätte das Paket des anderen Stands angenommen. Jetzt steht in `stage.conf` die Zeile `EXPECT_HMI_VERSION`, und `install.sh` liest die Zeile `VERSION=…` aus der `runHMI.sh` des Radios (nur Shell, ohne Hilfsprogramm). Passt sie nicht: Abbruch, nichts wird geändert. Mit Tests, auch mit absichtlich kaputter Prüfung gegengeprobt.
+- **Ein Paket für beide Stände:** Die SD-Karten tragen beide Fassungen und wählen selbst nach der Versionszeile in `runHMI.sh` des Radios. Danach prüft das gewählte Paket wie bisher jede Datei gegen seine Prüfsummen; passt etwas nicht, wird nichts geändert.
+- **Nicht dabei für 0883:** die Community-Variante von `runHMI.sh` (NavIgnore). Für 0883 kennen wir keine; ein solches Radio wird abgelehnt.
+- **Nur am Rechner geprüft.** Auf einem Radio mit 0883 ist das Paket nicht gelaufen.
+- **README:** Baudaten von drei Ständen (0891: 2018-07, 0879: 2019-12, 0883: 2021-10), was in 0883 wirklich neu ist, und der Rat, den Stand nicht zu wechseln.
+
+## beta.39 – 2026-12-30 – Klarere Bildschirme der SD-Karten, Doku neu
+
+An den Teilen im Radio (Bibliotheken, Decoder, HMI-Bündel) ist gegenüber beta.38 **nichts geändert**; ihre Prüfsummen sind gleich.
+
+- **SD-Karten des Tester-Pakets:** Während der Installation und Deinstallation zeigt das Radio jetzt eigene Bilder mit englischem Text: „PLEASE WAIT" (blau), „INSTALLATION COMPLETE" bzw. „UNINSTALL COMPLETE" (grün, mit den nächsten Schritten: Karte entfernen, Radio von Hand neu starten) und „STOPPED" (rot). Unser Bild ersetzt das Werksbild erst, wenn es wirklich läuft; sonst bleibt alles wie bisher. Nur am Rechner geprobt, an keinem Radio gelaufen.
+- **Bauwerkzeug:** Der Kommentar am Kopf von `tools/build-stage.cjs` nannte `bildtest` den Standard. Das Ziel setzt `kette` (nötig für die Werks-Pfeile); der Kommentar sagt das jetzt. Kein geändertes Verhalten.
+- **Dokumentation:** README und alle Seiten neu und kurz auf den heutigen Stand, Englisch zuerst; eine Grafik aller Wege in `docs/ARCHITECTURE.md`; ältere Texte in `docs/archive/`.
+- **Aus einem Auto (zu beta.38):** Karte, Werks-Pfeile, Restentfernung und Ankunftszeit laufen an einem 12,3-Zoll-Kombi (Issue 7).
+
+## beta.38 – 2026-12-28 – Zwei Fehler aus beta.37 behoben, Bildrate je Bildweg
+
+**Nur am Rechner geprüft, in keinem Auto gelaufen.** Beide Fehler hat @orzech1994 beim Lesen von beta.37 gefunden (Issue 7); sie betreffen das 10,25-Zoll-Kombi.
+
+- **Menü speicherte eine Bildrate, die niemand gewählt hat:** Speichern im Menü, bevor das Kombi erkannt war, schrieb `settings.fps=20` dauerhaft fest, auch wenn nur die Sprache geändert wurde. Auf dem 10,25-Zoll-Kombi blieb es danach bei 20. Jetzt wird die Bildrate nur gespeichert, wenn der Eigner selbst eine gewählt hat; sonst folgt sie Kombi und Bildweg.
+- **Menü schrieb die Bildgröße in die Einstelldatei:** Eine Ansicht, die vor der Erkennung gewählt wurde, trug die Größe 800×480 bis zum nächsten Start. Jetzt schreibt das Menü nur noch die Ansicht (neuer Schlüssel `view`, 0 bis 3) und nie eine Größe; die Zahlen setzt der CarPlay-Teil aus dem erkannten Kombi ein.
+- **Der direkte Weg prüfte die Bildgröße nicht:** Ein Strom mit der Größe des anderen Kombis wäre unverändert ans Kombi gegangen. Jetzt merkt sich der Videoteil die Größe aus dem Schlüsselbild und nimmt für diese Verbindung den Decoder, wenn sie nicht genau zum Fenster passt (Zähler `direct_size_refused`). Solange das Kombi nicht erkannt ist, wird nichts geändert.
+- **Bildrate 10,25-Zoll-Kombi je Bildweg:** 12 Bilder/s über den Werks-Encoder (mehr reicht er nicht weiter), 15 mit „Bild direkt". beta.37 hatte 15 für beide; die stabilen 15er-Fahrten im Polo waren aber alle auf dem direkten Weg. Schaltet man dort „Bild direkt" um und hat keine eigene Bildrate gewählt, verbindet das Radio CarPlay neu, damit das Telefon die neue Rate erfährt. Das 12,3-Zoll-Kombi bleibt bei 20.
+- **Doku:** `docs/SCHALTER.md` beschreibt die Werte ohne Datei je Kombi und Bildweg, den Schlüssel `view` und erstmals die zwei Bildwege mit ihren Zählern. Die Vergleichstabelle in der README ist nach den Hinweisen von @orzech1994 berichtigt (nur neue Bilder gezählt).
+- **Tests:** eigene Tests für alle vier Punkte (Menü, Einstelldatei, Größenprüfung, Ablauf im Nachbau des Videoteils); jeder wurde gegengeprüft, indem der Fehler absichtlich wieder eingebaut wurde.
+- **Nicht geändert:** Eine `settings.fps=20`, die beta.36/beta.37 oder ein älteres Menü schon gespeichert hat, bleibt stehen (sie ist von einer eigenen Wahl nicht zu unterscheiden). Abhilfe: im Menü einmal eine andere Bildrate speichern.
+
+## beta.37 – 2026-12-28 – Nacharbeit zu beiden Kombis nach den Hinweisen aus Issue 7
+
+**Nur am Rechner geprüft, in keinem Auto gelaufen.**
+
+- **Bildrate 10,25-Zoll-Kombi:** ohne eigene Datei jetzt 15 Bilder/s statt 10. Mit 15 liefen die stabilen Fahrten im Polo (Hinweis von @orzech1994).
+- **Unvollständige `display.conf`:** eine Datei, die nur einzelne Werte nennt (zum Beispiel nur `fps`), baut jetzt auf den Werten des erkannten Kombis auf. Bisher fiel sie auf feste 1010×376 zurück, was auf einem 12,3-Zoll-Kombi falsch war (Hinweis von @orzech1994).
+- **FFmpeg-Änderung:** `native/delphi-qnx/feed/README.md` sagte noch, die Datei liege bei. Sie liegt nicht im Repository; dort steht jetzt der Link zur Datei im Fork und ihre Prüfsumme.
+- **Tests:** das Decoder-Programm ist jetzt auch für das 10,25-Zoll-Fenster geprüft (`veprogram_host.c`); `host_test.sh` lässt die CMake-Tests von `native/video` und `native/rgi` mitlaufen, damit sie vor einem Push nicht mehr fehlen können.
+- **Ausgewertet, ohne Änderung am Programm:** die Zähler aus allen Anhängen von Issue 7 (sieben Fahrten im Polo). In allen steht die Puffergröße 577.536 Byte.
+
+## beta.36 – 2026-12-28 – Beide Kombis in einem Paket (AID 1 und AID 2)
+
+**Nur am Rechner geprüft, in keinem Auto gelaufen.**
+
+- **Erkennung:** Der Videoteil erkennt das Kombi an der Größe des Eingabepuffers des Werks-Encoders: 576.000 Byte = 12,3 Zoll (AID 1, Fenster 800×480), 577.536 Byte = 10,25 Zoll (AID 2, Fenster 1010×376 in Zeilen zu 1024 Byte). Beide Größen sind in Autos gemessen (Issue 7 und unsere Fahrt mit beta.28). Bei jeder anderen Größe wird nichts geschrieben, die Werkskarte bleibt.
+- **Fenster zur Laufzeit:** Decoder-Programm und Videoteil arbeiten mit dem erkannten Fenster. Jedes fertige Bild trägt die Größe, für die es eingepasst wurde; ein Bild für das andere Fenster wird nie gezeigt (das kommt höchstens einmal direkt nach der ersten Erkennung vor).
+- **Gemerkt:** Das Ergebnis steht in `/dev/shmem/mst2-eu-aid` und bleibt in `/persistence/mst2-eu-aid` (eine Ziffer, 1 oder 2). Der nächste Start beginnt damit gleich richtig. Die Deinstallation entfernt die Datei.
+- **Bildgröße fürs Telefon:** Ohne eigene `display.conf` bietet der CarPlay-Teil dem Telefon die Werte des erkannten Kombis an (12,3 Zoll: 800×480, 20 Bilder/s; 10,25 Zoll: 1010×376, 10 Bilder/s, die im Polo gefahrenen Werte). Der Installer schreibt deshalb keine `display.conf` mehr vor und entfernt eine, die genau einer früheren Voreinstellung entspricht. Eine selbst geänderte Datei bleibt und gilt.
+- **Menü:** „Ansicht" und „Bilder pro Sekunde" schreiben die Werte des erkannten Kombis.
+- **Vor der ersten Erkennung** (Neuinstallation, bis die Karte einmal im Kombi lief) gilt das 12,3-Zoll-Fenster. In einem Auto mit 10,25-Zoll-Kombi ist das Bild der ersten Verbindung deshalb eingepasst statt genau passend; ab der nächsten Verbindung stimmt es.
+- **Neue Zähler:** `feed_window_kind` (0 = noch nichts erkannt, 1, 2), `feed_window_changes`, `display_cluster_kind`.
+- **README:** Liste der geeigneten Radios und Kombis neu geschrieben.
+- **Test korrigiert:** `native/video/tests/feed_test.c` prüfte in beta.35 noch die Puffergröße des 10,25-Zoll-Kombis und schlug fehl (gemeldet von @Hates1209 in Issue 7). Er prüft jetzt beide Größen. Der Fehler lag nur im Test, nicht im Programm.
+
+## beta.35 – 2026-12-28 – Eine Fassung: der im Auto erprobte Stand, Pfeil-Startpfad als Standard
+
+Diese Fassung ist am Rechner gebaut und geprüft. Im Auto gelaufen ist **nicht dieses Paket**, sondern der Quelltext, aus dem es besteht: in einem Polo mit 10,25-Zoll-Kombi (Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), Stand `784a7e9`) und, mit dem Fenster 800×480, in einem Passat mit 12,3-Zoll-Kombi `3G0 920 795 B` (Bericht in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7)). Im Auto des Projekteigners (`5NA 920 791 B`) ist beta.35 noch nicht gelaufen.
+
+- **Übernommen aus dem Fork** (dort im Auto erprobt): Bau mit `-mno-unaligned-access` für alle Bibliotheken; Warteschlange für acht Bildeinheiten und Rückgriff auf die letzten Einheiten; 1:1-Kopie, wenn das Telefonbild schon die Fenstergröße hat; ein stehendes Bild bleibt gültig, solange das Telefon sich meldet; Decoder mit NEON und eigener Farbwandlung, eine Stufe unter CarPlay; Karteneinstellungen ohne Abstecken (`showUI` mit der Kennung des Kombi-Displays, dann ein Schlüsselbild); Zoom und Kartenansicht vom Lenkrad; Pfeile und Texte auch ohne CarPlay-Karte; Titelbild über den Bildserver `4700002`; CarPlay auf dem MEDIA-Bildschirm, Play/Pause; Menü mit Polnisch, weniger Einträgen und „Protokolle auf die Karte"; das Protokoll des iAP2-Treibers wird bei 4 MB geleert; Nachtmodus-Haken aus der Bibliothek selbst.
+- **Ein Weg statt Testfolge:** jede Verbindung läuft über den Werks-Encoder, der Decoder läuft als eigenes Programm mit NEON und Absturzschutz.
+- **Fenster des 12,3-Zoll-Kombis:** 800×480, sichtbarer Teil 127/52/546/346, 20 Bilder/s als Voreinstellung, auch im Menü (dort bisher 10 und die Maße des 10,25-Zoll-Kombis). Die Ansichten „mehr Karte" und „mittig" sind für dieses Fenster gerechnet, nicht im Auto gesehen. Das 10,25-Zoll-Kombi (1010×376) wird von dieser Fassung **nicht** bedient; dafür ist der Fork da.
+- **Pfeile – Ursache gefunden:** Das Relais, das die Anweisungen des Telefons liest, läuft nur mit dem Startpfad `kette` (Bibliothek am MediaHandler). Der Standard des Bauwerkzeugs war `bildtest`, ohne diese Bibliothek. Ein so gebautes Paket kann keine Pfeile zeigen: die Zustandsdatei entsteht nie (`state_reads_ok=0`, `state_reads_failed` zählt hoch, keine Datei `mst2-eu-stage-rgi.txt`). So war es bei unserer Fahrt mit beta.28. **Ab jetzt ist `kette` der Standard des Ziels.** Zweite Bedingung: Bei der Kartenansicht „mit Anweisungen" zeichnet das Telefon die Anweisungen selbst; die Werks-Pfeile gehören zur Ansicht „nur Karte".
+- **Debug-Schalter:** Zähler-Dateien, Ereignisprotokoll, Spuren und Fahrt-Aufzeichnung entstehen nur noch, wenn auf der SD-Karte eine Datei `mst2-eu-debug` liegt (geprüft in den ersten drei Minuten nach dem Start). Ohne die Datei schreibt die Erweiterung keine Debug-Daten. Einzelheiten in [`docs/SCHALTER.md`](docs/SCHALTER.md).
+- **Aufgeräumt:** Die Teststufen und die Versuchsschalter des Bild-Decoders sind ganz entfernt (Videoteil, Menü, `tools/stufen.cjs`); es gilt eine feste Einstellung. Die versteckte Menüseite des Forks ist entfernt. Der Zurück-Pfeil im Menü wird immer gezeichnet (der Ladeversuch einer Bilddatei, die dieses Projekt nie installiert, meldete auf jedem Skin einen Fehler). Der Ordner von „Protokolle auf Karte" heißt `logs-from-menu/run-N`.
+- **Entfernt:** das README des Forks und seine polnische Fassung, sein Werkzeug für ein Release-ZIP, die FFmpeg-Änderung als Datei (sie wird beim Bau als `FF_PATCH` angegeben, nichts von FFmpeg liegt im Repository).
+- Tests: der Bereichstest des Bildes folgt jetzt dem Fenster des Baus; der Farbtest läuft nur auf x86-64 und wird sonst übersprungen.
+- **Danke** an alle, die mitgeholfen haben: [@orzech1994](https://github.com/orzech1994) für den Fork mit 13 Fahrten und den Befunden dazu, [@Hates1209](https://github.com/Hates1209) für den ersten Lauf mit einem 12,3-Zoll-Kombi und den genauen Bericht, [@costyn33l](https://github.com/costyn33l) für die FFmpeg-Änderung und die Ideen aus seinem Projekt, und [tetesh](https://github.com/tetesh/mst2-delphi-mod) für das Menü. Dieses Projekt kommt nur voran, weil jeder seine Ergebnisse offen teilt.
+
+## beta.34 – 2026-12-26 – Decoder als eigenes Programm, Teststufen mit Ergebnisliste
+
+Nur am Rechner geprüft, nicht im Auto. Das Decoder-Programm ist in keinem Radio gelaufen.
+
+- **Decoder als eigenes Programm** (`mst2-eu-decoder`, `native/delphi-qnx/feed/ve_program.c`): Der Videoteil im NavigationServer startet es, reicht ihm die Bilder des Telefons über einen gemeinsamen Speicher und holt die fertigen Fensterbilder (800×480) dort ab. Ein Fehler im Decoder beendet nur dieses Programm; der NavigationServer läuft weiter.
+- **Wächter:** Zählt das Programm drei Sekunden nicht weiter, gilt es als beendet und wird mit dem nächsten Bild neu gestartet, nach einem Lauf mit NEON ohne NEON. Nach fünf Enden, oder wenn es zweimal gar nicht anläuft, übernimmt der Decoder im NavigationServer bis zum nächsten Start des Radios. Ein hängendes Programm beendet sich selbst (Alarm nach 5 s), ebenso eines, dessen NavigationServer weg ist (10 s).
+- **Teststufen** im Menü (Seite „Versuche“, „Teststufe Kartenbild“) und als Datei `feat-stage`: Automatik und fünf feste Kombinationen, umschaltbar ohne neue Karte, wirksam ab dem nächsten Bild. Tabelle in `docs/SCHALTER.md`.
+- **Ergebnisliste je Stufe:** `/dev/shmem/mst2-eu-stage-stufen.txt` (Sekunden mit Bild, Bilder, Abstand zwischen zwei Bildern, Ruckler über 200 ms, Daten zum Kombi, Decoder-Fehler, Programm-Enden). `node tools/stufen.cjs <Ordner>` liest sie und nennt die Stufe, die am besten lief.
+- Installer: sechste Datei `mst2-eu-decoder` (geprüft wie die anderen, bei der Deinstallation entfernt). Ein Paket ohne die Datei bleibt gültig.
+- Neue Zähler `feed_ext_*`, `feed_stage`, `feed_gap_*` in der Diagnose.
+
+## beta.33 – 2026-12-26 – Vier Schalter zum Durchtesten des Bild-Decoders
+
+Die übrigen Unterschiede aus `docs/VERGLEICH_AANAV.md` sind eingebaut und einzeln schaltbar (Menü, Seite „Versuche“, und `docs/SCHALTER.md`). Nur am Rechner geprüft, nicht im Auto.
+
+- **Bild vorab verkleinern** (ab Werk an): das Telefonbild wird im Decoder-Faden auf 800×480 gebracht; der Faden des Werks-Encoders kopiert nur noch.
+- **Datenbremse** (ab Werk aus, Menü: 3500 kbit/s): geht zu viel zum Kombi, bleibt das gezeigte Bild länger stehen.
+- **Absturzschutz** (ab Werk an): ein Fehler im Decoder wird abgefangen, die Werkskarte bleibt; nach drei Fehlern bleibt der Decoder bis zum nächsten Start aus.
+- **Schneller Decoder mit NEON** (ab Werk aus, nur mit Absturzschutz): braucht einen Bau mit geändertem FFmpeg, siehe `native/delphi-qnx/feed/README.md`.
+- Neue Zähler `feed_*` in der Diagnose. Der Decoder läuft weiter im NavigationServer; ein eigenes Programm dafür gibt es noch nicht.
+
+## beta.32 – 2026-12-26 – Korrekturen am Bild-Decoder
+
+Korrekturen am Bild-Decoder nach dem Vergleich mit einem anderen Projekt auf derselben Radio-Software (`docs/VERGLEICH_AANAV.md`; kein Code übernommen). Nur am Rechner geprüft, nicht im Auto.
+
+- **Fehler behoben:** Der Decoder holt seinen Speicher nicht mehr über die ausgerichtete Anforderung der C-Bibliothek des Radios (dort als Absturzursache nach einigen Minuten gemeldet), sondern über eine eigene Schicht auf einfachem `malloc` (`native/delphi-qnx/feed/ve_mem.c`). Die Prüfung `verify.sh` lässt `posix_memalign` nicht mehr zu.
+- **Fehler behoben:** Helligkeitsbereich des iPhone-Bildes (0–255) wird auf den des Kombis (16–235) umgerechnet.
+- **Sicherheit:** Die Bildübergabe im NavigationServer lässt nur noch einen Faden zur Zeit hinein.
+- Bau: FFmpeg mit `--disable-fast-unaligned`; der Decoder-Bau bricht bei Thumb-Code ab.
+- Noch offen: Decoder als eigenes Programm, NEON, Verkleinern außerhalb der Übergabe, Datenbremse.

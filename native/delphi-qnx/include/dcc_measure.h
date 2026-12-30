@@ -28,6 +28,7 @@ struct dcc_measure {
     uint32_t started;
     uint32_t next[DCC_MEASURE_KINDS];   /* time the kind is due */
     uint32_t seen[DCC_MEASURE_KINDS];   /* 1 = a starting point was taken */
+    uint32_t hold, hold_until;          /* beta.45: 1 = the debug rule is not asked again before hold_until */
 };
 
 /* The kind that is due now (at most one per call), or -1. *first = 1: only a starting point is taken, no line is written (the first time, and after a
@@ -50,6 +51,28 @@ static inline int dcc_measure_due(struct dcc_measure *m, uint32_t now, int *firs
         } else m->next[k] += DCC_MEASURE_PERIOD_MS;
         return (int)k;
     }
+    return -1;
+}
+
+/* beta.45: the kind that is due and may be written, or -1. The rule of the debug switch (debug: 1 = write, 0 = not known yet, -1 = off) is not asked on
+ * every turn of the worker any more: every question counts in that rule while the answer is open, and a caller without a clock ends the search for the
+ * marker file after a fixed number of questions - asked on every turn, that number was reached long before the three minutes of the search were over.
+ * Now: while the answer is open it is asked every DCC_MEASURE_ASK_MS (the pace at which the rule looks anyway), once it is "off" every period. As long
+ * as the rule does not say yes nothing is taken and the plan begins anew, so the first thing after a yes is a starting point and the three kinds are
+ * 40 s apart as before. */
+#define DCC_MEASURE_ASK_MS 2000u
+static inline int dcc_measure_turn(struct dcc_measure *m, uint32_t now, int *first, int (*debug)(uint32_t))
+{
+    int kind, state;
+    if (!now) return -1;
+    if (m->hold && (int32_t)(now - m->hold_until) < 0) return -1;
+    kind = dcc_measure_due(m, now, first);
+    if (kind < 0) return -1;
+    state = debug(now);
+    if (state == 1) { m->hold = 0; return kind; }
+    m->started = 0;
+    m->hold = 1;
+    m->hold_until = now + (state ? DCC_MEASURE_PERIOD_MS : DCC_MEASURE_ASK_MS);
     return -1;
 }
 

@@ -103,6 +103,7 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.debug" "$HERE/test/debug_host.c"
 "$OUT.debug"
 "$OUT.debug" off
+"$OUT.debug" late marker      # beta.45: the marker file comes after 100 s while the measurement runs
 # the measurement over time (beta.44): three kinds of lines, each every two minutes, 40 s apart, only what was read, a file with a limit
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.measure" "$HERE/test/measure_host.c"
 "$OUT.measure"

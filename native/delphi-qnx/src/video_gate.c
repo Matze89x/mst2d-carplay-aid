@@ -1452,8 +1452,7 @@ static void measure_service(uint32_t now)
     uint32_t v[10], known = 0, show = 0, peaks = 0, covered, i, count = 0;      /* v[i] is only read where bit i of known is set */
     char line[320];
     int first = 0, kind;
-    if (!now || dcc_debug_state(now) != 1) return;
-    kind = dcc_measure_due(&plan, now, &first);
+    kind = dcc_measure_turn(&plan, now, &first, dcc_debug_state);      /* beta.45: the debug rule is asked only when a kind is due */
     if (kind < 0) return;
     switch (kind) {
     case DCC_MEASURE_CPU: {

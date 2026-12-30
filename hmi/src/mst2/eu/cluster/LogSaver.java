@@ -1,5 +1,6 @@
 package mst2.eu.cluster;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -8,12 +9,19 @@ import java.io.FileOutputStream;
  *
  * Copied are only files of this project (mst2-eu-* in RAM and on the persistence partition) into a new folder <card>/logs-from-menu/run-N; then, when the shell is there, the
  * list of processes and the system log. A card that is not writable is asked once to be (mount -uw, the same words the card script uses). Everything runs in a thread of its
- * own; nothing is deleted and nothing outside that folder is written. An empty folder counts as "no card": without a card the name may still be there. */
+ * own; nothing is deleted and nothing outside that folder is written. An empty folder counts as "no card": without a card the name may still be there.
+ *
+ * beta.45, nothing private onto the card: the working file of the arrows holds street names while a route runs (lines street=, after=, say=), and the system log of the
+ * radio can hold single lines with the position of the car (the GPS sentences the radio sends to the phone). Those lines are left out while copying, and so is every line
+ * of the system log with a token shaped like a vehicle identification number (17 characters). The system log is first written to RAM and only the filtered copy reaches the
+ * card; a line longer than LINE_MAX is left out as well. The files on the radio itself are not changed. */
 final class LogSaver implements Runnable {
     static final String[] CARDS={"/sdc1","/sdc2"},FROM={"/dev/shmem","/persistence"};
     static final String FOLDER="logs-from-menu",ENTRY="run-";
     static final long FILE_MAX=2*1024*1024,ALL_MAX=24*1024*1024;
     static final int NONE=0,SAVING=1,SAVED=2,NO_CARD=3,FAILED=4;
+    static final int RAW=0,STATE=1,SYSTEM=2,LINE_MAX=8192;
+    static final String STATE_NAME="mst2-eu-rgi.state",SYSTEM_RAW="/dev/shmem/mst2-eu-syslog.tmp",SYSTEM_NAME="dziennik-systemu.txt";
 
     private static volatile int state=NONE;
     private static volatile String entry="";
@@ -45,7 +53,11 @@ final class LogSaver implements Runnable {
                 if(into==null){shell("mount -uw "+card.getPath(),4000);into=save(card,FROM);}
                 if(into!=null){
                     entry=into.getName();result=SAVED;
-                    shell("cd "+into.getPath()+" && { pidin; } > procesy.txt 2>&1; sloginfo > dziennik-systemu.txt 2>&1; sync",12000);
+                    File raw=new File(SYSTEM_RAW);
+                    try{
+                        shell("cd "+into.getPath()+" && { pidin; } > procesy.txt 2>&1; sloginfo > "+SYSTEM_RAW+" 2>&1; sync",12000);
+                        if(raw.isFile())copy(raw,new File(into,SYSTEM_NAME),SYSTEM);
+                    }finally{raw.delete();}
                 }
             }
         }catch(Throwable error){Stage.event("logs to the card failed: "+error);}
@@ -66,7 +78,31 @@ final class LogSaver implements Runnable {
         return null;
     }
 
-    static boolean wanted(String name){return name.startsWith("mst2-eu-");}
+    static boolean wanted(String name){return name.startsWith("mst2-eu-")&&!SYSTEM_RAW.endsWith("/"+name);}
+
+    /** How a file is copied: the working file of the arrows without its street lines, everything else of this project as it is. */
+    static int kind(String name){return STATE_NAME.equals(name)?STATE:RAW;}
+
+    /** true when this line (without its end) must not reach the card. */
+    static boolean hidden(byte[] line,int length,int kind){
+        if(kind==STATE)return starts(line,length,"street=")||starts(line,length,"after=")||starts(line,length,"say=");
+        if(kind!=SYSTEM)return false;
+        int run=0;boolean fits=true;
+        for(int i=0;i<=length;i++){
+            int c=i<length?line[i]&255:' ';
+            boolean word=c>='0'&&c<='9'||c>='A'&&c<='Z'||c>='a'&&c<='z';
+            if(word){run++;if(c>='a'||c=='I'||c=='O'||c=='Q')fits=false;}
+            else{if(run==17&&fits)return true;run=0;fits=true;}
+            if(c=='$'&&i+2<length&&(line[i+1]=='G'&&(line[i+2]=='P'||line[i+2]=='N')||line[i+1]=='P'&&line[i+2]=='A'))return true;
+            if(c=='N'&&i+3<length&&line[i+1]=='M'&&line[i+2]=='E'&&line[i+3]=='A')return true;
+        }
+        return false;
+    }
+    private static boolean starts(byte[] line,int length,String with){
+        if(length<with.length())return false;
+        for(int i=0;i<with.length();i++)if(line[i]!=(byte)with.charAt(i))return false;
+        return true;
+    }
 
     /** Copies into a new folder. The folder when at least one file arrived whole, else null. */
     static File save(File card,String[] from){
@@ -83,24 +119,45 @@ final class LogSaver implements Runnable {
                 File file=new File(from[i],names[k]);
                 if(!wanted(names[k])||!file.isFile()||file.length()>FILE_MAX||file.length()>left)continue;
                 left-=file.length();
-                if(copy(file,new File(into,names[k])))copied++;
+                if(copy(file,new File(into,names[k]),kind(names[k])))copied++;
             }
         }
         return copied>0?into:null;
     }
 
-    private static boolean copy(File from,File to){
-        FileInputStream in=null;FileOutputStream out=null;
+    /** Copies a file; kind STATE or SYSTEM: line by line, without the lines that must not reach the card. A copy that fails half way is removed. */
+    static boolean copy(File from,File to,int kind){
+        FileInputStream in=null;FileOutputStream out=null;boolean whole=false;
         try{
             in=new FileInputStream(from);out=new FileOutputStream(to);
             byte[] data=new byte[16384];long all=0;
-            for(int n=in.read(data);n>0&&all<=FILE_MAX;n=in.read(data)){out.write(data,0,n);all+=n;}
-            out.flush();out.getFD().sync();
-            return true;
+            if(kind==RAW){
+                for(int n=in.read(data);n>0&&all<=FILE_MAX;n=in.read(data)){out.write(data,0,n);all+=n;}
+                out.flush();
+            }else{
+                BufferedOutputStream clean=new BufferedOutputStream(out,16384);
+                byte[] line=new byte[LINE_MAX];int used=0;boolean over=false;
+                for(int n=in.read(data);n>0&&all<=FILE_MAX;n=in.read(data)){
+                    all+=n;
+                    for(int i=0;i<n;i++){
+                        byte b=data[i];
+                        if(b=='\n'){
+                            if(!over&&!hidden(line,used,kind)){clean.write(line,0,used);clean.write('\n');}
+                            used=0;over=false;
+                        }else if(used<LINE_MAX)line[used++]=b;
+                        else over=true;
+                    }
+                }
+                if(used>0&&!over&&!hidden(line,used,kind))clean.write(line,0,used);
+                clean.flush();
+            }
+            out.getFD().sync();
+            whole=true;return true;
         }catch(Throwable error){return false;
         }finally{
             if(in!=null)try{in.close();}catch(Throwable ignored){}
             if(out!=null)try{out.close();}catch(Throwable ignored){}
+            if(!whole&&kind!=RAW)try{to.delete();}catch(Throwable ignored){}
         }
     }
 

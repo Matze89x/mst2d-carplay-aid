@@ -1,6 +1,6 @@
 /* Host test (hosted libc, no radio): the debug switch of include/dcc_stage.h. Counter files and events are written only when the marker file is found;
  * events from the time before the answer is known are kept and written then; without a marker in the first three minutes nothing is written at all.
- * Run without an argument for "the marker comes", with one for "no marker". */
+ * Run without an argument for "the marker comes", with one for "no marker", with two for "the marker comes late while the measurement runs" (beta.45). */
 #include "../include/dcc_qnx.h"
 extern int puts(const char *);
 static int marker, opens, stage_writes;
@@ -30,6 +30,9 @@ static ssize_t fk_write(int fd, const void *data, size_t n)
 #define write fk_write
 #define DCC_DEBUG_TEST
 #include "../include/dcc_stage.h"
+#include "../include/dcc_measure.h"
+static unsigned asked;
+static int rule(uint32_t ms) { ++asked; return dcc_debug_state(ms); }
 
 static int failures;
 static void check(int ok, const char *text) { if (!ok) { ++failures; puts(text); } }
@@ -59,6 +62,29 @@ int main(int argc, char **argv)
         dcc_stage_event("test", 9000u, "later", 0, 0);
         check(has("t=9000 test later\n") && opens == 1, "FAIL: found once must stay on without looking again");
         check(dcc_debug_on(), "FAIL: the small logs do not follow");
+    } else if (argc == 3) {
+        /* The worker turns every 20 ms and asks the measurement; a part without a clock asks three times a second; the card with the marker file is there
+         * after 100 s, inside the three minutes of the search. The marker must be found within the next two seconds, the rule may be asked every two
+         * seconds only (not on every turn), the first thing after the marker is a starting point, never a line, and the kinds stay 40 s apart. */
+        struct dcc_measure plan = { 0, { 0 }, { 0 }, 0, 0 };
+        uint32_t now, found_at = 0, last_at = 0;
+        int first = 0, kind, starts = 0, lines_before_start = 0, close = 0, seen[DCC_MEASURE_KINDS] = { 0, 0, 0 };
+        for (now = 1000u; now < 400000u; now += 20u) {
+            if (now >= 100000u) marker = 1;
+            kind = dcc_measure_turn(&plan, now, &first, rule);
+            if (kind >= 0) {
+                if (!found_at) found_at = now;
+                else if (now - last_at < 39000u) ++close;
+                last_at = now;
+                if (first) { ++starts; seen[kind] = 1; } else if (!seen[kind]) ++lines_before_start;
+            }
+            if (now % 320u == 0u) (void)dcc_debug_on();
+        }
+        check(found_at >= 100000u && found_at < 100000u + 2100u, "FAIL: marker that comes after 100 s not found by the measurement within two seconds");
+        check(asked <= 100u, "FAIL: the debug rule was asked more often than every two seconds");
+        check(starts == DCC_MEASURE_KINDS && lines_before_start == 0, "FAIL: a line without a starting point after the marker came");
+        check(close == 0, "FAIL: two kinds less than 40 s apart after the marker came");
+        check(dcc_debug_on(), "FAIL: the small logs do not follow the late marker");
     } else {
         unsigned before;
         dcc_stage_event("test", 1000u, "first", 0, 0);

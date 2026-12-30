@@ -75,6 +75,24 @@ public final class DailyCheck {
         ok(one.getName().equals("run-1")&&two.getName().equals("run-2")&&one.getParentFile().getName().equals("logs-from-menu"),"a new folder each time");
         ok(one.list().length==2&&get(new File(one,"mst2-eu-stage.txt")).equals("a")&&get(new File(one,"mst2-eu-ap.log")).equals("line\n"),"only the files of this project");
         ok(LogSaver.save(new File(dir,"missing"),from)==null&&LogSaver.save(card,new String[]{empty.getPath()})==null,"not writable, or nothing copied: no success");
+        // beta.45: nothing private onto the card (the texts that look like a position or an identification are put together here, the repository holds none)
+        String rmc="$"+"GP"+"RMC",gga="$"+"GN"+"GGA",id="TESTTEST"+"TEST12345";
+        put(new File(ram,"mst2-eu-rgi.state"),"active=1\nstate=1\nstreet=Main St\nafter=Short Rd\nrtt=10\nsay=Turn left\nlanes=0\n");
+        put(new File(ram,"mst2-eu-syslog.tmp"),"left over");
+        File three=LogSaver.save(card,from);
+        ok(get(new File(three,"mst2-eu-rgi.state")).equals("active=1\nstate=1\nrtt=10\nlanes=0\n"),"the working file of the arrows reaches the card without its street lines");
+        ok(three.list().length==3&&!LogSaver.wanted("mst2-eu-syslog.tmp")&&LogSaver.wanted("mst2-eu-rgi.state"),"a left over raw system log is never copied");
+        ok(get(new File(ram,"mst2-eu-rgi.state")).indexOf("street=Main St")>0,"the file on the radio itself stays as it is");
+        StringBuffer far=new StringBuffer("far ");
+        for(int i=0;i<LogSaver.LINE_MAX;i++)far.append('x');
+        File raw=new File(dir,"system.raw"),clean=new File(dir,"system.txt");
+        put(raw,"Jan 01 00:00:10 a normal line\nx (n=  12)[    1] NMEASentence: "+rmc+",1,A,2,N\npos "+gga+",5\nan NMEA line without a sentence\nother $PAGCD,1\nid "+id+" end\n"+id+"\n"
+            +"sum ABCDEF0123456789AB kept\nlower "+id.toLowerCase()+" kept\n"+far+"\nprice $5 and GPU kept\nlast "+id);
+        ok(LogSaver.copy(raw,clean,LogSaver.SYSTEM)&&get(clean).equals("Jan 01 00:00:10 a normal line\nsum ABCDEF0123456789AB kept\nlower "+id.toLowerCase()+" kept\nprice $5 and GPU kept\n"),
+            "system log: position lines, lines with a 17-character identification and overlong lines are left out, the rest stays: "+get(clean));
+        put(raw,"one\ntwo");
+        ok(LogSaver.copy(raw,clean,LogSaver.SYSTEM)&&get(clean).equals("one\ntwo")&&LogSaver.copy(raw,clean,LogSaver.RAW)&&get(clean).equals("one\ntwo"),"a last line without an end is kept");
+        ok(!LogSaver.copy(new File(dir,"missing"),clean,LogSaver.SYSTEM)&&!clean.exists(),"a filtered copy that fails leaves no file");
     }
 
     private static void near(int is,int hour,int minute,String what){ok(Math.abs(is-hour*60-minute)<=12,what+": "+is/60+":"+is%60);}
