@@ -28,6 +28,7 @@
  *   view              0 to 3 (beta.38, written by the menu): 0 = normal, 1 = middle part only for the vehicle, 2 = a larger display in millimetres (more map),
  *                     3 = both. It names no size: the numbers come from the cluster of this car (dcc_display_view), so a file written before the cluster
  *                     was recognised cannot carry the size of the other one. Keys given beside it count after it.
+ * The upper edge of the safe area is a choice of the menu as well (beta.49, its own RAM file, dcc_display_top()).
  * The WHOLE file is refused when any line is wrong (an unknown key, a repeated key, a value that is not a plain number or outside its range, a safe area that
  * leaves the display, more than DCC_DISPLAY_MAX_BYTES bytes): the standard stays, the status and the line are logged. Never applied half.
  * No libc: a loop over the bytes only; no division by a variable. */
@@ -58,7 +59,18 @@ struct dcc_display_result {
     int status;                     /* DCC_DISPLAY_* */
     unsigned error_line;            /* 1-based line of the first error, 0 when none (or the error is not tied to a line) */
     unsigned keys;                  /* keys applied */
+    unsigned safe;                  /* 1 = the file names the four safe_* keys itself (the upper edge of the menu then does not count) */
 };
+
+/* a plain decimal number of n digits (n checked by the caller) */
+static inline int dcc_display_number_at(const char *v, size_t n, uint32_t *out)
+{
+    uint32_t value = 0;
+    size_t i;
+    for (i = 0; i < n; ++i) value = value * 10u + (uint32_t)(v[i] - '0');
+    *out = value;
+    return 1;
+}
 
 #define DCC_DISPLAY_AID1_SIGN_TOP 108u   /* first picture row of the 12.3" cluster that its two header lines leave free (measured on a photo, see below) */
 
@@ -93,6 +105,34 @@ static inline void dcc_display_sign(struct dcc_display *d, uint32_t kind, uint32
     if (kind == 2u || !sign || d->safe_y >= DCC_DISPLAY_AID1_SIGN_TOP || d->safe_y + d->safe_h <= DCC_DISPLAY_AID1_SIGN_TOP) return;
     d->safe_h = d->safe_y + d->safe_h - DCC_DISPLAY_AID1_SIGN_TOP;
     d->safe_y = DCC_DISPLAY_AID1_SIGN_TOP;
+}
+
+/* beta.49: the upper edge of the safe area as a choice of the menu ("Upper edge of the map"), for both clusters. The RAM file DCC_DISPLAY_TOP_FILE holds
+ * "auto" (or does not exist): nothing changes, the rule above applies. Or it holds a picture row as a plain number (the menu offers 0 to 160 in steps of 20):
+ * the safe area then starts at that row, whatever the sign switch says. Its lower edge and its sides stay; "more map" only changes the millimetres, so the row
+ * means the same place in every view. A row that would leave fewer than DCC_DISPLAY_TOP_KEEP rows is not applied. A display file that names the four safe_*
+ * keys itself still decides (result.safe). Applied AFTER the display file, because the view "middle" of the 10.25" cluster sets an upper edge of its own. */
+#define DCC_DISPLAY_TOP_FILE "/dev/shmem/mst2-eu-feat-top"
+#define DCC_DISPLAY_TOP_KEEP 120u
+
+/* 1 = the text is a row (one to three digits, then the end, a blank or a line end); 0 = "auto" or anything else */
+static inline int dcc_display_top_read(const char *text, size_t length, uint32_t *row)
+{
+    size_t n = 0;
+    while (n < length && text[n] >= '0' && text[n] <= '9') ++n;
+    if (n < 1u || n > 3u) return 0;
+    if (n < length && text[n] != '\n' && text[n] != '\r' && text[n] != ' ' && text[n] != '\t') return 0;
+    return dcc_display_number_at(text, n, row);
+}
+
+/* 1 = applied */
+static inline int dcc_display_top(struct dcc_display *d, uint32_t row)
+{
+    uint32_t bottom = d->safe_y + d->safe_h;
+    if (row + DCC_DISPLAY_TOP_KEEP > bottom) return 0;
+    d->safe_h = bottom - row;
+    d->safe_y = row;
+    return 1;
 }
 
 /* beta.38: the frame rate without a file goes by the way of the picture too. Through the factory encoder only about 12 pictures a second reach the 10.25"
@@ -161,7 +201,7 @@ static inline void dcc_display_parse_for(const char *text, size_t length, struct
     size_t pos = 0;
     unsigned line = 0;
     struct dcc_display c;
-    result->status = DCC_DISPLAY_OK; result->error_line = 0; result->keys = 0;
+    result->status = DCC_DISPLAY_OK; result->error_line = 0; result->keys = 0; result->safe = 0;
     if (length > DCC_DISPLAY_MAX_BYTES) { result->status = DCC_DISPLAY_TOO_BIG; return; }
     for (k = 0; k < 10u; ++k) value[k] = 0;
     while (pos < length) {
@@ -210,6 +250,7 @@ static inline void dcc_display_parse_for(const char *text, size_t length, struct
     if (have & 0x100u) c.fps = value[8];
     if (c.safe_w < 1u || c.safe_h < 1u || c.safe_x + c.safe_w > c.width || c.safe_y + c.safe_h > c.height) { result->status = DCC_DISPLAY_BAD_SAFE; return; }
     *d = c;
+    result->safe = (have & 0xf0u) ? 1u : 0u;
 }
 
 static inline void dcc_display_parse(const char *text, size_t length, struct dcc_display *d, struct dcc_display_result *result)

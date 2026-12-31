@@ -29,6 +29,9 @@ public final class MenuSettings {
      * v = a larger display in millimetres (smaller writing, more map), z = both. w removes the RAM file, the installed file counts again.
      * The file names the view by its place in this list ("view=1"), never a size: the size comes from the cluster of the car (beta.38). */
     private static final String[] VIEWS = {"w", "k", "v", "z"};
+    /* beta.49: the picture row where the area for the phone's sign and displays begins (dcc_display_top): auto = 52, or 108 with the sign, on the 12.3" cluster
+     * and 38 on the 10.25" one; a number = that row. The same row in every view. Many numbers share a first character, so meaning() takes the whole word. */
+    private static final String[] TOPS = {"auto", "0", "20", "40", "60", "80", "100", "120", "140", "160"};
     /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". Without an own choice the
      * line says "fps=auto" and the file has no rate: the rate then follows the cluster and the way of the picture (rate()). */
     private static final String[] RATES = {"10", "12", "15", "20"};
@@ -77,6 +80,7 @@ public final class MenuSettings {
         {"settings.speedsign", "speedlimit.mode", new Integer(TOGGLE), "1", "0", "false", Boolean.TRUE},
         {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
         {"settings.view", "display.conf", new Integer(VIEW), "w", null, "w", Boolean.FALSE},
+        {"settings.top", "feat-top", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.night", "feat-night", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.fps", "display.conf", new Integer(FPS), RATE, null, RATE, Boolean.FALSE},
         {"settings.view_key", "feat-viewkey", new Integer(CHOICE), "h", null, "h", Boolean.FALSE},
@@ -93,7 +97,7 @@ public final class MenuSettings {
 
     private static final String TURNTO = "mst2-eu-feat-turnto";
     /* The phone hears these only when it connects: Save asks the radio to end the connection and start it again. */
-    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps"};
+    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top"};
 
     static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
 
@@ -116,7 +120,7 @@ public final class MenuSettings {
 
     static String[] choices(String id) {
         return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.language".equals(id) ? LANGUAGES
-            : "settings.view".equals(id) ? VIEWS : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
+            : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) ? TOPS : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
 
@@ -163,7 +167,7 @@ public final class MenuSettings {
         }
         if (kind(row) == CHOICE || kind(row) == VIEW) {
             String[] all = choices((String) row[0]);
-            if ("menu-language".equals(name)) {
+            if ("menu-language".equals(name) || "feat-top".equals(name)) {
                 for (int i = 0; i < all.length; i++) if (all[i].equals(content)) return all[i];
                 return null;
             }

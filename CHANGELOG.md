@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.48 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. Every version from beta.1 to beta.49 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 and beta.48 were checked on a computer only.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.49 were checked on a computer only.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **beta.49** | 2026-12-31 | Menu: upper edge of the map, to set by yourself | below |
 | **beta.48** | 2026-12-31 | 12.3 inch cluster: speed limit sign no longer under the header | below |
 | **beta.47** | 2026-12-31 | Menu in 24 more languages (French, Spanish, Italian, Portuguese ...) | below |
 | **beta.46** | 2026-12-31 | Map colours follow the car (no clock), speed limit sign as a menu choice | below |
@@ -52,6 +53,24 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## beta.49 – 2026-12-31 – Menu: the upper edge of the map can be set by yourself
+
+The number of beta.48 (row 108) was measured on one photo. Clusters, designs and map apps differ, so from now on everybody can move the edge without a file and without us guessing from photos.
+
+**New**
+- **Menu "Map in the cluster" → "Upper edge of the map":** Automatic, or the picture row 0, 20, 40, 60, 80, 100, 120, 140 or 160. The phone puts its speed limit sign and its other displays below that row; a larger number moves them down.
+- **Automatic (the default) changes nothing:** 12.3 inch cluster row 52, or 108 with the speed limit sign on (beta.48); 10.25 inch cluster row 38.
+- A chosen row counts whatever the sign switch says, for both clusters.
+- **It is the same place in every map view.** "Vehicle centred" only makes the area narrower; "More map" only tells the phone a larger display in millimetres. The picture stays 800 × 480 (or 1010 × 376), so row 100 is row 100 in all four views. The lower edge and the sides stay as they are.
+- A row that would leave fewer than 120 rows of free area is not applied (cannot happen with the rows offered). A `display.conf` of your own with `safe_*` lines still decides.
+- The row is kept over a restart like the other menu choices. After Save the radio connects CarPlay again, as with the map view.
+- The two new texts exist in all 27 languages of the menu.
+
+**How to use it**
+- Speed limit sign or another display half under the header of the cluster: choose a larger row (for the 12.3 inch cluster try 100 or 120). Empty strip above the sign: choose a smaller one.
+
+**Not checked in a car.** Tests on a computer only; where exactly a phone and its map app put their elements for each row has to be seen in the car. A photo with the chosen row helps us to find better defaults.
 
 ## beta.48 – 2026-12-31 – 12.3 inch cluster: the speed limit sign no longer sits under the header
 
@@ -277,14 +296,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.48 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. Jede Version von beta.1 bis beta.49 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 und beta.48 sind nur am Rechner geprüft.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.49 sind nur am Rechner geprüft.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **beta.49** | 2026-12-31 | Menü: oberer Rand der Karte, selbst einstellbar | unten |
 | **beta.48** | 2026-12-31 | 12,3-Zoll-Kombi: Tempolimit-Schild nicht mehr unter der Kopfzeile | unten |
 | **beta.47** | 2026-12-31 | Menü in 24 weiteren Sprachen (Französisch, Spanisch, Italienisch, Portugiesisch ...) | unten |
 | **beta.46** | 2026-12-31 | Kartenfarben folgen dem Auto (keine Uhr), Tempolimit-Schild als Menüwahl | unten |
@@ -327,6 +347,24 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.49 – 2026-12-31 – Menü: der obere Rand der Karte lässt sich selbst einstellen
+
+Die Zahl aus beta.48 (Zeile 108) stammt aus einem einzigen Foto. Kombis, Designs und Karten-Apps unterscheiden sich; deshalb kann ab jetzt jeder den Rand selbst verschieben, ohne Datei und ohne dass wir aus Fotos schätzen.
+
+**Neu**
+- **Menü „Karte im Kombi" → „Oberer Rand der Karte":** Automatisch oder die Bildzeile 0, 20, 40, 60, 80, 100, 120, 140 oder 160. Das Telefon setzt sein Tempolimit-Schild und seine anderen Anzeigen unter diese Zeile; eine größere Zahl schiebt sie nach unten.
+- **Automatisch (Voreinstellung) ändert nichts:** 12,3-Zoll-Kombi Zeile 52, mit eingeschaltetem Tempolimit-Schild 108 (beta.48); 10,25-Zoll-Kombi Zeile 38.
+- Eine gewählte Zeile gilt unabhängig vom Schalter für das Schild, für beide Kombis.
+- **Es ist in jedem Kartenausschnitt dieselbe Stelle.** „Auto mittig" macht den Bereich nur schmaler; „Mehr Karte" nennt dem Telefon nur eine größere Anzeige in Millimetern. Das Bild bleibt 800 × 480 (bzw. 1010 × 376), Zeile 100 ist also in allen vier Ausschnitten Zeile 100. Unterkante und Seiten bleiben, wie sie sind.
+- Eine Zeile, die weniger als 120 Zeilen freien Bereich ließe, wird nicht angewendet (kommt mit den angebotenen Zeilen nicht vor). Eine eigene `display.conf` mit `safe_*`-Zeilen entscheidet weiterhin.
+- Die Zeile bleibt über einen Neustart erhalten wie die anderen Menüwahlen. Nach dem Speichern verbindet das Radio CarPlay kurz neu, wie beim Kartenausschnitt.
+- Die zwei neuen Texte gibt es in allen 27 Sprachen des Menüs.
+
+**So benutzt man es**
+- Tempolimit-Schild oder eine andere Anzeige halb unter der Kopfzeile des Kombis: eine größere Zeile wählen (am 12,3-Zoll-Kombi 100 oder 120 probieren). Leerer Streifen über dem Schild: eine kleinere wählen.
+
+**Nicht im Auto geprüft.** Nur Tests am Rechner; wo genau ein Telefon und seine Karten-App ihre Elemente je Zeile hinsetzen, muss man im Auto sehen. Ein Foto mit der gewählten Zeile hilft uns, bessere Voreinstellungen zu finden.
 
 ## beta.48 – 2026-12-31 – 12,3-Zoll-Kombi: das Tempolimit-Schild liegt nicht mehr unter der Kopfzeile
 

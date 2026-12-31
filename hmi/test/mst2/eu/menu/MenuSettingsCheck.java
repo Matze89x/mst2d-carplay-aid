@@ -37,11 +37,20 @@ public final class MenuSettingsCheck {
         s.set("settings.speedsign","true");ok(s.isDirty()&&s.requestApply()&&"1\n".equals(get(new File(ram,"mst2-eu-speedlimit.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode"))),"speed limit sign on: its file, nothing else");
         s=MenuSettings.open(null);ok("true".equals(s.get("settings.speedsign")),"speed limit sign: read back");
         s.set("settings.speedsign","false");ok(s.requestApply()&&"0\n".equals(get(new File(ram,"mst2-eu-speedlimit.mode"))),"speed limit sign off again");
+        // beta.49: the upper edge of the map: a row as a whole number in its own file, read back by the whole word (100, 120, 140 and 160 share a first character)
+        ok("auto".equals(s.get("settings.top"))&&get(new File(ram,"mst2-eu-feat-top"))==null,"upper edge: automatic unless chosen, no file");
+        {String[] tops=MenuSettings.choices("settings.top");ok(tops.length==10&&"auto".equals(tops[0])&&"0".equals(tops[1])&&"160".equals(tops[9]),"upper edge: automatic and nine rows");
+        for(int i=tops.length-1;i>=0;i--){s.set("settings.top",tops[i]);ok(s.requestApply()&&(tops[i]+"\n").equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge "+tops[i]+": written");
+            s=MenuSettings.open(null);ok(tops[i].equals(s.get("settings.top")),"upper edge "+tops[i]+": read back");}}
+        s.set("settings.top","90");s.set("settings.top","1600");s.set("settings.top","");ok(!s.isDirty()&&"auto".equals(s.get("settings.top")),"upper edge: only the offered rows");
+        s.set("settings.top","120");ok(s.requestApply(),"upper edge 120 for the restart below");
         // a restart: RAM empty, restore puts the values back
         File[] old=ram.listFiles();for(int i=0;i<old.length;i++)old[i].delete();
         ok(MenuSettings.restore()==MenuSettings.TABLE.length-1&&"m\n".equals(get(new File(ram,"mst2-eu-cards.mode")))&&get(new File(MenuSettings.store)).indexOf("settings.fps=")<0,"restore count: every row but the rate nobody chose");
         s=MenuSettings.open(null);
         ok("r".equals(s.get("settings.layout"))&&"false".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.direct"))&&"o".equals(s.get("settings.text")),"restored values");
+        ok("120".equals(s.get("settings.top"))&&"120\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge: back after a restart");
+        s.set("settings.top","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge automatic again");s=MenuSettings.open(null);
         // the colours of the map: the first letter is what the native part reads
         ok("auto".equals(s.get("settings.night")),"colours default");s.set("settings.night","day");ok(s.requestApply()&&"day\n".equals(get(new File(ram,"mst2-eu-feat-night"))),"always light");
         s.set("settings.night","night");ok(s.requestApply()&&"night\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"night".equals(MenuSettings.open(null).get("settings.night")),"always dark");
@@ -188,8 +197,8 @@ public final class MenuSettingsCheck {
         for(int i=0;i<MenuSettings.TABLE.length;i++){
             String[] all=MenuSettings.choices((String)MenuSettings.TABLE[i][0]);
             if("settings.fps".equals(MenuSettings.TABLE[i][0]))continue;
-            // the languages are told apart by the whole word (many share a first letter), all other rows by the first letter
-            if("settings.language".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
+            // the languages and the rows of the upper edge are told apart by the whole word (many share a first character), all other rows by the first letter
+            if("settings.language".equals(MenuSettings.TABLE[i][0])||"settings.top".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
             for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(all[a].charAt(0)!=all[b].charAt(0),"choices "+MenuSettings.TABLE[i][0]);
         }
         // texts: every row has all three languages, every key is there once, every choice has a name
@@ -222,7 +231,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==110,"further languages: 24 with 110 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==112,"further languages: 24 with 112 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -235,7 +244,7 @@ public final class MenuSettingsCheck {
         for(int k=0;k<MenuLanguages.KEYS.length;k++)ok(!MenuCatalog.text(MenuLanguages.KEYS[k],"en").equals(MenuLanguages.KEYS[k])&&MenuCatalog.text(MenuLanguages.KEYS[k],"en").length()>0,"key of the further languages unknown to the menu: "+MenuLanguages.KEYS[k]);
         // every text of the menu that is a sentence or a word has a translation; only names and numbers stay as they are
         for(int i=0;i<MenuCatalog.TEXT.length;i++){
-            String k=MenuCatalog.TEXT[i][0];boolean asIs="page.root".equals(k)||"ui.pixels".equals(k)||"ui.project_credit".equals(k)||"choice.pl".equals(k)||"choice.en".equals(k)||"choice.de".equals(k)||(k.startsWith("choice.")&&k.length()==9&&k.charAt(7)>='0'&&k.charAt(7)<='9');
+            String k=MenuCatalog.TEXT[i][0];boolean asIs="page.root".equals(k)||"ui.pixels".equals(k)||"ui.project_credit".equals(k)||"choice.pl".equals(k)||"choice.en".equals(k)||"choice.de".equals(k)||(k.startsWith("choice.")&&k.charAt(7)>='0'&&k.charAt(7)<='9');
             boolean there=false;for(int a=0;a<MenuLanguages.KEYS.length;a++)if(MenuLanguages.KEYS[a].equals(k))there=true;
             ok(MenuCatalog.TEXT[i][2].length()==0||asIs||there,"no translation for "+k);
         }

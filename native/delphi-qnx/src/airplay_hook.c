@@ -284,9 +284,18 @@ static int display_load(void)
 {
     static char text[DCC_DISPLAY_MAX_BYTES + 8];
     struct dcc_display_result r;
-    uint32_t source = 0;
-    int n, news;
+    uint32_t source = 0, top = 0;
+    int n, news, own_top = 0;
     ++st_disp_loads;
+    {   /* beta.49: the upper edge chosen in the menu (dcc_display_top); "auto" or no file = the rule of the sign below */
+        char t[8];
+        int fd = open(DCC_DISPLAY_TOP_FILE, O_RDONLY);
+        if (fd >= 0) {
+            int got = (int)read(fd, t, sizeof(t));
+            close(fd);
+            if (got > 0) own_top = dcc_display_top_read(t, (size_t)got, &top);
+        }
+    }
     st_disp_kind = dcc_aid_read();
     {   /* beta.36: without a file the numbers of the cluster in this car; beta.38: the rate goes by the way of the picture (menu switch "direct") */
         int fd = open("/dev/shmem/mst2-eu-feat-direct", O_RDONLY);
@@ -297,9 +306,10 @@ static int display_load(void)
     {   /* beta.48: with the speed limit sign of the phone on, the 12.3" safe area starts below the two header lines of the cluster (dcc_display_sign) */
         struct dcc_mapmode m;
         read_modes(&m);
-        dcc_display_sign(&disp, st_disp_kind, m.speed);
+        if (!own_top) dcc_display_sign(&disp, st_disp_kind, m.speed);
     }
     st_disp_state = 0; st_disp_line = 0; st_disp_keys = 0; st_disp_source = 0;
+    r.status = DCC_DISPLAY_OK; r.safe = 0;
     n = display_read(text, sizeof(text), &source);
     if (n >= 0) {
         st_disp_source = source;
@@ -312,6 +322,7 @@ static int display_load(void)
             st_disp_keys = r.keys;
         }
     }
+    if (own_top && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_top(&disp, top);   /* a file with its own safe_* keys decides */
     news = st_disp_loads <= 3u || st_disp_state != st_disp_last_state || st_disp_source != st_disp_last_source || display_signature() != st_disp_last_sig;
     if (news) {
         if (st_disp_state >= 100u) {

@@ -194,6 +194,46 @@ int main(void)
             "fps=20\n";
         CHECK(parse(TEXT(sample), &d, &r) == DCC_DISPLAY_OK && equal(&d, &earlier), "the sample file of the documentation gives the earlier numbers");
     }
+    /* beta.49: the upper edge chosen in the menu */
+    {
+        struct dcc_display k;
+        struct dcc_display_result r;
+        uint32_t row = 999u;
+        CHECK(!dcc_display_top_read(TEXT("auto\n"), &row) && !dcc_display_top_read(TEXT(""), &row) && !dcc_display_top_read(TEXT("\n"), &row) && row == 999u, "upper edge: auto and nothing are no row");
+        CHECK(dcc_display_top_read(TEXT("0\n"), &row) && row == 0u, "upper edge: row 0");
+        CHECK(dcc_display_top_read(TEXT("80\n"), &row) && row == 80u && dcc_display_top_read(TEXT("160"), &row) && row == 160u && dcc_display_top_read(TEXT("120 \n"), &row) && row == 120u, "upper edge: rows 80, 160, 120");
+        row = 999u;
+        CHECK(!dcc_display_top_read(TEXT("1600\n"), &row) && !dcc_display_top_read(TEXT("80x\n"), &row) && !dcc_display_top_read(TEXT("-80\n"), &row) && !dcc_display_top_read(TEXT("8.0\n"), &row) && row == 999u, "upper edge: anything but a short plain number is no row");
+        dcc_display_for(&k, 1u, 0);
+        CHECK(dcc_display_top(&k, 80u) && k.safe_x == 127u && k.safe_y == 80u && k.safe_w == 546u && k.safe_h == 318u, "12.3 inch, upper edge 80: safe area 127/80/546/318, lower edge 398 stays");
+        CHECK(dcc_display_top(&k, 0u) && k.safe_y == 0u && k.safe_h == 398u, "12.3 inch, upper edge 0: up to the top, lower edge stays");
+        CHECK(dcc_display_top(&k, 160u) && k.safe_y == 160u && k.safe_h == 238u, "12.3 inch, upper edge 160");
+        CHECK(dcc_display_top(&k, 278u) && k.safe_y == 278u && k.safe_h == 120u, "the last row that leaves 120 rows is applied");
+        dcc_display_for(&k, 1u, 0);
+        CHECK(!dcc_display_top(&k, 279u) && !dcc_display_top(&k, 400u) && !dcc_display_top(&k, 999u) && k.safe_y == 52u && k.safe_h == 346u, "a row that leaves fewer than 120 rows is not applied");
+        /* with the views of the menu: the same row in every view */
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && !r.safe && dcc_display_top(&k, 100u) && k.safe_x == 270u && k.safe_y == 100u && k.safe_w == 260u && k.safe_h == 298u && k.mm_w == 251u && k.width == 800u, "12.3 inch, centred and more map, upper edge 100: 270/100/260/298");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("view=2\n"), &k, &r, 1u);
+        CHECK(!r.safe && dcc_display_top(&k, 100u) && k.safe_x == 127u && k.safe_y == 100u && k.safe_h == 298u && k.width == 800u && k.height == 480u, "12.3 inch, more map: the picture keeps 800 x 480, the row means the same place");
+        dcc_display_for(&k, 2u, 0);
+        CHECK(dcc_display_top(&k, 60u) && k.safe_x == 0u && k.safe_y == 60u && k.safe_w == 1010u && k.safe_h == 240u, "10.25 inch, upper edge 60: 0/60/1010/240");
+        dcc_display_for(&k, 2u, 0);
+        dcc_display_parse_for(TEXT("view=1\n"), &k, &r, 2u);
+        CHECK(!r.safe && dcc_display_top(&k, 60u) && k.safe_x == 375u && k.safe_y == 60u && k.safe_w == 260u && k.safe_h == 276u, "10.25 inch, centred, upper edge 60: after the view, lower edge 336 stays");
+        dcc_display_for(&k, 2u, 0);
+        CHECK(dcc_display_top(&k, 160u) && k.safe_h == 140u && !dcc_display_top(&k, 200u), "10.25 inch: 160 is the last step that fits");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("safe_x=100\nsafe_y=60\nsafe_w=500\nsafe_h=300\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && r.safe == 1u, "a file with its own safe area says so (the upper edge of the menu then does not count)");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("fps=10\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && r.safe == 0u, "a file without safe_* keys does not");
+        dcc_display_parse_for(TEXT("safe_x=1\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_BAD_SAFE && r.safe == 0u, "a refused file does not either");
+    }
     /* the paths: the same folder as mst2-eu-ts.conf, and the persistent copy in the own folder */
     {
         const char *a = DCC_DISPLAY_FILE_SD1, *b = "/sdc1/mst2d-carplay-aid/mst2-eu-";
