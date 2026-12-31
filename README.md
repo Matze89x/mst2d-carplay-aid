@@ -33,6 +33,20 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 
 0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer only; nothing of it has run on a radio yet. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
+**Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder. Contributions are taken in as pull requests (see Support).
+
+**Open points of 0.5.0**
+
+- The new installer and uninstaller have not run on a radio yet. On red nothing is changed; please send the folder of the card.
+- 12.3 inch cluster: the map stays dark by day, and the menu choices "Always light" / "Always dark" change nothing there. The cause is not known.
+- 12.3 inch cluster: the menu switch "Picture directly" does not work.
+- `P0883D`: no report from a car yet. Our own package on the 10.25 inch cluster: no report yet.
+- Long drives and many ignition cycles are not confirmed.
+- Cover art and the speed limit sign are experiments. The 24 new menu languages are not checked on a radio (text widths, fonts).
+- The menu has many rows; some exist only to find faults (colour test, "Car directly (DSI)", pictures per second). They will be thinned out once reports show which are needed.
+- Not built: vehicle data to the phone, wireless CarPlay (plan only).
+- The script that assembles the SD cards is not in the repository yet ([`sdcard/`](sdcard/README.md) holds the card scripts).
+
 beta.51: fixes from three tester reports. The boot protection kept a mark after every drive that was first taken back and then confirmed; after nine drives the nine free short starts were used up for good, and a car that wakes its radio while charging could switch the parts off without any fault (issue 7). The search for the debug file could end too early in one case, and the log tool now names a crash of the navigation program. French menu texts corrected by a native speaker (issue 10). Details: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Checked on a computer only.
 
 beta.50: the dark map by day on the 12.3 inch cluster is not solved. New to find the cause: the menu choice "Map colours: Car directly (DSI)" reads the day/night design of the car itself every 5 seconds (the value "Automatic" uses may be an old one and probably misses changes during the drive), and with the debug file the record now holds the value of the car, what was sent to the phone, its answers and the brightness of the picture it really sent. Checked on a computer only.
@@ -226,12 +240,12 @@ sh tools/rehearse-install.sh <stage-dir> <apps.tmp> <procman_core.cfg> [<communi
 
 ## Support: which reports we work on
 
-- **We work on faults of our own packages:** the tester package we hand out, or a build made with `native/delphi-qnx/build_all.sh` exactly as it is in this repository, on a supported radio (`P0879D`, `P0883D`), with the newest version.
+- **We work on faults of our own packages:** the package from the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases), or a build made with `native/delphi-qnx/build_all.sh` exactly as it is in this repository, on a supported radio (`P0879D`, `P0883D`), with the newest version.
 - **We do not work on faults of other builds:** packages built in another way, with parts of another compiler mixed in, changed sources, forks, or older versions. Such a report is closed with a pointer to this section. This is no judgement on anybody's work; one person cannot follow every variant, and a fault that does not come from our package cannot be fixed in it.
 - **We do not fix older versions.** A fix always comes as the next version.
-- **You have an improvement?** Send it as a pull request against `main`, small and with the reason, so that it can be read, tested and built into the one package everybody uses. A changed build of your own with a fault report is not the way.
+- **You have an improvement?** Send it as a pull request against `main`, small and with the reason, so that it can be read, tested and built into the one package everybody uses. A changed build of your own with a fault report is not the way. From 0.5.0 on this is the way for everything: fixes, translations, support for further clusters or software versions. A pull request must build with the unchanged `build_all.sh`, pass the tests and carry no file of the radio.
 - From beta.51 the last step of the build (`verify.sh`) refuses a video library that leaves the maths functions open. That mix passed the check before and crashed the navigation program in a car.
-- If you do not want to build: from 0.5.0 Public Beta the package holds no file of the radio, so it can be offered as a download on the releases page of this repository once it has run in a car.
+- If you do not want to build: from 0.5.0 Public Beta the package holds no file of the radio, so it is offered as a download on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases).
 - A report needs: the version, the radio software, the cluster part number, and the log folder written with the file `mst2-eu-debug` on card 1.
 
 ## Install
@@ -343,6 +357,20 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 ## Wo wir stehen (2026-12-31, 0.5.0 Public Beta)
 
 0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Nur am Rechner geprüft; auf einem Radio ist davon noch nichts gelaufen. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
+
+**Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
+
+**Baustellen von 0.5.0**
+
+- Der neue Installer und Deinstaller sind noch auf keinem Radio gelaufen. Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
+- 12,3-Zoll-Kombi: Die Karte bleibt am Tag dunkel, und die Menüwahl „Immer hell" / „Immer dunkel" ändert dort nichts. Die Ursache ist nicht bekannt.
+- 12,3-Zoll-Kombi: Der Menüschalter „Bild direkt" funktioniert nicht.
+- `P0883D`: noch kein Bericht aus einem Auto. Unser eigenes Paket am 10,25-Zoll-Kombi: noch kein Bericht.
+- Lange Fahrten und viele Zündwechsel sind nicht bestätigt.
+- Cover und Tempolimit-Schild sind Versuche. Die 24 neuen Menüsprachen sind auf keinem Radio geprüft (Textbreiten, Schriften).
+- Das Menü hat viele Zeilen; einige gibt es nur zur Fehlersuche (Farbtest, „Auto direkt (DSI)", Bilder pro Sekunde). Sie werden ausgedünnt, sobald Berichte zeigen, welche gebraucht werden.
+- Nicht gebaut: Fahrzeugdaten zum Telefon, CarPlay ohne Kabel (nur Plan).
+- Das Skript, das die SD-Karten zusammenstellt, liegt noch nicht im Repository ([`sdcard/`](sdcard/README.md) enthält die Karten-Skripte).
 
 beta.51: Korrekturen aus drei Tester-Berichten. Der Boot-Schutz behielt nach jeder Fahrt, die erst zurückgenommen und dann bestätigt wurde, eine Marke; nach neun Fahrten waren die neun freien kurzen Starts dauerhaft aufgebraucht, und ein Auto, das sein Radio beim Laden aufweckt, konnte die Teile ohne jeden Fehler abschalten (Issue 7). Die Suche nach der Debug-Datei konnte in einem Fall zu früh enden, und das Auswerte-Werkzeug nennt jetzt einen Absturz des Navigationsprogramms. Französische Menütexte von einem Muttersprachler korrigiert (Issue 10). Einzelheiten: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Nur am Rechner geprüft.
 
@@ -472,12 +500,12 @@ Firmware ist **nicht** enthalten. Nötig sind die entpackte Original-Firmware vo
 
 ## Unterstützung: Welche Berichte wir bearbeiten
 
-- **Wir bearbeiten Fehler unserer eigenen Pakete:** das Tester-Paket, das wir weitergeben, oder ein Bau mit `native/delphi-qnx/build_all.sh` genau so, wie es in diesem Repository steht, auf einem unterstützten Radio (`P0879D`, `P0883D`), mit der neuesten Version.
+- **Wir bearbeiten Fehler unserer eigenen Pakete:** das Paket von der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases) oder ein Bau mit `native/delphi-qnx/build_all.sh` genau so, wie es in diesem Repository steht, auf einem unterstützten Radio (`P0879D`, `P0883D`), mit der neuesten Version.
 - **Wir bearbeiten keine Fehler anderer Bauten:** Pakete, die anders gebaut wurden, mit eingemischten Teilen eines anderen Compilers, mit geändertem Quelltext, Forks oder ältere Versionen. So ein Bericht wird mit Verweis auf diesen Abschnitt geschlossen. Das ist kein Urteil über die Arbeit anderer; eine Person kann nicht jede Variante verfolgen, und ein Fehler, der nicht aus unserem Paket stammt, lässt sich darin nicht beheben.
 - **Ältere Versionen korrigieren wir nicht.** Eine Korrektur kommt immer als nächste Version.
-- **Du hast eine Verbesserung?** Schick sie als Pull Request gegen `main`, klein und mit Begründung, damit sie gelesen, geprüft und in das eine Paket eingebaut werden kann, das alle nutzen. Ein eigener, geänderter Bau mit Fehlerbericht ist nicht der Weg.
+- **Du hast eine Verbesserung?** Schick sie als Pull Request gegen `main`, klein und mit Begründung, damit sie gelesen, geprüft und in das eine Paket eingebaut werden kann, das alle nutzen. Ein eigener, geänderter Bau mit Fehlerbericht ist nicht der Weg. Ab 0.5.0 ist das der Weg für alles: Korrekturen, Übersetzungen, Unterstützung weiterer Kombis oder Softwarestände. Ein Pull Request muss mit dem unveränderten `build_all.sh` bauen, die Tests bestehen und darf keine Datei des Radios enthalten.
 - Ab beta.51 lehnt der letzte Schritt des Baus (`verify.sh`) eine Video-Bibliothek ab, die die Rechenfunktionen offen lässt. Diese Mischung bestand die Prüfung vorher und ließ in einem Auto das Navigationsprogramm abstürzen.
-- Wer nicht bauen will: Ab 0.5.0 Public Beta enthält das Paket keine Datei des Radios und kann deshalb auf der Release-Seite dieses Repositorys zum Download angeboten werden, sobald es in einem Auto gelaufen ist.
+- Wer nicht bauen will: Ab 0.5.0 Public Beta enthält das Paket keine Datei des Radios und steht deshalb auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases) zum Download.
 - Ein Bericht braucht: die Version, die Radio-Software, die Teilenummer des Kombis und den Log-Ordner, geschrieben mit der Datei `mst2-eu-debug` auf Karte 1.
 
 ## Installieren

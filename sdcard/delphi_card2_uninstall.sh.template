@@ -1,0 +1,543 @@
+#!/bin/sh
+# delphi.sh - DAUER-DEINSTALLATIONSKARTE fuer MST2 CarPlay AID (Delphi MST2, ohne Telnet). ASCII-only, LF-Zeilenenden.
+# Paketstand / package: @VERSION@        Aktion / action: deinstallieren (Dauerkarte / permanent card)
+#
+# Diese Karte wird EINMAL gebaut und bleibt benutzbar. Die Datei delphi.sh wird NIE verschoben oder umbenannt: Sie laeuft bei jedem Start
+# mit eingelegter Karte (Boot-Skript des Radios: /sdc1/delphi.sh, nur wenn es die nicht gibt /sdc2/delphi.sh; Argument = Einhaengepunkt; nur im
+# Entwicklermodus) und macht jedes Mal dasselbe, egal in welchem Zustand das Radio ist:
+#   1. NUR LESEN: Sie prueft die vier Systemdateien (iap2.cfg, runHMI.sh, bundles.properties, procman_core.cfg) per Groesse und SHA-256 gegen
+#      die Werte in stage.conf. Seit 0.5.0 liegt KEINE Datei des Radios mehr auf dieser Karte; gerechnet wird mit dem Programm des Pakets
+#      (stage/mst2-eu-pkgtool). Laeuft es auf diesem Radio nicht: ROT, nichts geaendert. Ausserdem sucht sie Spuren des
+#      Projekts (eigener Ordner und Sicherung in /extbin/apps, Journale in /persistence, <Ziel>.new-Reste).
+#   2. SAUBER (alles Original, keine Spur): am Radio wird NICHTS geschrieben; auf der Karte nur STATUS.txt, und nur wenn sich der Zustand
+#      geaendert hat. Ergebnis GRUEN; das gruene Statusbild des Boot-Skripts soll nach 10 s entfernt werden (am Radio noch nicht beobachtet).
+#   3. ZU TUN (Projektdateien oder Spuren da): ZUERST wird alles, was entfernt wird, auf die Karte kopiert und die Kopie geprueft (sd_lauf<N>_<Kennung>/
+#      vom_radio_vor_deinstallation); gelingt das nicht, wird am Radio NICHTS geaendert. Dann stellt der Deinstaller des Pakets (stage/uninstall.sh,
+#      im Container geprobt, am Radio laeuft er mit den beta.25-Neuerungen erstmals) die Originale wieder her und raeumt das Radio auf. Danach
+#      prueft diese Karte ein zweites Mal (Schritt 1); nur wenn dann alles Original und nichts mehr da ist, ist das Ergebnis GRUEN.
+#      Nach drei Laeufen mit Fehler (sd_lauf*/FEHLER.txt) wird nicht mehr wiederholt (ROT, nichts geaendert), damit ein Dauerfehler weder die
+#      Karte fuellt noch das Radio bei jedem Start beschreibt.
+#   4. FREMD: Eine Systemdatei ist weder Original noch als unsere erkennbar (Kennzeichen im Text oder, mit sha256sum, die Fassung dieses
+#      Pakets) und auf dem Radio liegt keine gueltige Sicherung dieser Datei von unserer Installation: NICHTS wird geaendert, ROT. Eine fremde
+#      Firmware wird so nie mit den Originalen dieser Karte ueberschrieben. REST: Es gibt Reste, die der Deinstaller nicht entfernen kann
+#      (andere mst2-eu*-Namen in /extbin/apps, Unterordner im eigenen Ordner, fremde Dateien in der Sicherung): ROT, nichts geaendert.
+# Rueckmeldung am Radio kommt vom Boot-Skript: BLAU = laeuft, GRUEN = fertig (Rueckgabe 0), ROT = Fehler (Rueckgabe 1). Bei ROT soll das rote
+# Bild nach 30 s entfernt werden, damit das Radio benutzbar bleibt, wenn die Karte steckt.
+# Diese Datei schreibt nur in ./mst2d-carplay-aid/ der Karte. Kein Neustart. Nie zwei Karten mit delphi.sh gleichzeitig einlegen:
+# Slot 1 hat Vorrang, die Karte in Slot 2 wird dann ohne Meldung nicht ausgefuehrt.
+#
+# Testvariablen (nur Probelaeufe am Mac/Container): NOMOUNT=1, KSH=<shell>, APP_ROOT, ETC_DIR, PERSIST_DIR, MST2_IV_WARTEN, MST2_IV_AUS,
+# MST2_MAX_FEHLVERSUCHE.
+
+SD="$1"
+[ -n "$SD" ] || SD=/sdc1
+SD="${SD%/}"
+BASE="$SD/mst2d-carplay-aid"
+STAGE="$BASE/stage"
+STATUS="$BASE/STATUS.txt"
+KSH="${KSH:-/bin/ksh}"
+APP="${APP_ROOT:-/extbin/apps}"
+ETC="${ETC_DIR:-/etc}"
+
+# Zweites Ziel (ab beta.40): die Karte traegt neben stage (P0879D) auch stage-0883 (P0883D). Gewaehlt wird nach der Versionszeile in runHMI.sh
+# des Radios (Zeile 10; sie bleibt in unserer Fassung erhalten). Nur Shell-Mittel, kein grep. Jede weitere Pruefung macht der gewaehlte Stage selbst:
+# passen die Dateien des Radios nicht zu seinen Pruefsummen, wird wie bisher nichts geaendert.
+# Second target (from beta.40): besides stage (P0879D) the card carries stage-0883 (P0883D). Chosen by the version line in the radio's runHMI.sh.
+# Zwei Kennzeichen, eines genuegt: cfg/version.txt des Radios (Zeile "Version = 2102"; diese Datei fasst das Paket nie an, sie gilt also auch dann,
+# wenn runHMI.sh durch einen Stromausfall abgeschnitten ist) oder die Versionszeile in runHMI.sh.
+# Two marks, one is enough: cfg/version.txt of the radio (never touched by the package, so it also holds when runHMI.sh is cut off) or runHMI.sh.
+# Meldet das Radio 0883, gilt IMMER stage-0883, auch wenn der Ordner fehlt oder beschaedigt ist: dann endet der Lauf mit ROT (stage.conf fehlt).
+# Nie auf das Paket des anderen Stands ausweichen - die Dateien beider Staende sind gleich gross, ein Radio ohne sha256sum saehe den Unterschied nicht.
+# If the radio reports 0883, stage-0883 ALWAYS applies, also when that folder is missing or damaged: the run then ends RED (stage.conf missing).
+# Never fall back to the package of the other train - the files of both trains have the same size, a radio without sha256sum would not see it.
+if :; then
+  _zz=0
+  for _zf in "$APP/cfg/version.txt" "$APP/hmi/HMI/runHMI.sh"; do
+    [ "$_zz" = "0" ] && [ -f "$_zf" ] || continue
+    _zn=0
+    while IFS= read -r _zl && [ "$_zn" -lt 40 ]; do
+      _zn=$((_zn + 1))
+      case "$_zl" in "Version = 2102"|"Version = 2102"?|"VERSION=H29.319.120") _zz=1; break ;; esac
+    done < "$_zf"
+  done
+  [ "$_zz" = "1" ] && STAGE="$BASE/stage-0883"
+fi
+PERSIST="${PERSIST_DIR:-/persistence}"
+INST="$APP/mst2-eu-carplay-maps"
+BACKUP="$APP/mst2-eu-carplay-maps-backup"
+HMI_LIVE="$APP/hmi/HMI/runHMI.sh"
+VERSION="@VERSION@"
+
+# Werkzeug-Schicht laden (dirname, cksum, id, tail, uptime, expr fehlen auf dem Radio, siehe tools.sh). Vorher nur Ersatzfunktionen.
+# Load the tool layer (several programs are missing on the radio, see tools.sh). Until then only stand-in functions.
+T_LOADED=0
+t_sync() { sync 2>/dev/null; return 0; }
+t_date() { date 2>/dev/null; }
+t_mv() { mv -f "$1" "$2" 2>/dev/null; }
+t_makeid() { echo "X$$"; }
+TOOLS_STATE=fehlt
+if [ -f "$STAGE/tools.sh" ]; then
+  if "$KSH" -n "$STAGE/tools.sh" >/dev/null 2>&1; then
+    . "$STAGE/tools.sh"
+    TOOLS_STATE=geladen
+  else
+    TOOLS_STATE=syntaxfehler
+  fi
+fi
+CONF_STATE=fehlt
+if [ -f "$STAGE/stage.conf" ]; then
+  if "$KSH" -n "$STAGE/stage.conf" >/dev/null 2>&1; then
+    . "$STAGE/stage.conf"
+    CONF_STATE=geladen
+  else
+    CONF_STATE=syntaxfehler
+  fi
+fi
+# 0.5.0: das Programm des Pakets (SHA-256, Rueckbau der Originale). Es muss zuerst seine eigene Pruefsumme richtig rechnen (von der Karte, sonst
+# als Kopie im RAM); die Kopie im RAM wird beim Ende wieder entfernt. / the package's own program; it must first compute its own checksum.
+T_TOOL=0
+if [ "$T_LOADED" = "1" ] && [ "$CONF_STATE" = "geladen" ]; then
+  trap t_pkgtool_done 0
+  if t_use_pkgtool "$STAGE/mst2-eu-pkgtool" "${EXPECT_TOOL:-}"; then T_TOOL=1; fi
+fi
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# TEIL 1: NUR LESEN - ist das Radio sauber? / PART 1: READ ONLY - is the radio clean?
+# ---------------------------------------------------------------------------------------------------------------------------------
+D_REPORT=""
+d_add() {
+  D_REPORT="$D_REPORT$*
+"
+}
+
+d_exp() {  # erwartete "Groesse SHA-256" laut stage.conf (leer = unbekannt) / expected "size SHA-256" per stage.conf
+  case $1 in
+    iap2.cfg) echo "${EXPECT_IAP2:-}" ;;
+    bundles.properties) echo "${EXPECT_BUNDLES:-}" ;;
+    procman_core.cfg) echo "${EXPECT_PROCMAN:-}" ;;
+    runHMI.sh) echo "${EXPECT_HMI_STOCK:-}" ;;
+  esac
+}
+
+# 0.5.0: Auf dieser Karte liegt KEINE Datei des Radios mehr. Was Original ist und was die Fassung dieses Pakets ist, entscheidet allein die
+# Pruefsumme (Groesse + SHA-256 laut stage.conf), gerechnet vom Programm des Pakets (stage/mst2-eu-pkgtool). Laeuft das Programm auf diesem
+# Radio nicht, wird nichts geprueft und nichts geaendert (NICHT_PRUEFBAR).
+# 0.5.0: this card holds NO file of the radio. What is original and what is this package's version is decided by the checksum alone (size +
+# SHA-256 per stage.conf), computed by the package's own program. If the program does not run on this radio, nothing is checked or changed.
+d_is() {  # DATEI "GROESSE SHA-256": ist es genau diese Datei? / is it exactly this file?
+  [ -f "$1" ] && [ -n "$2" ] || return 1
+  [ "`t_size "$1"`" = "${2%% *}" ] || return 1
+  _h=`t_sha "$1"`
+  [ -n "$_h" ] && [ "$_h" = "${2##* }" ]
+}
+
+d_orig() {  # NAME DATEI: das Original dieses Stands? Bei runHMI.sh auch die bekannte Community-Variante / the stock file of this train?
+  d_is "$2" "`d_exp "$1"`" && return 0
+  [ "$1" = "runHMI.sh" ] && d_is "$2" "${EXPECT_HMI_NAVIGNORE:-}"
+}
+
+d_ours() {  # NAME DATEI: genau die Fassung, die dieses Paket baut? / exactly the version this package makes?
+  case $1 in
+    iap2.cfg) d_is "$2" "${EXPECT_PATCHED_IAP2:-}" ;;
+    bundles.properties) d_is "$2" "${EXPECT_PATCHED_BUNDLES:-}" ;;
+    procman_core.cfg) d_is "$2" "${EXPECT_PATCHED_PROCMAN:-}" ;;
+    runHMI.sh) d_is "$2" "${EXPECT_PATCHED_HMI_STOCK:-}" || d_is "$2" "${EXPECT_PATCHED_HMI_NAVIGNORE:-}" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Zustand EINER Systemdatei: setzt D_ST = ORIG | EIGEN | ALT | ANDERS | FEHLT. ALT = traegt das Kennzeichen des Projekts, ist aber nicht die
+# Fassung dieses Pakets (ein anderer Stand): zurueckgesetzt wird sie nur, wenn auf dem Radio die gueltige Sicherung des Originals liegt.
+# State of ONE system file. ALT = carries the project's mark but is not this package's version: reset only with a valid backup on the radio.
+d_classify() {
+  D_ST=ANDERS
+  [ -f "$2" ] || { D_ST=FEHLT; return 0; }
+  if d_orig "$1" "$2"; then D_ST=ORIG; return 0; fi
+  if d_ours "$1" "$2"; then D_ST=EIGEN; return 0; fi
+  if LC_ALL=C grep -q "mst2-eu" "$2" 2>/dev/null; then D_ST=ALT; return 0; fi
+  if LC_ALL=C grep -q "mst2_eu" "$2" 2>/dev/null; then D_ST=ALT; return 0; fi
+  return 0
+}
+
+# Ist die Sicherung dieser Datei auf dem Radio (von unserer Installation) das Original? Das ist die Bedingung, sie als Quelle zu benutzen.
+# Is the backup of this file on the radio (from our installation) the stock file? That is the condition for using it as the source.
+d_backup_ok() {
+  [ -f "$BACKUP/$1" ] || return 1
+  d_orig "$1" "$BACKUP/$1"
+}
+
+d_backup_alle() {  # alle vorhandenen Sicherungsdateien in Ordnung? / all backup files that exist are fine?
+  for _bn in iap2.cfg bundles.properties procman_core.cfg runHMI.sh; do
+    [ -f "$BACKUP/$_bn" ] || continue
+    d_backup_ok "$_bn" || return 1
+  done
+  return 0
+}
+
+d_one() {  # NAME DATEI
+  d_classify "$1" "$2"
+  case $D_ST in
+    ORIG) d_add "  OK       $1: Original (Groesse und SHA-256 stimmen) / original (size and SHA-256 match)" ;;
+    EIGEN) d_add "  AENDERN  $1: Fassung dieses Pakets, kommt zurueck auf das Original / this package's version, goes back to the original"; D_NCH=$((D_NCH + 1)) ;;
+    ALT) d_add "  ALT      $1: von einem anderen Stand dieses Projekts veraendert / changed by another version of this project"; D_NCH=$((D_NCH + 1)); D_ANDERS="$D_ANDERS $1" ;;
+    ANDERS) d_add "  ANDERS   $1: weder Original noch als unsere erkennbar / neither original nor recognisably ours"; D_NCH=$((D_NCH + 1)); D_ANDERS="$D_ANDERS $1" ;;
+    FEHLT) d_add "  FEHLT    $1: Datei nicht vorhanden / file missing"; D_NCH=$((D_NCH + 1)); D_ANDERS="$D_ANDERS $1" ;;
+  esac
+}
+
+d_spur() {  # eine entfernbare Spur des Projekts auf dem Radio? / a removable trace of the project on the radio?
+  [ -e "$1" ] || return 0
+  D_NTR=$((D_NTR + 1))
+  d_add "  SPUR     $1 (wird entfernt / will be removed)"
+}
+
+d_check() {  # setzt D_STATE = sauber | zu_tun | fremd | rest | nicht_pruefbar und D_REPORT; schreibt NICHTS / writes NOTHING
+  D_REPORT=""; D_STATE=sauber; D_NCH=0; D_NTR=0; D_NOQ=0; D_ANDERS=""; D_REST=""
+  if [ "$T_LOADED" != "1" ] || [ "$CONF_STATE" != "geladen" ]; then
+    D_STATE=nicht_pruefbar
+    d_add "  FEHLER   tools.sh: $TOOLS_STATE, stage.conf: $CONF_STATE (beide muessen in $STAGE liegen) / both must be in $STAGE"
+    return 0
+  fi
+  if [ "$T_TOOL" != "1" ]; then
+    D_STATE=nicht_pruefbar
+    d_add "  FEHLER   Das Programm dieser Karte (stage/mst2-eu-pkgtool) fehlt, ist nicht das dieses Pakets oder laeuft auf diesem Radio nicht: ohne es kann nichts geprueft werden / the program of this card is missing, is not the one of this package or does not run on this radio: nothing can be checked without it"
+    return 0
+  fi
+  d_add "Vergleichsverfahren / comparison method: SHA-256 (mst2-eu-pkgtool; es hat zuerst seine eigene Pruefsumme richtig gerechnet / it computed its own checksum correctly first)"
+  d_add "Diese Karte / this card:"
+  for _n in iap2.cfg bundles.properties procman_core.cfg runHMI.sh; do
+    if [ -n "`d_exp "$_n"`" ]; then
+      d_add "  OK       Pruefsumme des Originals $_n bekannt / checksum of the stock $_n known"
+    else
+      d_add "  FEHLER   stage.conf nennt keine Pruefsumme fuer $_n / stage.conf names no checksum for $_n"
+      D_NOQ=$((D_NOQ + 1))
+    fi
+  done
+  for _n in iap2 bundles procman hmi.stock; do
+    if [ -s "$STAGE/delta/$_n.rev" ]; then
+      d_add "  OK       Rezept delta/$_n.rev vorhanden / recipe present"
+    else
+      d_add "  FEHLER   Rezept delta/$_n.rev fehlt / recipe missing"
+      D_NOQ=$((D_NOQ + 1))
+    fi
+  done
+  if [ -n "${EXPECT_HMI_NAVIGNORE:-}" ] && [ ! -s "$STAGE/delta/hmi.navignore.rev" ]; then
+    d_add "  FEHLER   Rezept delta/hmi.navignore.rev fehlt / recipe missing"
+    D_NOQ=$((D_NOQ + 1))
+  fi
+  # Selbsttest der Pruefung: eine Datei ist sie selbst und nicht eine andere / self-test: a file is itself and not another one
+  _st="`t_size "$STAGE/tools.sh"` `t_sha "$STAGE/tools.sh"`"
+  if d_is "$STAGE/tools.sh" "$_st" && ! d_is "$STAGE/stage.conf" "$_st"; then
+    d_add "  OK       Selbsttest der Pruefung bestanden / check self-test passed"
+  else
+    d_add "  FEHLER   Selbsttest der Pruefung nicht bestanden / check self-test failed"
+    D_NOQ=$((D_NOQ + 1))
+  fi
+  if [ "$D_NOQ" -gt 0 ]; then
+    D_STATE=nicht_pruefbar
+    return 0
+  fi
+  d_add "Systemdateien / system files:"
+  d_one iap2.cfg "$APP/cfg/iap2.cfg"
+  d_one runHMI.sh "$HMI_LIVE"
+  d_one bundles.properties "$APP/hmi/HMI/config/bundles.properties"
+  d_one procman_core.cfg "$ETC/procman_core.cfg"
+  d_add "Spuren des Projekts / traces of the project:"
+  d_spur "$INST"
+  d_spur "$BACKUP"
+  # beta.42, universell: jede Datei in $PERSIST, deren Name mit mst2-eu- beginnt, ist eine Spur (auch eine, die erst ein spaeterer Stand anlegt)
+  for _f in "$PERSIST"/mst2-eu-*; do
+    [ -f "$_f" ] || continue
+    d_spur "$_f"
+  done
+  for _f in "$APP/cfg/iap2.cfg.new" "$HMI_LIVE.new" "$APP/hmi/HMI/config/bundles.properties.new" "$ETC/procman_core.cfg.new"; do
+    d_spur "$_f"
+  done
+  [ "$D_NTR" -gt 0 ] || d_add "  keine / none"
+  # Reste, die der Deinstaller nicht entfernen kann (er kennt genau die zwei Ordner, entfernt nur Dateien darin und prueft, dass in /extbin/apps
+  # nichts mit mst2-eu* uebrig bleibt): sie wuerden nach dem Aufraeumen Dauer-ROT ausloesen, darum VORHER melden und nichts aendern
+  for _f in "$APP"/mst2-eu*; do
+    [ -e "$_f" ] || continue
+    [ "$_f" = "$INST" ] && continue
+    [ "$_f" = "$BACKUP" ] && continue
+    D_REST="$D_REST ${_f##*/}"
+  done
+  if [ -d "$INST" ]; then
+    for _f in "$INST"/* "$INST"/.[!.]*; do
+      [ -d "$_f" ] && D_REST="$D_REST ${INST##*/}/${_f##*/}"
+    done
+  fi
+  if [ -d "$BACKUP" ]; then
+    for _f in "$BACKUP"/* "$BACKUP"/.[!.]*; do
+      [ -e "$_f" ] || continue
+      case ${_f##*/} in
+        iap2.cfg|runHMI.sh|bundles.properties|procman_core.cfg|runHMI.variant) ;;
+        *) D_REST="$D_REST ${BACKUP##*/}/${_f##*/}" ;;
+      esac
+    done
+  fi
+  if [ -n "$D_REST" ]; then
+    D_STATE=rest
+    d_add "  -> REST:$D_REST kann der Deinstaller nicht entfernen; bitte von Hand entfernen: nichts wird geaendert / the uninstaller cannot remove this; remove it by hand: nothing is changed"
+    return 0
+  fi
+  # Eine Datei, die weder Original noch als unsere erkennbar ist, darf nur ueberschrieben werden, wenn auf dem Radio eine gueltige Sicherung
+  # DIESER Datei von unserer Installation liegt (ein leerer eigener Ordner genuegt nicht). / A file that is neither original nor recognisably
+  # ours may only be overwritten when a valid backup of THIS file from our installation lies on the radio (an empty own folder is not enough).
+  D_BLK=""
+  for _nm in $D_ANDERS; do
+    if d_backup_ok "$_nm"; then
+      d_add "  BELEG    $_nm: gueltige Sicherung unserer Installation liegt auf dem Radio, darum wird die Datei zurueckgesetzt / a valid backup from our installation is on the radio"
+    else
+      D_BLK="$D_BLK $_nm"
+    fi
+  done
+  if [ -n "$D_BLK" ]; then
+    D_STATE=fremd
+    d_add "  -> FREMD:$D_BLK ist weder Original noch als unsere erkennbar und es liegt keine gueltige Sicherung unserer Installation auf dem Radio: nichts wird geaendert / neither original nor recognisably ours, and no valid backup from our installation: nothing is changed"
+  elif [ "$D_NCH" -eq 0 ] && [ "$D_NTR" -eq 0 ]; then
+    D_STATE=sauber
+  else
+    D_STATE=zu_tun
+  fi
+  return 0
+}
+
+d_status() {  # $1 = Zustandszeile, $2 = Satz; schreibt STATUS.txt (ueber .neu); Fehler werden verschluckt / errors are swallowed
+  {
+    echo "$1"
+    echo "$2"
+    echo "Paketstand / package: $VERSION"
+    echo "Uhr (unsicher / clock unreliable): `t_date`"
+    [ -n "${L:-}" ] && echo "Lauf-Ordner / run folder: $L"
+    echo "--- Pruefung / check"
+    echo "$D_REPORT"
+  } > "$STATUS.neu" 2>/dev/null && t_mv "$STATUS.neu" "$STATUS"
+  t_sync
+}
+
+d_bild_weg() {  # $1 = Sekunden: das Statusbild des Boot-Skripts nach einigen Sekunden entfernen, damit das Radio sichtbar ist / remove the status picture
+  [ "${MST2_IV_AUS:-0}" = "1" ] && return 0
+  if [ "$T_LOADED" = "1" ] && [ "$H_sleep" = "1" ] && t_have slay; then
+    ( sleep "${MST2_IV_WARTEN:-$1}"; slay iv >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
+  fi
+  return 0
+}
+
+# Eigene Statusbilder mit englischem Text (ab beta.39; Dateien in stage/bilder der Karte, weisse Schrift auf durchsichtigem Grund).
+# Das Boot-Skript des Radios zeigt waehrend unseres Laufs ein blaues und danach ein gruenes oder rotes Bild (iv, z=200 bzw. z=255).
+# Wir legen unser Bild darueber. Das Ergebnisbild kommt einige Sekunden NACH unserem Ende; die anderen Bilder werden erst entfernt,
+# wenn unseres wirklich laeuft. Geht irgendetwas nicht (kein iv, kein sleep, kein slay, Datei fehlt), bleibt alles wie bisher.
+# Own status pictures with English text (from beta.39). The boot script of the radio shows its own pictures; ours go on top.
+# The other pictures are removed only once ours really runs. If anything is missing, everything stays as before. Off with MST2_BILD_AUS=1.
+BILD_IV="${MST2_IV:-/extbin/apps/bin/iv}"
+BILD_RAM="${MST2_BILD_RAM:-/dev/shmem/mst2-eu-status.png}"
+bild_bereit() {  # $1 = Dateiname; kopiert das Bild in den RAM, damit die Karte danach gezogen werden darf / copy to RAM
+  [ "${MST2_BILD_AUS:-0}" = "1" ] && return 1
+  [ "$T_LOADED" = "1" ] && [ "$H_sleep" = "1" ] && t_have slay || return 1
+  [ -x "$BILD_IV" ] && [ -s "$BASE/stage/bilder/$1" ] || return 1
+  cp "$BASE/stage/bilder/$1" "$BILD_RAM" 2>/dev/null || return 1
+  return 0
+}
+zeige_warten() {  # blaues Bild "PLEASE WAIT" ueber dem blauen Bild des Boot-Skripts / blue picture above the boot script's blue one
+  bild_bereit wait.png || return 0
+  "$BILD_IV" -bg=blue -z=210 -file="$BILD_RAM" </dev/null >/dev/null 2>&1 &
+  return 0
+}
+zeige_bild() {  # $1 = Dateiname, $2 = Farbe (green|red) / file name and colour
+  bild_bereit "$1" || return 1
+  (
+    sleep "${MST2_BILD_WARTEN:-4}"
+    "$BILD_IV" -bg="$2" -z=255 -file="$BILD_RAM" >/dev/null 2>&1 &
+    BILD_PID=$!
+    sleep 2
+    if kill -0 "$BILD_PID" 2>/dev/null; then
+      slay iv >/dev/null 2>&1
+      "$BILD_IV" -bg="$2" -z=255 -file="$BILD_RAM" >/dev/null 2>&1 &
+    fi
+  ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+
+d_rot() {  # ROT ohne Aenderung am Radio: STATUS.txt schreiben, Bild nach 30 s entfernen, Rueckgabe 1 / red without any change to the radio
+  [ "$NOMOUNT" = "1" ] || mount -uw "$SD/" >/dev/null 2>&1
+  d_status "$1" "$2"
+  d_bild_weg 30
+  exit 1
+}
+
+d_check
+
+case $D_STATE in
+  sauber)
+    # Am Radio nichts schreiben. Auf der Karte nur STATUS.txt, nur wenn sich der Zustand geaendert hat (sonst gar nicht).
+    OLD=""
+    [ -f "$STATUS" ] && read OLD < "$STATUS" 2>/dev/null
+    if [ "$OLD" != "ZUSTAND=sauber" ]; then
+      [ "$NOMOUNT" = "1" ] || mount -uw "$SD/" >/dev/null 2>&1
+      d_status "ZUSTAND=sauber" "Das Radio hat nur die Originaldateien, nichts vom Projekt. Es wurde nichts geaendert. / The radio has only the original files, nothing of the project. Nothing was changed."
+    fi
+    d_bild_weg 10
+    exit 0
+    ;;
+  fremd)
+    d_rot "ZUSTAND=FREMD" "ROT: Eine Systemdatei ist weder Original noch als unsere erkennbar, und auf dem Radio liegt keine gueltige Sicherung unserer Installation. NICHTS wurde geaendert (andere Firmware, fremde Aenderung oder ein anderer Stand dieses Projekts: den mit SEINER Deinstallationskarte entfernen). / RED: a system file is neither original nor recognisably ours and there is no valid backup from our installation on the radio. NOTHING was changed."
+    ;;
+  rest)
+    d_rot "ZUSTAND=REST" "ROT: Auf dem Radio liegen Reste, die der Deinstaller nicht entfernen kann (Namen siehe unten). NICHTS wurde geaendert. Bitte von Hand entfernen oder melden. / RED: leftovers on the radio that the uninstaller cannot remove (names below). NOTHING was changed."
+    ;;
+  nicht_pruefbar)
+    d_rot "ZUSTAND=NICHT_PRUEFBAR" "ROT: Diese Karte ist unvollstaendig oder beschaedigt (Programm mst2-eu-pkgtool, Rezepte, stage.conf, tools.sh oder der Selbsttest der Pruefung), oder das Programm laeuft auf diesem Radio nicht. NICHTS wurde geaendert. Karte neu aufspielen. / RED: this card is incomplete or damaged. NOTHING was changed. Write the card again."
+    ;;
+esac
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# TEIL 2: ZU TUN - Beweissicherung, Deinstallation, zweite Pruefung / PART 2: TO DO - evidence copy, uninstall, second check
+# ---------------------------------------------------------------------------------------------------------------------------------
+[ "$NOMOUNT" = "1" ] || mount -uw "$SD/" >/dev/null 2>&1
+mkdir -p "$BASE" 2>/dev/null
+[ -d "$BASE" ] || exit 1
+
+# Nach mehreren Laeufen mit Fehler nicht endlos wiederholen (jeder Lauf legt einen Ordner an und schreibt die vier Systemdateien neu)
+NERR=0
+for _e in "$BASE"/sd_lauf*/FEHLER.txt; do
+  [ -f "$_e" ] && NERR=$((NERR + 1))
+done
+if [ "$NERR" -ge "${MST2_MAX_FEHLVERSUCHE:-3}" ]; then
+  d_rot "ZUSTAND=FEHLER_GESTOPPT" "ROT: $NERR fruehere Laeufe sind mit Fehler geendet (sd_lauf*/FEHLER.txt). Es wird NICHT erneut versucht und am Radio nichts geaendert. Den ganzen Ordner mst2d-carplay-aid sichern und melden; zum erneuten Versuch die FEHLER.txt-Dateien in den sd_lauf-Ordnern entfernen. / RED: $NERR earlier runs ended with an error. Not tried again, nothing changed."
+fi
+
+N=1
+while :; do set -- "$BASE"/sd_lauf${N}_*; [ -e "$1" ] || break; N=$((N + 1)); done
+# Zufalls-Kennung dieses Laufs (die Uhr des Radios ist unzuverlaessig, die Kennung nicht)
+ID=`t_makeid $((N + 3 * 13))`
+[ -n "$ID" ] || ID="X$$"
+L="$BASE/sd_lauf${N}_${ID}"
+mkdir -p "$L" 2>/dev/null
+[ -d "$L" ] || exit 1
+# Allererste Spur: beweist, dass die Karte beschrieben werden kann. Geht das nicht, wird VOR jeder Aenderung am Radio abgebrochen (ROT).
+{ echo "KENNUNG=$ID"; echo "LAUF=$N"; echo "AKTION=deinstallieren (Dauerkarte)"; echo "VERSION=$VERSION"; echo "TOOLS=$TOOLS_STATE"; echo "UHR(unsicher)=`t_date`"; } > "$L/START_$ID.txt" 2>/dev/null
+t_sync
+[ -s "$L/START_$ID.txt" ] || exit 1
+P="$L/protokoll.txt"
+STEP=0
+say() { STEP=$((STEP + 1)); echo "[$ID #$STEP] `t_date` (Uhr unsicher)  $*" >> "$P"; }
+TRACE="-x"
+say "Start. Dauerkarte deinstallieren, SD=$SD Kennung=$ID Lauf=$N Version=$VERSION tools.sh=$TOOLS_STATE stage.conf=$CONF_STATE"
+say "System: `uname -a 2>&1`"
+zeige_warten
+{ echo "--- Pruefung vorher / check before"; echo "$D_REPORT"; } > "$L/pruefung_vorher_$ID.txt" 2>&1
+# Vermerk fuer den Fall, dass der Lauf mittendrin abbricht (Strom weg, Karte gezogen): STATUS.txt zeigt dann "LAEUFT" statt eines alten Zustands
+d_status "ZUSTAND=LAEUFT" "Ein Aufraeumlauf hat begonnen und ist nicht beendet worden, falls das hier stehen bleibt (Strom weg oder Karte gezogen?). Beim naechsten Start wird erneut geprueft. / A clean-up run started; if this stays, it did not finish."
+
+snap() {  # Zustandsbild des Radios (nur lesend)
+  Z="$L/zustand_$1_$ID.txt"
+  {
+    echo "KENNUNG=$ID  ZEITPUNKT=$1"; echo "--- date"; t_date
+    echo "--- uname"; uname -a 2>&1
+    echo "--- mount"; mount 2>&1; echo "--- df"; df -k "$SD" "$APP" "$ETC" 2>&1
+    for f in "$APP/cfg/iap2.cfg" "$HMI_LIVE" "$APP/hmi/HMI/config/bundles.properties" "$ETC/procman_core.cfg"; do
+      echo "--- $f"; ls -l "$f" 2>&1
+      echo "groesse/size: `t_size "$f"`  sha256: `t_sha "$f"`"
+    done
+    echo "--- ls $APP"; ls -la "$APP" 2>&1
+    echo "--- Journale in $PERSIST"; ls -l "$PERSIST"/mst2-eu-* 2>&1
+  } > "$Z" 2>&1
+  t_sync
+}
+{ echo "Werkzeuge / tools"; t_report; } > "$L/werkzeuge_$ID.txt" 2>&1
+snap vorher
+FAILED=""
+[ -f "$STAGE/uninstall.sh" ] || { FAILED="$FAILED uninstall_sh_fehlt"; say "FEHLT: $STAGE/uninstall.sh"; }
+
+if [ -z "$FAILED" ]; then
+  say "Deinstallieren (Radio wird aufgeraeumt; alles Entfernte wird vorher auf die Karte kopiert und die Kopie geprueft; Quelle der Originale: Sicherung vom Radio, sonst Rueckbau aus der geaenderten Datei)"
+  # Beweissicherung: Kopie von allem, was gleich vom Radio entfernt wird, und der aktuellen (geaenderten) Dateien auf die Karte. Jede Kopie wird auf
+  # die Groesse geprueft; fehlt eine, wird am Radio NICHTS geaendert. (Die RAM-Dateien in /dev/shmem sind nur nach bestem Wissen dabei.)
+  ARCH="$L/vom_radio_vor_deinstallation"
+  mkdir -p "$ARCH/carplay-maps" "$ARCH/backup_auf_dem_radio" "$ARCH/dateien_vorher" "$ARCH/shmem" "$ARCH/dauerhaft" 2>/dev/null
+  NBAD=0
+  bewahre() {  # QUELLE ZIELORDNER
+    [ -f "$1" ] || return 0
+    _bn=${1##*/}
+    if cp "$1" "$2/" 2>/dev/null && [ -f "$2/$_bn" ] && [ "`t_size "$1"`" = "`t_size "$2/$_bn"`" ]; then return 0; fi
+    NBAD=$((NBAD + 1))
+    say "Kopie auf der Karte FEHLGESCHLAGEN: $1 -> $2"
+    return 1
+  }
+  for f in "$INST"/* "$INST"/.installed; do bewahre "$f" "$ARCH/carplay-maps"; done
+  for f in "$BACKUP"/*; do bewahre "$f" "$ARCH/backup_auf_dem_radio"; done
+  for f in "$APP/cfg/iap2.cfg" "$HMI_LIVE" "$APP/hmi/HMI/config/bundles.properties" "$ETC/procman_core.cfg"; do bewahre "$f" "$ARCH/dateien_vorher"; done
+  for f in "$PERSIST/mst2-eu-boot.dat" "$PERSIST/mst2-eu-ap.dat" "$PERSIST/mst2-eu-ap.log" "$PERSIST/mst2-eu-ap.log.1"; do bewahre "$f" "$ARCH/dauerhaft"; done
+  # beta.45: nichts Privates auf die Karte: die Strassenzeilen der Arbeitsdatei der Pfeile (street=, after=, say=) werden weggelassen; geht das
+  # Filtern nicht, wird die Datei nicht kopiert. / nothing private onto the card: the street lines of the arrows' working file are left out.
+  for f in "${MST2_RAM:-/dev/shmem}"/mst2-eu-*; do
+    [ -f "$f" ] || continue
+    case "${f##*/}" in
+      mst2-eu-rgi.state)
+        LC_ALL=C grep -v -e '^street=' -e '^after=' -e '^say=' "$f" > "$ARCH/shmem/${f##*/}" 2>/dev/null
+        if [ ! -s "$ARCH/shmem/${f##*/}" ] || LC_ALL=C grep -q -e '^street=' -e '^after=' -e '^say=' "$ARCH/shmem/${f##*/}" 2>/dev/null; then rm -f "$ARCH/shmem/${f##*/}"; fi ;;
+      *) cp "$f" "$ARCH/shmem/" 2>/dev/null ;;
+    esac
+  done
+  t_sync
+  if [ "$NBAD" -gt 0 ]; then
+    FAILED="$FAILED beweissicherung_unvollstaendig"
+    say "Beweissicherung unvollstaendig ($NBAD Kopien fehlgeschlagen, Karte voll oder schreibgeschuetzt?): am Radio wird NICHTS geaendert"
+  else
+    say "Kopie fuer die Analyse auf der Karte (geprueft): $ARCH"
+    OVR=""
+    if [ ! -d "$BACKUP" ]; then
+      say "Keine Sicherung auf dem Radio: die Originale werden aus den geaenderten Dateien zurueckgebaut und per SHA-256 geprueft"
+    elif d_backup_alle; then
+      say "Sicherung auf dem Radio gefunden, jede Datei ist das Original (SHA-256): $BACKUP"
+    else
+      # Eine Sicherung, die nicht das Original ist, wird NICHT als Quelle benutzt: ein leerer Quellordner zwingt den Deinstaller auf den Rueckbau
+      # aus der geaenderten Datei. Die Sicherung selbst liegt als Kopie in vom_radio_vor_deinstallation.
+      OVR="$L/leere_quelle"
+      mkdir -p "$OVR" 2>/dev/null
+      say "Sicherung auf dem Radio ist nicht das Original (SHA-256): sie wird NICHT benutzt, die Originale werden aus den geaenderten Dateien zurueckgebaut"
+    fi
+    if [ -n "$OVR" ] && [ -d "$OVR" ]; then
+      BACKUP_DIR_OVERRIDE="$OVR" SD_BACKUP_DIR="$L/backup_von_mmi" "$KSH" $TRACE "$STAGE/uninstall.sh" > "$L/ausgabe_deinstallation.txt" 2>&1
+    else
+      SD_BACKUP_DIR="$L/backup_von_mmi" "$KSH" $TRACE "$STAGE/uninstall.sh" > "$L/ausgabe_deinstallation.txt" 2>&1
+    fi
+    RC=$?
+    say "uninstall.sh: Rueckgabe $RC"
+    [ "$RC" = "0" ] || FAILED="$FAILED deinstallation_fehlgeschlagen"
+    # Zweite Pruefung (Teil 1 noch einmal, mit demselben strengen Vergleich): nur wenn danach alles Original und keine Spur mehr ist, ist es GRUEN
+    d_check
+    { echo "--- Pruefung nachher / check after"; echo "$D_REPORT"; } > "$L/pruefung_nachher_$ID.txt" 2>&1
+    if [ "$D_STATE" = "sauber" ]; then
+      say "Zweite Pruefung: sauber (alle vier Systemdateien Original, keine Spur des Projekts)"
+    else
+      FAILED="$FAILED zweite_pruefung_$D_STATE"
+      say "Zweite Pruefung: $D_STATE (siehe pruefung_nachher_$ID.txt)"
+    fi
+  fi
+fi
+
+snap nachher
+t_sync
+if [ -z "$FAILED" ]; then
+  RC=0
+  { echo "FERTIG - Dauerkarte deinstallieren ok"; echo "Kennung: $ID"; t_date; echo "Ordner: $L"; echo "Die Originaldateien sind zurueck, die zweite Pruefung hat bestanden: auf dem Radio ist nichts von diesem Projekt zurueckgeblieben. Alles Entfernte liegt als gepruefte Kopie auf der Karte (vom_radio_vor_deinstallation). Radio neu starten (Ein/Aus etwa 10 Sekunden); die Karte darf stecken bleiben oder jetzt entfernt werden. / The originals are back, the second check passed. Restart the radio; the card may stay or be removed now."; echo "Wenn danach etwas nicht stimmt: diesen Ordner NICHT loeschen. / If anything is wrong afterwards: do NOT delete this folder."; } > "$L/FERTIG_OK.txt"
+  say "ENDE: ok"
+  d_status "ZUSTAND=bereinigt" "GRUEN: Das Radio wurde auf die Originaldateien zurueckgesetzt und ein zweites Mal geprueft. Neustart noetig; das gruene Bild bleibt bis dahin stehen. Einzelheiten im Lauf-Ordner. / GREEN: the radio was reset to the original files and checked a second time. Restart needed."
+  if zeige_bild uninstall_ok.png green; then say "Eigenes Statusbild uninstall_ok.png wird eingeblendet"; else say "Eigenes Statusbild nicht moeglich: das Bild des Boot-Skripts bleibt"; fi
+else
+  RC=1
+  { echo "FEHLER (Dauerkarte deinstallieren):$FAILED"; echo "Kennung: $ID"; t_date; echo "Details: protokoll.txt und ausgabe_*.txt in diesem Ordner"; echo "WICHTIG: Diesen Ordner NICHT loeschen und den GANZEN Ordner an den Absender schicken. / IMPORTANT: do NOT delete this folder; send the WHOLE folder to the sender."; } > "$L/FEHLER.txt"
+  say "ENDE: Fehler:$FAILED"
+  d_status "ZUSTAND=FEHLER" "ROT: Die Deinstallation ist nicht vollstaendig gelungen:$FAILED. Details im Lauf-Ordner. Beim naechsten Start wird es erneut versucht (nach drei solchen Laeufen nicht mehr). / RED: the uninstall did not fully succeed:$FAILED. It is tried again at the next start (not after three such runs)."
+  if zeige_bild stopped.png red; then say "Eigenes Statusbild stopped.png wird eingeblendet"; fi
+  d_bild_weg 30
+fi
+
+# Siegel: Kennung + Pruefsumme des Protokolls (soweit das Radio ein Werkzeug dafuer hat) + Liste aller Dateien dieses Laufs
+t_sync
+{ echo "KENNUNG=$ID"; echo "PROTOKOLL_GROESSE=`t_size "$P"`"; echo "PROTOKOLL_SHA256=`t_sha "$P"`"; echo "ENDE_RC=$RC"; echo "--- Dateien dieses Laufs"; ls -lR "$L" 2>&1; } > "$L/SIEGEL_$ID.txt" 2>&1
+if [ ! -s "$P" ] || [ ! -s "$L/SIEGEL_$ID.txt" ]; then echo "LOG-SCHREIBEN FEHLGESCHLAGEN" > "$L/FEHLER_LOG_$ID.txt" 2>/dev/null; RC=1; fi
+t_sync
+exit $RC

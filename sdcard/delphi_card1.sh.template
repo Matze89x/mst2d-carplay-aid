@@ -1,0 +1,631 @@
+#!/bin/sh
+# delphi.sh - SD-Installer fuer MST2 CarPlay AID (Delphi MST2, ohne Telnet). ASCII-only, LF-Zeilenenden.
+# AKTION: @AKTION@   (pruefen | installieren | deinstallieren | protokoll | bisect)
+#
+# Das Radio fuehrt diese Datei beim Start als root aus (Boot-Skript: /sdc1/delphi.sh bzw. /sdc2/delphi.sh,
+# Argument = Einhaengepunkt der Karte; nur im Entwicklermodus). Rueckmeldung am Radio kommt vom Boot-Skript:
+# BLAU = laeuft, GRUEN = fertig (Rueckgabe 0), ROT = Fehler (Rueckgabe 1). Karte erst bei Gruen oder Rot herausnehmen.
+#
+# Alles passiert nur ueber den mitgelieferten, im Container geprobten Installer (mst2d-carplay-aid/stage/install.sh bzw.
+# uninstall.sh). Sicherungen: jede geaenderte/ueberschriebene Datei wird auf dem Radio UND auf der Karte gesichert
+# (sd_lauf<N>/backup_auf_sd); ist die Karte nicht beschreibbar, wird VOR jeder Aenderung abgebrochen (ROT).
+# Deinstallation: ALLES verschwindet vom Radio (auch die Sicherung auf dem Radio); die Sicherungen auf der Karte bleiben
+# zur Analyse. Dieses Skript schreibt ausserdem nur in ./mst2d-carplay-aid/ auf der Karte. Kein Neustart, kein slay.
+# Nach "installieren" wirkt die Aenderung erst nach dem naechsten Neustart (Zuendung aus/an).
+#
+# INSTALLIEREN: installiert EINMAL (Marke install_versucht.txt) und bleibt danach auf der Karte. Bei jedem weiteren Start
+# mit eingelegter Karte wird nichts mehr installiert, sondern nur protokolliert (Ausnahme: siehe naechster Absatz): ein Dauer-Logger schreibt Systemlog, Prozessliste,
+# Absturzdateien und die Meldungen unserer Hooks in den Lauf-Ordner der Karte (bis zu 3 Stunden, alle 5 bzw. 15 Sekunden).
+# Selbstsperre (ab beta.26 mit Ausnahme): Nach einer GELUNGENEN Installation bekommt die Marke eine Zeile "ERFOLG ...". Beim naechsten Start gilt:
+#   .installed auf dem Radio vorhanden           -> nur protokollieren (die Installation ist da)
+#   Marke MIT ERFOLG-Zeile und Radio SAUBER      -> Marke loeschen und NEU INSTALLIEREN (das Radio wurde zwischendurch bereinigt, z. B. durch die
+#                                                   Deinstallationskarte; sauber = weder .installed noch Sicherungsordner auf dem Radio)
+#   Marke OHNE ERFOLG (Versuch abgebrochen/fehlgeschlagen) -> nur protokollieren wie bisher (Marke von Hand loeschen = noch ein Versuch)
+# Das Ergebnis steht in FERTIG_OK.txt: im Protokoll-Betrieb lautet die ERSTE Zeile "NICHTS installiert (nur Protokoll)".
+# Er haelt nie eine Datei offen und beendet sich selbst, wenn die Karte weg ist. DEINSTALLIEREN: stellt die Originale wieder her und
+# raeumt das Radio SAUBER auf (nichts bleibt zurueck, mit Nachkontrolle). Alles, was entfernt wird, liegt vorher als Kopie auf der Karte
+# (vom_radio_vor_deinstallation). Quelle der Originale: Sicherung vom Radio, sonst Rueckbau aus der geaenderten Datei.
+#
+# BISECT: wie "installieren" (einmal installieren, danach Dauer-Logger), schaltet aber bei jedem Start eine Stufe weiter:
+# stock -> n -> nc -> nm -> nmc -> nmcb (n = NavigationServer, m = MediaHandler/mm-ipod + iap2.cfg, c = CarPlay). Die Stufe, die in einem Start
+# AKTIV ist, steht im Lauf-Ordner (MODUS.txt); die naechste wird fuer den naechsten Start gesetzt. So findet man ohne Telnet, bei welchem
+# Teil das Radio beim iPhone-Anschluss ausgeht. Der Start NACH der Installation laeuft mit "stock" (Gegenprobe).
+#
+# Testvariablen (nur Probelaeufe am Mac/Container): NOMOUNT=1, KSH=<shell>, APP_ROOT, ETC_DIR, MST2_LOG_INTERVAL, MST2_LOG_ZYKLEN.
+
+AKTION=@AKTION@
+SD="$1"
+[ -n "$SD" ] || SD=/sdc1
+SD="${SD%/}"
+BASE="$SD/mst2d-carplay-aid"
+STAGE="$BASE/stage"
+KSH="${KSH:-/bin/ksh}"
+APP="${APP_ROOT:-/extbin/apps}"
+BACKUP="$APP/mst2-eu-carplay-maps-backup"
+
+# Zweites Ziel (ab beta.40): die Karte traegt neben stage (P0879D) auch stage-0883 (P0883D). Gewaehlt wird nach der Versionszeile in runHMI.sh
+# des Radios (Zeile 10; sie bleibt in unserer Fassung erhalten). Nur Shell-Mittel, kein grep. Jede weitere Pruefung macht der gewaehlte Stage selbst:
+# passen die Dateien des Radios nicht zu seinen Pruefsummen, wird wie bisher nichts geaendert.
+# Second target (from beta.40): besides stage (P0879D) the card carries stage-0883 (P0883D). Chosen by the version line in the radio's runHMI.sh.
+# Zwei Kennzeichen, eines genuegt: cfg/version.txt des Radios (Zeile "Version = 2102"; diese Datei fasst das Paket nie an, sie gilt also auch dann,
+# wenn runHMI.sh durch einen Stromausfall abgeschnitten ist) oder die Versionszeile in runHMI.sh.
+# Two marks, one is enough: cfg/version.txt of the radio (never touched by the package, so it also holds when runHMI.sh is cut off) or runHMI.sh.
+# Meldet das Radio 0883, gilt IMMER stage-0883, auch wenn der Ordner fehlt oder beschaedigt ist: dann endet der Lauf mit ROT (stage.conf fehlt).
+# Nie auf das Paket des anderen Stands ausweichen - die Dateien beider Staende sind gleich gross, ein Radio ohne sha256sum saehe den Unterschied nicht.
+# If the radio reports 0883, stage-0883 ALWAYS applies, also when that folder is missing or damaged: the run then ends RED (stage.conf missing).
+# Never fall back to the package of the other train - the files of both trains have the same size, a radio without sha256sum would not see it.
+if :; then
+  _zz=0
+  for _zf in "$APP/cfg/version.txt" "$APP/hmi/HMI/runHMI.sh"; do
+    [ "$_zz" = "0" ] && [ -f "$_zf" ] || continue
+    _zn=0
+    while IFS= read -r _zl && [ "$_zn" -lt 40 ]; do
+      _zn=$((_zn + 1))
+      case "$_zl" in "Version = 2102"|"Version = 2102"?|"VERSION=H29.319.120") _zz=1; break ;; esac
+    done < "$_zf"
+  done
+  [ "$_zz" = "1" ] && STAGE="$BASE/stage-0883"
+fi
+
+[ "$NOMOUNT" = "1" ] || mount -uw "$SD/" >/dev/null 2>&1
+mkdir -p "$BASE" 2>/dev/null
+[ -d "$BASE" ] || exit 1
+
+# Werkzeug-Schicht laden (dirname, cksum, id, tail, uptime, expr fehlen auf dem Radio, siehe tools.sh). Vorher nur
+# Ersatzfunktionen, damit das Skript auch ohne tools.sh sauber bis zur Fehlermeldung kommt.
+# Load the tool layer (dirname, cksum, id, tail, uptime, expr are missing on the radio, see tools.sh). Until then only
+# stand-in functions so the script still reaches a clean error message without tools.sh.
+T_LOADED=0
+t_sync() { sync 2>/dev/null; return 0; }
+t_date() { date 2>/dev/null; }
+t_mv() { mv -f "$1" "$2" 2>/dev/null; }
+t_makeid() { echo "X$$"; }
+TOOLS_STATE=fehlt
+if [ -f "$STAGE/tools.sh" ]; then
+  if "$KSH" -n "$STAGE/tools.sh" >/dev/null 2>&1; then
+    . "$STAGE/tools.sh"
+    TOOLS_STATE=geladen
+  else
+    TOOLS_STATE=syntaxfehler
+  fi
+fi
+
+N=1
+while :; do set -- "$BASE"/sd_lauf${N}_*; [ -e "$1" ] || break; N=$((N + 1)); done
+# Zufalls-Kennung (8 Zeichen aus 0-9/A-F) dieses Laufs: die Uhr des Radios ist unzuverlaessig, die Kennung nicht.
+# (Der Zufallsstand des Radios ist beim Start immer gleich; darum fliessen Laufnummer und Aktion in die Kennung ein.)
+# Sie steht im Ordnernamen, in jeder Datei und in SIEGEL.txt - so kann man pruefen, dass Dateien zum selben Lauf gehoeren.
+case "$AKTION" in pruefen) CODE=1;; installieren) CODE=2;; protokoll) CODE=4;; bisect) CODE=5;; *) CODE=3;; esac
+ID=`t_makeid $((N + CODE * 13))`
+[ -n "$ID" ] || ID="X$$"
+L="$BASE/sd_lauf${N}_${ID}"
+mkdir -p "$L" 2>/dev/null
+[ -d "$L" ] || exit 1
+# Allererste Spur: noch vor jeder Pruefung (beweist, dass die Karte beschrieben werden kann und der Haken gelaufen ist)
+{ echo "KENNUNG=$ID"; echo "LAUF=$N"; echo "AKTION=$AKTION"; echo "VERSION=@VERSION@"; echo "TOOLS=$TOOLS_STATE"; echo "UHR(unsicher)=`t_date`"; } > "$L/START_$ID.txt" 2>/dev/null
+t_sync
+P="$L/protokoll.txt"
+STEP=0
+say() { STEP=$((STEP + 1)); echo "[$ID #$STEP] `t_date` (Uhr unsicher)  $*" >> "$P"; }
+ETC="${ETC_DIR:-/etc}"
+PERSIST="${PERSIST_DIR:-/persistence}"   # Journal des Boot-Schleifen-Schutzes (beta.14): $PERSIST/mst2-eu-boot.dat
+TRACE="-x"
+
+# Werkzeug-Inventur: damit wir beim naechsten Mal genau wissen, was dieses Radio beim Start hat
+# Tool inventory: so we know exactly what this radio has at boot time
+inventar() {
+  W="$L/werkzeuge_$ID.txt"
+  {
+    echo "KENNUNG=$ID  tools.sh=$TOOLS_STATE  Shell(KSH)=$KSH"
+    echo "--- PATH"; echo "$PATH"
+    if [ "$T_LOADED" = "1" ]; then echo "--- Bericht"; t_report; fi
+    for d in /proc/boot /extbin/apps/bin /ifs2 /ifs1 /extbin/apps/usr/bin /ffs/sbin /bin /usr/bin /sbin /usr/sbin; do
+      echo "--- ls $d"; ls "$d" 2>&1
+    done
+  } > "$W" 2>&1
+  t_sync
+}
+
+snap() {  # Zustandsbild des Radios in eine eigene Datei (vorher/nachher), nur lesend
+  Z="$L/zustand_$1_$ID.txt"
+  {
+    echo "KENNUNG=$ID  ZEITPUNKT=$1"; echo "--- date"; t_date
+    echo "--- uname"; uname -a 2>&1
+    if [ "$T_LOADED" = "1" ] && [ "$H_uptime" = "1" ]; then echo "--- uptime"; uptime 2>&1; fi
+    if [ "$T_LOADED" = "1" ] && [ "$H_id" = "1" ]; then echo "--- id"; id 2>&1; fi
+    if [ "$T_LOADED" = "1" ] && t_have show_version; then echo "--- show_version"; show_version 2>&1; fi
+    echo "--- version.ini"; ls -l /proc/boot/version.ini 2>&1; [ -f /proc/boot/version.ini ] && cat /proc/boot/version.ini 2>&1
+    echo "--- mount"; mount 2>&1; echo "--- df"; df -k "$SD" "$APP" "$ETC" 2>&1
+    echo "--- /tmp/developer"; ls -l /tmp/developer 2>&1
+    for f in "$APP/cfg/iap2.cfg" "$APP/hmi/HMI/runHMI.sh" "$APP/hmi/HMI/config/bundles.properties" "$ETC/procman_core.cfg"; do
+      echo "--- $f"; ls -l "$f" 2>&1
+      if [ "$T_LOADED" = "1" ]; then echo "groesse/size: `t_size "$f"`  sha256: `t_sha "$f"`"; fi
+    done
+    echo "--- ls $APP"; ls -la "$APP" 2>&1
+    echo "--- Boot-Klassenpfad"; grep -n -e Xbootclasspath -e BOOTCLASSPATH "$APP/hmi/HMI/runHMI.sh" 2>&1
+    echo "--- /dev/shmem"; ls -l /dev/shmem 2>&1
+    echo "--- Journal des Boot-Schleifen-Schutzes (Phase P Probelauf, O bestaetigt, T ausgeloest; Zahl = Starts ohne Bestaetigung)"; ls -l "$PERSIST/mst2-eu-boot.dat" 2>&1; cat "$PERSIST/mst2-eu-boot.dat" 2>&1
+    # beta.18: Stufen-Journal und Protokoll der CarPlay-Haken (liegen im dauerhaften Speicher und ueberleben jeden Neustart) und die Absturzdateien dort
+    echo "--- Stufen-Journal der CarPlay-Haken (Kennung, Stufe 0-3 oder X, Obergrenze, Fehlversuche, offen, Starts, Pruefwert)"; ls -l "$PERSIST/mst2-eu-ap.dat" 2>&1; cat "$PERSIST/mst2-eu-ap.dat" 2>&1
+    echo "--- Protokoll der CarPlay-Haken (erst das aeltere .log.1, dann das neuere .log)"; ls -l "$PERSIST/mst2-eu-ap.log.1" "$PERSIST/mst2-eu-ap.log" 2>&1; cat "$PERSIST/mst2-eu-ap.log.1" "$PERSIST/mst2-eu-ap.log" 2>&1
+    echo "--- Absturzdateien im dauerhaften Speicher ($PERSIST/coredumps; nur die Liste)"; ls -laR "$PERSIST/coredumps" 2>&1
+    echo "--- sloginfo (letzte 200 Zeilen, ohne tail: alles)"
+    if [ "$T_LOADED" = "1" ] && [ "$H_tail" = "1" ]; then systemlog | tail -n 200; else systemlog; fi
+  } > "$Z" 2>&1
+  t_sync
+}
+
+# beta.45: nichts Privates auf die Karte.
+#  - Die Arbeitsdatei der Pfeile (mst2-eu-rgi.state) enthaelt bei laufender Route Strassennamen (Zeilen street=, after=, say=): diese Zeilen
+#    werden beim Kopieren weggelassen. Geht das Filtern nicht, wird die Datei gar nicht kopiert.
+#  - Speicherabbilder abgestuerzter Programme (*.core) und die eigenen RAM-Protokolle des Radios (z. B. iap2.log: Name und Adresse des Telefons)
+#    werden NUR kopiert, wenn im obersten Ordner der Karte die Datei mst2-eu-debug-full liegt. Ohne sie wird nur vermerkt, dass es sie gibt.
+# beta.45: nothing private onto the card. The street lines of the arrows' working file are left out; memory images (*.core) and the radio's own
+# RAM logs are copied only with the file mst2-eu-debug-full in the top folder of the card.
+RAM="${MST2_RAM:-/dev/shmem}"   # MST2_RAM nur fuer Proben
+voll() { [ -f "$SD/mst2-eu-debug-full" ] || [ -f "$SD/mst2-eu-debug-full.txt" ]; }
+kopiere_zustand() {   # <Quelle> <Ziel>
+  case "${1##*/}" in
+    mst2-eu-rgi.state)
+      LC_ALL=C grep -v -e '^street=' -e '^after=' -e '^say=' "$1" > "$2" 2>/dev/null
+      if [ ! -s "$2" ] || LC_ALL=C grep -q -e '^street=' -e '^after=' -e '^say=' "$2" 2>/dev/null; then rm -f "$2"; fi ;;
+    *) cp "$1" "$2" 2>/dev/null ;;
+  esac
+}
+#  - Das Systemprotokoll des Radios (sloginfo) kann einzelne Zeilen mit der Position des Autos enthalten (GPS-Saetze, die das Radio dem Telefon
+#    schickt). Diese Zeilen und jede Zeile mit einer Zeichenfolge in der Form einer Fahrgestellnummer (17 Zeichen) werden weggelassen. Der Filter
+#    wird beim Start einmal an zwei festen Zeilen geprueft; taugt er auf diesem Radio nicht, wird eine einfachere Fassung genommen, taugt auch die
+#    nicht, wird KEIN Systemprotokoll geschrieben (statt eines ungefilterten). Mit mst2-eu-debug-full: ungefiltert.
+#    The system log: lines with the car's position (GPS sentences) and lines with a 17-character token shaped like a VIN are left out.
+SLOG_FILTER=""
+slog_f2() { LC_ALL=C grep -v -e 'NMEA' -e '\$GP' -e '\$GN' -e '\$PA' -e '[^A-Za-z0-9][A-HJ-NPR-Z0-9]\{17\}[^A-Za-z0-9]' -e '^[A-HJ-NPR-Z0-9]\{17\}[^A-Za-z0-9]' -e '[^A-Za-z0-9][A-HJ-NPR-Z0-9]\{17\}$' -e '^[A-HJ-NPR-Z0-9]\{17\}$'; }
+slog_f1() { LC_ALL=C grep -v -e 'NMEA' -e '\$GP' -e '\$GN' -e '\$PA'; }
+slog_probe() {   # <Filter>: die Positionszeile muss weg sein, die harmlose Zeile muss bleiben
+  _o=`{ echo 'x NMEASentence: $GPRMC,1'; echo 'harmlos 1'; } | $1 2>/dev/null`
+  [ "$_o" = "harmlos 1" ]
+}
+slog_probe17() { _o=`{ echo 'id TESTTESTTEST12345 ende'; echo 'harmlos 1'; } | slog_f2 2>/dev/null`; [ "$_o" = "harmlos 1" ]; }
+if slog_probe slog_f2 && slog_probe17; then SLOG_FILTER=slog_f2; elif slog_probe slog_f1; then SLOG_FILTER=slog_f1; fi
+systemlog() {
+  if voll; then sloginfo 2>&1
+  elif [ -n "$SLOG_FILTER" ]; then sloginfo 2>&1 | $SLOG_FILTER
+  else echo "Systemprotokoll NICHT geschrieben: der Filter fuer Privates laeuft auf diesem Radio nicht (ungefiltert nur mit der Datei mst2-eu-debug-full auf der Karte)"
+  fi
+}
+KERN_HINWEIS="vorhanden, NICHT kopiert (Speicherabbild, kann Privates enthalten; nur mit der Datei mst2-eu-debug-full auf der Karte)"
+
+# beta.18: Absturzdateien im dauerhaften Speicher sichern. Der Absturzdienst des Radios (dumper) legt sie in $PERSIST/coredumps ab, sie ueberleben den Neustart;
+# unser Logger hat dort bis beta.17 nie nachgesehen. Nur lesen und kopieren, mit Groessengrenzen (je Datei MST2_KERN_MAX, alle zusammen MST2_KERN_SUMME), jede
+# Datei nur einmal. Die Zaehler CN/TOT und die Liste GESICHERT gehoeren dem Aufrufer.
+# beta.18: save crash files from the persistent storage. The radio's crash service (dumper) puts them in $PERSIST/coredumps and they survive a restart; our
+# logger never looked there up to beta.17. Read and copy only, with size limits (per file and in total), each file once.
+sichere_persistente_kerne() {
+  [ -d "$PERSIST/coredumps" ] || return 0
+  : ${CN:=0} ${TOT:=0}
+  _neu=0
+  for f in "$PERSIST"/coredumps/* "$PERSIST"/coredumps/*/*; do
+    [ -f "$f" ] || continue
+    SIG=`ls -l "$f" 2>&1`
+    case "$GESICHERT" in *"|$SIG|"*) continue ;; esac
+    [ "$CN" -lt 20 ] || continue
+    set -- $SIG
+    SZ=${5:-0}
+    GESICHERT="$GESICHERT|$SIG|"
+    if ! voll; then echo "Absturzdatei $KERN_HINWEIS: $f ($SIG)" >> "$L/abstuerze.txt" 2>/dev/null; _neu=1; continue; fi
+    if [ "$SZ" -le "${MST2_KERN_MAX:-16000000}" ] 2>/dev/null && [ $((TOT + SZ)) -le "${MST2_KERN_SUMME:-64000000}" ] 2>/dev/null; then
+      CN=$((CN + 1)); TOT=$((TOT + SZ)); _neu=1
+      if cp "$f" "$L/core_${CN}_${f##*/}" 2>/dev/null; then
+        echo "Absturzdatei aus dem dauerhaften Speicher gesichert: $f ($SIG)" >> "$L/abstuerze.txt" 2>/dev/null
+      else
+        echo "Absturzdatei NICHT kopierbar: $f ($SIG)" >> "$L/abstuerze.txt" 2>/dev/null
+      fi
+    else
+      echo "Absturzdatei NICHT kopiert (ueber der Groessengrenze): $f ($SIG)" >> "$L/abstuerze.txt" 2>/dev/null
+      _neu=1
+    fi
+  done
+  if [ "$_neu" = "1" ]; then t_sync; fi
+  return 0
+}
+
+# Dauer-Logger: laeuft im Hintergrund weiter, auch wenn dieses Skript endet. Haelt nie eine Datei offen (jede Runde: schreiben,
+# schliessen, sync), damit die Karte jederzeit ueber die Radio-Funktion oder nach Zuendung aus entfernt werden kann; endet von selbst,
+# wenn der Lauf-Ordner nicht mehr da ist (Karte entfernt) oder nach MST2_LOG_ZYKLEN Runden.
+# Permanent logger: keeps running in the background after this script ends. Never keeps a file open (each round: write, close, sync)
+# so the card can be removed at any time; stops by itself when the run folder is gone (card removed) or after MST2_LOG_ZYKLEN rounds.
+starte_logger() {
+  [ "${MST2_LOG_AUS:-0}" = "1" ] && return 0
+  # ohne sleep wuerde die Schleife ohne Pause schreiben: dann lieber gar nicht protokollieren
+  if [ "$T_LOADED" != "1" ] || [ "$H_sleep" != "1" ]; then say "Kein sleep auf diesem Radio bzw. tools.sh fehlt: Dauer-Logger NICHT gestartet"; return 0; fi
+  say "Dauer-Logger gestartet in $L (Systemlog, Prozesse, Absturzdateien, Hook-Meldungen)"
+  # Das Boot-Skript des Radios blendet nach unserem Skript selbst ein gruenes Bild (iv, ganz oben) ein, das bis zum naechsten
+  # Neustart stehen bleibt und das Radio verdeckt. Beim reinen Protokoll-Betrieb (jeder weitere Start) nehmen wir es nach 10 s wieder weg.
+  # Bei der Installation selbst bleibt es stehen (man soll das Ergebnis sehen). Abschaltbar mit MST2_IV_AUS=1.
+  if { [ "$MODE" = "nur_log" ] || [ "$MODE" = "bisect_stufe" ]; } && [ "${MST2_IV_AUS:-0}" != "1" ] && t_have slay; then
+    ( sleep "${MST2_IV_WARTEN:-10}"; slay iv >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
+    say "Gruenes/blaues Statusbild wird nach ${MST2_IV_WARTEN:-10} s entfernt (slay iv), damit das Radio sichtbar ist"
+  else
+    say "Statusbild bleibt stehen (Installation oder kein slay)"
+  fi
+  (
+    cd / || exit 1
+    LI1=${MST2_LOG_INTERVAL:-5}; LI2=${MST2_LOG_INTERVAL2:-15}; LMAX=${MST2_LOG_ZYKLEN:-800}
+    Z=0; PN=0; CN=0; TOT=0; GESICHERT=""
+    echo "Logger gestartet. Karte NICHT waehrend einer Schreibrunde ziehen (alle 5-15 s ein kurzer Schreibvorgang); herzschlag.txt zeigt die letzte Runde." > "$L/LOGGER_LAEUFT.txt" 2>/dev/null
+    while [ "$Z" -lt "$LMAX" ]; do
+      Z=$((Z + 1))
+      [ -d "$L" ] || exit 0
+      { echo "Zyklus=$Z von $LMAX"; t_date; } > "$L/herzschlag.txt" 2>/dev/null || exit 0
+      systemlog > "$L/.slog.tmp" 2>&1; mv -f "$L/.slog.tmp" "$L/sloginfo_aktuell.txt" 2>/dev/null
+      ls -l /dev/shmem > "$L/shmem_liste.txt" 2>&1
+      for f in "$RAM"/mst2-eu-*; do
+        [ -f "$f" ] && kopiere_zustand "$f" "$L/hook_${f##*/}"
+      done
+      [ -f "$PERSIST/mst2-eu-boot.dat" ] && cp "$PERSIST/mst2-eu-boot.dat" "$L/journal_boot.txt" 2>/dev/null
+      # beta.18: Stufen-Journal und Protokoll der CarPlay-Haken (dauerhaft gespeichert, sie ueberleben jeden Neustart)
+      [ -f "$PERSIST/mst2-eu-ap.dat" ] && cp "$PERSIST/mst2-eu-ap.dat" "$L/journal_ap.txt" 2>/dev/null
+      [ -f "$PERSIST/mst2-eu-ap.log" ] && cp "$PERSIST/mst2-eu-ap.log" "$L/protokoll_ap.txt" 2>/dev/null
+      [ -f "$PERSIST/mst2-eu-ap.log.1" ] && cp "$PERSIST/mst2-eu-ap.log.1" "$L/protokoll_ap_alt.txt" 2>/dev/null
+      # Protokolle des Radios selbst im RAM (z. B. iap2.log von mm-ipod: iPhone-Verbindung, mit Name und Adresse des Telefons); sie sind nach einem
+      # Neustart weg. beta.45: nur mit mst2-eu-debug-full, und unsere eigenen Dateien nicht noch einmal (sie stehen schon als hook_ da).
+      if voll; then
+        for f in "$RAM"/*.log "$RAM"/*.txt; do
+          case "${f##*/}" in mst2-eu-*) continue ;; esac
+          [ -f "$f" ] && cp "$f" "$L/shm_${f##*/}" 2>/dev/null
+        done
+      fi
+      for f in "$RAM"/*.core /tmp/*.core; do
+        [ -f "$f" ] || continue
+        SIG=`ls -l "$f" 2>&1`
+        case "$GESICHERT" in *"|$SIG|"*) continue ;; esac
+        if ! voll; then GESICHERT="$GESICHERT|$SIG|"; echo "Zyklus $Z: Absturzdatei $KERN_HINWEIS: $f ($SIG)" >> "$L/abstuerze.txt" 2>/dev/null; continue; fi
+        [ "$CN" -lt 20 ] || continue
+        CN=$((CN + 1))
+        cp "$f" "$L/core_${CN}_${f##*/}" 2>/dev/null && GESICHERT="$GESICHERT|$SIG|"
+        echo "Zyklus $Z: Absturzdatei gesichert: $f ($SIG)" >> "$L/abstuerze.txt" 2>/dev/null
+      done
+      sichere_persistente_kerne
+      if [ $((Z % 6)) -eq 1 ] && [ "$PN" -lt 100 ]; then
+        PN=$((PN + 1))
+        { echo "--- Zyklus $Z"; pidin 2>&1; } >> "$L/prozesse.log" 2>/dev/null
+      fi
+      t_sync
+      if [ "$Z" -le 120 ]; then sleep "$LI1"; else sleep "$LI2"; fi
+    done
+    echo "Logger beendet nach $Z Runden. Die Karte kann jetzt gefahrlos entfernt werden." > "$L/LOG_ENDE.txt" 2>/dev/null
+    t_sync
+  ) </dev/null >/dev/null 2>&1 &
+}
+
+# Bisect: Modus (Buchstabenkombination, "stock" = nichts) fuer den NAECHSTEN Start setzen / set the mode for the NEXT start
+BISECT_LISTE="stock n nc nm nmc nmcb"   # nmcb = wie nmc, aber mit der AirPlay-Beschreibung "Schema B" (RAM-Datei, wird im aktiven Start gesetzt)
+SCHEMA_DATEI=${MST2_SCHEMA_DATEI:-/dev/shmem/mst2-eu-rgi-infoschema}   # MST2_SCHEMA_DATEI nur fuer Proben
+nth_modus() { _n=$1; set -- $BISECT_LISTE; [ "$_n" -le "$#" ] || { echo ""; return 0; }; shift $((_n - 1)); echo "$1"; }
+aktueller_modus() {
+  _s=""
+  LC_ALL=C grep -q libmst2_eu_video_gate "$ETC/procman_core.cfg" 2>/dev/null && _s="${_s}n"
+  LC_ALL=C grep -q libmst2_eu_launch "$ETC/procman_core.cfg" 2>/dev/null && _s="${_s}m"
+  LC_ALL=C grep -q libmst2_eu_airplay "$ETC/procman_core.cfg" 2>/dev/null && _s="${_s}c"
+  [ -n "$_s" ] || _s=stock
+  echo "$_s"
+}
+apply_modus() {
+  _m=$1
+  case $_m in *b) _m=${_m%b} ;; esac   # das Schema-B-Kennzeichen ist keine Datei-Variante
+  _p="$STAGE/varianten/procman_$_m.cfg"
+  case $_m in *m*) _i="$STAGE/varianten/iap2_patched.cfg" ;; *) _i="$STAGE/varianten/iap2_stock.cfg" ;; esac
+  [ -f "$_p" ] && [ -f "$_i" ] || { say "Variante fehlt: $_m ($_p)"; return 1; }
+  mount -uw / >/dev/null 2>&1; mount -uw "$APP" >/dev/null 2>&1
+  cp "$_p" "$ETC/procman_core.cfg" && chmod 644 "$ETC/procman_core.cfg" && cp "$_i" "$APP/cfg/iap2.cfg" && chmod 644 "$APP/cfg/iap2.cfg" || { say "Schreiben fehlgeschlagen ($_m)"; return 1; }
+  [ "`t_size "$ETC/procman_core.cfg"`" = "`t_size "$_p"`" ] && [ "`t_size "$APP/cfg/iap2.cfg"`" = "`t_size "$_i"`" ] || { say "Groesse nach dem Schreiben falsch ($_m)"; return 1; }
+  t_sync
+  say "Modus fuer den NAECHSTEN Start gesetzt: $_m"
+  return 0
+}
+
+# Eigene Statusbilder mit englischem Text (ab beta.39; Dateien in stage/bilder der Karte, weisse Schrift auf durchsichtigem Grund).
+# Das Boot-Skript des Radios zeigt waehrend unseres Laufs ein blaues und danach ein gruenes oder rotes Bild (iv, z=200 bzw. z=255).
+# Wir legen unser Bild darueber. Das Ergebnisbild kommt einige Sekunden NACH unserem Ende; die anderen Bilder werden erst entfernt,
+# wenn unseres wirklich laeuft. Geht irgendetwas nicht (kein iv, kein sleep, kein slay, Datei fehlt), bleibt alles wie bisher.
+# Own status pictures with English text (from beta.39). The boot script of the radio shows its own pictures; ours go on top.
+# The other pictures are removed only once ours really runs. If anything is missing, everything stays as before. Off with MST2_BILD_AUS=1.
+BILD_IV="${MST2_IV:-/extbin/apps/bin/iv}"
+BILD_RAM="${MST2_BILD_RAM:-/dev/shmem/mst2-eu-status.png}"
+bild_bereit() {  # $1 = Dateiname; kopiert das Bild in den RAM, damit die Karte danach gezogen werden darf / copy to RAM
+  [ "${MST2_BILD_AUS:-0}" = "1" ] && return 1
+  [ "$T_LOADED" = "1" ] && [ "$H_sleep" = "1" ] && t_have slay || return 1
+  [ -x "$BILD_IV" ] && [ -s "$BASE/stage/bilder/$1" ] || return 1
+  cp "$BASE/stage/bilder/$1" "$BILD_RAM" 2>/dev/null || return 1
+  return 0
+}
+zeige_warten() {  # blaues Bild "PLEASE WAIT" ueber dem blauen Bild des Boot-Skripts / blue picture above the boot script's blue one
+  bild_bereit wait.png || return 0
+  "$BILD_IV" -bg=blue -z=210 -file="$BILD_RAM" </dev/null >/dev/null 2>&1 &
+  return 0
+}
+zeige_bild() {  # $1 = Dateiname, $2 = Farbe (green|red) / file name and colour
+  bild_bereit "$1" || return 1
+  (
+    sleep "${MST2_BILD_WARTEN:-4}"
+    "$BILD_IV" -bg="$2" -z=255 -file="$BILD_RAM" >/dev/null 2>&1 &
+    BILD_PID=$!
+    sleep 2
+    if kill -0 "$BILD_PID" 2>/dev/null; then
+      slay iv >/dev/null 2>&1
+      "$BILD_IV" -bg="$2" -z=255 -file="$BILD_RAM" >/dev/null 2>&1 &
+    fi
+  ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+
+# Betriebsart: "installieren" laeuft nur beim ersten Mal wirklich; danach nur noch protokollieren
+MODE=$AKTION
+NURLOG_GRUND=""
+if [ "$AKTION" = "installieren" ]; then
+  if [ -f "$APP/mst2-eu-carplay-maps/.installed" ]; then
+    MODE=nur_log; NURLOG_GRUND="Die Installation ist schon vorhanden (.installed auf dem Radio)."
+    # beta.42, Update: ist auf dem Radio ein aelterer Stand, den dieses Paket in UPDATE_FROM (stage.conf) nennt, wird er aktualisiert; ebenso wird
+    # ein abgebrochenes Update (.updating im eigenen Ordner) zu Ende gefuehrt. Hoechstens 3 Versuche je Karte (Datei update_versucht.txt), damit
+    # ein Fehler nicht bei jedem Start erneut ROT zeigt. Derselbe Stand, ein neuerer oder ein nicht genannter Stand: nur Protokoll wie bisher.
+    INST_V=""; _it=""
+    read -r _it INST_V _ir < "$APP/mst2-eu-carplay-maps/.installed" 2>/dev/null
+    UPD_LIST=""
+    if [ -f "$STAGE/stage.conf" ]; then
+      while IFS= read -r _ul; do
+        case "$_ul" in "UPDATE_FROM='"*"'") UPD_LIST=${_ul#UPDATE_FROM=\'}; UPD_LIST=${UPD_LIST%\'} ;; esac
+      done < "$STAGE/stage.conf"
+    fi
+    UPD_WANT=0
+    if [ -n "$INST_V" ] && [ "$INST_V" != "@VERSION@" ]; then
+      case " $UPD_LIST " in *" $INST_V "*) UPD_WANT=1 ;; esac
+    fi
+    [ -f "$APP/mst2-eu-carplay-maps/.updating" ] && UPD_WANT=1
+    if [ "$UPD_WANT" = "1" ]; then
+      UPD_TRIES=0
+      if [ -f "$BASE/update_versucht.txt" ]; then
+        while IFS= read -r _ul; do UPD_TRIES=$((UPD_TRIES + 1)); done < "$BASE/update_versucht.txt"
+      fi
+      if [ "$UPD_TRIES" -ge 3 ]; then
+        NURLOG_GRUND="Ein Update von ${INST_V:-?} auf @VERSION@ wurde mit dieser Karte schon dreimal versucht (update_versucht.txt): es wird nicht noch einmal versucht. Bitte den Ordner mst2d-carplay-aid schicken; Ausweg ist die Deinstallationskarte."
+      else
+        MODE=aktualisieren; NURLOG_GRUND=""
+      fi
+    elif [ -n "$INST_V" ] && [ "$INST_V" != "@VERSION@" ]; then
+      NURLOG_GRUND="Auf dem Radio ist Version $INST_V, diese Karte traegt @VERSION@: dafuer gibt es kein Update (moeglich von: ${UPD_LIST:-keiner}). Zum Wechsel erst mit der Deinstallationskarte deinstallieren."
+    fi
+  elif [ -f "$BASE/install_versucht.txt" ]; then
+    if LC_ALL=C grep -q '^ERFOLG' "$BASE/install_versucht.txt" 2>/dev/null && [ ! -e "$BACKUP" ]; then
+      # Marke mit ERFOLG und sauberes Radio: die Installation wurde inzwischen entfernt -> neu installieren
+      MARKE_ALT=`LC_ALL=C grep '^ERFOLG' "$BASE/install_versucht.txt" 2>/dev/null`
+      rm -f "$BASE/install_versucht.txt"
+      if [ -e "$BASE/install_versucht.txt" ]; then
+        MODE=nur_log; NURLOG_GRUND="Die Marke install_versucht.txt (mit ERFOLG) liess sich nicht loeschen; es wird nichts installiert."
+      else
+        NEUINSTALL=1
+      fi
+    elif LC_ALL=C grep -q '^ERFOLG' "$BASE/install_versucht.txt" 2>/dev/null; then
+      MODE=nur_log; NURLOG_GRUND="Marke mit ERFOLG, aber das Radio ist nicht sauber (Sicherungsordner $BACKUP vorhanden, .installed fehlt): es wird nichts installiert."
+    else
+      MODE=nur_log; NURLOG_GRUND="Die Marke install_versucht.txt (ohne ERFOLG) zeigt einen frueheren, nicht gelungenen Versuch: es wird nicht erneut installiert. Fuer einen neuen Versuch die Datei mst2d-carplay-aid/install_versucht.txt auf der Karte loeschen."
+    fi
+  fi
+fi
+if [ "$AKTION" = "bisect" ]; then
+  if [ -f "$BASE/install_versucht.txt" ] || [ -f "$APP/mst2-eu-carplay-maps/.installed" ]; then MODE=bisect_stufe; else MODE=bisect_install; fi
+fi
+say "Start. Aktion=$AKTION Betriebsart=$MODE SD=$SD Kennung=$ID Lauf=$N Version=@VERSION@ tools.sh=$TOOLS_STATE"
+if [ "${NEUINSTALL:-0}" = "1" ]; then
+  say "Marke install_versucht.txt trug eine ERFOLG-Zeile ($MARKE_ALT) und das Radio ist sauber (kein .installed, kein Sicherungsordner): Marke geloescht, es wird NEU INSTALLIERT"
+fi
+[ -z "$NURLOG_GRUND" ] || say "Nur Protokoll-Betrieb, Grund: $NURLOG_GRUND"
+say "System: `uname -a 2>&1`"
+if [ "$MODE" = "installieren" ] || [ "$MODE" = "aktualisieren" ]; then zeige_warten; fi
+# Boot-Schleifen-Schutz: Datei mst2-eu-rearm im Ordner mst2d-carplay-aid der Karte = Journal entfernen, der naechste Start ist wieder ein Probelauf
+# (noetig, wenn der Schutz ausgeloest hat: Phase T). / Boot-loop breaker: a file mst2-eu-rearm in the card's mst2d-carplay-aid folder removes the
+# journal, the next boot is a trial run again (needed after the breaker has tripped: phase T).
+if [ -f "$BASE/mst2-eu-rearm" ]; then
+  rm -f "$PERSIST/mst2-eu-boot.dat"
+  if [ -e "$PERSIST/mst2-eu-boot.dat" ]; then say "mst2-eu-rearm: Journal NICHT entfernbar ($PERSIST/mst2-eu-boot.dat)"; else say "mst2-eu-rearm: Journal entfernt, der naechste Start ist ein neuer Probelauf"; fi
+  # beta.18: auch die Stufen der CarPlay-Haken beginnen wieder bei Stufe 0 (das Protokoll mst2-eu-ap.log bleibt: es belegt, was vorher geschah)
+  rm -f "$PERSIST/mst2-eu-ap.dat"
+  if [ -e "$PERSIST/mst2-eu-ap.dat" ]; then say "mst2-eu-rearm: Stufen-Journal NICHT entfernbar ($PERSIST/mst2-eu-ap.dat)"; else say "mst2-eu-rearm: Stufen-Journal der CarPlay-Haken entfernt, die Haken beginnen wieder bei Stufe 0 (das Protokoll bleibt)"; fi
+  t_mv "$BASE/mst2-eu-rearm" "$BASE/mst2-eu-rearm.erledigt_${N}_$ID" || rm -f "$BASE/mst2-eu-rearm"
+fi
+inventar
+snap vorher
+FAILED=""
+[ "$TOOLS_STATE" = "geladen" ] || { FAILED="$FAILED tools_sh_$TOOLS_STATE"; say "tools.sh: $TOOLS_STATE ($STAGE/tools.sh)"; }
+
+if [ "$AKTION" != "protokoll" ] && [ "$MODE" != "nur_log" ] && [ "$MODE" != "bisect_stufe" ]; then
+[ -f "$STAGE/stage.conf" ] || { FAILED="$FAILED stage_fehlt"; say "FEHLT: $STAGE/stage.conf"; }
+[ -f "$STAGE/install.sh" ] || { FAILED="$FAILED install_sh_fehlt"; say "FEHLT: $STAGE/install.sh"; }
+[ -f "$STAGE/uninstall.sh" ] || { FAILED="$FAILED uninstall_sh_fehlt"; say "FEHLT: $STAGE/uninstall.sh"; }
+fi
+
+if [ -z "$FAILED" ]; then
+  case "$MODE" in
+    protokoll)
+      # Nur lesen und sichern, nichts wird geaendert: Zustand (schon in zustand_vorher), kompletter Systemlog, Absturzdateien
+      say "Protokoll: Systemlog und Absturzdateien auf die Karte sichern (nichts wird am Radio geaendert)"
+      systemlog > "$L/sloginfo_komplett_$ID.txt" 2>&1
+      for f in "$RAM"/*.core /tmp/*.core /fs/*/*.core; do
+        [ -f "$f" ] || continue
+        if voll; then cp "$f" "$L/" 2>/dev/null && say "Absturzdatei gesichert: $f"; else say "Absturzdatei $KERN_HINWEIS: $f"; fi
+      done
+      # beta.18: Journal und Protokolle der Haken im dauerhaften Speicher und die Absturzdateien dort
+      mkdir -p "$L/dauerhaft" 2>/dev/null
+      for f in "$PERSIST/mst2-eu-boot.dat" "$PERSIST/mst2-eu-ap.dat" "$PERSIST/mst2-eu-ap.log" "$PERSIST/mst2-eu-ap.log.1"; do [ -f "$f" ] && cp "$f" "$L/dauerhaft/" 2>/dev/null; done
+      GESICHERT=""; sichere_persistente_kerne
+      for f in /extbin/apps/mst2-eu-carplay-maps/.installed; do [ -f "$f" ] && say "Installation vorhanden: $f"; done
+      ls -la /extbin/apps/mst2-eu-carplay-maps > "$L/installationsordner_$ID.txt" 2>&1
+      ;;
+    pruefen)
+      say "Pruefen (nichts wird geaendert)"
+      SD_BACKUP_DIR="$L/backup_auf_sd" "$KSH" $TRACE "$STAGE/install.sh" --check > "$L/ausgabe_pruefung.txt" 2>&1
+      RC=$?
+      say "install.sh --check: Rueckgabe $RC (prueft auch, ob die SD-Karte beschreibbar ist)"
+      [ "$RC" = "0" ] || FAILED="$FAILED pruefung_nicht_bestanden"
+      ;;
+    nur_log)
+      say "Installation wurde schon versucht bzw. ist vorhanden - es wird NICHT erneut installiert, nur protokolliert"
+      [ -f "$APP/mst2-eu-carplay-maps/.installed" ] && say "Installation vorhanden: $APP/mst2-eu-carplay-maps/.installed" || say "Keine Installation auf dem Radio gefunden"
+      ls -la "$APP/mst2-eu-carplay-maps" > "$L/installationsordner_$ID.txt" 2>&1
+      ;;
+    aktualisieren)
+      echo "Update-Versuch in Lauf $N (Kennung $ID): ${INST_V:-?} -> @VERSION@" >> "$BASE/update_versucht.txt" 2>/dev/null
+      t_sync
+      say "Update von ${INST_V:-?} auf @VERSION@. Schritt 1: Pruefen (nichts wird geaendert)"
+      "$KSH" $TRACE "$STAGE/install.sh" --check > "$L/ausgabe_pruefung.txt" 2>&1
+      RC=$?
+      say "install.sh --check: Rueckgabe $RC"
+      if [ "$RC" != "0" ]; then
+        FAILED="$FAILED update_pruefung_nicht_bestanden"
+      else
+        say "Schritt 2: Aktualisieren (die Sicherung der Originale auf dem Radio bleibt unangetastet, die Einstellungen bleiben)"
+        SD_BACKUP_DIR="$L/backup_vom_radio" "$KSH" $TRACE "$STAGE/install.sh" > "$L/ausgabe_update.txt" 2>&1
+        RC=$?
+        say "install.sh (Update): Rueckgabe $RC"
+        if [ "$RC" != "0" ]; then
+          FAILED="$FAILED update_fehlgeschlagen"
+        else
+          rm -f "$BASE/update_versucht.txt"
+          say "Update abgeschlossen: auf dem Radio ist jetzt @VERSION@"
+          if [ -f "$L/backup_vom_radio/iap2.cfg" ] && [ -f "$L/backup_vom_radio/runHMI.sh" ] && [ -f "$L/backup_vom_radio/bundles.properties" ] && [ -f "$L/backup_vom_radio/procman_core.cfg" ]; then
+            say "Kopie der Originale vom Radio liegt auf der Karte: $L/backup_vom_radio"
+          else
+            say "Hinweis: keine vollstaendige Kopie der Originale auf der Karte (die Sicherung auf dem Radio ist geprueft und unveraendert)"
+          fi
+        fi
+      fi
+      ;;
+    installieren|bisect_install)
+      echo "Installationsversuch in Lauf $N (Kennung $ID); bei jedem weiteren Start wird nur noch protokolliert." > "$BASE/install_versucht.txt" 2>/dev/null
+      t_sync
+      say "Schritt 1: Pruefen (nichts wird geaendert; prueft auch, ob die SD-Karte beschreibbar ist)"
+      SD_BACKUP_DIR="$L/backup_auf_sd" "$KSH" $TRACE "$STAGE/install.sh" --check > "$L/ausgabe_pruefung.txt" 2>&1
+      RC=$?
+      say "install.sh --check: Rueckgabe $RC"
+      if [ "$RC" != "0" ]; then
+        FAILED="$FAILED pruefung_nicht_bestanden"
+      else
+        say "Schritt 2: Installieren (Sicherung auf dem Radio UND auf der Karte, automatisches Zurueckrollen)"
+        SD_BACKUP_DIR="$L/backup_auf_sd" "$KSH" $TRACE "$STAGE/install.sh" > "$L/ausgabe_installation.txt" 2>&1
+        RC=$?
+        say "install.sh: Rueckgabe $RC"
+        if [ "$RC" != "0" ]; then
+          FAILED="$FAILED installation_fehlgeschlagen"
+        else
+          if [ -f "$L/backup_auf_sd/MANIFEST.txt" ] && [ -f "$L/backup_auf_sd/iap2.cfg" ] && [ -f "$L/backup_auf_sd/runHMI.sh" ] && [ -f "$L/backup_auf_sd/bundles.properties" ] && [ -f "$L/backup_auf_sd/procman_core.cfg" ]; then
+            say "Sicherung auf der Karte vollstaendig: $L/backup_auf_sd"
+            # Selbstsperre: erst jetzt (Installation UND Kartensicherung in Ordnung) bekommt die Marke die ERFOLG-Zeile; sie erlaubt eine Neuinstallation, wenn das Radio spaeter sauber ist
+            if [ "$MODE" = "installieren" ]; then
+              if echo "ERFOLG Lauf $N Kennung $ID Version @VERSION@ (Installation und Kartensicherung in Ordnung)" >> "$BASE/install_versucht.txt" 2>/dev/null; then
+                t_sync; say "Marke install_versucht.txt: ERFOLG-Zeile geschrieben"
+              else
+                say "Marke install_versucht.txt: ERFOLG-Zeile NICHT schreibbar (die Karte installiert dann nicht erneut, auch nicht auf einem sauberen Radio)"
+              fi
+            fi
+          else
+            FAILED="$FAILED sd_sicherung_unvollstaendig"; say "SD-Sicherung unvollstaendig"
+          fi
+        fi
+      fi
+      if [ "$MODE" = "bisect_install" ] && [ -z "$FAILED" ]; then
+        echo "bisect_install" > "$L/MODUS.txt"
+        if apply_modus stock; then echo 0 > "$BASE/bisect_stufe.txt"; else FAILED="$FAILED bisect_stufe_stock_fehlgeschlagen"; fi
+      fi
+      ;;
+    bisect_stufe)
+      ST=""
+      read ST < "$BASE/bisect_stufe.txt" 2>/dev/null
+      case "$ST" in ''|*[!0-9]*) ST=0 ;; esac
+      AKT=`aktueller_modus`
+      case `nth_modus $((ST + 1))` in
+        *b) if echo b > "$SCHEMA_DATEI" 2>/dev/null; then AKT="${AKT}b"; say "Schema B der AirPlay-Beschreibung eingeschaltet ($SCHEMA_DATEI)"; else say "Schema B konnte nicht eingeschaltet werden ($SCHEMA_DATEI)"; fi ;;
+      esac
+      echo "$AKT" > "$L/MODUS.txt"
+      say "Bisect: in DIESEM Start ist aktiv: Modus $AKT (erwartet laut Stufe $ST: `nth_modus $((ST + 1))`)"
+      NEXT=`nth_modus $((ST + 2))`
+      if [ -n "$NEXT" ]; then
+        if apply_modus "$NEXT"; then echo $((ST + 1)) > "$BASE/bisect_stufe.txt"; else FAILED="$FAILED bisect_weiterschalten_fehlgeschlagen"; fi
+      else
+        say "Bisect abgeschlossen: alle Stufen ($BISECT_LISTE) waren aktiv; es wird nur noch protokolliert"
+      fi
+      ;;
+    deinstallieren)
+      say "Deinstallieren (Radio wird sauber aufgeraeumt; alles Entfernte wird vorher auf die Karte kopiert; Quelle der Originale: Sicherung vom Radio, sonst Rueckbau/eigene Kopie im Paket)"
+      # Beweissicherung: Kopie von allem, was gleich vom Radio entfernt wird, und der aktuellen (geaenderten) Dateien auf die Karte
+      ARCH="$L/vom_radio_vor_deinstallation"
+      mkdir -p "$ARCH/carplay-maps" "$ARCH/backup_auf_dem_radio" "$ARCH/dateien_vorher" "$ARCH/shmem" "$ARCH/dauerhaft" 2>/dev/null
+      for f in "$APP"/mst2-eu-carplay-maps/* "$APP"/mst2-eu-carplay-maps/.installed; do [ -f "$f" ] && cp "$f" "$ARCH/carplay-maps/" 2>/dev/null; done
+      for f in "$APP"/mst2-eu-carplay-maps-backup/*; do [ -f "$f" ] && cp "$f" "$ARCH/backup_auf_dem_radio/" 2>/dev/null; done
+      for f in "$APP/cfg/iap2.cfg" "$APP/hmi/HMI/runHMI.sh" "$APP/hmi/HMI/config/bundles.properties" "$ETC/procman_core.cfg"; do [ -f "$f" ] && cp "$f" "$ARCH/dateien_vorher/" 2>/dev/null; done
+      for f in "$RAM"/mst2-eu-*; do [ -f "$f" ] && kopiere_zustand "$f" "$ARCH/shmem/${f##*/}"; done
+      # beta.18: Journal und Protokolle im dauerhaften Speicher (die Deinstallation entfernt sie gleich)
+      for f in "$PERSIST/mst2-eu-boot.dat" "$PERSIST/mst2-eu-ap.dat" "$PERSIST/mst2-eu-ap.log" "$PERSIST/mst2-eu-ap.log.1"; do [ -f "$f" ] && cp "$f" "$ARCH/dauerhaft/" 2>/dev/null; done
+      t_sync
+      say "Kopie fuer die Analyse auf der Karte: $ARCH"
+      OV=""
+      if [ ! -f "$BACKUP/iap2.cfg" ]; then
+        for d in "$BASE"/sd_lauf*/backup_auf_sd; do [ -f "$d/iap2.cfg" ] && OV="$d"; done
+      fi
+      if [ -f "$BACKUP/iap2.cfg" ]; then
+        say "Sicherung auf dem Radio gefunden: $BACKUP"
+      elif [ -n "$OV" ]; then
+        say "Keine Sicherung auf dem Radio; versuche die Kopie auf der Karte: $OV"
+      else
+        say "Weder Sicherung auf dem Radio noch auf der Karte: die Originale werden aus den geaenderten Dateien zurueckgebaut"
+      fi
+      if [ -n "$OV" ]; then
+        BACKUP_DIR_OVERRIDE="$OV" SD_BACKUP_DIR="$L/backup_von_mmi" "$KSH" $TRACE "$STAGE/uninstall.sh" > "$L/ausgabe_deinstallation.txt" 2>&1
+        RC=$?
+      else
+        SD_BACKUP_DIR="$L/backup_von_mmi" "$KSH" $TRACE "$STAGE/uninstall.sh" > "$L/ausgabe_deinstallation.txt" 2>&1
+        RC=$?
+      fi
+      say "uninstall.sh: Rueckgabe $RC"
+      [ "$RC" = "0" ] || FAILED="$FAILED deinstallation_fehlgeschlagen"
+      ;;
+    *)
+      FAILED="$FAILED unbekannte_aktion"
+      ;;
+  esac
+fi
+
+snap nachher
+t_sync
+if [ -z "$FAILED" ]; then
+  RC=0
+  # Im Protokoll-Betrieb wurde NICHTS installiert: die erste Zeile sagt das klar (nicht "FERTIG - Aktion installieren ok")
+  if [ "$MODE" = "nur_log" ]; then FERTIG_ZEILE="NICHTS installiert (nur Protokoll)"; elif [ "$MODE" = "aktualisieren" ]; then FERTIG_ZEILE="FERTIG - Update von ${INST_V:-?} auf @VERSION@ ok"; else FERTIG_ZEILE="FERTIG - Aktion $AKTION ok"; fi
+  { echo "$FERTIG_ZEILE"; [ "$MODE" != "nur_log" ] || echo "Aktion $AKTION: $NURLOG_GRUND"; echo "Kennung: $ID"; t_date; echo "Ordner: $L"; echo "Wenn danach etwas nicht stimmt: diesen Ordner NICHT loeschen und den ganzen Ordner schicken (Logs!). / If anything is wrong afterwards: do NOT delete this folder, send the whole folder (logs!)."; case "$AKTION" in installieren) echo "Sicherungen: auf dem Radio und auf der Karte (backup_auf_sd). Die Aenderung wirkt nach dem naechsten Neustart (Zuendung aus, dann an).";; deinstallieren) echo "Die Originaldateien sind zurueck und die Nachkontrolle hat bestanden: auf dem Radio ist nichts von diesem Projekt zurueckgeblieben. Alles Entfernte liegt als Kopie auf der Karte (vom_radio_vor_deinstallation), die Sicherungen auch. Neustart (Zuendung aus, dann an).";; esac; [ "$MODE" = "nur_log" ] && echo "Nur Protokoll-Betrieb: es wurde nichts installiert oder veraendert. Der Dauer-Logger laeuft."; case "$MODE" in bisect_install) echo "Bisect: installiert. Beim naechsten Start laeuft die Stufe stock (Gegenprobe). Radio neu starten, dann iPhone anschliessen und beobachten.";; bisect_stufe) echo "Bisect: Modus $AKT war in diesem Start aktiv; die naechste Stufe wurde fuer den naechsten Start gesetzt (siehe protokoll.txt).";; esac; } > "$L/FERTIG_OK.txt"
+  say "ENDE: ok"
+else
+  RC=1
+  { echo "FEHLER (Aktion $AKTION):$FAILED"; echo "Kennung: $ID"; t_date; echo "Details: protokoll.txt und ausgabe_*.txt in diesem Ordner"; echo "WICHTIG: Diesen Ordner NICHT loeschen und den GANZEN Ordner an den Absender schicken - ohne Logs koennen wir den Fehler nicht finden. / IMPORTANT: do NOT delete this folder; send the WHOLE folder to the sender - without logs we cannot find the error."; } > "$L/FEHLER.txt"
+  say "ENDE: Fehler:$FAILED"
+fi
+
+# Siegel: Kennung + Pruefsumme des Protokolls (soweit das Radio ein Werkzeug dafuer hat) + Liste aller Dateien dieses Laufs
+t_sync
+{ echo "KENNUNG=$ID"; echo "PROTOKOLL_GROESSE=`if [ "$T_LOADED" = "1" ]; then t_size "$P"; fi`"; echo "PROTOKOLL_SHA256=`if [ "$T_LOADED" = "1" ]; then t_sha "$P"; fi`"; echo "ENDE_RC=$RC"; echo "--- Dateien dieses Laufs"; ls -lR "$L" 2>&1; } > "$L/SIEGEL_$ID.txt" 2>&1
+if [ ! -s "$P" ] || [ ! -s "$L/SIEGEL_$ID.txt" ]; then echo "LOG-SCHREIBEN FEHLGESCHLAGEN" > "$L/FEHLER_LOG_$ID.txt" 2>/dev/null; RC=1; fi
+
+# Dauer-Logger starten (Karte "installieren": nach jedem Start, auch nach Fehlern) / start the permanent logger
+if [ "$AKTION" = "installieren" ] || [ "$AKTION" = "bisect" ]; then
+  starte_logger
+fi
+
+# sich selbst wegraeumen: in den eigenen Ordner verschieben (sonst laeuft die Datei bei jedem Start erneut).
+# Die Karte "installieren" bleibt absichtlich im Hauptverzeichnis: sie protokolliert bei jedem Start weiter.
+if [ "$AKTION" != "installieren" ] && [ "$AKTION" != "bisect" ] && [ -f "$SD/delphi.sh" ]; then
+  t_mv "$SD/delphi.sh" "$BASE/delphi.sh.erledigt_${N}_$ID" || rm -f "$SD/delphi.sh"
+fi
+t_sync
+# Ergebnisbild mit englischem Text, nur nach einer wirklichen Installation (nicht im Protokoll-Betrieb) / result picture, real installation only
+if [ "$MODE" = "installieren" ] || [ "$MODE" = "aktualisieren" ]; then
+  if [ "$RC" = "0" ]; then BILD_NAME=install_ok.png; BILD_FARBE=green; else BILD_NAME=stopped.png; BILD_FARBE=red; fi
+  if zeige_bild "$BILD_NAME" "$BILD_FARBE"; then say "Eigenes Statusbild $BILD_NAME wird eingeblendet"; else say "Eigenes Statusbild nicht moeglich: das Bild des Boot-Skripts bleibt"; fi
+  t_sync
+fi
+exit $RC
