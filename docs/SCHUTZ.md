@@ -1,4 +1,4 @@
-# Protection against boot loops (beta.43)
+# Protection against boot loops (beta.51)
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
@@ -13,6 +13,8 @@ Our parts are loaded at every start of the radio. A fault early in a start would
 - **From beta.43: a short start counts only when something crashed.** When a program dies, the radio itself leaves a crash file (`/persistence/coredumps/<program>.core`). At every start the protection looks whether the start before left such a file for one of the programs our parts run in. If not, that start simply ended (ignition off, a short wake-up while charging) and is taken back from the count. This happens at most nine times in a row without a confirmed start; after that every start counts again, so a fault that leaves no crash file is still stopped (at the latest with start 22). A real crash loop is stopped as before, with the thirteenth start. The trial run after an installation is unchanged.
 - Switched off means: the radio runs as without the project. Nothing is broken, the files stay until the uninstall.
 - A short normal start (ignition off before the 2 minutes are over) is recognised and not counted, at most nine times in a row.
+- **Fixed in beta.51:** a confirmed start now really frees these nine again. Up to beta.50 a start that was first taken back (the radio reported "off" in its first seconds) and then stayed up left its mark in the journal, so after nine such drives the nine were used up for good and every short start counted. A car that wakes its radio again and again while it charges could then switch the parts off after 13 wake-ups without any fault.
+- **Still a limit:** a row of more than 21 short starts without one start of 2 minutes in between (a long charge with a wake-up every ten minutes) can still switch the parts off. Installing again with card 1 switches them on again.
 - **For the driver:** after installing let the first start run for at least 2 minutes, and avoid several very short starts in a row.
 
 ## Levels of the CarPlay hooks
@@ -44,7 +46,7 @@ The boot protection ran in vehicle tests and tripped once in a tester's own buil
 
 <a id="deutsch"></a>
 
-# Schutz vor Boot-Schleifen (beta.43)
+# Schutz vor Boot-Schleifen (beta.51)
 
 Unsere Teile werden bei jedem Start des Radios geladen. Ein Fehler früh im Start würde sich endlos wiederholen. Zwei Schutzmechanismen verhindern das.
 
@@ -57,6 +59,8 @@ Unsere Teile werden bei jedem Start des Radios geladen. Ein Fehler früh im Star
 - **Ab beta.43: Ein kurzer Start zählt nur, wenn etwas abgestürzt ist.** Stirbt ein Programm, legt das Radio selbst eine Absturzdatei ab (`/persistence/coredumps/<Programm>.core`). Bei jedem Start schaut der Schutz, ob der Start davor so eine Datei für eines der Programme hinterlassen hat, in denen unsere Teile laufen. Wenn nicht, ist dieser Start einfach zu Ende gegangen (Zündung aus, kurzes Aufwachen beim Laden) und wird aus der Zählung zurückgenommen. Das geschieht höchstens neunmal in Folge ohne bestätigten Start; danach zählt wieder jeder Start, damit auch ein Fehler ohne Absturzdatei gestoppt wird (spätestens mit Start 22). Eine echte Absturzschleife wird wie bisher mit dem dreizehnten Start gestoppt. Der Probelauf nach einer Installation ist unverändert.
 - Abgeschaltet heißt: das Radio läuft wie ohne das Projekt. Nichts ist kaputt, die Dateien bleiben bis zur Deinstallation.
 - Ein kurzer normaler Start (Zündung aus, bevor die 2 Minuten um sind) wird erkannt und nicht gezählt, höchstens neunmal in Folge.
+- **Behoben in beta.51:** Ein bestätigter Start gibt diese neun jetzt wirklich wieder frei. Bis beta.50 hinterließ ein Start, der erst zurückgenommen wurde (das Radio meldete in den ersten Sekunden „aus") und dann doch lief, seine Marke im Journal. Nach neun solchen Fahrten waren die neun dauerhaft aufgebraucht und jeder kurze Start zählte. Ein Auto, das sein Radio beim Laden immer wieder aufweckt, konnte die Teile dann nach 13 Weck-Starts ohne jeden Fehler abschalten.
+- **Weiterhin eine Grenze:** Eine Reihe von mehr als 21 kurzen Starts ohne einen Start von 2 Minuten dazwischen (langes Laden mit einem Weck-Start alle zehn Minuten) kann die Teile weiterhin abschalten. Neu installieren mit Karte 1 schaltet sie wieder ein.
 - **Für den Fahrer:** nach der Installation den ersten Start mindestens 2 Minuten laufen lassen und nicht mehrere sehr kurze Starts hintereinander machen.
 
 ## Stufen der CarPlay-Haken

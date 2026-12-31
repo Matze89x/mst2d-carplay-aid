@@ -1495,6 +1495,33 @@ const TRIP_MARK = 'PROTECTION TRIPPED';
  * p1 = the verdict (FAIL = tripped, PASS = not tripped, UNKNOWN = the files that could say it are missing), p2 = the confirmation of the boot in the journal
  * (the retry of beta.25: "boot confirm failed" / "boot confirm worked" / "boot confirm gave up"). Both are independent of the chain of the other sections.
  */
+/** The programs our parts live in, and what is lost when one of them crashes. */
+const OUR_PROGRAMS = {
+  NavigationServer: L('Unser Videoteil lebt in diesem Programm: ohne es gibt es kein Kartenbild im Kombi.', 'Our video part lives in that program: without it there is no map picture in the cluster.'),
+  CarPlay: L('Unsere CarPlay-Haken leben in diesem Programm: ohne es gibt es kein CarPlay und kein Telefonbild.', 'Our CarPlay hooks live in that program: without it there is no CarPlay and no phone picture.'),
+  MediaHandler: L('Dieses Programm bringt unseren Teil fuer die Zielfuehrung nach mm-ipod: ohne es gibt es keine Pfeile und keinen Text im Kombi.', 'That program brings our route guidance part into mm-ipod: without it there are no arrows and no text in the cluster.'),
+  'mm-ipod': L('Unser Teil fuer die Zielfuehrung lebt in diesem Programm: ohne es gibt es keine Pfeile und keinen Text im Kombi.', 'Our route guidance part lives in that program: without it there are no arrows and no text in the cluster.'),
+};
+const SYSTEM_LOG_FILE = /^(dziennik-systemu\.txt|sloginfo.*\.txt)$/;   // saved from the menu | written by the card logger (sloginfo_aktuell.txt and its relatives)
+
+/** The "run fault" lines of the radio's system log (a program crashed), per program: signals, count, first time stamp. null = no system log in the folder. */
+function readFaults(run) {
+  const texts = (run.files || []).filter((f) => SYSTEM_LOG_FILE.test(f)).sort().map((f) => readText(path.join(run.dir, f))).filter((x) => typeof x === 'string');
+  if (!texts.length) return null;
+  const seen = new Set(), byProgram = new Map();
+  for (const text of texts) for (const line of text.split(/\r?\n/)) {
+    const m = /^(\w{3} +\d+ \d\d:\d\d:\d\d)?.*\brun fault pid \d+ tid \d+ signal (\d+) .*\bip \S+\s+(\S+)\s*$/.exec(line);
+    if (!m || seen.has(line)) continue;      // the same line in two copies of the log counts once
+    seen.add(line);
+    const program = m[3].split('/').pop().replace(/[^\w.+-]/g, '?').slice(0, 48);
+    const f = byProgram.get(program) || { program, signals: [], count: 0, first: m[1] || null, ours: Object.hasOwn(OUR_PROGRAMS, program) };
+    if (!f.signals.includes(Number(m[2]))) f.signals.push(Number(m[2]));
+    f.count++;
+    byProgram.set(program, f);
+  }
+  return [...byProgram.values()];
+}
+
 function evaluateProtection(run) {
   const jr = run.journal, apj = run.apJournal;
   const guardOf = (part) => run.guardNotes.filter((g) => g.part === part).map((g) => g.text);
@@ -1559,7 +1586,7 @@ function evaluateProtection(run) {
   const failedSeen = bootNotes.some((t) => /boot confirm failed/.test(t));
   const confirmedSeen = bootNotes.some((t) => /boot confirmed \(stayed up\)|boot confirm worked/.test(t));
   const hmiConfirmed = run.stage.hmi && (run.stage.hmi.values.boot_confirmed || 0) > 0;
-  const journalConfirmed = !!(jr && jr.valid && jr.phase === 'O' && jr.boots === 0);
+  const journalConfirmed = !!(jr && jr.valid && jr.phase === 'O' && jr.boots === 0 && jr.reason === '-');   // "O 00 <digit>" is a boot taken back at power-off, not a confirmed one
   const p2Title = L('Start im Journal bestaetigt (Wiederholung bis zum Erfolg, hoechstens 12 Versuche)', 'Boot confirmed in the journal (repeated until it works, at most 12 attempts)');
   const tries = gateTries !== undefined ? L(`; Videoteil: ${gateTries} Versuch(e)`, `; video part: ${gateTries} attempt(s)`) : L('', '');
   let p2;
@@ -1567,7 +1594,7 @@ function evaluateProtection(run) {
     p2 = { group: 'P', id: 'p2', state: SKIP, title: p2Title, evidence: L('Schutz ausgeloest: in einem ausgeschalteten Start wird nichts bestaetigt (Phase T wird nie bestaetigt)', 'protection tripped: nothing is confirmed in a boot that is held off (phase T is never confirmed)'), hint: null };
   } else if (gaveUpLine || gateState === 3) {
     p2 = { group: 'P', id: 'p2', state: FAIL, title: p2Title, evidence: L(`aufgegeben${gaveUpLine ? ` ("${gaveUpLine}")` : ''}${tries.de}`, `given up${gaveUpLine ? ` ("${gaveUpLine}")` : ''}${tries.en}`),
-      hint: L('Die Bestaetigung wurde 12-mal im Abstand von 10 s versucht und gelang nie: dieser Start bleibt unbestaetigt, der naechste zaehlt einen mehr (nach 2 bzw. 3 solchen Starts loest der Schutz aus). Moegliche Ursachen: /persistence voll, schreibgeschuetzt oder fsync schlaegt fehl; "journal not readable" im Text heisst, dass das Journal nicht lesbar war.', 'The confirmation was tried 12 times, 10 s apart, and never worked: this boot stays unconfirmed, the next one counts one more (after 2 or 3 such boots the breaker trips). Possible causes: /persistence full, read-only, or fsync fails; "journal not readable" in the text means the journal could not be read.') };
+      hint: L('Die Bestaetigung wurde 12-mal im Abstand von 10 s versucht und gelang nie: dieser Start bleibt unbestaetigt, der naechste zaehlt einen mehr (der Schutz loest beim 3. solchen Start nach einer Installation aus, sonst beim 13.). Moegliche Ursachen: /persistence voll, schreibgeschuetzt oder fsync schlaegt fehl; "journal not readable" im Text heisst, dass das Journal nicht lesbar war.', 'The confirmation was tried 12 times, 10 s apart, and never worked: this boot stays unconfirmed, the next one counts one more (the breaker trips at the 3rd such boot after an install, otherwise at the 13th). Possible causes: /persistence full, read-only, or fsync fails; "journal not readable" in the text means the journal could not be read.') };
   } else if (failedSeen && !confirmedSeen && !journalConfirmed && !hmiConfirmed) {
     p2 = { group: 'P', id: 'p2', state: FAIL, title: p2Title, evidence: L(`Versuch fehlgeschlagen ("boot confirm failed"), bis zum Ende des Mitschnitts kein Erfolg${tries.de}`, `attempt failed ("boot confirm failed"), no success until the end of the log${tries.en}`),
       hint: L('Das Radio versucht es alle 10 s weiter (hoechstens 12-mal); Schreiben ins Journal klappt nicht: /persistence pruefen.', 'The radio keeps trying every 10 s (at most 12 times); writing the journal does not work: check /persistence.') };
@@ -1581,7 +1608,22 @@ function evaluateProtection(run) {
   } else {
     p2 = { group: 'P', id: 'p2', state: UNKNOWN, title: p2Title, evidence: L(`kein Beleg im Ordner (kein "boot confirmed", Journal nicht O/00, HMI-Zaehler boot_confirmed fehlt)${run.seconds !== undefined && run.seconds < 150 ? '; der Lauf war kuerzer als etwa 2 min, vorher wird nicht bestaetigt' : ''}`, `no evidence in the folder (no "boot confirmed", journal not O/00, HMI counter boot_confirmed missing)${run.seconds !== undefined && run.seconds < 150 ? '; the run was shorter than about 2 min, nothing is confirmed before that' : ''}`), hint: null };
   }
-  return { steps: [p1, p2], facts: { kind: p1.kind, boot_tripped: bootTripped, ladder_tripped: ladderTripped, gave_up: !!(gaveUpLine || gateState === 3), trip_lines: tripLines.slice(0, 6) } };
+  // p3: crashes in the radio's system log ("run fault"); only a crash of a program our parts live in is a FAIL
+  const faults = readFaults(run);
+  const sayFault = (f, lang) => `${f.program} (${lang === 'de' ? 'Signal' : 'signal'} ${f.signals.join('/')}, ${f.count}${lang === 'de' ? '-mal' : f.count === 1 ? ' time' : ' times'}${f.first ? `, ${lang === 'de' ? 'zuerst' : 'first'} ${f.first}` : ''})`;
+  const ours = (faults || []).filter((f) => f.ours), others = (faults || []).filter((f) => !f.ours);
+  const otherNote = others.length ? L(`Abstuerze anderer Programme (keiner unserer Teile lebt dort): ${others.map((f) => sayFault(f, 'de')).join(', ')}`, `crashes of other programs (none of our parts lives there): ${others.map((f) => sayFault(f, 'en')).join(', ')}`) : null;
+  const p3Title = L('Systemprotokoll des Radios: kein Absturz eines Programms, in dem unsere Teile leben', 'System log of the radio: no crash of a program our parts live in');
+  let p3;
+  if (!faults) p3 = { group: 'P', id: 'p3', state: UNKNOWN, title: p3Title, evidence: L('kein Systemprotokoll in diesem Ordner (dziennik-systemu.txt aus dem Menue oder sloginfo_aktuell.txt vom Logger der Karte)', 'no system log in this folder (dziennik-systemu.txt from the menu, or sloginfo_aktuell.txt of the card logger)'), hint: null };
+  else if (ours.length) {
+    p3 = { group: 'P', id: 'p3', state: FAIL,
+      title: L(`ABSTURZ im Systemprotokoll: ${ours.map((f) => f.program).join(', ')}`, `CRASH in the system log: ${ours.map((f) => f.program).join(', ')}`),
+      evidence: L(ours.map((f) => `Das Systemprotokoll des Radios zeigt einen Absturz: ${sayFault(f, 'de')}. ${OUR_PROGRAMS[f.program].de}`).join(' ') + (otherNote ? ` Ausserdem ${otherNote.de}.` : ''),
+        ours.map((f) => `The radio's system log shows a crash: ${sayFault(f, 'en')}. ${OUR_PROGRAMS[f.program].en}`).join(' ') + (otherNote ? ` Also ${otherNote.en}.` : '')),
+      hint: L('Die uebrigen Abschnitte lesen nur Zaehler: ein Programm, das weg ist, sehen sie nicht. Signal 11 = Zugriff auf falschen Speicher, Signal 6 = das Programm hat sich selbst beendet (abort).', 'The other sections only read counters: they cannot see a program that is gone. Signal 11 = access to wrong memory, signal 6 = the program ended itself (abort).') };
+  } else p3 = { group: 'P', id: 'p3', state: PASS, title: p3Title, evidence: otherNote || L('keine Zeile "run fault" im Systemprotokoll', 'no line "run fault" in the system log'), hint: null };
+  return { steps: [p1, p2, p3], facts: { crashes: faults, kind: p1.kind, boot_tripped: bootTripped, ladder_tripped: ladderTripped, gave_up: !!(gaveUpLine || gateState === 3), trip_lines: tripLines.slice(0, 6) } };
 }
 
 function confState(state, line, en) {
@@ -1740,6 +1782,8 @@ function renderRun(a, lang) {
     });
     if (first) out.push('', (lang === 'de' ? 'ERSTER FEHLSCHRITT: ' : 'FIRST FAILING STEP: ') + `${list.indexOf(first) + 1}. ${t(first.title)}`);
     else if (unknown) out.push('', (lang === 'de' ? 'Kein Schritt ist als FAIL belegt; erster Schritt ohne Daten: ' : 'No step is proven FAIL; first step without data: ') + `${list.indexOf(unknown) + 1}. ${t(unknown.title)}`);
+    // never "all fine" below a crash of one of our programs (step p3 of the protection block)
+    else if (a.protection.some((s) => s.id === 'p3' && s.state === FAIL)) out.push('', lang === 'de' ? 'Hier ist kein Schritt als FAIL belegt, aber das Systemprotokoll zeigt einen Absturz (siehe oben, Abschnitt Schutz).' : 'No step is proven FAIL here, but the system log shows a crash (see the section Protection above).');
     else out.push('', lang === 'de' ? 'Alle belegbaren Schritte sind in Ordnung.' : 'All provable steps are fine.');
   };
   show(lang === 'de' ? 'Allgemein' : 'General', a.general, a.firstFailGeneral, null);

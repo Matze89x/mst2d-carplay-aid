@@ -100,7 +100,7 @@ final class Guard {
      *   RETRY    the verdict file of the native parts is not there (yet); the journal is missing, damaged or being rewritten right now; the write failed
      *            or the read-back differs
      *   NOTHING  the native parts stayed off this boot (verdict not "1"); no journal by design (the RAM mark says so); the breaker has tripped (phase T)
-     *   DONE     the journal says O with 0 boots, already or after this write (format and check value exactly as the C side)
+     *   DONE     the journal says O with 0 boots and no take-back digit, already or after this write (format and check value exactly as the C side)
      */
     static int confirmStep(String statePath,String journalPath,String noJournalPath){
         String state=readAll(statePath);
@@ -110,13 +110,14 @@ final class Guard {
         if(record==null)return CONFIRM_RETRY;
         char phase=((Character)record[0]).charValue();
         if(phase=='T')return CONFIRM_NOTHING;
-        if(phase=='O'&&((Integer)record[1]).intValue()==0)return CONFIRM_DONE;
+        // beta.51: only a clean record is "already confirmed"; after a take-back it reads "O 00 <digit>" and the digit has to be cleared by this write
+        if(phase=='O'&&((Integer)record[1]).intValue()==0&&((Character)record[2]).charValue()=='-')return CONFIRM_DONE;
         try{
             FileOutputStream out=new FileOutputStream(journalPath);
             try{out.write(format('O',0,'-').getBytes("US-ASCII"));out.flush();out.getFD().sync();}finally{out.close();}
         }catch(Throwable error){return CONFIRM_RETRY;}
         Object[] back=parse(readAll(journalPath));
-        return back!=null&&((Character)back[0]).charValue()=='O'&&((Integer)back[1]).intValue()==0?CONFIRM_DONE:CONFIRM_RETRY;
+        return back!=null&&((Character)back[0]).charValue()=='O'&&((Integer)back[1]).intValue()==0&&((Character)back[2]).charValue()=='-'?CONFIRM_DONE:CONFIRM_RETRY;
     }
 
     /** At most this many boots in a row may be taken back (counted in the "reason" character of the journal, which the C side keeps and a confirmed boot clears). */

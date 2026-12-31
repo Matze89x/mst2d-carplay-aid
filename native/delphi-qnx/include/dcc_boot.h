@@ -297,7 +297,9 @@ static inline int dcc_boot_confirm(void)
     if (rc < 0) return DCC_BOOT_CONFIRM_NOREAD;
     if (!dcc_boot_dirty) {   /* after a write of our own that did not go through the record may already read "confirmed" from the cache (or be cut): it still has to be flushed, so write again */
         if (rc != 1) return DCC_BOOT_CONFIRM_NOREAD;
-        if (r.phase == 'O' && r.boots == 0) { dcc_boot_confirmed = 1; return DCC_BOOT_CONFIRM_DONE; }
+        /* beta.51: only a clean record is "already confirmed". After a take-back the record reads "O 00 <digit>"; a boot that then stays up
+         * has to clear that digit, or the nine take-backs are used up for good after nine boots (seen in a tester's journal). */
+        if (r.phase == 'O' && r.boots == 0 && r.reason == '-') { dcc_boot_confirmed = 1; return DCC_BOOT_CONFIRM_DONE; }
     }
     r.phase = 'O'; r.boots = 0; r.reason = '-';
     if (!dcc_boot_write(&r)) { dcc_boot_dirty = 1; return DCC_BOOT_CONFIRM_NOWRITE; }

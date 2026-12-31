@@ -38,7 +38,7 @@ int open(const char *path,int flags,...){
     if(f>=0&&(flags&O_CREAT)&&(flags&O_EXCL))return -1;
     if(f<0){
         if(!(flags&O_CREAT))return -1;
-        for(i=0;i<24;i++)if(!files[i].used){f=i;files[i].used=1;files[i].size=0;{int k=0;for(;path[k]&&k<95;k++)files[i].name[k]=path[k];files[i].name[k]=0;}break;}
+        for(i=0;i<24;i++)if(!files[i].used){f=i;files[i].used=1;files[i].size=0;files[i].changed=fake_time;{int k=0;for(;path[k]&&k<95;k++)files[i].name[k]=path[k];files[i].name[k]=0;}break;}
     }
     if(f<0)return -1;
     if(flags&O_TRUNC)files[f].size=0;
@@ -541,6 +541,36 @@ void test_main(void){
         reset_all();put_journal("J1 O 00 - 5483\n");
         for(n=1;n<=40u;n++){new_boot();if(!dcc_guard_start("gate"))break;}
         check(n==DCC_BOOT_RUNS_OK+1u,"no file times: the rule of before (start 13 trips)");
+    }
+
+    /* beta.51: a confirmed boot clears the take-back digit */
+    {
+        #define T0 1800000000u
+        unsigned n;
+        struct dcc_boot_record w;char t[DCC_BOOT_RECORD+1];
+        out("beta.51: the digit after a confirmed boot\n");
+        /* the digit after a confirmed boot: the HMI bundle took this boot back (O 00 1), then it stayed up: the confirmation clears the digit */
+        reset_all();fake_time=T0;put_journal("J1 O 00 - 5483\n");
+        new_boot();fake_time+=60u;(void)dcc_guard_start("gate");
+        w.phase='O';w.boots=0;w.reason='1';dcc_boot_format(t,&w);put_journal(t);
+        fake_now=130000u;check(dcc_boot_confirm()==DCC_BOOT_CONFIRM_DONE&&journal_is('O',0u,'-'),"taken back and then stayed up: the confirmation writes O 00 - (digit gone)");
+        check(dcc_boot_confirm()==DCC_BOOT_CONFIRM_DONE&&journal_is('O',0u,'-'),"... and a second confirmation changes nothing");
+        /* nine drives, each taken back at 15 s by the HMI bundle and then confirmed: the digit never grows (before beta.51 it reached 9 and stayed) */
+        reset_all();fake_time=T0;put_journal("J1 O 00 - 5483\n");
+        for(n=0;n<9u;n++){
+            struct dcc_boot_record have;
+            new_boot();fake_time+=40u;(void)dcc_guard_start("gate");
+            (void)dcc_boot_read(&have);have.boots--;have.reason=(char)(have.reason>='1'&&have.reason<='9'?have.reason+1:'1');dcc_boot_format(t,&have);put_journal(t);
+            (void)dcc_boot_confirm();
+        }
+        check(journal_is('O',0u,'-'),"nine drives taken back and confirmed: the journal is clean, no digit left");
+        /* and the nine take-backs are whole again after it: 22 quiet short starts are needed to trip, as written for beta.43 */
+        for(n=1;n<=40u;n++){new_boot();fake_time+=60u;if(!dcc_guard_start("gate"))break;}
+        check(n==DCC_BOOT_TAKE_BACKS+DCC_BOOT_RUNS_OK+1u,"after those nine drives: start 22 of a quiet row trips (with the old digit 9 it was start 13)");
+        /* long pauses between the starts change nothing (no rule about rests): start 22 trips */
+        reset_all();fake_time=T0;put_journal("J1 O 00 - 5483\n");
+        for(n=1;n<=40u;n++){new_boot();fake_time+=630u;if(!dcc_guard_start("gate"))break;}
+        check(n==DCC_BOOT_TAKE_BACKS+DCC_BOOT_RUNS_OK+1u,"wake-ups 10.5 minutes apart: start 22 trips, as with beta.43");
     }
 
     out(failures?"=== FAILED\n":"=== ALL OK\n");

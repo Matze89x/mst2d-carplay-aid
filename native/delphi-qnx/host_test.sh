@@ -104,6 +104,10 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 "$OUT.debug"
 "$OUT.debug" off
 "$OUT.debug" late marker      # beta.45: the marker file comes after 100 s while the measurement runs
+"$OUT.debug" clock then none      # beta.51 (3 words): a question without a clock must not end the search in a program that has a clock
+"$OUT.debug" no clock gives up     # (4 words) a program without a clock gives up after 1440 of its own questions
+"$OUT.debug" no clock looks until then     # (5 words) ... and still looks at question 1440
+"$OUT.debug" clock and very many without one     # (6 words) 2000 questions without a clock do not end the search, and stop opening files
 # the measurement over time (beta.44): three kinds of lines, each every two minutes, 40 s apart, only what was read, a file with a limit
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.measure" "$HERE/test/measure_host.c"
 "$OUT.measure"

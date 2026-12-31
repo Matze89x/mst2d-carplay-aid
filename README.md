@@ -29,7 +29,9 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-31, beta.50)
+## Where we stand (2026-12-31, beta.51)
+
+beta.51: fixes from three tester reports. The boot protection kept a mark after every drive that was first taken back and then confirmed; after nine drives the nine free short starts were used up for good, and a car that wakes its radio while charging could switch the parts off without any fault (issue 7). The search for the debug file could end too early in one case, and the log tool now names a crash of the navigation program. French menu texts corrected by a native speaker (issue 10). Details: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Checked on a computer only.
 
 beta.50: the dark map by day on the 12.3 inch cluster is not solved. New to find the cause: the menu choice "Map colours: Car directly (DSI)" reads the day/night design of the car itself every 5 seconds (the value "Automatic" uses may be an old one and probably misses changes during the drive), and with the debug file the record now holds the value of the car, what was sent to the phone, its answers and the brightness of the picture it really sent. Checked on a computer only.
 
@@ -59,7 +61,7 @@ beta.40 carries the same libraries and decoder as beta.38 and beta.39; in the in
 | Polo GTI 2019 | AID 2, 10.25 inch, `2G0 920 790 B` | fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid), based on beta.34 | Map in 13 drives, measured (see table below). Its changes are part of this package since beta.35/36. |
 | Tiguan (project owner) | AID 1, 12.3 inch, `5NA 920 791 B` (HW 409, SW 3197) | beta.28 | Map shown, shaky (one freeze, one restart). beta.38 has not run there yet. |
 
-What is **not** confirmed yet: long drives and many ignition cycles, our own package on the 10.25 inch cluster, anything on `P0883D`, beta.39 to beta.45 and beta.47 to beta.50 in any car. Known not to work on the 12.3 inch cluster: the menu switch "Picture directly", and the map stays dark by day.
+What is **not** confirmed yet: long drives and many ignition cycles, our own package on the 10.25 inch cluster, anything on `P0883D`, beta.39 to beta.45 and beta.47 to beta.51 in any car. Known not to work on the 12.3 inch cluster: the menu switch "Picture directly", and the map stays dark by day.
 
 ## Thank you
 
@@ -220,6 +222,16 @@ Rehearse the installer without a car (in the container, on a mock file tree):
 sh tools/rehearse-install.sh <stage-dir> <apps.tmp> <procman_core.cfg> [<community-runHMI.sh> [<read-only-dir>]]
 ```
 
+## Support: which reports we work on
+
+- **We work on faults of our own packages:** the tester package we hand out, or a build made with `native/delphi-qnx/build_all.sh` exactly as it is in this repository, on a supported radio (`P0879D`, `P0883D`), with the newest version.
+- **We do not work on faults of other builds:** packages built in another way, with parts of another compiler mixed in, changed sources, forks, or older versions. Such a report is closed with a pointer to this section. This is no judgement on anybody's work; one person cannot follow every variant, and a fault that does not come from our package cannot be fixed in it.
+- **We do not fix older versions.** A fix always comes as the next version.
+- **You have an improvement?** Send it as a pull request against `main`, small and with the reason, so that it can be read, tested and built into the one package everybody uses. A changed build of your own with a fault report is not the way.
+- From beta.51 the last step of the build (`verify.sh`) refuses a video library that leaves the maths functions open. That mix passed the check before and crashed the navigation program in a car.
+- If you do not want to build: ask for the tester package (it is handed out privately because it holds files of the radio).
+- A report needs: the version, the radio software, the cluster part number, and the log folder written with the file `mst2-eu-debug` on card 1.
+
 ## Install
 
 1. Copy the package to the root of the card (`install.sh`, `uninstall.sh`, `stage.conf`, `payload/`, `patched/`).
@@ -324,7 +336,9 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-31, beta.50)
+## Wo wir stehen (2026-12-31, beta.51)
+
+beta.51: Korrekturen aus drei Tester-Berichten. Der Boot-Schutz behielt nach jeder Fahrt, die erst zurückgenommen und dann bestätigt wurde, eine Marke; nach neun Fahrten waren die neun freien kurzen Starts dauerhaft aufgebraucht, und ein Auto, das sein Radio beim Laden aufweckt, konnte die Teile ohne jeden Fehler abschalten (Issue 7). Die Suche nach der Debug-Datei konnte in einem Fall zu früh enden, und das Auswerte-Werkzeug nennt jetzt einen Absturz des Navigationsprogramms. Französische Menütexte von einem Muttersprachler korrigiert (Issue 10). Einzelheiten: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Nur am Rechner geprüft.
 
 beta.50: Die dunkle Karte am Tag am 12,3-Zoll-Kombi ist nicht gelöst. Neu, um die Ursache zu finden: Die Menüwahl „Farben der Karte: Auto direkt (DSI)" liest das Tag-/Nacht-Design des Autos alle 5 Sekunden selbst (der Wert, den „Automatisch" nimmt, kann ein alter sein und verpasst wahrscheinlich Wechsel während der Fahrt), und mit der Debug-Datei stehen jetzt der Wert des Autos, das ans Telefon Gesendete, dessen Antworten und die Helligkeit des wirklich geschickten Bildes in der Aufzeichnung. Nur am Rechner geprüft.
 
@@ -354,7 +368,7 @@ beta.40 trägt dieselben Bibliotheken und denselben Decoder wie beta.38 und beta
 | Polo GTI 2019 | AID 2, 10,25 Zoll, `2G0 920 790 B` | Fork [`orzech1994/mst2d-carplay-aid`](https://github.com/orzech1994/mst2d-carplay-aid) auf Basis beta.34 | Karte in 13 Fahrten, gemessen (Tabelle unten). Seine Änderungen sind seit beta.35/36 Teil dieses Pakets. |
 | Tiguan (Projekteigner) | AID 1, 12,3 Zoll, `5NA 920 791 B` (HW 409, SW 3197) | beta.28 | Karte sichtbar, wackelig (ein Hänger, ein Neustart). beta.38 ist dort noch nicht gelaufen. |
 
-**Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel, unser eigenes Paket am 10,25-Zoll-Kombi, alles auf `P0883D`, beta.39 bis beta.45 und beta.47 bis beta.50 in irgendeinem Auto. Bekannt, dass es am 12,3-Zoll-Kombi nicht geht: der Menüschalter „Bild direkt", und die Karte bleibt am Tag dunkel.
+**Noch nicht** bestätigt: lange Fahrten und viele Zündungswechsel, unser eigenes Paket am 10,25-Zoll-Kombi, alles auf `P0883D`, beta.39 bis beta.45 und beta.47 bis beta.51 in irgendeinem Auto. Bekannt, dass es am 12,3-Zoll-Kombi nicht geht: der Menüschalter „Bild direkt", und die Karte bleibt am Tag dunkel.
 
 ## Danke
 
@@ -449,6 +463,16 @@ Der Werks-Encoder wird nur etwa 12,6-mal pro Sekunde aufgerufen, mehr kann der S
 ## Bauen
 
 Firmware ist **nicht** enthalten. Nötig sind die entpackte Original-Firmware von `MST2_EU_VW_P0879D` (`apps.tmp` aus `EXTBIN_APPS.bin`), die passende `STDF.bin` und eine aus `MIBHMI.jxe` umgewandelte `MIBHMI.jar`. Die Befehle stehen im englischen Abschnitt [Build](#build); sie sind in beiden Sprachen gleich.
+
+## Unterstützung: Welche Berichte wir bearbeiten
+
+- **Wir bearbeiten Fehler unserer eigenen Pakete:** das Tester-Paket, das wir weitergeben, oder ein Bau mit `native/delphi-qnx/build_all.sh` genau so, wie es in diesem Repository steht, auf einem unterstützten Radio (`P0879D`, `P0883D`), mit der neuesten Version.
+- **Wir bearbeiten keine Fehler anderer Bauten:** Pakete, die anders gebaut wurden, mit eingemischten Teilen eines anderen Compilers, mit geändertem Quelltext, Forks oder ältere Versionen. So ein Bericht wird mit Verweis auf diesen Abschnitt geschlossen. Das ist kein Urteil über die Arbeit anderer; eine Person kann nicht jede Variante verfolgen, und ein Fehler, der nicht aus unserem Paket stammt, lässt sich darin nicht beheben.
+- **Ältere Versionen korrigieren wir nicht.** Eine Korrektur kommt immer als nächste Version.
+- **Du hast eine Verbesserung?** Schick sie als Pull Request gegen `main`, klein und mit Begründung, damit sie gelesen, geprüft und in das eine Paket eingebaut werden kann, das alle nutzen. Ein eigener, geänderter Bau mit Fehlerbericht ist nicht der Weg.
+- Ab beta.51 lehnt der letzte Schritt des Baus (`verify.sh`) eine Video-Bibliothek ab, die die Rechenfunktionen offen lässt. Diese Mischung bestand die Prüfung vorher und ließ in einem Auto das Navigationsprogramm abstürzen.
+- Wer nicht bauen will: nach dem Tester-Paket fragen (es wird privat weitergegeben, weil es Dateien des Radios enthält).
+- Ein Bericht braucht: die Version, die Radio-Software, die Teilenummer des Kombis und den Log-Ordner, geschrieben mit der Datei `mst2-eu-debug` auf Karte 1.
 
 ## Installieren
 

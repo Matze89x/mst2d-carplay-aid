@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.50 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. Every version from beta.1 to beta.51 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.50 were checked on a computer only.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.51 were checked on a computer only.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **beta.51** | 2026-12-31 | Boot protection: mark left after confirmed drives fixed; debug file search; log tool names crashes; French texts | below |
 | **beta.50** | 2026-12-31 | Map colours: second way "Car directly (DSI)" to compare, and day/night in the debug record | below |
 | **beta.49** | 2026-12-31 | Menu: upper edge of the map, to set by yourself | below |
 | **beta.48** | 2026-12-31 | 12.3 inch cluster: speed limit sign no longer under the header | below |
@@ -54,6 +55,33 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## beta.51 – 2026-12-31 – Boot protection: a mark that was never cleared, and three smaller fixes from tester reports
+
+All four points come from files testers sent (issues 7, 9 and 10). Thank you.
+
+**Boot protection (issue 7: the parts switched themselves off while the car was charging)**
+- **The fault:** when the radio reports "off" in the first seconds of a start, the menu part takes that start back from the count and notes it with a digit in the journal (at most nine in a row). A start that then stayed up for two minutes was confirmed, but the digit stayed, because the confirmation saw "nothing open" and wrote nothing. Both drives recorded in the tester's files show it. After nine drives the nine were used up for good; from then on every short start counted, and with beta.38 the fourth one switched all parts off (with beta.41 to beta.50: the thirteenth). Nothing had crashed.
+- **The fix:** a confirmed start writes a clean journal, in the menu part and in the video part. The nine short starts are free again after every start that stays up two minutes, as the documentation always said.
+- **Not changed, and said openly:** more than 21 short starts in a row without one start of two minutes (a long charge with a wake-up every ten minutes) can still switch the parts off. We looked at a rule "a start after a pause of five minutes does not count" and did not build it: it would also let a real restart loop without a crash file run for ever. Installing again with card 1 switches the parts on again.
+
+**Debug file**
+- In a program that has a clock, one question without a clock could end the search for the file `mst2-eu-debug` long before the three minutes were over, so that program wrote no debug data for the whole drive. Now only the clock ends the search there.
+- When the menu part finds the file on the card, it leaves the RAM mark as well, so the other parts come to the same answer. Without the file nothing is written, as before.
+
+**Log tool (`tools/diagnose.cjs`)**
+- It reads the radio's system log and names a crash of the navigation program (or of another program our parts live in) as a failed step; before, such a folder was reported as fine (issue 9).
+- A journal "taken back, not confirmed" is no longer shown as confirmed.
+
+**French menu texts** corrected by a native speaker (issue 10): 19 texts.
+
+**Build and support**
+- The last step of the build (`verify.sh`) refuses a video library that leaves the maths functions open, unless the builder says it is meant (`DCC_RADIO_LIBM=1`, the real QNX compiler). The public recipe `build_all.sh` is not touched by this: it puts those functions into the decoder.
+- New section "Support" in the README: we work on faults of our own packages and of unchanged builds with `build_all.sh`, newest version only. Faults of other builds, mixed builds, forks and older versions are not worked on. Improvements are welcome as pull requests.
+
+**About issue 9 (crash of the navigation program with a self-built package):** our official files have the same layout the report names as the cause (the video library takes the maths functions from the radio, whose navigation program loads that library itself), so that layout alone is not the difference. What it is we cannot tell without the built file.
+
+**Checked on a computer only.**
 
 ## beta.50 – 2026-12-31 – Map colours: a second way to follow the car, and day/night in the debug record
 
@@ -322,14 +350,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.50 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. Jede Version von beta.1 bis beta.51 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.50 sind nur am Rechner geprüft.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.51 sind nur am Rechner geprüft.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **beta.51** | 2026-12-31 | Boot-Schutz: Marke nach bestätigten Fahrten behoben; Suche nach der Debug-Datei; Auswertung nennt Abstürze; französische Texte | unten |
 | **beta.50** | 2026-12-31 | Kartenfarben: zweiter Weg „Auto direkt (DSI)" zum Vergleichen, und Tag/Nacht in der Debug-Aufzeichnung | unten |
 | **beta.49** | 2026-12-31 | Menü: oberer Rand der Karte, selbst einstellbar | unten |
 | **beta.48** | 2026-12-31 | 12,3-Zoll-Kombi: Tempolimit-Schild nicht mehr unter der Kopfzeile | unten |
@@ -374,6 +403,33 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.51 – 2026-12-31 – Boot-Schutz: eine Marke, die nie gelöscht wurde, und drei kleinere Korrekturen aus Tester-Berichten
+
+Alle vier Punkte stammen aus Dateien, die Tester geschickt haben (Issues 7, 9 und 10). Danke.
+
+**Boot-Schutz (Issue 7: die Teile schalteten sich ab, während das Auto lud)**
+- **Der Fehler:** Meldet das Radio in den ersten Sekunden eines Starts „aus", nimmt der Menü-Teil diesen Start aus der Zählung und merkt das mit einer Ziffer im Journal (höchstens neun in Folge). Ein Start, der danach doch zwei Minuten lief, wurde bestätigt, aber die Ziffer blieb stehen, weil die Bestätigung „nichts offen" sah und nichts schrieb. Beide Fahrten in den Dateien des Testers zeigen das. Nach neun Fahrten waren die neun dauerhaft aufgebraucht; von da an zählte jeder kurze Start, und mit beta.38 schaltete der vierte alle Teile ab (mit beta.41 bis beta.50: der dreizehnte). Abgestürzt war nichts.
+- **Die Korrektur:** Ein bestätigter Start schreibt ein sauberes Journal, im Menü-Teil und im Video-Teil. Die neun kurzen Starts sind nach jedem Start, der zwei Minuten läuft, wieder frei, so wie es die Dokumentation immer sagte.
+- **Nicht geändert, und offen gesagt:** Mehr als 21 kurze Starts in Folge ohne einen Start von zwei Minuten (langes Laden mit einem Weck-Start alle zehn Minuten) können die Teile weiterhin abschalten. Eine Regel „ein Start nach fünf Minuten Pause zählt nicht" haben wir geprüft und nicht gebaut: Sie ließe auch eine echte Neustart-Schleife ohne Absturzdatei endlos laufen. Neu installieren mit Karte 1 schaltet die Teile wieder ein.
+
+**Debug-Datei**
+- In einem Programm mit Uhr konnte eine Frage ohne Uhr die Suche nach der Datei `mst2-eu-debug` lange vor Ablauf der drei Minuten beenden; dieses Programm schrieb dann die ganze Fahrt keine Debug-Daten. Jetzt beendet dort nur die Uhr die Suche.
+- Findet der Menü-Teil die Datei auf der Karte, legt er auch die RAM-Marke ab, damit die anderen Teile zur selben Antwort kommen. Ohne die Datei wird weiterhin nichts geschrieben.
+
+**Auswerte-Werkzeug (`tools/diagnose.cjs`)**
+- Es liest das Systemprotokoll des Radios und nennt einen Absturz des Navigationsprogramms (oder eines anderen Programms, in dem unsere Teile laufen) als fehlgeschlagenen Schritt; vorher wurde so ein Ordner als in Ordnung gemeldet (Issue 9).
+- Ein Journal „zurückgenommen, nicht bestätigt" wird nicht mehr als bestätigt angezeigt.
+
+**Französische Menütexte** von einem Muttersprachler korrigiert (Issue 10): 19 Texte.
+
+**Bau und Unterstützung**
+- Der letzte Schritt des Baus (`verify.sh`) lehnt eine Video-Bibliothek ab, die die Rechenfunktionen offen lässt, außer der Bauende sagt, dass es so gemeint ist (`DCC_RADIO_LIBM=1`, der echte QNX-Compiler). Das öffentliche Rezept `build_all.sh` ist davon nicht berührt: Es legt diese Funktionen in den Decoder.
+- Neuer Abschnitt „Unterstützung" im README: Wir bearbeiten Fehler unserer eigenen Pakete und unveränderter Bauten mit `build_all.sh`, nur die neueste Version. Fehler anderer Bauten, gemischter Bauten, von Forks und älteren Versionen bearbeiten wir nicht. Verbesserungen sind als Pull Request willkommen.
+
+**Zu Issue 9 (Absturz des Navigationsprogramms mit einem selbst gebauten Paket):** Unsere offiziellen Dateien haben denselben Aufbau, den der Bericht als Ursache nennt (die Video-Bibliothek nimmt die Rechenfunktionen vom Radio, dessen Navigationsprogramm diese Bibliothek selbst lädt); dieser Aufbau allein ist also nicht der Unterschied. Was es ist, können wir ohne die gebaute Datei nicht sagen.
+
+**Nur am Rechner geprüft.**
 
 ## beta.50 – 2026-12-31 – Kartenfarben: ein zweiter Weg, dem Auto zu folgen, und Tag/Nacht in der Debug-Aufzeichnung
 

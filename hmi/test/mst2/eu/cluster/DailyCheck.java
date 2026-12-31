@@ -45,6 +45,15 @@ public final class DailyCheck {
             for(int i=0;i<4;i++){ok(boot(journal),"short trip "+day+"/"+i+" is allowed");ok(Guard.takeBack(s,j,n),"and taken back");}
             ok(boot(journal)&&Guard.confirmStep(s,j,n)==Guard.CONFIRM_DONE&&get(journal).equals("J1 O 00 - 5483\n"),"a longer trip confirms and clears the count");
         }
+        // beta.51: a boot that was taken back at power-off and then stayed up (the radio went on again): the confirmation clears the take-back digit
+        put(journal,Guard.format('O',0,'-'));
+        for(int drive=0;drive<12;drive++){
+            ok(boot(journal)&&Guard.takeBack(s,j,n),"drive "+drive+": taken back at first");
+            ok(Guard.confirmStep(s,j,n)==Guard.CONFIRM_DONE&&get(journal).equals("J1 O 00 - 5483\n"),"drive "+drive+": then confirmed, the digit is gone");
+        }
+        put(journal,Guard.format('O',0,'9'));
+        ok(Guard.confirmStep(s,j,n)==Guard.CONFIRM_DONE&&get(journal).equals("J1 O 00 - 5483\n"),"a journal O 00 9 is cleared by a confirmed boot");
+        ok(Guard.confirmStep(s,j,n)==Guard.CONFIRM_DONE&&get(journal).equals("J1 O 00 - 5483\n"),"and a clean journal is left alone");
         put(journal,Guard.format('P',0,'-'));
         ok(boot(journal)&&Guard.takeBack(s,j,n)&&boot(journal)&&boot(journal)&&!boot(journal),"trial phase: the short trip is free, two crashes in a row still trip");
         ok(!Guard.takeBack(s,j,n)&&Guard.isTripped(get(journal)),"a tripped breaker is not touched");
@@ -120,6 +129,7 @@ public final class DailyCheck {
         ok(!new DriveLog(new File(dir,"no/x").getPath(),ram.getPath()).look(true,"",1,0),"nothing");
         d=new DriveLog(new File(dir,"no/x").getPath(),ram.getPath());d.look(true,"",1,0);ok(!d.look(true,"",0,0),"not writable: no harm");
         ok(LogSaver.wanted(log.getName())&&LogSaver.wanted(old.getName()),"the menu copies it");
+        ok(!LogSaver.wanted("mst2-eu-debug")&&LogSaver.wanted("mst2-eu-debug.log"),"the empty RAM mark of the debug switch is not copied as a log");
         log.delete();old.delete();
     }
 
@@ -131,6 +141,10 @@ public final class DailyCheck {
         put(mark,"");
         ok(d.state(2500)==Debug.OPEN,"not looked at again within two seconds");
         ok(d.state(3000)==Debug.ON&&d.state(999999)==Debug.ON,"the marker is found: on");
+        ok(new File(dir,"missing").isFile()&&new File(dir,"missing").length()==0,"found on the card: the RAM mark (first place of the list) is written, empty");
+        ok(new File(dir,"missing").delete(),"(test: RAM mark removed again)");
+        Debug ram=new Debug(new String[]{mark.getPath(),new File(dir,"missing").getPath()});
+        ok(ram.state(1)==Debug.ON&&!new File(dir,"missing").exists(),"found at the RAM place itself: nothing else is written");
         mark.delete();ok(d.state(1000000)==Debug.ON,"and it stays on");
         d=new Debug(marks);
         ok(d.state(1000)==Debug.OPEN&&d.state(1000+Debug.LOOK_MS-1)==Debug.OPEN,"looked for during the first three minutes");

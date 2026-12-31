@@ -1,6 +1,7 @@
 /* Host test (hosted libc, no radio): the debug switch of include/dcc_stage.h. Counter files and events are written only when the marker file is found;
  * events from the time before the answer is known are kept and written then; without a marker in the first three minutes nothing is written at all.
- * Run without an argument for "the marker comes", with one for "no marker", with two for "the marker comes late while the measurement runs" (beta.45). */
+ * Run without an argument for "the marker comes", with one for "no marker", with two for "the marker comes late while the measurement runs" (beta.45),
+ * with three to six for the questions without a clock (beta.51). Any other number fails. */
 #include "../include/dcc_qnx.h"
 extern int puts(const char *);
 static int marker, opens, stage_writes;
@@ -85,7 +86,45 @@ int main(int argc, char **argv)
         check(starts == DCC_MEASURE_KINDS && lines_before_start == 0, "FAIL: a line without a starting point after the marker came");
         check(close == 0, "FAIL: two kinds less than 40 s apart after the marker came");
         check(dcc_debug_on(), "FAIL: the small logs do not follow the late marker");
-    } else {
+    } else if (argc == 4) {
+        /* beta.51: a program WITH a clock asks often (2000 questions in 4 s), then a part without a clock asks: that question must not end the search,
+         * the three minutes are not over. The card comes later and is still found. */
+        uint32_t now;
+        unsigned i;
+        for (now = 1000u; now < 5000u; now += 2u) (void)dcc_debug_state(now);
+        check(dcc_debug_state(0) == 0, "FAIL: a question without a clock ended the search after 4 s in a program that has a clock");
+        for (i = 0; i < 200u; ++i) (void)dcc_debug_state(0);
+        check(dcc_debug_state(5000u) == 0, "FAIL: the search ended before the three minutes although the program has a clock");
+        marker = 1;
+        for (i = 0; i < 16u; ++i) (void)dcc_debug_state(0);
+        check(dcc_debug_on(), "FAIL: the marker that came later was not found by the questions without a clock");
+    } else if (argc == 5) {
+        /* a program without any clock: its own questions are the measure, as before: still looking at question 1440, given up at 1441 */
+        unsigned i;
+        for (i = 0; i < 1440u; ++i) (void)dcc_debug_state(0);
+        check(dcc_debug_state(0) == -1, "FAIL: a program without a clock did not give up after 1440 questions");
+        marker = 1;
+        check(!dcc_debug_on(), "FAIL: off must stay off");
+    } else if (argc == 6) {
+        unsigned i;
+        for (i = 0; i < 1439u; ++i) (void)dcc_debug_state(0);
+        check(dcc_debug_state(0) == 0, "FAIL: a program without a clock gave up before question 1441");
+        marker = 1;
+        for (i = 0; i < 16u; ++i) (void)dcc_debug_state(0);
+        check(dcc_debug_on(), "FAIL: marker not found at the last look of a program without a clock");
+    } else if (argc == 7) {
+        /* a program with a clock in which a part without a clock asks very often (2000 questions in the first seconds): the search goes on, the
+         * questions without a clock stop opening files after 1440 of them, and the card that comes after 60 s is found by the clock side */
+        uint32_t now;
+        unsigned i, before;
+        for (now = 1000u; now < 5000u; now += 2u) { (void)dcc_debug_state(now); (void)dcc_debug_state(0); }
+        check(dcc_debug_state(5000u) == 0, "FAIL: 2000 questions without a clock ended the search in a program that has a clock");
+        before = (unsigned)opens;
+        for (i = 0; i < 500u; ++i) (void)dcc_debug_state(0);
+        check((unsigned)opens == before, "FAIL: questions without a clock still open files after 1440 of them");
+        marker = 1;
+        check(dcc_debug_state(60000u) == 1 && dcc_debug_on(), "FAIL: the marker that came after 60 s was not found");
+    } else if (argc == 2) {
         unsigned before;
         dcc_stage_event("test", 1000u, "first", 0, 0);
         dcc_stage_event("test", 1000u + DCC_DEBUG_LOOK_MS - 1u, "second", 0, 0);
@@ -96,6 +135,8 @@ int main(int argc, char **argv)
         dcc_stage_event("test", 400000u, "fourth", 0, 0);
         dcc_stage_write("test", 400000u, &item, 1);
         check(events_n == 0 && stage_writes == 0 && (unsigned)opens == before && !dcc_debug_on(), "FAIL: off must stay off and write nothing");
+    } else {
+        check(0, "FAIL: unknown test mode (number of arguments)");
     }
     puts(failures ? "DEBUG SWITCH HOST TEST FAILED" : "debug switch ok");
     return failures ? 1 : 0;

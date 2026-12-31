@@ -46,6 +46,16 @@ unexpected=$(imports "$LAUNCH" | grep -Ev '^(close|delay|dlopen|dlsym|fstat|fsyn
 test -z "$unexpected"
 unexpected=$(imports "$VIDEO" | grep -Ev '^(close|delay|dlopen|dlsym|fstat|fsync|lseek|memcpy|memset|mmap|open|pthread_create|pthread_detach|read|strlen|write|writev)$' || true)
 if test -n "$unexpected" && readelf --syms --wide "$VIDEO" | grep -Eq '[0-9]+ +dcc_vefeed_install$'; then
+  # beta.51: a build that leaves the maths functions to the radio is only right with the real QNX compiler and its own libraries. The public recipe
+  # (build_all.sh) puts them into the decoder, so nothing of that kind is imported. A build that mixes the two (own compiler parts, maths left
+  # open) passed this check and then crashed the navigation program in a car. It is refused now unless DCC_RADIO_LIBM=1 says it is meant.
+  maths=$(imports "$VIDEO" | grep -E '^(_LDclass|_Sin|acos|asin|atan|atan2|ceil|cos|cosh|exp|exp2|fabs|floor|fmod|frexp|hypot|llrint|log|pow|round|scalbn|sin|sinh|sqrt|tan|tanh|trunc)$' | tr '\n' ' ' || true)
+  if test -n "$maths" && test "${DCC_RADIO_LIBM:-0}" != 1; then
+    echo "REFUSED: the video library leaves maths functions open ($maths)."
+    echo "Build with native/delphi-qnx/build_all.sh unchanged (it puts them into the decoder). Do not mix in parts of another compiler."
+    echo "Packages built in another way are not supported: see README, section Support."
+    exit 1
+  fi
   # with the factory-encoder feed the decoder (FFmpeg, decoder only) brings its C library and math calls: they are all looked up in the radio's own
   # libc.so.3 and libm.so.2 (both loaded in the NavigationServer); no data symbol is imported
   unexpected=$(imports "$VIDEO" | grep -Ev '^(_LDclass|_Sin|__get_errno_ptr|__sigjmp_prolog|_setjmp|abort|acos|asin|atan|atan2|bsearch|ceil|clock|clock_gettime|close|cos|cosh|delay|dlopen|dlsym|exp|exp2|fabs|fclose|fcntl|fdopen|floor|fmod|fprintf|fputs|fread|free|frexp|fstat|fsync|ftruncate|getenv|gettimeofday|gmtime_r|hypot|isatty|llrint|localtime_r|log|lseek|malloc|memchr|memcmp|memcpy|memmove|memset|mkstemp|mktime|mmap|mprotect|msync|munmap|nanosleep|open|open64|pow|pthread_create|pthread_detach|pthread_equal|pthread_self|read|realloc|round|scalbn|setvbuf|sigaction|sigemptyset|siglongjmp|sin|sinh|snprintf|sqrt|spawnle|getprio|setprio|sscanf|strchr|strcmp|strcpy|strcspn|strerror_r|strftime|strlen|strncmp|strrchr|strspn|strstr|strtod|strtol|strtoll|strtoul|strtoull|sysconf|tan|tanh|trunc|vsnprintf|write|writev)$' || true)

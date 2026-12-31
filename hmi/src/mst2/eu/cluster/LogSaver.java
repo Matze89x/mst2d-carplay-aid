@@ -78,7 +78,7 @@ final class LogSaver implements Runnable {
         return null;
     }
 
-    static boolean wanted(String name){return name.startsWith("mst2-eu-")&&!SYSTEM_RAW.endsWith("/"+name);}
+    static boolean wanted(String name){return name.startsWith("mst2-eu-")&&!SYSTEM_RAW.endsWith("/"+name)&&!Debug.RAM.endsWith("/"+name);}   // not the empty RAM mark of the debug switch (beta.51)
 
     /** How a file is copied: the working file of the arrows without its street lines, everything else of this project as it is. */
     static int kind(String name){return STATE_NAME.equals(name)?STATE:RAW;}

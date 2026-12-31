@@ -26,7 +26,8 @@
 
 /* The debug switch (beta.35): counter files and events are written only when a marker file is found, so a radio in daily use writes nothing.
  * Marker: a file named mst2-eu-debug (or mst2-eu-debug.txt) in the top folder of the SD card, or /dev/shmem/mst2-eu-debug (RAM, for a test without a
- * card). Each process looks for it from its first counter or event on, at most every two seconds, for DCC_DEBUG_LOOK_MS (the card is mounted some time
+ * card; from beta.51 the HMI bundle leaves the RAM file when it finds the file on the card, so every part comes to the same answer).
+ * Each process looks for it from its first counter or event on, at most every two seconds, for DCC_DEBUG_LOOK_MS (the card is mounted some time
  * after the start); found once, it stays on until the process ends; not found in that time, it stays off. Events that happen while the answer is still
  * open are kept in a small buffer and written when the marker is found, so the first events of a start are not lost.
  * Files other parts need to work (rgi.state, carrier.state, rate.state, instructions, ...) are not touched by this switch.
@@ -52,14 +53,19 @@ static inline int dcc_debug_state(uint32_t ms)
 {
 #if (defined(__arm__) && !defined(DCC_DEBUG_ALWAYS)) || defined(DCC_DEBUG_TEST)
     static int state;
-    static uint32_t first, looked, calls;
+    static uint32_t first, looked, calls, blind;
     if (state) return state;
     ++calls;
-    if (ms && !first) first = ms;          /* callers without a clock pass 0: they count calls instead */
-    if (calls == 1u || (ms ? (uint32_t)(ms - looked) >= 2000u || (first && (uint32_t)(ms - first) >= DCC_DEBUG_LOOK_MS) : (calls & 15u) == 1u)) {
+    if (ms && !first) first = ms;          /* callers without a clock pass 0: they count their own calls instead */
+    if (!ms) ++blind;
+    /* beta.51: in a program that has a clock only the clock ends the search. Before, every question was counted, so one question without a clock
+     * could end the search for good long before the three minutes were over (and before the card was mounted). Questions without a clock look
+     * at every 16th of their own, at most 1440 of them (a bounded number of open() calls); a program that never has a clock gives up there. */
+    if (calls == 1u || (ms ? (uint32_t)(ms - looked) >= 2000u || (first && (uint32_t)(ms - first) >= DCC_DEBUG_LOOK_MS)
+                           : (blind & 15u) == 1u && (!first || blind <= 1440u))) {
         if (ms) looked = ms;
         if (dcc_debug_marker()) return state = 1;
-        if (ms && first ? (uint32_t)(ms - first) >= DCC_DEBUG_LOOK_MS : calls > 1440u) return state = -1;
+        if (ms && first ? (uint32_t)(ms - first) >= DCC_DEBUG_LOOK_MS : !first && blind > 1440u) return state = -1;
     }
     return 0;
 #else

@@ -1845,3 +1845,84 @@ test('measurement over time: without the file the three steps are UNKNOWN and th
   assert.equal(json[0].measure.delay_avg, 80);
   assert.equal(json[0].measure.cpu_lines, 42);
 });
+
+// ---- crashes in the radio's system log ("run fault" lines): step p3 of the protection block
+
+const FAULT_NAV = 'Feb 01 07:00:09    5    10     0 some harmless line\nFeb 01 07:00:10    5    21     0 run fault pid 1234 tid 1 signal 11 code 2 ip 0x8 extbin/apps/bin/NavigationServer\n';
+const FAULT_OTHER = 'Feb 01 07:00:12    5    21     0 run fault pid 4321 tid 3 signal 11 code 1 ip 0x10 extbin/apps/bin/SpeechManager\n';
+const ALL_FINE = /All provable steps are fine|Alle belegbaren Schritte sind in Ordnung/;
+
+test('system log: a crash of the NavigationServer is a FAIL in both languages, and nothing is called "all fine"', () => {
+  const p = protection({ apJournal: AP_OK }, { 'dziennik-systemu.txt': FAULT_NAV });
+  const p3 = p.a.protection.find((s) => s.id === 'p3');
+  assert.equal(p3.state, d.FAIL);
+  assert.equal(p.a.firstFailProtection.id, 'p3');
+  assert.match(p.en(p3), /system log shows a crash: NavigationServer \(signal 11, 1 time, first Feb 01 07:00:10\)\. Our video part lives in that program: without it there is no map picture in the cluster\./);
+  assert.match(p.de(p3), /Systemprotokoll des Radios zeigt einen Absturz: NavigationServer \(Signal 11, 1-mal, zuerst Feb 01 07:00:10\)\. Unser Videoteil lebt in diesem Programm: ohne es gibt es kein Kartenbild im Kombi\./);
+  assert.doesNotMatch(p.en(p3) + p.de(p3), /1234/, 'the pid is not printed');
+  assert.deepEqual(p.a.protectionFacts.crashes, [{ program: 'NavigationServer', signals: [11], count: 1, first: 'Feb 01 07:00:10', ours: true }]);
+  const without = execFileSync(process.execPath, [TOOL, protection({ apJournal: AP_OK }).root], { encoding: 'utf8' });
+  assert.match(without, /All provable steps are fine/, 'the same run without the crash does say it (so the check below proves something)');
+  assert.match(without, /Alle belegbaren Schritte sind in Ordnung/);
+  const text = execFileSync(process.execPath, [TOOL, p.root], { encoding: 'utf8' });
+  assert.match(text, /\[FAIL\]  3\. CRASH in the system log: NavigationServer/);
+  assert.match(text, /\[FAIL\]  3\. ABSTURZ im Systemprotokoll: NavigationServer/);
+  assert.match(text, /but the system log shows a crash/); assert.match(text, /aber das Systemprotokoll zeigt einen Absturz/);
+  assert.doesNotMatch(text, ALL_FINE);
+  // also when the breaker tripped at the same time (then p1 is the first failing step of the block)
+  const both = protection({ journal: J_TRIP, apJournal: AP_OK }, { 'dziennik-systemu.txt': FAULT_NAV });
+  assert.equal(both.a.firstFailProtection.id, 'p1');
+  assert.doesNotMatch(execFileSync(process.execPath, [TOOL, both.root], { encoding: 'utf8' }), ALL_FINE);
+  // three crashes with another signal are counted, the first time stamp is kept; each of the four programs is one of ours
+  const three = [50, 63, 76].map((sec, i) => `Feb 01 07:${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}    5    21     0 run fault pid ${700 + i} tid 64 signal 6 code 0 ip 0x103856c extbin/apps/bin/NavigationServer\n`).join('');
+  const q = protection({ apJournal: AP_OK }, { 'dziennik-systemu.txt': three });
+  assert.match(q.en(q.a.protection[2]), /NavigationServer \(signal 6, 3 times, first Feb 01 07:00:50\)/);
+  for (const program of ['MediaHandler', 'CarPlay', 'mm-ipod']) {
+    const r = protection({ apJournal: AP_OK }, { 'dziennik-systemu.txt': FAULT_OTHER.replace('SpeechManager', program) });
+    assert.equal(r.a.protection[2].state, d.FAIL, program);
+  }
+});
+
+test('system log: a crash of another program is a note, not a FAIL', () => {
+  const p = protection({ apJournal: AP_OK }, { 'dziennik-systemu.txt': FAULT_OTHER });
+  const p3 = p.a.protection.find((s) => s.id === 'p3');
+  assert.equal(p3.state, d.PASS);
+  assert.equal(p.a.firstFailProtection, null);
+  assert.match(p3.evidence.en, /crashes of other programs \(none of our parts lives there\): SpeechManager \(signal 11, 1 time, first Feb 01 07:00:12\)/);
+  assert.match(p3.evidence.de, /Abstuerze anderer Programme \(keiner unserer Teile lebt dort\): SpeechManager \(Signal 11, 1-mal, zuerst Feb 01 07:00:12\)/);
+  const text = execFileSync(process.execPath, [TOOL, p.root], { encoding: 'utf8' });
+  assert.doesNotMatch(text, /\[FAIL\]  3\./); assert.match(text, /SpeechManager/); assert.match(text, ALL_FINE);
+  // a system log without any such line: PASS and says so; a strange program name cannot take a place among ours
+  const clean = protection({ apJournal: AP_OK }, { 'dziennik-systemu.txt': 'Feb 01 07:00:09    5    10     0 some harmless line\n' });
+  assert.equal(clean.a.protection[2].state, d.PASS); assert.match(clean.a.protection[2].evidence.en, /no line "run fault"/); assert.deepEqual(clean.a.protectionFacts.crashes, []);
+  const odd = protection({ apJournal: AP_OK }, { 'dziennik-systemu.txt': FAULT_OTHER.replace('SpeechManager', '__proto__') + FAULT_OTHER.replace('SpeechManager', 'x\u001b[31m') });
+  assert.equal(odd.a.protection[2].state, d.PASS); assert.doesNotMatch(odd.a.protection[2].evidence.en, /\u001b/); assert.match(odd.a.protection[2].evidence.en, /__proto__ \(signal 11, 1 time.*x\?\?31m \(signal 11/);
+});
+
+test('system log: without the file nothing fails and no crash is claimed', () => {
+  const p = protection({ apJournal: AP_OK });
+  const p3 = p.a.protection.find((s) => s.id === 'p3');
+  assert.equal(p3.state, d.UNKNOWN);
+  assert.match(p3.evidence.en, /no system log in this folder/); assert.match(p3.evidence.de, /kein Systemprotokoll in diesem Ordner/);
+  assert.equal(p.a.firstFailProtection, null); assert.equal(p.a.protectionFacts.crashes, null);
+  const text = execFileSync(process.execPath, [TOOL, p.root], { encoding: 'utf8' });
+  assert.doesNotMatch(text, /CRASH|ABSTURZ|shows a crash|zeigt einen Absturz/);
+  assert.match(text, /\[ \?  \]  3\. System log of the radio/); assert.match(text, ALL_FINE);
+});
+
+test('system log: the name from the menu and the names of the card logger are both read, the same line counts once', () => {
+  for (const name of ['dziennik-systemu.txt', 'sloginfo_aktuell.txt', 'sloginfo_ende.txt']) {
+    const p = protection({ apJournal: AP_OK }, { [name]: FAULT_NAV });
+    assert.equal(p.a.protection[2].state, d.FAIL, name);
+  }
+  const twice = protection({ apJournal: AP_OK }, { 'sloginfo_aktuell.txt': FAULT_NAV, 'sloginfo_ende.txt': FAULT_NAV + FAULT_OTHER });
+  assert.deepEqual(twice.a.protectionFacts.crashes.map((f) => [f.program, f.count]), [['NavigationServer', 1], ['SpeechManager', 1]]);
+  assert.match(twice.a.protection[2].evidence.en, /Also crashes of other programs .*SpeechManager/);
+  // a folder saved from the menu (no hook_ names at all), found through its parent
+  const root = tmp(), dir = path.join(root, 'logs-from-menu', 'run-1');
+  write(dir, 'mst2-eu-boot.dat', 'J1 O 00 - 5483\n'); write(dir, 'mst2-eu-stage-hmi.txt', stage('hmi', HMI_OK)); write(dir, 'dziennik-systemu.txt', FAULT_NAV);
+  const a = d.analyse(d.findRuns([root])[0], false);
+  assert.equal(a.run.fromMenu, true); assert.equal(a.protection[2].state, d.FAIL);
+  // another file name is not a system log
+  assert.equal(protection({ apJournal: AP_OK }, { 'notes.txt': FAULT_NAV }).a.protection[2].state, d.UNKNOWN);
+});
