@@ -142,9 +142,25 @@ public final class DailyCheck {
         ok(Debug.on(),"on a computer the switch is on");
     }
 
+    /** beta.50: the day/night design of the car goes into its RAM file on every change, and only then. */
+    private static void carNight(File dir)throws Exception{
+        File file=new File(dir,"night.car");String before=CarNight.file;
+        CarNight.file=file.getPath();CarNight.forget();
+        try{
+            ok("1".equals(CarNight.content(1))&&"2".equals(CarNight.content(2))&&"0".equals(CarNight.content(0))&&"0".equals(CarNight.content(-1))&&"0".equals(CarNight.content(3)),"car night: 1 day, 2 night, anything else not known");
+            ok(CarNight.take(2)&&"2\n".equals(get(file)),"car night: the first value is written");
+            ok(file.delete()&&!CarNight.take(2)&&!file.exists(),"car night: the same value again writes nothing");
+            ok(CarNight.take(1)&&"1\n".equals(get(file))&&CarNight.take(-1)&&"0\n".equals(get(file))&&CarNight.take(2)&&"2\n".equals(get(file)),"car night: every change is written");
+            CarNight.file=new File(new File(dir,"missing"),"x").getPath();
+            ok(!CarNight.take(1),"car night: a write that fails is no change");
+            CarNight.file=file.getPath();
+            ok(CarNight.take(1)&&"1\n".equals(get(file)),"car night: and is tried again at the next call");
+        }finally{CarNight.file=before;CarNight.forget();}
+    }
+
     public static void main(String[] ignored)throws Exception{
         File dir=new File(System.getProperty("java.io.tmpdir"),"daily-check");clear(dir);dir.mkdir();
-        power();breaker(dir);logs(dir);drive(dir);debug(dir);
+        power();breaker(dir);logs(dir);drive(dir);debug(dir);carNight(dir);
         clear(dir);
         System.out.println("DailyCheck ok");
     }

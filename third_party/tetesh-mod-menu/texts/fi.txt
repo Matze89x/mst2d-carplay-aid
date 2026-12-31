@@ -19,6 +19,7 @@ setting.night=Kartan värit
 short.night=Automaattinen: kuten auto (päivä/yö-tila, myös tunnelissa), kuten tehdaskartta.
 choice.day=Aina vaalea
 choice.night=Aina tumma
+choice.car=Auto suoraan (DSI)
 choice.test=Väritesti
 setting.eta=Saapumisaika
 short.eta=Vain näkymässä, jossa on ohjeet.

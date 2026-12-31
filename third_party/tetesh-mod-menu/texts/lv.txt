@@ -19,6 +19,7 @@ setting.night=Kartes krāsas
 short.night=Automātiski: kā auto (dienas/nakts režīms, arī tunelī), kā rūpnīcas karte.
 choice.day=Vienmēr gaišs
 choice.night=Vienmēr tumšs
+choice.car=Auto tieši (DSI)
 choice.test=Krāsu tests
 setting.eta=Ierašanās laiks
 short.eta=Tikai skatā ar norādēm.

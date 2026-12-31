@@ -19,6 +19,7 @@ setting.night=Colori della mappa
 short.night=Automatico: come l'auto (modo giorno/notte, anche in galleria), come la mappa di serie.
 choice.day=Sempre chiaro
 choice.night=Sempre scuro
+choice.car=Auto diretta (DSI)
 choice.test=Prova colori
 setting.eta=Ora di arrivo
 short.eta=Solo nella vista con indicazioni.

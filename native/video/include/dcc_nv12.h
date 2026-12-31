@@ -24,6 +24,16 @@ struct dcc_i420_source {
 
 int dcc_nv12_fit(const struct dcc_nv12_target *dst, const struct dcc_i420_source *src);
 
+/* beta.50, for the measurement with the debug file only: the mean brightness (luma, 0..255) of a picture, from every 16th point of every 16th row
+ * (about 1500 points of 800 x 480). A light map lies far above 128, a dark one far below. 0 for an empty picture. */
+static inline uint32_t dcc_nv12_mean(const uint8_t *luma, uint32_t stride, uint32_t width, uint32_t height)
+{
+    uint32_t x, y, sum = 0, count = 0;
+    for (y = 8u; y < height; y += 16u)
+        for (x = 8u; x < width; x += 16u) { sum += luma[(size_t)y * stride + x]; ++count; }
+    return count ? (sum + count / 2u) / count : 0u;
+}
+
 /* Bytes the buffer needs for the given geometry. */
 static inline size_t dcc_nv12_bytes(uint32_t stride, uint32_t rows) { return (size_t)stride * rows + (size_t)stride * rows / 2u; }
 

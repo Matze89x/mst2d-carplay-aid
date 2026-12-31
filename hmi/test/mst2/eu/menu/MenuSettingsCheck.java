@@ -54,6 +54,7 @@ public final class MenuSettingsCheck {
         // the colours of the map: the first letter is what the native part reads
         ok("auto".equals(s.get("settings.night")),"colours default");s.set("settings.night","day");ok(s.requestApply()&&"day\n".equals(get(new File(ram,"mst2-eu-feat-night"))),"always light");
         s.set("settings.night","night");ok(s.requestApply()&&"night\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"night".equals(MenuSettings.open(null).get("settings.night")),"always dark");
+        s.set("settings.night","car");ok(s.requestApply()&&"car\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"car".equals(MenuSettings.open(null).get("settings.night"))&&!s.takeReconnect(),"the car's value directly: written, read back, without a new connection");
         s.set("settings.night","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&!s.takeReconnect(),"by itself, without a new connection");
         // switching the presence switch off removes the file
         s.set("settings.direct","false");ok(s.requestApply()&&!new File(ram,"mst2-eu-feat-direct").exists(),"presence switch off");
@@ -231,7 +232,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==112,"further languages: 24 with 112 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==113,"further languages: 24 with 113 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);

@@ -19,6 +19,7 @@ setting.night=Žemėlapio spalvos
 short.night=Automatiškai: kaip automobilis (dienos/nakties režimas, taip pat tunelyje), kaip gamyklinis žemėlapis.
 choice.day=Visada šviesus
 choice.night=Visada tamsus
+choice.car=Automobilis tiesiogiai (DSI)
 choice.test=Spalvų testas
 setting.eta=Atvykimo laikas
 short.eta=Tik vaizde su nurodymais.

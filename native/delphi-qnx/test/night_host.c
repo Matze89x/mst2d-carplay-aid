@@ -100,11 +100,18 @@ int main(void)
 
     {   /* AID2 build: who decides */
         uint32_t v = 9;
-        CHECK(dcc_night_choose('d', 1, 1, &v) == DCC_NIGHT_BY_MENU && v == 0, "menu: always day, although the car says night");
-        CHECK(dcc_night_choose('n', 1, 0, &v) == DCC_NIGHT_BY_MENU && v == 1, "menu: always night, although the car says day");
-        CHECK(dcc_night_choose('a', 1, 1, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('a', 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "by itself: the car decides, both ways");
-        CHECK(dcc_night_choose(0, 1, 1, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('1', 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "no menu file or another letter: the car");
-        CHECK(dcc_night_choose('a', 0, 1, &v) == 0 && dcc_night_choose(0, 0, 0, &v) == 0, "the car's value not known yet: nothing is decided");
+        CHECK(dcc_night_choose('d', 1, 1, 0, &v) == DCC_NIGHT_BY_MENU && v == 0, "menu: always day, although the car says night");
+        CHECK(dcc_night_choose('n', 1, 0, 0, &v) == DCC_NIGHT_BY_MENU && v == 1, "menu: always night, although the car says day");
+        CHECK(dcc_night_choose('a', 1, 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('a', 1, 0, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "by itself: the car decides, both ways");
+        CHECK(dcc_night_choose(0, 1, 1, 0, &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('1', 1, 0, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0, "no menu file or another letter: the car");
+        CHECK(dcc_night_choose('a', 0, 1, 0, &v) == 0 && dcc_night_choose(0, 0, 0, 0, &v) == 0, "the car's value not known yet: nothing is decided");
+        /* beta.50: the car's own value, read directly */
+        CHECK(dcc_night_choose('c', 1, 1, '1', &v) == DCC_NIGHT_BY_CAR && v == 0, "car directly: day design, although the radio says night");
+        CHECK(dcc_night_choose('c', 1, 0, '2', &v) == DCC_NIGHT_BY_CAR && v == 1 && dcc_night_choose('C', 0, 0, '2', &v) == DCC_NIGHT_BY_CAR && v == 1, "car directly: night design, although the radio says day or nothing");
+        CHECK(dcc_night_choose('c', 1, 1, '0', &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose('c', 1, 0, 0, &v) == DCC_NIGHT_BY_RADIO && v == 0 && dcc_night_choose('c', 1, 1, '3', &v) == DCC_NIGHT_BY_RADIO, "car directly, but its value is not known: the radio's value");
+        CHECK(dcc_night_choose('c', 0, 0, 0, &v) == 0, "car directly, nothing known at all: nothing is decided");
+        CHECK(dcc_night_choose('a', 1, 1, '1', &v) == DCC_NIGHT_BY_RADIO && v == 1 && dcc_night_choose(0, 1, 0, '2', &v) == DCC_NIGHT_BY_RADIO && v == 0, "automatic is as before: the car's own value is not asked");
+        CHECK(dcc_night_choose('d', 1, 1, '2', &v) == DCC_NIGHT_BY_MENU && v == 0 && dcc_night_choose('n', 1, 0, '1', &v) == DCC_NIGHT_BY_MENU && v == 1, "always light / always dark win over the car's own value");
     }
     {   /* AID2 build: day, and a map program that only reacts to a change */
         uint32_t seq[8], when[8], k = 0, ms;

@@ -43,5 +43,7 @@ void dcc_vefeed_publish(const struct dcc_i420_source *source, uint32_t now_ms);
 const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void);
 uint32_t dcc_vefeed_take_gap_peak(void);     /* largest gap between two new pictures since the last call (ms) */
 uint32_t dcc_vefeed_take_delay_peak(void);   /* largest delay since the last call (ms) */
+void dcc_vefeed_ask_luma(void);              /* beta.50: the next picture put into the encoder buffer is measured once (mean brightness) */
+uint32_t dcc_vefeed_take_luma(void);         /* that brightness + 1 (1..256), 0 = no picture was measured since the last call */
 
 #endif

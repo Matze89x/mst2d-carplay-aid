@@ -414,7 +414,7 @@ static int colour_wait;                        /* the action of the test whose a
 static char colour_file[] = DCC_COLOUR_PICTURE;
 static int appear_on = 1;
 static struct dcc_night radio_night;           /* AID2 build: what the radio itself says; `night` holds the value that counts (night_decide()) */
-static uint32_t st_night_by, st_night_told, st_night_shown, st_night_display;
+static uint32_t st_night_by, st_night_told, st_night_shown, st_night_display, st_night_car, st_night_car_told;
 static struct dcc_silence silence;             /* AID2 build: is a picture that stands still lost? (dcc_silence.h) */
 static uint32_t st_silence_file;
 static uint32_t st_night_nocf, st_night_unreadable, st_night_norm, st_night_switch_off, st_night_events;
@@ -549,7 +549,7 @@ static void stage_flush(void)
     /* night mode of the second display: the value of the radio's /info, and the setNightMode commands (dcc_night.h) */
     ITEM("night_switch_off_seen", st_night_switch_off);
     ITEM("night_known", night.known); ITEM("night_value", night.value);
-    ITEM("night_info_seen", radio_night.seen); ITEM("night_radio_value", radio_night.value); ITEM("night_decided_by", st_night_by); ITEM("night_kicks", night.kicks); ITEM("night_in_display", st_night_display); ITEM("night_info_written_back", st_night_norm);
+    ITEM("night_info_seen", radio_night.seen); ITEM("night_radio_value", radio_night.value); ITEM("night_decided_by", st_night_by); ITEM("night_car_value", st_night_car); ITEM("night_kicks", night.kicks); ITEM("night_in_display", st_night_display); ITEM("night_info_written_back", st_night_norm);
     ITEM("night_info_unreadable", st_night_unreadable); ITEM("night_no_boolean_constants", st_night_nocf);
     ITEM("night_changes", night.changes);
     ITEM("hook_night_calls", st_night_hook_calls); ITEM("hook_night_last_value", st_night_hook_last); ITEM("hook_night_changes", st_night_hook_changes);
@@ -1019,13 +1019,22 @@ static void night_decide(void)
 {
     uint32_t value = 0, by;
     if (!switch_on(DCC_NIGHT_FILE)) return;
-    by = dcc_night_choose(first_char_of(DCC_NIGHT_FILE), radio_night.known, radio_night.value, &value);
+    {
+        char car = first_char_of(DCC_NIGHT_CAR_FILE);
+        uint32_t seen = car == '1' ? 1u : car == '2' ? 2u : 0u;
+        if (seen != st_night_car && st_night_car_told < 12u) {      /* for the record: what the car says, whoever decides */
+            ++st_night_car_told;
+            air_event(dcc_stage_ms(), "map colours: the car's own value changed, now (1 day design, 2 night design, 0 not known)", 1, seen);
+        }
+        st_night_car = seen;
+        by = dcc_night_choose(first_char_of(DCC_NIGHT_FILE), radio_night.known, radio_night.value, car, &value);
+    }
     if (!by) return;
     (void)dcc_night_set(&night, value);
     st_night_by = by;
     if (st_night_told != by * 2u + value && st_night_shown < 12u) {
         ++st_night_shown;
-        air_event(dcc_stage_ms(), value ? "map colours: night, decided by (1 menu, 3 the car)" : "map colours: day, decided by (1 menu, 3 the car)", 1, by);
+        air_event(dcc_stage_ms(), value ? "map colours: night, decided by (1 menu, 2 the car directly, 3 the radio)" : "map colours: day, decided by (1 menu, 2 the car directly, 3 the radio)", 1, by);
     }
     st_night_told = by * 2u + value;
 }
@@ -1629,7 +1638,7 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
             if (zoom.ok + zoom.failed == 1u) air_event(dcc_stage_ms(), "changeMapZoomLevel answered, status (0 = the phone accepted)", 1, (uint32_t)status);
         } else if (action == DCC_NIGHT_ACTION) {
             dcc_night_done(&night, (int32_t)status);
-            if (night.ok + night.failed == 1u) air_event(dcc_stage_ms(), "setNightMode answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+            if (night.ok + night.failed <= 6u) air_event(dcc_stage_ms(), "setNightMode answered, status (0 = the phone accepted)", 1, (uint32_t)status);
         } else {
             dcc_urlwatch_done(&urlwatch, (int32_t)status);
             if (urlwatch.ok + urlwatch.failed <= 12u) air_event(dcc_stage_ms(), "showUI for the cluster answered, status (0 = the phone accepted)", 1, (uint32_t)status);

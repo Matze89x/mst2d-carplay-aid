@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.49 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. Every version from beta.1 to beta.50 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.49 were checked on a computer only.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.50 were checked on a computer only.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **beta.50** | 2026-12-31 | Map colours: second way "Car directly (DSI)" to compare, and day/night in the debug record | below |
 | **beta.49** | 2026-12-31 | Menu: upper edge of the map, to set by yourself | below |
 | **beta.48** | 2026-12-31 | 12.3 inch cluster: speed limit sign no longer under the header | below |
 | **beta.47** | 2026-12-31 | Menu in 24 more languages (French, Spanish, Italian, Portuguese ...) | below |
@@ -53,6 +54,31 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## beta.50 – 2026-12-31 – Map colours: a second way to follow the car, and day/night in the debug record
+
+On the 12.3 inch cluster the map of the phone still stays dark by day, and the menu choices "Always light" / "Always dark" were reported to change nothing. This version does not claim to solve that. It adds a second way to compare, and it records what is needed to find the cause.
+
+**What we found when reading again**
+- "Automatic" takes the day/night value the radio's CarPlay program gives when the phone connects. Another project for a related unit documents that this value is only the one from the start of the CarPlay service, and that later changes come through a separate call of the radio. Our hook on that call was installed in 3 of the 21 logs we have from cars, and was not called once in them. So a change during the drive (lights on, tunnel) very probably never reached the map with "Automatic", and the value at the connection may be an old one.
+- The value itself is the right one: the day/night design of the car, the same one every other project uses.
+
+**New**
+- **Menu "Map in the cluster" → "Map colours" → "Car directly (DSI)".** The menu part asks the radio's own day/night service every 5 seconds (the day/night design of the car, DSI) and hands every change to the CarPlay part, which tells the phone. No clock, no place. While that value is not known, the radio's value is used as with "Automatic".
+- "Automatic", "Always light", "Always dark" and "Colour test" work as before; "Automatic" stays the default. So both ways can be compared in the same car.
+- The new choice has a name in all 27 languages.
+
+**More in the debug record (only with the file `mst2-eu-debug` on the card)**
+- every change of the car's own day/night value, in the events of the menu part and of the CarPlay part (whatever the menu says);
+- who decided the colours (menu, car directly, radio) and the value sent to the phone, as before; the answers of the phone to the first six commands instead of only the first one;
+- new counter `night_car_value` (1 day design, 2 night design, 0 not known);
+- **the brightness of the picture the phone really sent:** the line "pictures" of the measurement (every two minutes) has a new value `luma` = mean brightness of one picture, 0 dark to 255 light. One picture in two minutes is looked at, about 1500 points of it. With this we can see whether the phone drew a light or a dark map after it was told day or night, without anybody judging colours on a photo.
+- Without the debug file nothing of this is measured or written; only the small RAM file with the car's value is kept up to date (a few bytes, on a change).
+
+**What we would like to know from a car**
+- with the debug file: one drive with "Automatic" and one with "Car directly (DSI)", by day, lights off and on. The log folder shows the value of the car, what was sent and how light the picture was.
+
+**Not checked in a car.** Not built: changing the colours of the picture in the radio.
 
 ## beta.49 – 2026-12-31 – Menu: the upper edge of the map can be set by yourself
 
@@ -296,14 +322,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.49 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. Jede Version von beta.1 bis beta.50 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.49 sind nur am Rechner geprüft.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.50 sind nur am Rechner geprüft.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **beta.50** | 2026-12-31 | Kartenfarben: zweiter Weg „Auto direkt (DSI)" zum Vergleichen, und Tag/Nacht in der Debug-Aufzeichnung | unten |
 | **beta.49** | 2026-12-31 | Menü: oberer Rand der Karte, selbst einstellbar | unten |
 | **beta.48** | 2026-12-31 | 12,3-Zoll-Kombi: Tempolimit-Schild nicht mehr unter der Kopfzeile | unten |
 | **beta.47** | 2026-12-31 | Menü in 24 weiteren Sprachen (Französisch, Spanisch, Italienisch, Portugiesisch ...) | unten |
@@ -347,6 +374,31 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.50 – 2026-12-31 – Kartenfarben: ein zweiter Weg, dem Auto zu folgen, und Tag/Nacht in der Debug-Aufzeichnung
+
+Am 12,3-Zoll-Kombi bleibt die Karte des Telefons am Tag weiterhin dunkel, und von der Menüwahl „Immer hell" / „Immer dunkel" wurde berichtet, dass sie nichts ändert. Diese Version behauptet nicht, das zu lösen. Sie bringt einen zweiten Weg zum Vergleichen und zeichnet auf, was man braucht, um die Ursache zu finden.
+
+**Was wir beim erneuten Nachlesen gefunden haben**
+- „Automatisch" nimmt den Tag-/Nacht-Wert, den das CarPlay-Programm des Radios beim Verbinden des Telefons nennt. Ein anderes Projekt für ein verwandtes Gerät dokumentiert, dass dieser Wert nur der vom Start des CarPlay-Dienstes ist und spätere Wechsel über einen eigenen Aufruf des Radios kommen. Unser Abgriff auf diesen Aufruf war in 3 der 21 Logs, die wir aus Autos haben, eingebaut und wurde darin kein einziges Mal aufgerufen. Ein Wechsel während der Fahrt (Licht an, Tunnel) hat die Karte mit „Automatisch" also sehr wahrscheinlich nie erreicht, und der Wert beim Verbinden kann ein alter sein.
+- Der Wert selbst ist der richtige: das Tag-/Nacht-Design des Autos, derselbe, den jedes andere Projekt nimmt.
+
+**Neu**
+- **Menü „Karte im Kombi" → „Farben der Karte" → „Auto direkt (DSI)".** Der Menü-Teil fragt alle 5 Sekunden den eigenen Tag-/Nacht-Dienst des Radios (das Tag-/Nacht-Design des Autos, DSI) und gibt jeden Wechsel an den CarPlay-Teil, der ihn dem Telefon sagt. Keine Uhr, kein Ort. Solange dieser Wert nicht bekannt ist, gilt der Wert des Radios wie bei „Automatisch".
+- „Automatisch", „Immer hell", „Immer dunkel" und „Farbtest" arbeiten wie bisher; „Automatisch" bleibt die Voreinstellung. So lassen sich beide Wege im selben Auto vergleichen.
+- Die neue Wahl hat einen Namen in allen 27 Sprachen.
+
+**Mehr in der Debug-Aufzeichnung (nur mit der Datei `mst2-eu-debug` auf der Karte)**
+- jeder Wechsel des eigenen Tag-/Nacht-Werts des Autos, in den Ereignissen des Menü-Teils und des CarPlay-Teils (egal, was im Menü steht);
+- wer die Farben entschieden hat (Menü, Auto direkt, Radio) und der ans Telefon gesendete Wert, wie bisher; die Antworten des Telefons auf die ersten sechs Befehle statt nur auf den ersten;
+- neuer Zähler `night_car_value` (1 Tag-Design, 2 Nacht-Design, 0 nicht bekannt);
+- **die Helligkeit des Bildes, das das Telefon wirklich geschickt hat:** Die Zeile „pictures" der Messung (alle zwei Minuten) hat einen neuen Wert `luma` = mittlere Helligkeit eines Bildes, 0 dunkel bis 255 hell. Angesehen wird ein Bild in zwei Minuten, davon etwa 1500 Punkte. Damit sieht man, ob das Telefon nach „Tag" oder „Nacht" eine helle oder dunkle Karte gezeichnet hat, ohne dass jemand Farben auf einem Foto beurteilen muss.
+- Ohne die Debug-Datei wird nichts davon gemessen oder geschrieben; nur die kleine RAM-Datei mit dem Wert des Autos wird aktuell gehalten (ein paar Bytes, bei einem Wechsel).
+
+**Was wir aus einem Auto wissen möchten**
+- mit der Debug-Datei: eine Fahrt mit „Automatisch" und eine mit „Auto direkt (DSI)", am Tag, Licht aus und an. Der Log-Ordner zeigt den Wert des Autos, was gesendet wurde und wie hell das Bild war.
+
+**Nicht im Auto geprüft.** Nicht gebaut: ein Umfärben des Bildes im Radio.
 
 ## beta.49 – 2026-12-31 – Menü: der obere Rand der Karte lässt sich selbst einstellen
 

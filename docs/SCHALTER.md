@@ -26,7 +26,7 @@ Nothing here is needed to drive: without any file everything runs in its default
 | `/dev/shmem/mst2-eu-feat-turnto` | first character `c`: show the current street first | street the turn leads into |
 | `/dev/shmem/mst2-eu-feat-nowplaying` | first character `0`: no title/artist/album in the cluster | on |
 | `/dev/shmem/mst2-eu-feat-cover` | first character `0`: no cover art | on |
-| `/dev/shmem/mst2-eu-feat-night` | map colours: `day`, `night`, `auto` | `auto` |
+| `/dev/shmem/mst2-eu-feat-night` | map colours: `day`, `night`, `auto`, `car` (from beta.50: the car's day/night design read directly, file `mst2-eu-night.car`) | `auto` |
 | `/dev/shmem/mst2-eu-feat-top` | upper edge of the area for the phone's sign and displays (menu "Upper edge of the map", from beta.49): `auto`, or a picture row as a number (the menu offers `0` to `160` in steps of 20) | `auto` |
 | `/dev/shmem/mst2-eu-menu.off` | the tile "CarPlay AID" is removed from the main menu | tile shown |
 | SD card folder `mst2d-carplay-aid/`: `mst2-eu-rearm` | lifts a tripped protection at the next run of the card (SD card of the tester package) | - |
@@ -79,7 +79,7 @@ Zum Fahren ist nichts davon nötig: ohne jede Datei läuft alles in der Grundein
 | `/dev/shmem/mst2-eu-feat-turnto` | erstes Zeichen `c`: zuerst die aktuelle Straße zeigen | Straße, in die abgebogen wird |
 | `/dev/shmem/mst2-eu-feat-nowplaying` | erstes Zeichen `0`: kein Titel/Interpret/Album im Kombi | an |
 | `/dev/shmem/mst2-eu-feat-cover` | erstes Zeichen `0`: kein Cover | an |
-| `/dev/shmem/mst2-eu-feat-night` | Kartenfarben: `day`, `night`, `auto` | `auto` |
+| `/dev/shmem/mst2-eu-feat-night` | Kartenfarben: `day`, `night`, `auto`, `car` (ab beta.50: das Tag-/Nacht-Design des Autos direkt gelesen, Datei `mst2-eu-night.car`) | `auto` |
 | `/dev/shmem/mst2-eu-feat-top` | Oberkante des Bereichs für Schild und Anzeigen des Telefons (Menü „Oberer Rand der Karte", ab beta.49): `auto` oder eine Bildzeile als Zahl (das Menü bietet `0` bis `160` in 20er-Schritten) | `auto` |
 | `/dev/shmem/mst2-eu-menu.off` | die Kachel „CarPlay AID" verschwindet aus dem Hauptmenü | Kachel sichtbar |
 | SD-Karten-Ordner `mst2d-carplay-aid/`: `mst2-eu-rearm` | hebt einen ausgelösten Schutz beim nächsten Lauf der Karte auf (SD-Karte des Tester-Pakets) | - |

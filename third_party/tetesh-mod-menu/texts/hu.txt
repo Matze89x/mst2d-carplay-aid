@@ -19,6 +19,7 @@ setting.night=Térkép színei
 short.night=Automatikus: mint az autó (nappali/éjszakai mód, alagútban is), mint a gyári térkép.
 choice.day=Mindig világos
 choice.night=Mindig sötét
+choice.car=Autó közvetlenül (DSI)
 choice.test=Színteszt
 setting.eta=Érkezési idő
 short.eta=Csak az utasításos nézetben.

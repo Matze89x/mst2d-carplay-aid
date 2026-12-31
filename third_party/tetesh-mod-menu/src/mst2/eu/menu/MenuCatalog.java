@@ -77,6 +77,7 @@ final class MenuCatalog {
         {"short.night", "Automatisch: wie das Auto (Tag-/Nacht-Design, auch im Tunnel), wie die Werkskarte.", "Automatic: as the car (its day/night design, also in a tunnel), like the factory map.", "Automatycznie: jak auto (tryb dzie\u0144/noc, tak\u017ce w tunelu), jak mapa fabryczna."},
         {"choice.day", "Immer hell", "Always light", "Zawsze jasne"},
         {"choice.night", "Immer dunkel", "Always dark", "Zawsze ciemne"},
+        {"choice.car", "Auto direkt (DSI)", "Car directly (DSI)", "Auto bezpo\u015brednio (DSI)"},
         {"choice.test", "Farbtest", "Colour test", "Test kolor\u00f3w"},
         {"setting.eta", "Ankunftszeit", "Arrival time", "Godzina przyjazdu"},
         {"short.eta", "Nur in der Ansicht mit Anweisung.", "Only in the view with instructions.", "Tylko w widoku ze wskaz\u00f3wkami."},

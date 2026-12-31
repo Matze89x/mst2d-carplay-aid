@@ -19,6 +19,7 @@ setting.night=Kortets farver
 short.night=Automatisk: som bilen (dag/nat-design, også i tunnel), som fabrikskortet.
 choice.day=Altid lys
 choice.night=Altid mørk
+choice.car=Bil direkte (DSI)
 choice.test=Farvetest
 setting.eta=Ankomsttid
 short.eta=Kun i visningen med anvisninger.

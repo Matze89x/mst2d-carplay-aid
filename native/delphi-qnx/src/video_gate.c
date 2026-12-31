@@ -1441,19 +1441,20 @@ static int cpu_used(int pid, int tid, uint32_t *ms)
 static void measure_service(uint32_t now)
 {
     static struct dcc_measure plan;
-    static uint32_t at[DCC_MEASURE_KINDS], was[DCC_MEASURE_KINDS][10], had[DCC_MEASURE_KINDS];
+    static uint32_t at[DCC_MEASURE_KINDS], was[DCC_MEASURE_KINDS][11], had[DCC_MEASURE_KINDS];
     static int dec_pid;
     static const char *const cpu_names[] = { "nav", "dec", "idle" };
-    static const char *const pic_names[] = { "in", "dec", "put", "out", "gaps", "gap_sum", "gap_max", "gaps200", "work_sum", "lost" };
+    static const char *const pic_names[] = { "in", "dec", "put", "out", "gaps", "gap_sum", "gap_max", "gaps200", "work_sum", "lost", "luma" };
     static const char *const delay_names[] = { "n", "sum", "max" };
     const struct dcc_vefeed_stats *f = dcc_vefeed_get_stats();
     const char *const *names = cpu_names;
     const char *kind_name = "cpu";
-    uint32_t v[10], known = 0, show = 0, peaks = 0, covered, i, count = 0;      /* v[i] is only read where bit i of known is set */
+    uint32_t v[11], known = 0, show = 0, peaks = 0, covered, i, count = 0;      /* v[i] is only read where bit i of known is set */
     char line[320];
     int first = 0, kind;
     kind = dcc_measure_turn(&plan, now, &first, dcc_debug_state);      /* beta.45: the debug rule is asked only when a kind is due */
     if (kind < 0) return;
+    if (kind != DCC_MEASURE_PICTURES) dcc_vefeed_ask_luma();   /* beta.50: one picture is measured between the lines, its brightness goes into the next "pictures" line */
     switch (kind) {
     case DCC_MEASURE_CPU: {
         uint32_t a = 0, b = 0;
@@ -1468,6 +1469,11 @@ static void measure_service(uint32_t now)
         v[0] = st_feed_au; v[1] = st_feed_decoded + st_ext_decoded + EXT_NOW(decoded); v[2] = f->put; v[3] = f->out_frames;
         v[4] = f->gap_count; v[5] = f->gap_sum; v[6] = dcc_vefeed_take_gap_peak(); v[7] = f->gap_over_200;
         v[8] = st_ext_work_ms + EXT_NOW(work_ms_sum); v[9] = st_ext_lost + EXT_NOW(lost);
+        {   /* beta.50: mean brightness of one picture as the phone drew it (0 dark .. 255 light), "-" when none was put (the direct way, no picture) */
+            uint32_t luma = dcc_vefeed_take_luma();
+            count = 11;
+            if (luma) { v[10] = luma - 1u; known |= 1u << 10; peaks |= 1u << 10; }
+        }
         break;
     default:
         names = delay_names; kind_name = "delay"; count = 3; known = 7u; peaks = 1u << 2;

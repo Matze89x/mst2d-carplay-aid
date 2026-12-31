@@ -157,6 +157,49 @@ static int delays(void)
     free(buf);
     return bad;
 }
+/* beta.50: the brightness of one picture for the measurement: only when asked, once, for both ways a picture reaches the encoder buffer */
+static int brightness(void)
+{
+    size_t bytes = (size_t)STRIDE * H * 3 / 2;
+    uint8_t *buf = malloc(bytes);
+    struct dcc_i420_source s = {y, u, v, W, W / 2, W / 2, W, H, 0};
+    uint32_t req[5] = {1, 16, 0, 0, 0}, rsp[3] = {0, 0, 0};
+    static uint8_t small[16 * 24];
+    int bad = 0, i;
+    req[2] = (uint32_t)bytes; dcc_vefeed_host_base = buf - 16;
+    for (i = 0; i < 16 * 24; ++i) small[i] = 40;
+    if (dcc_nv12_mean(small, 16, 16, 24) != 40u) { printf("brightness: the mean of an even picture is not its value\n"); ++bad; }
+    small[8 * 16 + 8] = 200;                                 /* the one point that is sampled of 16 x 24 */
+    if (dcc_nv12_mean(small, 16, 16, 24) != 200u) { printf("brightness: the sampled point is not row 8, column 8\n"); ++bad; }
+    if (dcc_nv12_mean(small, 16, 0, 0) != 0u || dcc_nv12_mean(small, 16, 8, 8) != 0u) { printf("brightness: a picture without a sampled point is not 0\n"); ++bad; }
+    (void)dcc_vefeed_take_luma();
+    clk += 5000u;
+    memset(y, 200, sizeof y); memset(u, 128, sizeof u); memset(v, 128, sizeof v);
+    dcc_vefeed_publish(&s, clk); clk += 10u;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (dcc_vefeed_take_luma() != 0u) { printf("brightness: measured although nobody asked\n"); ++bad; }
+    dcc_vefeed_ask_luma();
+    clk += 100u; memset(y, 200, sizeof y); dcc_vefeed_publish(&s, clk); clk += 10u;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (dcc_vefeed_take_luma() != 201u) { printf("brightness: a light picture (200) is not reported as 200\n"); ++bad; }
+    if (dcc_vefeed_take_luma() != 0u) { printf("brightness: the value is handed out twice\n"); ++bad; }
+    clk += 100u; memset(y, 30, sizeof y); dcc_vefeed_publish(&s, clk); clk += 10u;
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (dcc_vefeed_take_luma() != 0u) { printf("brightness: one question measured two pictures\n"); ++bad; }
+    /* the decoder program: the picture comes fitted in the shared block */
+    block.ready = -1; block.reading = -1; block.held = -1; block.published = 0;
+    dcc_vefeed_share(&block);
+    clk += 5000u;
+    memset(block.pic[0], 40, (size_t)W * H);
+    block.pic_w[0] = W; block.pic_h[0] = H; block.pic_in_ms[0] = clk - 5u; block.ready = 0; block.published = 1;
+    dcc_vefeed_ask_luma();
+    dcc_vefeed_host_call(0, req, rsp, 0);
+    if (dcc_vefeed_take_luma() != 41u) { printf("brightness: a dark picture (40) of the decoder program is not reported as 40\n"); ++bad; }
+    dcc_vefeed_share(NULL);
+    block.published = 0;
+    free(buf);
+    return bad;
+}
 int main(void)
 {
     int bad = 0;
@@ -196,6 +239,7 @@ int main(void)
     bad += test_picture();
     bad += standing();
     bad += delays();
+    bad += brightness();
     if (!dcc_vefeed_get_stats()->gap_count && !dcc_vefeed_get_stats()->put) { printf("no puts\n"); ++bad; }
     printf(bad ? "vefeed range FAILED: %d\n" : "vefeed range ok\n", bad);
     return bad ? 1 : 0;

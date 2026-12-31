@@ -327,7 +327,7 @@ test('night mode, option files, rate limiter and key frame pace of the working D
   assert.ok(read.size >= 35, 'the diagnosis reads the new counters');
   for (const key of read) assert.ok(hook.includes(`ITEM("${key}"`), `${key} is written by the hook`);
   const written = [...hook.matchAll(/ITEM\("((?:night|mode|rate)_[a-z0-9_]+)"/g)].map((m) => m[1]);
-  for (const key of written) assert.ok(read.has(key) || /^(mode_url_watch_valid|mode_polls|night_info_written_back|night_last_status|mode_url_last_status|night_radio_value|night_decided_by|night_kicks|night_in_display|mode_url_keys)$/.test(key), `${key} is read by the diagnosis (or is a plain counter)`);
+  for (const key of written) assert.ok(read.has(key) || /^(mode_url_watch_valid|mode_polls|night_info_written_back|night_last_status|mode_url_last_status|night_radio_value|night_car_value|night_decided_by|night_kicks|night_in_display|mode_url_keys)$/.test(key), `${key} is read by the diagnosis (or is a plain counter)`);
 });
 
 test('the public repository does not mention the private reference package', () => {

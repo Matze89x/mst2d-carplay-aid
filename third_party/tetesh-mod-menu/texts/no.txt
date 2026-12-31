@@ -19,6 +19,7 @@ setting.night=Kartfarger
 short.night=Automatisk: som bilen (dag/natt-design, også i tunnel), som fabrikkartet.
 choice.day=Alltid lyst
 choice.night=Alltid mørkt
+choice.car=Bil direkte (DSI)
 choice.test=Fargetest
 setting.eta=Ankomsttid
 short.eta=Bare i visningen med anvisninger.

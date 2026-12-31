@@ -19,6 +19,7 @@ setting.night=Harita renkleri
 short.night=Otomatik: araç gibi (gündüz/gece tasarımı, tünelde de), fabrika haritası gibi.
 choice.day=Her zaman açık
 choice.night=Her zaman koyu
+choice.car=Araç doğrudan (DSI)
 choice.test=Renk testi
 setting.eta=Varış saati
 short.eta=Yalnızca talimatlı görünümde.

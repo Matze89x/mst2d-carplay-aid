@@ -19,6 +19,7 @@ setting.night=Farby mapy
 short.night=Automaticky: ako vozidlo (denný/nočný režim, aj v tuneli), ako továrenská mapa.
 choice.day=Vždy svetlé
 choice.night=Vždy tmavé
+choice.car=Auto priamo (DSI)
 choice.test=Test farieb
 setting.eta=Čas príchodu
 short.eta=Len v zobrazení s pokynmi.

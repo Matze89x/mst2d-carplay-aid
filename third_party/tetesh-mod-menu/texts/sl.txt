@@ -19,6 +19,7 @@ setting.night=Barve zemljevida
 short.night=Samodejno: kot vozilo (dnevni/nočni način, tudi v predoru), kot tovarniški zemljevid.
 choice.day=Vedno svetlo
 choice.night=Vedno temno
+choice.car=Avto neposredno (DSI)
 choice.test=Preizkus barv
 setting.eta=Čas prihoda
 short.eta=Samo v pogledu z navodili.

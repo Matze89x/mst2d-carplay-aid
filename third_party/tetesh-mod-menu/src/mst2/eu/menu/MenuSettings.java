@@ -60,8 +60,9 @@ public final class MenuSettings {
     private static final String[] VIEW_KEYS = {"h", "d", "x"};
     /* The text beside the arrow: g = the whole instruction, j = the next street, o = the current street. One row, two files (feat-fulltext, feat-turnto). */
     private static final String[] TEXT_KINDS = {"g", "j", "o"};
-    /* The colours of the phone's map in the cluster (dcc_night.h): as the car (its day/night design), always light, always dark, the colour test (dcc_colour.h). */
-    private static final String[] COLOURS = {"auto", "day", "night", "test"};
+    /* The colours of the phone's map in the cluster (dcc_night.h): as the car (its day/night design, as the radio tells it), always light, always dark,
+     * car = the same design read directly from the car every few seconds (beta.50, to compare the two ways), the colour test (dcc_colour.h). */
+    private static final String[] COLOURS = {"auto", "day", "night", "car", "test"};
     /* The language of the menu itself: the radio's, the three of MenuCatalog, then the further ones of MenuLanguages. Many share a first letter, so meaning() takes the whole word here. */
     private static final String[] LANGUAGES = languages();
     private static String[] languages() {

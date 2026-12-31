@@ -19,6 +19,7 @@ setting.night=Kaardi värvid
 short.night=Automaatne: nagu auto (päeva-/öörežiim, ka tunnelis), nagu tehasekaart.
 choice.day=Alati hele
 choice.night=Alati tume
+choice.car=Auto otse (DSI)
 choice.test=Värvitest
 setting.eta=Saabumisaeg
 short.eta=Ainult juhistega vaates.

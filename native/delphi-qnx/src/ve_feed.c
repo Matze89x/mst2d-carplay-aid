@@ -56,6 +56,7 @@ static volatile int putting;
 static struct dcc_decshare *volatile share;
 static uint32_t share_seen, share_ms;
 static uint32_t last_new_ms;
+static volatile uint32_t luma_want, luma_have;   /* beta.50: the measurement asks for the brightness of the next picture put (dcc_vefeed_ask_luma); luma_have = value + 1, 0 = none */
 static volatile uint32_t gap_peak, delay_peak;   /* the largest values since the measurement took them last (dcc_vefeed_take_*) */
 static volatile uint32_t alive_ms;      /* the phone said "I am here, nothing has changed" (0 = never) */
 static uint32_t fresh(uint32_t picture_ms)
@@ -165,6 +166,7 @@ static void try_put_share(uint32_t *req, struct dcc_decshare *s)
         for (y = 0; y < win.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, s->pic[idx] + (size_t)y * win.width, win.width);
         ++stats.put; ++stats.put_fitted; ++stats.put_extern; s->held = idx;
         gap(now, idx, s->pic_in_ms[idx]);
+        if (luma_want) { luma_have = dcc_nv12_mean(to, stride, win.width, win.height) + 1u; luma_want = 0; }
         break; }
     }
     s->reading = -1;
@@ -218,12 +220,16 @@ static void try_put(uint32_t *req)
             for (y = 0; y < win.height * 3u / 2u; ++y) memcpy(to + (size_t)y * stride, pic[idx] + (size_t)y * win.width, win.width);
             ++stats.put; ++stats.put_fitted; held = idx;
             gap(now, idx, pic_ms);
+            if (luma_want) { luma_have = dcc_nv12_mean(to, stride, win.width, win.height) + 1u; luma_want = 0; }
             break;
         }
         t.data = BUFFER_POINTER(req[1]); t.stride = stride; t.buffer_rows = win.height; t.width = win.width; t.height = win.height;
         s.y = pic[idx]; s.u = pic[idx] + (size_t)w * h; s.v = s.u + (size_t)(w / 2u) * (h / 2u);
         s.y_stride = w; s.u_stride = w / 2u; s.v_stride = w / 2u; s.width = w; s.height = h; s.full = 0;
-        if (dcc_nv12_fit(&t, &s) == 0) { ++stats.put; held = idx; gap(now, idx, pic_ms); } else ++stats.pass_geometry;
+        if (dcc_nv12_fit(&t, &s) == 0) {
+            ++stats.put; held = idx; gap(now, idx, pic_ms);
+            if (luma_want) { luma_have = dcc_nv12_mean(t.data, stride, win.width, win.height) + 1u; luma_want = 0; }
+        } else ++stats.pass_geometry;
         break; }
     }
     reading = -1;
@@ -357,3 +363,6 @@ const struct dcc_vefeed_stats *dcc_vefeed_get_stats(void) { return &stats; }
 /* The largest gap / delay since the last call, then it starts again at 0 (for the lines of the measurement over time, dcc_measure.h). */
 uint32_t dcc_vefeed_take_gap_peak(void) { uint32_t v = gap_peak; gap_peak = 0; return v; }
 uint32_t dcc_vefeed_take_delay_peak(void) { uint32_t v = delay_peak; delay_peak = 0; return v; }
+/* beta.50: the brightness of one picture for the measurement (only asked with the debug file): ask, and take the answer at a later turn. */
+void dcc_vefeed_ask_luma(void) { luma_want = 1; }
+uint32_t dcc_vefeed_take_luma(void) { uint32_t v = luma_have; luma_have = 0; return v; }

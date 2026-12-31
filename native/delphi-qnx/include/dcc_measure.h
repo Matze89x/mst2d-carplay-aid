@@ -10,7 +10,7 @@
  *   cpu       processor time since the line before: the NavigationServer (the factory's work plus the video part of this project), the decoder program,
  *             and the idle time of the two cores (what is left of the whole radio)
  *   pictures  units taken from the phone, pictures decoded, pictures put into the encoder buffer, frames the encoder made of them, the gaps between two
- *             new pictures and the time the decoder worked
+ *             new pictures and the time the decoder worked; beta.50: luma = the mean brightness (0 dark .. 255 light) of one picture put between the lines
  *   delay     time from the unit of the phone taken by the video part to its picture in the encoder buffer (this project's own share; what the factory
  *             encoder, the line and the cluster add is not seen from here)
  * Every line names the time it covers (ms=), because the first line after a pause covers more than two minutes. A value that could not be read is "-".
