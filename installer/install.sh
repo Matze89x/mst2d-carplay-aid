@@ -61,7 +61,18 @@ PAYLOAD_FILES="libmst2_eu_ipod.so libmst2_eu_launch.so libmst2_eu_video_gate.so 
 COPY_ATOMIC=0     # Dateien, die ueber <Ziel>.new und mv an ihre Stelle kamen / files put in place via <target>.new and mv
 COPY_DIRECT=0     # Dateien, die direkt kopiert wurden (kein mv oder Fehlschlag dieses Wegs) / files copied directly (no mv, or that way failed)
 
+# 0.5.0: die geaenderten Dateien werden auf dem Radio aus den Dateien des Radios gebaut (prepare_files) und liegen bis zum Ende dieses Laufs im RAM.
+# 0.5.0: the changed files are made on the radio from the files of the radio (prepare_files) and stay in RAM until this run ends.
+PREP=${MST2_WORK:-/dev/shmem}/mst2-eu-prep.$$
+prep_clean() {
+    rm -f "$PREP.iap2" "$PREP.bundles" "$PREP.procman" "$PREP.hmi"
+    [ "${T_LOADED:-0}" = "1" ] && t_pkgtool_done
+    return 0
+}
+trap prep_clean 0
+
 fail() {
+    prep_clean
     echo "FEHLER: $1"
     echo "  ERROR: $2"
     echo "WICHTIG: Bitte nichts loeschen - wir brauchen die Protokolle (Logs) und die Sicherungen, um den Fehler zu finden."
@@ -200,6 +211,52 @@ g() {
     LC_ALL=C grep "$@"
 }
 
+# inst_is DATEI "GROESSE SHA256": hat die Datei auf dem Radio genau diese Groesse und diesen SHA-256? (ohne Abbruch)
+# inst_is FILE "SIZE SHA256": does the file on the radio have exactly this size and SHA-256? (no abort)
+inst_is() {
+    [ -f "$1" ] && [ -n "$2" ] || return 1
+    [ "$(t_size "$1")" = "${2%% *}" ] || return 1
+    [ "$(t_sha "$1")" = "${2##* }" ]
+}
+
+# prepare_one REZEPT QUELLE ZIEL NAME: baut ZIEL aus QUELLE. Das Programm prueft selbst: QUELLE ist genau das Original, fuer das das Rezept gemacht
+# wurde (SHA-256), und ZIEL ist genau die Datei, die beim Bau des Pakets herauskam (SHA-256). Sonst wird nichts geschrieben.
+# prepare_one RECIPE SOURCE TARGET NAME: makes TARGET from SOURCE. The program checks by itself that SOURCE is exactly the stock file the recipe was
+# made for and that TARGET is exactly the file that came out when the package was built (both by SHA-256). Otherwise nothing is written.
+prepare_one() {
+    [ -f "$1" ] || fail "im Paket fehlt das Rezept $1 - es wurde nichts geaendert" "the recipe $1 is missing in the package - nothing was changed"
+    rm -f "$3"
+    "$T_PKGTOOL" apply "$1" "$2" "$3" > /dev/null 2>&1
+    _rc=$?
+    case $_rc in
+        0) return 0 ;;
+        3) fail "$4 auf dem Radio ist nicht das Original von $TARGET_TRAIN - es wurde nichts geaendert" "$4 on the radio is not the stock file of $TARGET_TRAIN - nothing was changed" ;;
+        4) fail "das Rezept fuer $4 ist beschaedigt; die Karte wurde fehlerhaft kopiert - es wurde nichts geaendert" "the recipe for $4 is damaged; the card was copied with errors - nothing was changed" ;;
+        *) fail "$4 konnte nicht vorbereitet werden (Programm meldet $_rc) - es wurde nichts geaendert" "$4 could not be prepared (program returned $_rc) - nothing was changed" ;;
+    esac
+}
+# prepare_files ORDNER-ODER-LEER: Quellen sind die Dateien des Radios (leer) oder die Sicherung der Originale auf dem Radio (beim Update)
+# prepare_files FOLDER-OR-EMPTY: the sources are the files of the radio (empty) or the backup of the stock files on the radio (for an update)
+prepare_files() {
+    if [ -n "$1" ]; then
+        _pi=$1/iap2.cfg; _pb=$1/bundles.properties; _pp=$1/procman_core.cfg; _ph=$1/runHMI.sh
+    else
+        _pi=$APP_ROOT/cfg/iap2.cfg; _pb=$APP_ROOT/hmi/HMI/config/bundles.properties; _pp=$ETC_DIR/procman_core.cfg; _ph=$APP_ROOT/hmi/HMI/runHMI.sh
+    fi
+    case $HMI_VARIANT in
+        STOCK) _hr=$SELF_DIR/delta/hmi.stock.fwd ;;
+        NAVIGNORE) _hr=$SELF_DIR/delta/hmi.navignore.fwd ;;
+        *) fail "das Paket hat kein Rezept fuer die Variante $HMI_VARIANT von runHMI.sh - es wurde nichts geaendert" "the package has no recipe for variant $HMI_VARIANT of runHMI.sh - nothing was changed" ;;
+    esac
+    [ -f "$_hr" ] || fail "das Paket enthaelt keine vorbereitete runHMI.sh fuer die Variante $HMI_VARIANT - es wurde nichts geaendert" "the package has no prepared runHMI.sh for variant $HMI_VARIANT - nothing was changed"
+    prepare_one "$SELF_DIR/delta/iap2.fwd" "$_pi" "$PREP.iap2" iap2.cfg
+    prepare_one "$SELF_DIR/delta/bundles.fwd" "$_pb" "$PREP.bundles" bundles.properties
+    prepare_one "$SELF_DIR/delta/procman.fwd" "$_pp" "$PREP.procman" procman_core.cfg
+    prepare_one "$_hr" "$_ph" "$PREP.hmi" "runHMI.sh ($HMI_VARIANT)"
+    HMI_PREPARED=$PREP.hmi
+    echo "Geaenderte Dateien aus den Dateien des Radios gebaut und geprueft (SHA-256). / Changed files made from the files of the radio and verified (SHA-256)."
+}
+
 # ---- Update (beta.42) -------------------------------------------------------------------------------------------------------------------
 # Eine vorhandene Installation ab beta.41 wird an Ort und Stelle auf diesen Stand gebracht. Regeln:
 #   - nur von einem Stand, den stage.conf in UPDATE_FROM nennt (jeder genannte Sprung ist am Rechner geprobt); sonst: erst deinstallieren
@@ -243,10 +300,10 @@ upd_backup_state() {   # Zustand der Sicherung auf dem Radio als Text: je Datei 
 
 upd_pair() {   # Nummer -> _src (vorbereitete Datei), _dst (Datei auf dem Radio), _m (Rechte) / number -> prepared file, file on the radio, mode
     case $1 in
-        1) _src=$SELF_DIR/patched/cfg/iap2.cfg; _dst=$APP_ROOT/cfg/iap2.cfg; _m=644 ;;
+        1) _src=$PREP.iap2; _dst=$APP_ROOT/cfg/iap2.cfg; _m=644 ;;
         2) _src=$HMI_PREPARED; _dst=$HMI_LIVE; _m=755 ;;
-        3) _src=$SELF_DIR/patched/hmi/HMI/config/bundles.properties; _dst=$APP_ROOT/hmi/HMI/config/bundles.properties; _m=644 ;;
-        4) _src=$SELF_DIR/patched/etc/procman_core.cfg; _dst=$ETC_DIR/procman_core.cfg; _m=644 ;;
+        3) _src=$PREP.bundles; _dst=$APP_ROOT/hmi/HMI/config/bundles.properties; _m=644 ;;
+        4) _src=$PREP.procman; _dst=$ETC_DIR/procman_core.cfg; _m=644 ;;
     esac
 }
 
@@ -257,7 +314,26 @@ do_update() {
     [ -n "${STAGE_VERSION:-}" ] || fail "dieses Paket nennt keine Version: kein Update moeglich; zuerst deinstallieren" "this package names no version: no update possible; uninstall first"
     [ "$INST_TRAIN" = "$TARGET_TRAIN" ] || fail "installiert ist ein Paket fuer einen anderen Softwarestand (${INST_TRAIN:-unbekannt}); zuerst deinstallieren - es wurde nichts geaendert" "the installed package is for another software train (${INST_TRAIN:-unknown}); uninstall first - nothing was changed"
     if [ "$INST_VERSION" = "$STAGE_VERSION" ] && [ ! -e "$UPDATING" ]; then
-        fail "bereits installiert (Version $INST_VERSION); nichts zu tun" "already installed (version $INST_VERSION); nothing to do"
+        # 0.5.0: dieselbe Version ist schon da. Uebersprungen wird nur, wenn es wirklich UNSER Paket ist und vollstaendig: jede Datei auf dem Radio
+        # hat Groesse und SHA-256 dieses Pakets. Sonst: Abbruch ohne Aenderung, zuerst deinstallieren.
+        # 0.5.0: the same version is already there. It is skipped only when it really is OUR package and complete: every file on the radio has the
+        # size and SHA-256 of this package. Otherwise: stop without a change, uninstall first.
+        _bad=""
+        inst_is "$INSTALL_DIR/libmst2_eu_ipod.so" "${EXPECT_PAYLOAD_IPOD:-}" || _bad="$_bad libmst2_eu_ipod.so"
+        inst_is "$INSTALL_DIR/libmst2_eu_launch.so" "${EXPECT_PAYLOAD_LAUNCH:-}" || _bad="$_bad libmst2_eu_launch.so"
+        inst_is "$INSTALL_DIR/libmst2_eu_video_gate.so" "${EXPECT_PAYLOAD_GATE:-}" || _bad="$_bad libmst2_eu_video_gate.so"
+        inst_is "$INSTALL_DIR/libmst2_eu_airplay.so" "${EXPECT_PAYLOAD_AIRPLAY:-}" || _bad="$_bad libmst2_eu_airplay.so"
+        inst_is "$INSTALL_DIR/mst2-eu-rgi-hmi.jar" "${EXPECT_PAYLOAD_JAR:-}" || _bad="$_bad mst2-eu-rgi-hmi.jar"
+        if [ -n "${EXPECT_PAYLOAD_DECODER:-}" ]; then inst_is "$INSTALL_DIR/mst2-eu-decoder" "$EXPECT_PAYLOAD_DECODER" || _bad="$_bad mst2-eu-decoder"; fi
+        inst_is "$APP_ROOT/cfg/iap2.cfg" "${EXPECT_PATCHED_IAP2:-}" || _bad="$_bad iap2.cfg"
+        inst_is "$APP_ROOT/hmi/HMI/config/bundles.properties" "${EXPECT_PATCHED_BUNDLES:-}" || _bad="$_bad bundles.properties"
+        inst_is "$ETC_DIR/procman_core.cfg" "${EXPECT_PATCHED_PROCMAN:-}" || _bad="$_bad procman_core.cfg"
+        inst_is "$APP_ROOT/hmi/HMI/runHMI.sh" "${EXPECT_PATCHED_HMI_STOCK:-}" || inst_is "$APP_ROOT/hmi/HMI/runHMI.sh" "${EXPECT_PATCHED_HMI_NAVIGNORE:-}" || _bad="$_bad runHMI.sh"
+        [ -z "$_bad" ] || fail "das Radio nennt Version $INST_VERSION als installiert, aber diese Dateien sind nicht die dieses Pakets:$_bad - zuerst deinstallieren; es wurde nichts geaendert" "the radio names version $INST_VERSION as installed, but these files are not the ones of this package:$_bad - uninstall first; nothing was changed"
+        prep_clean
+        echo "Version $INST_VERSION ist bereits installiert und vollstaendig (jede Datei geprueft). Nichts zu tun, nichts wurde geaendert."
+        echo "  Version $INST_VERSION is already installed and complete (every file checked). Nothing to do, nothing was changed."
+        exit 0
     fi
     if [ "$INST_VERSION" != "$STAGE_VERSION" ]; then
         case " ${UPDATE_FROM:-} " in
@@ -292,15 +368,11 @@ do_update() {
     fi
 
     # Paket pruefen wie bei der Installation / check the package as at install time
-    case $HMI_VARIANT in
-        STOCK) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.sh ;;
-        NAVIGNORE) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.navignore.sh ;;
-        *) HMI_PREPARED="" ;;
-    esac
+    prepare_files "$BACKUP_DIR"
     [ -n "$HMI_PREPARED" ] && [ -f "$HMI_PREPARED" ] || fail "das Paket enthaelt keine vorbereitete runHMI.sh fuer die Variante $HMI_VARIANT - es wurde nichts geaendert" "the package has no prepared runHMI.sh for variant $HMI_VARIANT - nothing was changed"
     eval "HMI_PREPARED_EXPECT=\$EXPECT_PATCHED_HMI_$HMI_VARIANT"
     expect_pair "$HMI_PREPARED" "$HMI_PREPARED_EXPECT" "vorbereitete runHMI.sh / prepared runHMI.sh ($HMI_VARIANT)"
-    expect_pair "$SELF_DIR/patched/etc/procman_core.cfg" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
+    expect_pair "$PREP.procman" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
     package_pair "$SELF_DIR/payload/libmst2_eu_ipod.so" EXPECT_PAYLOAD_IPOD "libmst2_eu_ipod.so"
     package_pair "$SELF_DIR/payload/libmst2_eu_launch.so" EXPECT_PAYLOAD_LAUNCH "libmst2_eu_launch.so"
     package_pair "$SELF_DIR/payload/libmst2_eu_video_gate.so" EXPECT_PAYLOAD_GATE "libmst2_eu_video_gate.so"
@@ -309,8 +381,8 @@ do_update() {
     if [ -n "${EXPECT_PAYLOAD_DECODER:-}" ] || [ -f "$SELF_DIR/payload/mst2-eu-decoder" ]; then
         package_pair "$SELF_DIR/payload/mst2-eu-decoder" EXPECT_PAYLOAD_DECODER "mst2-eu-decoder"
     fi
-    package_pair "$SELF_DIR/patched/cfg/iap2.cfg" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
-    package_pair "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
+    package_pair "$PREP.iap2" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
+    package_pair "$PREP.bundles" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
     [ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
 
     # Zustand der vier Systemdateien: die vorbereitete Datei dieses Pakets (bleibt) oder gleiche Laenge (wird ersetzt); alles andere ist unklar
@@ -446,11 +518,15 @@ do_update() {
     exit 0
 }
 
-# CRC-Vertrag / CRC contract: Die SystemManager des Radios prueft Laenge und CRC32 von /etc/procman_core.cfg und runHMI.sh. Darum werden
-# die geaenderten Dateien NICHT auf dem Radio erzeugt, sondern fertig mitgeliefert (patched/): gleiche Laenge und gleiche CRC32 wie das Original,
-# beim Bau mit tools/crc-neutral.cjs hergestellt und geprueft. Auf dem Radio gibt es kein cksum zum Nachrechnen.
-# The SystemManager of the radio checks length and CRC32 of /etc/procman_core.cfg and runHMI.sh. The changed files are therefore NOT made on
-# the radio but shipped ready-made (patched/): same length and same CRC32 as the original, produced and verified at build time.
+# CRC-Vertrag / CRC contract: Die SystemManager des Radios prueft Laenge und CRC32 von /etc/procman_core.cfg und runHMI.sh. Die geaenderten Dateien
+# haben darum dieselbe Laenge und dieselbe CRC32 wie das Original (beim Bau mit tools/crc-neutral.cjs hergestellt und geprueft). Bis beta.51 lagen sie
+# fertig im Paket (patched/). Ab 0.5.0 liegt keine Datei des Radios mehr im Paket: das Paket bringt je Datei ein Rezept mit (delta/, nur unsere eigenen
+# Bytes und die Stellen, an die sie gehoeren), und das Programm mst2-eu-pkgtool baut daraus auf dem Radio genau die Datei, die beim Bau herauskam
+# (Original und Ergebnis per SHA-256 geprueft). Es wird also weiterhin nichts auf dem Radio "ausgerechnet", was nicht am Rechner geprueft wurde.
+# The SystemManager of the radio checks length and CRC32 of /etc/procman_core.cfg and runHMI.sh. The changed files therefore have the same length and
+# the same CRC32 as the original (produced and verified at build time). Up to beta.51 they were shipped ready-made (patched/). From 0.5.0 the package
+# holds no file of the radio: it carries one recipe per file (delta/, only our own bytes and the places where they go), and the program
+# mst2-eu-pkgtool makes from it, on the radio, exactly the file that came out at build time (stock file and result checked by SHA-256).
 
 [ -f "$SELF_DIR/tools.sh" ] || fail "tools.sh fehlt in $SELF_DIR" "tools.sh is missing in $SELF_DIR"
 . "$SELF_DIR/tools.sh" || fail "tools.sh nicht lesbar" "tools.sh is unreadable"
@@ -465,6 +541,7 @@ fi
 
 echo "MST2 CarPlay AID - Installer (Beta)"
 echo "Ziel / Target: $TARGET_TRAIN (MU $TARGET_MU), Kennung / id: $TARGET_ID"
+echo "${STAGE_NAME:-MST2 CarPlay AID}"
 echo "Paketversion / package version: ${STAGE_VERSION:-unbekannt / unknown}"
 echo "Startpfad / start path: ${STARTPATH:-kette}"
 echo "Sicherung auf der SD-Karte / SD backup: $SD_BACKUP_DIR"
@@ -481,7 +558,10 @@ if [ "$(t_same_method)" = "groesse-size" ]; then
     echo "  Note: the radio has no cmp, diff, sha256sum or cksum; copied files are verified by size only."
 fi
 [ -d "$SELF_DIR/payload" ] || fail "Ordner payload fehlt" "payload directory is missing"
-[ -d "$SELF_DIR/patched" ] || fail "Ordner patched fehlt" "patched directory is missing"
+[ -d "$SELF_DIR/delta" ] || fail "Ordner delta (Rezepte) fehlt" "delta directory (recipes) is missing"
+# 0.5.0: ohne das eigene Programm geht nichts: es baut und prueft die geaenderten Dateien / nothing works without the own program: it makes and checks the changed files
+t_use_pkgtool "$SELF_DIR/mst2-eu-pkgtool" "${EXPECT_TOOL:-}" || fail "das Programm des Pakets (mst2-eu-pkgtool) laeuft auf diesem Radio nicht oder ist beschaedigt - es wurde nichts geaendert" "the program of the package (mst2-eu-pkgtool) does not run on this radio or is damaged - nothing was changed"
+echo "Programm des Pakets laeuft; alle Pruefungen mit SHA-256. / The program of the package runs; all checks use SHA-256."
 # beta.42: eine vorhandene Installation wird aktualisiert, wenn stage.conf ihren Stand in UPDATE_FROM nennt (do_update endet immer selbst)
 # beta.42: an existing installation is updated when stage.conf names its version in UPDATE_FROM (do_update always ends by itself)
 [ ! -e "$MARKER" ] || do_update
@@ -516,15 +596,11 @@ grep -q 'NavigationServer.*NavServer.cfg' "$ETC_DIR/procman_core.cfg" || fail "N
 grep -q 'LD_PRELOAD=.*/mst2-eu-carplay-maps' "$ETC_DIR/procman_core.cfg" && fail "Prozesskonfiguration ist schon veraendert" "procman configuration is already modified"
 
 # Vorbereitete Dateien waehlen und pruefen (noch ohne etwas zu aendern) / choose and verify the prepared files (nothing changed yet)
-case $HMI_VARIANT in
-    STOCK) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.sh ;;
-    NAVIGNORE) HMI_PREPARED=$SELF_DIR/patched/hmi/HMI/runHMI.navignore.sh ;;
-    *) HMI_PREPARED="" ;;
-esac
+prepare_files ""
 [ -n "$HMI_PREPARED" ] && [ -f "$HMI_PREPARED" ] || fail "das Paket enthaelt keine vorbereitete runHMI.sh fuer die Variante $HMI_VARIANT - es wurde nichts geaendert" "the package has no prepared runHMI.sh for variant $HMI_VARIANT - nothing was changed"
 eval "HMI_PREPARED_EXPECT=\$EXPECT_PATCHED_HMI_$HMI_VARIANT"
 expect_pair "$HMI_PREPARED" "$HMI_PREPARED_EXPECT" "vorbereitete runHMI.sh / prepared runHMI.sh ($HMI_VARIANT)"
-expect_pair "$SELF_DIR/patched/etc/procman_core.cfg" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
+expect_pair "$PREP.procman" "$EXPECT_PATCHED_PROCMAN" "vorbereitete procman_core.cfg / prepared procman_core.cfg"
 # Alle uebrigen mitgelieferten Dateien (beta.25): Groesse bzw. SHA-256 laut stage.conf, damit eine halb kopierte oder beschaedigte Karte VOR jeder Aenderung auffaellt
 # All other shipped files (beta.25): size or SHA-256 per stage.conf, so that a half-copied or damaged card is noticed BEFORE any change
 package_pair "$SELF_DIR/payload/libmst2_eu_ipod.so" EXPECT_PAYLOAD_IPOD "libmst2_eu_ipod.so"
@@ -537,8 +613,8 @@ package_pair "$SELF_DIR/payload/mst2-eu-rgi-hmi.jar" EXPECT_PAYLOAD_JAR "mst2-eu
 if [ -n "${EXPECT_PAYLOAD_DECODER:-}" ] || [ -f "$SELF_DIR/payload/mst2-eu-decoder" ]; then
     package_pair "$SELF_DIR/payload/mst2-eu-decoder" EXPECT_PAYLOAD_DECODER "mst2-eu-decoder"
 fi
-package_pair "$SELF_DIR/patched/cfg/iap2.cfg" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
-package_pair "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
+package_pair "$PREP.iap2" EXPECT_PATCHED_IAP2 "patched/cfg/iap2.cfg"
+package_pair "$PREP.bundles" EXPECT_PATCHED_BUNDLES "patched/hmi/HMI/config/bundles.properties"
 [ "$(g -c "$JAR_REF" "$HMI_PREPARED")" = "1" ] || fail "Pruefung der vorbereiteten runHMI.sh fehlgeschlagen (Jar-Zahl)" "prepared runHMI.sh check failed (jar count)"
 # beta.40: Stand der Oberflaeche. Zwei Softwarestaende (P0879D, P0883D) haben gleich grosse Dateien; ohne sha256sum auf dem Radio saehe die
 # Groessenpruefung keinen Unterschied. Darum wird die Zeile VERSION=... der runHMI.sh des Radios gelesen (nur Shell, erste 40 Zeilen).
@@ -555,7 +631,7 @@ if [ -n "${EXPECT_HMI_VERSION:-}" ]; then
 fi
 # CRC-Vertrag: gleiche Laenge wie die Datei auf dem Radio / CRC contract: same length as the file on the radio
 [ "$(t_size "$HMI_PREPARED")" = "$(t_size "$HMI_LIVE")" ] || fail "vorbereitete runHMI.sh hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared runHMI.sh does not have the length of the file on the radio (CRC contract)"
-[ "$(t_size "$SELF_DIR/patched/etc/procman_core.cfg")" = "$(t_size "$ETC_DIR/procman_core.cfg")" ] || fail "vorbereitete procman_core.cfg hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared procman_core.cfg does not have the length of the file on the radio (CRC contract)"
+[ "$(t_size "$PREP.procman")" = "$(t_size "$ETC_DIR/procman_core.cfg")" ] || fail "vorbereitete procman_core.cfg hat nicht die Laenge der Datei auf dem Radio (CRC-Vertrag)" "prepared procman_core.cfg does not have the length of the file on the radio (CRC contract)"
 if [ "$HMI_VARIANT" = "NAVIGNORE" ]; then
     g -q 'NavActiveIgnore.jar' "$HMI_PREPARED" || fail "NavIgnore-Zeile fehlt in der vorbereiteten runHMI.sh" "the NavIgnore line is missing in the prepared runHMI.sh"
 fi
@@ -661,10 +737,10 @@ if [ -f "$SELF_DIR/payload/mst2-eu-decoder" ]; then
 else
     rm -f "${INSTALL_DIR:?}/mst2-eu-decoder"     # ein Paket ohne das Programm laesst kein altes stehen / a package without the program leaves no old one behind
 fi
-copy_checked "$SELF_DIR/patched/cfg/iap2.cfg" "$APP_ROOT/cfg/iap2.cfg" 644 || rollback
+copy_checked "$PREP.iap2" "$APP_ROOT/cfg/iap2.cfg" 644 || rollback
 copy_checked "$HMI_PREPARED" "$HMI_LIVE" 755 || rollback
-copy_checked "$SELF_DIR/patched/hmi/HMI/config/bundles.properties" "$APP_ROOT/hmi/HMI/config/bundles.properties" 644 || rollback
-copy_checked "$SELF_DIR/patched/etc/procman_core.cfg" "$ETC_DIR/procman_core.cfg" 644 || rollback
+copy_checked "$PREP.bundles" "$APP_ROOT/hmi/HMI/config/bundles.properties" 644 || rollback
+copy_checked "$PREP.procman" "$ETC_DIR/procman_core.cfg" 644 || rollback
 
 echo "$TARGET_TRAIN ${STAGE_VERSION:-beta}" > "$MARKER" || rollback
 # Frisches Journal: der naechste Start ist der Probelauf (ein altes, ausgeloestes Journal darf nicht stehen bleiben)

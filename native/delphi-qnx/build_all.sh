@@ -24,6 +24,9 @@ FFMPEG_OUT=$D/w/out OUT=$D/dec sh "$HERE/feed/build_decoder.sh" > "$D/decoder.lo
   printf '\002\000\000\005' | dd of=mst2-eu-decoder bs=1 seek=36 conv=notrunc 2>/dev/null )
 
 OUT=$WORK/out FEED_OBJ=$D/dec/dcc_decoder.o sh "$HERE/build.sh"
+# the program of the SD package (from 0.5.0): makes the changed files on the radio from the radio's own files
+OUT=$WORK/out P=$P sh "$HERE/tool/build_tool.sh"
+printf '\002\000\000\005' | dd of="$WORK/out/mst2-eu-pkgtool" bs=1 seek=36 conv=notrunc 2>/dev/null
 command -v readelf >/dev/null || ln -sf "$(command -v arm-none-eabi-readelf)" "$Q/bin/readelf"
 OUT=$WORK/out sh "$HERE/verify.sh" > "$WORK/verify.log" 2>&1 || { tail -20 "$WORK/verify.log"; echo "verify.sh failed"; exit 1; }
-tail -1 "$WORK/verify.log"; ls -l "$WORK/out"/libmst2_eu_*.so "$WORK/out/mst2-eu-decoder"
+tail -1 "$WORK/verify.log"; ls -l "$WORK/out"/libmst2_eu_*.so "$WORK/out/mst2-eu-decoder" "$WORK/out/mst2-eu-pkgtool"

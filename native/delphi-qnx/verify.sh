@@ -76,4 +76,14 @@ readelf -d "$AIRPLAY" | grep -q '(INIT)'
 readelf --dyn-syms --wide "$AIRPLAY" | grep -Eq 'GLOBAL +DEFAULT +[0-9]+ +AES_CBCFrame_Init$'
 readelf --syms --wide "$AIRPLAY" | grep -Eq '[0-9]+ +dcc_airplay_hook_init$'
 readelf --syms --wide "$AIRPLAY" | grep -Eq '[0-9]+ +dcc_rgi_start_init$'
+# 0.5.0: the program of the SD package (tool/build_tool.sh), when it was built: a plain ARM program that needs only the C library of the radio
+if [ -f "$OUT/mst2-eu-pkgtool" ]; then
+  readelf -h "$OUT/mst2-eu-pkgtool" | grep -q 'Class:.*ELF32'
+  readelf -h "$OUT/mst2-eu-pkgtool" | grep -q 'Data:.*little endian'
+  readelf -h "$OUT/mst2-eu-pkgtool" | grep -q 'Type:.*EXEC'
+  readelf -h "$OUT/mst2-eu-pkgtool" | grep -q 'Machine:.*ARM'
+  test "$(readelf -d "$OUT/mst2-eu-pkgtool" | awk '/NEEDED/{gsub(/[][]/,"",$5);print $5}')" = libc.so.3
+  grep -a -q 'MST2DELTA1' "$OUT/mst2-eu-pkgtool"
+  echo "package program mst2-eu-pkgtool verified"
+fi
 echo 'EU ARM ELF payload verified'

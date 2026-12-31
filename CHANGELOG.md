@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.51 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. **0.5.0 Public Beta starts a new line**: the package no longer holds any file of the radio and can be offered as a download. The earlier line (0.1.0, beta.1 to beta.51) is complete in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.51 were checked on a computer only.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.51 and 0.5.0 Public Beta were checked on a computer only.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **0.5.0 Public Beta** | 2026-12-31 | New line: package without any file of the radio; older versions must be uninstalled first; updates from here on | below |
 | **beta.51** | 2026-12-31 | Boot protection: mark left after confirmed drives fixed; debug file search; log tool names crashes; French texts | below |
 | **beta.50** | 2026-12-31 | Map colours: second way "Car directly (DSI)" to compare, and day/night in the debug record | below |
 | **beta.49** | 2026-12-31 | Menu: upper edge of the map, to set by yourself | below |
@@ -55,6 +56,30 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.0 Public Beta – 2026-12-31 – A new line: the package holds no file of the radio
+
+Version number: `0.5.0`. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. What runs in the car (picture, arrows, menu) is the same as in beta.51; the libraries and the menu are unchanged. Changed is how the package gets onto the radio and off it again.
+
+**Why**
+
+- Up to beta.51 the package carried four files of the radio in changed form (and the uninstall card carried the originals). Such a package cannot be offered as a public download; it was handed out privately, and people who did not get it built their own, sometimes with other tools. Several fault reports came from such builds.
+
+**What is new**
+
+- **No file of the radio in the package.** The package carries small recipes instead (`delta/`, 200 to 1200 bytes each): which parts of the radio's own file stay, and which bytes of ours go in between. The recipes for the way back hold the few lines we change in their original wording (about ten lines), nothing else of the radio.
+- **A small program of our own does the work on the radio** (`mst2-eu-pkgtool`, 8 KB, source `native/delphi-qnx/tool/pkg_tool.c`). It reads the file of the radio, checks it (SHA-256), makes the changed file in memory, checks the result (SHA-256) and only then writes it. The result is byte for byte the file the build made before, so the two startup files keep length and CRC32 ([`docs/INTEGRITAET.md`](docs/INTEGRITAET.md)). Nothing is computed anew on the radio.
+- **Every check is SHA-256 now.** The radio has no checksum program at start; earlier versions could compare copied files by size only there. The program computes its own checksum first; if that is wrong, or the program does not start (it is tried from the card, then from memory), nothing is changed.
+- **Same version already installed:** every installed file and the four system files are checked; if all are the ones of this package, the installer ends with "already installed and complete" and changes nothing. If one differs, it stops and asks for an uninstall.
+- **Uninstall without any backup:** the uninstaller first takes the backup on the radio (now checked by SHA-256). If it is missing or wrong, it makes the original back from the changed file with the recipe and checks it; a file that is the original already (half state) is recognised by its checksum and left as it is. The uninstall card holds no file of the radio any more.
+- **Older versions (0.1.0, up to beta.51) are not updated.** Uninstall them first, best with the uninstall card of that version; the new uninstall card removes them as well as long as the backup on the radio is intact. The install card changes nothing on such a radio and says so in its log.
+- **Updates from here on:** a later version of the 0.5 line updates an installed one in place, as before ([`docs/UPDATE.md`](docs/UPDATE.md)).
+- The last build step (`verify.sh`) checks the new program too; `build_all.sh` builds it.
+
+**Checked, and not checked**
+
+- On a computer: the recipes with the real files of both software trains (there and back, byte for byte), every refusal (changed radio file, damaged or missing recipe, damaged, foreign or missing program), the program running from memory, uninstall without backup, an older version on the radio (refused by the install card, removed by the new uninstall card, then installed) for beta.41 to beta.51 on both trains.
+- **Not run on a radio yet.** The program for the radio cannot run on a computer; the rehearsals use the same source built for the computer. The first real run is in a car.
 
 ## beta.51 – 2026-12-31 – Boot protection: a mark that was never cleared, and three smaller fixes from tester reports
 
@@ -350,14 +375,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.51 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. **Mit 0.5.0 Public Beta beginnt eine neue Linie**: Das Paket enthält keine Datei des Radios mehr und kann zum Download angeboten werden. Die frühere Linie (0.1.0, beta.1 bis beta.51) steht vollständig in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.51 sind nur am Rechner geprüft.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.51 und 0.5.0 Public Beta sind nur am Rechner geprüft.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **0.5.0 Public Beta** | 2026-12-31 | Neue Linie: Paket ohne jede Datei des Radios; ältere Versionen erst deinstallieren; ab hier Updates | unten |
 | **beta.51** | 2026-12-31 | Boot-Schutz: Marke nach bestätigten Fahrten behoben; Suche nach der Debug-Datei; Auswertung nennt Abstürze; französische Texte | unten |
 | **beta.50** | 2026-12-31 | Kartenfarben: zweiter Weg „Auto direkt (DSI)" zum Vergleichen, und Tag/Nacht in der Debug-Aufzeichnung | unten |
 | **beta.49** | 2026-12-31 | Menü: oberer Rand der Karte, selbst einstellbar | unten |
@@ -403,6 +429,30 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.0 Public Beta – 2026-12-31 – Eine neue Linie: Das Paket enthält keine Datei des Radios
+
+Versionsnummer: `0.5.0`. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Was im Auto läuft (Bild, Pfeile, Menü), ist dasselbe wie in beta.51; die Bibliotheken und das Menü sind unverändert. Geändert ist, wie das Paket auf das Radio kommt und wieder herunter.
+
+**Warum**
+
+- Bis beta.51 trug das Paket vier Dateien des Radios in geänderter Form (und die Deinstallationskarte die Originale). So ein Paket lässt sich nicht öffentlich zum Download anbieten; es wurde privat weitergegeben, und wer es nicht bekam, baute selbst, manchmal mit anderen Werkzeugen. Mehrere Fehlerberichte stammten aus solchen Eigenbauten.
+
+**Was neu ist**
+
+- **Keine Datei des Radios im Paket.** Das Paket trägt stattdessen kleine Rezepte (`delta/`, je 200 bis 1200 Byte): welche Teile der Datei des Radios bleiben und welche Bytes von uns dazwischen kommen. Die Rezepte für den Rückweg enthalten die wenigen Zeilen, die wir ändern, in ihrem Originalwortlaut (etwa zehn Zeilen), sonst nichts vom Radio.
+- **Ein kleines eigenes Programm erledigt die Arbeit im Radio** (`mst2-eu-pkgtool`, 8 KB, Quelltext `native/delphi-qnx/tool/pkg_tool.c`). Es liest die Datei des Radios, prüft sie (SHA-256), baut die geänderte Datei im Speicher, prüft das Ergebnis (SHA-256) und schreibt erst dann. Das Ergebnis ist Byte für Byte die Datei, die bisher der Bau erzeugt hat; die zwei Startdateien behalten also Länge und CRC32 ([`docs/INTEGRITAET.md`](docs/INTEGRITAET.md#deutsch)). Im Radio wird nichts neu berechnet.
+- **Jede Prüfung ist jetzt SHA-256.** Das Radio hat beim Start kein Prüfsummen-Programm; frühere Versionen konnten kopierte Dateien dort nur nach der Größe vergleichen. Das Programm rechnet zuerst seine eigene Prüfsumme; stimmt sie nicht oder startet das Programm nicht (versucht wird es von der Karte, dann aus dem Arbeitsspeicher), wird nichts geändert.
+- **Dieselbe Version ist schon installiert:** Jede installierte Datei und die vier Systemdateien werden geprüft; sind alle die dieses Pakets, endet der Installer mit „bereits installiert und vollständig" und ändert nichts. Weicht eine ab, bricht er ab und verlangt die Deinstallation.
+- **Deinstallation ohne jede Sicherung:** Der Deinstaller nimmt zuerst die Sicherung auf dem Radio (jetzt per SHA-256 geprüft). Fehlt sie oder ist sie falsch, baut er das Original mit dem Rezept aus der geänderten Datei zurück und prüft es; eine Datei, die schon das Original ist (halber Zustand), erkennt er an der Prüfsumme und lässt sie, wie sie ist. Die Deinstallationskarte trägt keine Datei des Radios mehr.
+- **Ältere Versionen (0.1.0, bis beta.51) werden nicht aktualisiert.** Erst deinstallieren, am besten mit der Deinstallationskarte jener Version; die neue Deinstallationskarte entfernt sie ebenfalls, solange die Sicherung auf dem Radio in Ordnung ist. Die Installationskarte ändert an so einem Radio nichts und schreibt das ins Protokoll.
+- **Ab hier Updates:** Eine spätere Version der Linie 0.5 aktualisiert eine installierte an Ort und Stelle, wie bisher ([`docs/UPDATE.md`](docs/UPDATE.md#deutsch)).
+- Der letzte Bauschritt (`verify.sh`) prüft auch das neue Programm; `build_all.sh` baut es.
+
+**Geprüft und nicht geprüft**
+
+- Am Rechner: die Rezepte mit den echten Dateien beider Softwarestände (hin und zurück, Byte für Byte), jede Ablehnung (geänderte Radio-Datei, beschädigtes oder fehlendes Rezept, beschädigtes, fremdes oder fehlendes Programm), das Programm aus dem Arbeitsspeicher, Deinstallation ohne Sicherung, eine ältere Version auf dem Radio (von der Installationskarte abgelehnt, von der neuen Deinstallationskarte entfernt, danach installiert) für beta.41 bis beta.51 auf beiden Ständen.
+- **Auf einem Radio noch nicht gelaufen.** Das Programm für das Radio kann am Rechner nicht laufen; die Proben benutzen denselben Quelltext, für den Rechner gebaut. Der erste echte Lauf ist im Auto.
 
 ## beta.51 – 2026-12-31 – Boot-Schutz: eine Marke, die nie gelöscht wurde, und drei kleinere Korrekturen aus Tester-Berichten
 

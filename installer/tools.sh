@@ -122,8 +122,36 @@ t_lines() {  # Zeilenzahl / line count
     fi
 }
 
+# 0.5.0: das eigene Programm des Pakets (mst2-eu-pkgtool) rechnet SHA-256, vergleicht Dateien und baut die geaenderten Dateien aus den Dateien des
+# Radios. t_use_pkgtool DATEI "GROESSE SHA256": prueft, dass es auf diesem Radio laeuft (es rechnet seine eigene Pruefsumme, die stage.conf nennt),
+# zuerst von der Karte, sonst als Kopie im RAM. Danach gilt H_sha256sum=1 und alle Pruefungen laufen ueber das Programm. Rueckgabe 1 = laeuft nicht.
+# 0.5.0: the package's own program computes SHA-256, compares files and makes the changed files from the files of the radio. t_use_pkgtool FILE
+# "SIZE SHA256" checks that it runs on this radio (it computes its own checksum, which stage.conf names), from the card first, otherwise as a copy
+# in RAM. After that H_sha256sum=1 and every check goes through the program. Return 1 = it does not run.
+T_PKGTOOL=""
+T_PKGTOOL_COPY=""
+t_use_pkgtool() {
+    [ -f "$1" ] && [ -n "$2" ] || return 1
+    _w=$("$1" sha "$1" 2>/dev/null)
+    if [ "$_w" = "$2" ]; then T_PKGTOOL=$1; H_sha256sum=1; return 0; fi
+    _c=${MST2_WORK:-/dev/shmem}/mst2-eu-pkgtool.$$
+    rm -f "$_c"
+    if cp "$1" "$_c" 2>/dev/null && chmod 755 "$_c" 2>/dev/null; then
+        _w=$("$_c" sha "$1" 2>/dev/null)
+        if [ "$_w" = "$2" ]; then T_PKGTOOL=$_c; T_PKGTOOL_COPY=$_c; H_sha256sum=1; return 0; fi
+    fi
+    rm -f "$_c"
+    return 1
+}
+t_pkgtool_done() {   # die Kopie im RAM wieder entfernen / remove the copy in RAM again
+    [ -z "$T_PKGTOOL_COPY" ] || rm -f "$T_PKGTOOL_COPY"
+}
+
 t_sha() {  # SHA-256 oder leer, wenn das Radio kein sha256sum hat / SHA-256 or empty when the radio has no sha256sum
-    if [ "$H_sha256sum" = "1" ]; then
+    if [ -n "$T_PKGTOOL" ]; then
+        _s=$("$T_PKGTOOL" sha "$1" 2>/dev/null)
+        case $_s in *" "*) echo "${_s##* }" ;; *) echo "" ;; esac
+    elif [ "$H_sha256sum" = "1" ]; then
         _s=$(sha256sum "$1" 2>/dev/null)
         set -- $_s
         echo "${1:-}"
@@ -135,7 +163,8 @@ t_sha() {  # SHA-256 oder leer, wenn das Radio kein sha256sum hat / SHA-256 or e
 # Sind zwei Dateien gleich? Vergleichsverfahren (so stark wie das Radio es kann): cmp, diff, SHA-256, cksum, Groesse.
 # Are two files identical? Method (as strong as the radio allows): cmp, diff, SHA-256, cksum, size.
 t_same_method() {
-    if [ "$H_cmp" = "1" ]; then echo cmp
+    if [ -n "$T_PKGTOOL" ]; then echo pkgtool
+    elif [ "$H_cmp" = "1" ]; then echo cmp
     elif [ "$H_diff" = "1" ]; then echo diff
     elif [ "$H_sha256sum" = "1" ]; then echo sha256
     elif [ "$H_cksum" = "1" ]; then echo cksum
@@ -144,6 +173,10 @@ t_same_method() {
 t_same() {
     _a=$1
     _b=$2
+    if [ -n "$T_PKGTOOL" ]; then
+        "$T_PKGTOOL" same "$_a" "$_b" >/dev/null 2>&1
+        return $?
+    fi
     if [ "$H_cmp" = "1" ]; then
         cmp -s "$_a" "$_b"
         return $?

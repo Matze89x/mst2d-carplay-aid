@@ -10,10 +10,10 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 > For US units use the original: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
 > [!TIP]
-> **New in beta.42: update without uninstalling, and a complete uninstall for any version.** Both from beta.41 on.
-> A newer package updates an installed one in place (settings and the backup of the original files stay), and the uninstall card
-> always puts the radio back to the factory files with nothing left behind. How it works, step by step: [`docs/UPDATE.md`](docs/UPDATE.md).
-> Rehearsed on a computer with the real packages; not yet run on a radio.
+> **New: 0.5.0 Public Beta – a new line.** The package no longer holds any file of the radio; a small program of our own makes the
+> changed files on the radio from the radio's own files and checks everything by SHA-256. **An older version (up to beta.51) must be
+> uninstalled first**; from 0.5.0 Public Beta on, later versions update in place. Details: [`CHANGELOG.md`](CHANGELOG.md), [`docs/UPDATE.md`](docs/UPDATE.md).
+> Rehearsed on a computer with the real files; not yet run on a radio.
 
 > [!CAUTION]
 > **Beta.** The project changes startup files of the radio and can cause a boot loop. Use it only with stable power, a working root shell,
@@ -29,7 +29,9 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-31, beta.51)
+## Where we stand (2026-12-31, 0.5.0 Public Beta)
+
+0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer only; nothing of it has run on a radio yet. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
 beta.51: fixes from three tester reports. The boot protection kept a mark after every drive that was first taken back and then confirmed; after nine drives the nine free short starts were used up for good, and a car that wakes its radio while charging could switch the parts off without any fault (issue 7). The search for the debug file could end too early in one case, and the log tool now names a crash of the navigation program. French menu texts corrected by a native speaker (issue 10). Details: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Checked on a computer only.
 
@@ -229,12 +231,12 @@ sh tools/rehearse-install.sh <stage-dir> <apps.tmp> <procman_core.cfg> [<communi
 - **We do not fix older versions.** A fix always comes as the next version.
 - **You have an improvement?** Send it as a pull request against `main`, small and with the reason, so that it can be read, tested and built into the one package everybody uses. A changed build of your own with a fault report is not the way.
 - From beta.51 the last step of the build (`verify.sh`) refuses a video library that leaves the maths functions open. That mix passed the check before and crashed the navigation program in a car.
-- If you do not want to build: ask for the tester package (it is handed out privately because it holds files of the radio).
+- If you do not want to build: from 0.5.0 Public Beta the package holds no file of the radio, so it can be offered as a download on the releases page of this repository once it has run in a car.
 - A report needs: the version, the radio software, the cluster part number, and the log folder written with the file `mst2-eu-debug` on card 1.
 
 ## Install
 
-1. Copy the package to the root of the card (`install.sh`, `uninstall.sh`, `stage.conf`, `payload/`, `patched/`).
+1. Copy the package to the root of the card (`install.sh`, `uninstall.sh`, `tools.sh`, `stage.conf`, `mst2-eu-pkgtool`, `payload/`, `delta/`).
 2. Log in as root and mount the card. Disconnect the iPhone.
 3. Check first, this changes nothing:
 
@@ -254,6 +256,7 @@ What the installer does for safety:
 
 - It stops before any change when the card or `/persistence` is not writable, or when one radio file differs from the expected original (size and SHA-256).
 - Every file it changes is backed up twice and compared: on the radio (`/extbin/apps/mst2-eu-carplay-maps-backup`) and on the card (`sd-backup/backup-<n>`).
+- The changed files are made on the radio from the radio's own files by the program `mst2-eu-pkgtool` and checked by SHA-256 before they are written; the package holds no file of the radio.
 - On any error it restores the originals by itself.
 - The two startup files keep the length and CRC32 of the originals, because the radio checks them ([`docs/INTEGRITAET.md`](docs/INTEGRITAET.md)).
 - A known community variant of `runHMI.sh` (NavIgnore) is kept.
@@ -261,10 +264,11 @@ What the installer does for safety:
 
 **Before any later software update of the radio: uninstall this package first.**
 
-### Changing to a newer version of this package (from beta.42)
+### Changing to a newer version of this package
 
-- **Installed is beta.41 or later:** run `install.sh` of the newer package. It recognises the installed version and updates in place: the new files are put next to the old ones, verified and then swapped; the backup of the original files on the radio is not touched; your settings stay; the next start is a trial run again. While the files are swapped, all parts are switched off, so a power cut leaves the radio running as from the factory until the update has been repeated.
-- **Installed is beta.40 or older:** uninstall first, then install. The installer refuses anything else and changes nothing.
+- **Installed is a version up to beta.51 (line 0.1.0):** uninstall first, then install 0.5.0. There is no update across the two lines; the installer changes nothing on such a radio.
+- **Installed is 0.5.0 Public Beta or later:** run `install.sh` of the newer package. It recognises the installed version and updates in place: the new files are put next to the old ones, verified and then swapped; the backup of the original files on the radio is not touched; your settings stay; the next start is a trial run again. While the files are swapped, all parts are switched off, so a power cut leaves the radio running as from the factory until the update has been repeated.
+- **The same version is installed already:** the installer checks every file and ends without changing anything.
 - A package updates only from the versions it names (`UPDATE_FROM` in `stage.conf`). Every one of these jumps is rehearsed on a computer before a release. **No update has run on a radio yet.**
 
 ## Uninstall / recover
@@ -273,7 +277,7 @@ What the installer does for safety:
 ksh /path/to/card/uninstall.sh
 ```
 
-The uninstaller restores the four original files, compares them, copies the backup to the card (`sd-backup/vor-deinstallation-<n>`) and removes everything of this project from the radio. Then it checks that nothing is left. It takes the originals from the backup on the radio, so it does not need the card the package was installed from, and it does not matter which version is installed (from beta.42 it also removes files that only a later version creates). If the HMI does not start but the root shell works, run `uninstall.sh` first. Without a shell only your prepared recovery method remains.
+The uninstaller restores the four original files, compares them, copies the backup to the card (`sd-backup/vor-deinstallation-<n>`) and removes everything of this project from the radio. Then it checks that nothing is left. It takes the originals from the backup on the radio (checked by SHA-256); if that backup is missing or wrong, it makes each original back from the changed file and checks it. It does not need the card the package was installed from. A version of the older line (up to beta.51) is best removed with its own package; the new uninstaller removes it too as long as the backup on the radio is intact. If the HMI does not start but the root shell works, run `uninstall.sh` first. Without a shell only your prepared recovery method remains.
 
 ## Documentation
 
@@ -299,7 +303,7 @@ We want to take on wireless CarPlay for this radio as soon as the map and the ar
 ## Origin, licence, what is not here
 
 - Fork of [`tehfalcon-vw/mst2-nar-carplay-maps`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps) (MIT), which builds on [`cartellone99/delphi-carplay-cluster-bridge`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) (MIT). Parts of the route guidance decoder came through [`KleinDevEur/mst2-eu-carplay-maps`](https://github.com/KleinDevEur/mst2-eu-carplay-maps) (MIT). Details: [`NOTICE`](NOTICE), [`docs/QUELLEN.md`](docs/QUELLEN.md).
-- The source is under the [MIT License](LICENSE). **Exception:** [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) is under **PolyForm Noncommercial 1.0.0** (Required Notice: Copyright (c) 2026 tetesh, https://github.com/tetesh); an HMI jar built with it may be used and passed on for noncommercial purposes only.
+- The source is under the [MIT License](LICENSE). **Exception:** [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) is under **PolyForm Noncommercial 0.5.0** (Required Notice: Copyright (c) 2026 tetesh, https://github.com/tetesh); an HMI jar built with it may be used and passed on for noncommercial purposes only.
 - Not in this repository: firmware, signing material, map data, vendor files, any unlock (also no files of community unlocks such as Congo/Duke or NavIgnore), vehicle or personal data. Contributions must not contain any of this either.
 - Volkswagen, Audi, Apple, CarPlay and other trademarks belong to their owners. This is an independent community project.
 
@@ -317,10 +321,10 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 > Für US-Geräte bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
 > [!TIP]
-> **Neu in beta.42: Update ohne Deinstallation und vollständige Deinstallation für jede Version.** Beides ab beta.41.
-> Ein neueres Paket aktualisiert ein installiertes an Ort und Stelle (Einstellungen und die Sicherung der Originaldateien bleiben), und die
-> Deinstallationskarte setzt das Radio immer auf die Werksdateien zurück, ohne dass etwas zurückbleibt. Schritt für Schritt: [`docs/UPDATE.md`](docs/UPDATE.md#deutsch).
-> Am Rechner mit den echten Paketen geprobt; auf einem Radio noch nicht gelaufen.
+> **Neu: 0.5.0 Public Beta – eine neue Linie.** Das Paket enthält keine Datei des Radios mehr; ein kleines eigenes Programm baut die
+> geänderten Dateien im Radio aus dessen eigenen Dateien und prüft alles per SHA-256. **Eine ältere Version (bis beta.51) muss zuerst
+> deinstalliert werden**; ab 0.5.0 Public Beta aktualisieren spätere Versionen an Ort und Stelle. Einzelheiten: [`CHANGELOG.md`](CHANGELOG.md#deutsch), [`docs/UPDATE.md`](docs/UPDATE.md#deutsch).
+> Am Rechner mit den echten Dateien geprobt; auf einem Radio noch nicht gelaufen.
 
 > [!CAUTION]
 > **Beta.** Das Projekt ändert Startdateien des Radios und kann eine Boot-Schleife auslösen. Nur mit stabiler Stromversorgung, funktionierendem Root-Zugang,
@@ -336,7 +340,9 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-31, beta.51)
+## Wo wir stehen (2026-12-31, 0.5.0 Public Beta)
+
+0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Nur am Rechner geprüft; auf einem Radio ist davon noch nichts gelaufen. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
 
 beta.51: Korrekturen aus drei Tester-Berichten. Der Boot-Schutz behielt nach jeder Fahrt, die erst zurückgenommen und dann bestätigt wurde, eine Marke; nach neun Fahrten waren die neun freien kurzen Starts dauerhaft aufgebraucht, und ein Auto, das sein Radio beim Laden aufweckt, konnte die Teile ohne jeden Fehler abschalten (Issue 7). Die Suche nach der Debug-Datei konnte in einem Fall zu früh enden, und das Auswerte-Werkzeug nennt jetzt einen Absturz des Navigationsprogramms. Französische Menütexte von einem Muttersprachler korrigiert (Issue 10). Einzelheiten: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Nur am Rechner geprüft.
 
@@ -471,12 +477,12 @@ Firmware ist **nicht** enthalten. Nötig sind die entpackte Original-Firmware vo
 - **Ältere Versionen korrigieren wir nicht.** Eine Korrektur kommt immer als nächste Version.
 - **Du hast eine Verbesserung?** Schick sie als Pull Request gegen `main`, klein und mit Begründung, damit sie gelesen, geprüft und in das eine Paket eingebaut werden kann, das alle nutzen. Ein eigener, geänderter Bau mit Fehlerbericht ist nicht der Weg.
 - Ab beta.51 lehnt der letzte Schritt des Baus (`verify.sh`) eine Video-Bibliothek ab, die die Rechenfunktionen offen lässt. Diese Mischung bestand die Prüfung vorher und ließ in einem Auto das Navigationsprogramm abstürzen.
-- Wer nicht bauen will: nach dem Tester-Paket fragen (es wird privat weitergegeben, weil es Dateien des Radios enthält).
+- Wer nicht bauen will: Ab 0.5.0 Public Beta enthält das Paket keine Datei des Radios und kann deshalb auf der Release-Seite dieses Repositorys zum Download angeboten werden, sobald es in einem Auto gelaufen ist.
 - Ein Bericht braucht: die Version, die Radio-Software, die Teilenummer des Kombis und den Log-Ordner, geschrieben mit der Datei `mst2-eu-debug` auf Karte 1.
 
 ## Installieren
 
-1. Paket in das Hauptverzeichnis der Karte kopieren (`install.sh`, `uninstall.sh`, `stage.conf`, `payload/`, `patched/`).
+1. Paket in das Hauptverzeichnis der Karte kopieren (`install.sh`, `uninstall.sh`, `tools.sh`, `stage.conf`, `mst2-eu-pkgtool`, `payload/`, `delta/`).
 2. Als root anmelden und die Karte einhängen. iPhone abstecken.
 3. Erst prüfen, das ändert nichts:
 
@@ -496,6 +502,7 @@ Was der Installer zur Sicherheit tut:
 
 - Er bricht vor jeder Änderung ab, wenn die Karte oder `/persistence` nicht beschreibbar ist oder eine Datei des Radios vom erwarteten Original abweicht (Größe und SHA-256).
 - Jede Datei, die er ändert, wird doppelt gesichert und verglichen: auf dem Radio (`/extbin/apps/mst2-eu-carplay-maps-backup`) und auf der Karte (`sd-backup/backup-<n>`).
+- Die geänderten Dateien baut das Programm `mst2-eu-pkgtool` im Radio aus dessen eigenen Dateien und prüft sie per SHA-256, bevor sie geschrieben werden; das Paket enthält keine Datei des Radios.
 - Bei jedem Fehler stellt er die Originale selbst wieder her.
 - Die zwei Startdateien behalten Länge und CRC32 der Originale, weil das Radio sie prüft ([`docs/INTEGRITAET.md`](docs/INTEGRITAET.md)).
 - Eine bekannte Community-Variante der `runHMI.sh` (NavIgnore) bleibt erhalten.
@@ -503,10 +510,11 @@ Was der Installer zur Sicherheit tut:
 
 **Vor jedem späteren Software-Update des Radios: dieses Paket zuerst deinstallieren.**
 
-### Auf eine neuere Version dieses Pakets wechseln (ab beta.42)
+### Auf eine neuere Version dieses Pakets wechseln
 
-- **Installiert ist beta.41 oder neuer:** `install.sh` des neueren Pakets starten. Es erkennt die installierte Version und aktualisiert an Ort und Stelle: Die neuen Dateien werden neben die alten gelegt, geprüft und dann getauscht; die Sicherung der Originaldateien auf dem Radio wird nicht angefasst; die Einstellungen bleiben; der nächste Start ist wieder ein Probelauf. Während des Tauschs sind alle Teile ausgeschaltet. Fällt der Strom aus, läuft das Radio wie ab Werk, bis das Update wiederholt wurde.
-- **Installiert ist beta.40 oder älter:** erst deinstallieren, dann installieren. Alles andere lehnt der Installer ab und ändert nichts.
+- **Installiert ist eine Version bis beta.51 (Linie 0.1.0):** erst deinstallieren, dann 0.5.0 installieren. Zwischen den zwei Linien gibt es kein Update; der Installer ändert an so einem Radio nichts.
+- **Installiert ist 0.5.0 Public Beta oder neuer:** `install.sh` des neueren Pakets starten. Es erkennt die installierte Version und aktualisiert an Ort und Stelle: Die neuen Dateien werden neben die alten gelegt, geprüft und dann getauscht; die Sicherung der Originaldateien auf dem Radio wird nicht angefasst; die Einstellungen bleiben; der nächste Start ist wieder ein Probelauf. Während des Tauschs sind alle Teile ausgeschaltet. Fällt der Strom aus, läuft das Radio wie ab Werk, bis das Update wiederholt wurde.
+- **Dieselbe Version ist schon installiert:** Der Installer prüft jede Datei und endet, ohne etwas zu ändern.
 - Ein Paket aktualisiert nur von den Versionen, die es nennt (`UPDATE_FROM` in `stage.conf`). Jeder dieser Sprünge wird vor einer Veröffentlichung am Rechner geprobt. **Auf einem Radio ist noch kein Update gelaufen.**
 
 ## Deinstallieren / Wiederherstellen
@@ -515,7 +523,7 @@ Was der Installer zur Sicherheit tut:
 ksh /pfad/zur/karte/uninstall.sh
 ```
 
-Der Deinstaller stellt die vier Originaldateien wieder her, vergleicht sie, kopiert die Sicherung auf die Karte (`sd-backup/vor-deinstallation-<n>`) und entfernt alles von diesem Projekt vom Radio. Danach prüft er, dass nichts übrig ist. Die Originale nimmt er aus der Sicherung auf dem Radio; er braucht also nicht die Karte, von der installiert wurde, und es ist gleich, welche Version installiert ist (ab beta.42 entfernt er auch Dateien, die erst eine spätere Version anlegt). Startet das HMI nicht, der Root-Zugang geht aber noch: zuerst `uninstall.sh` ausführen. Ohne Zugang bleibt nur der vorbereitete Wiederherstellungsweg.
+Der Deinstaller stellt die vier Originaldateien wieder her, vergleicht sie, kopiert die Sicherung auf die Karte (`sd-backup/vor-deinstallation-<n>`) und entfernt alles von diesem Projekt vom Radio. Danach prüft er, dass nichts übrig ist. Die Originale nimmt er aus der Sicherung auf dem Radio (per SHA-256 geprüft); fehlt sie oder ist sie falsch, baut er jedes Original aus der geänderten Datei zurück und prüft es. Er braucht nicht die Karte, von der installiert wurde. Eine Version der älteren Linie (bis beta.51) entfernt man am besten mit ihrem eigenen Paket; der neue Deinstaller entfernt sie ebenfalls, solange die Sicherung auf dem Radio in Ordnung ist. Startet das HMI nicht, der Root-Zugang geht aber noch: zuerst `uninstall.sh` ausführen. Ohne Zugang bleibt nur der vorbereitete Wiederherstellungsweg.
 
 ## Dokumentation
 
@@ -528,6 +536,6 @@ Wir wollen CarPlay ohne Kabel für dieses Radio angehen, sobald Karte und Pfeile
 ## Herkunft, Lizenz, was hier nicht liegt
 
 - Fork von [`tehfalcon-vw/mst2-nar-carplay-maps`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps) (MIT), das auf [`cartellone99/delphi-carplay-cluster-bridge`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) (MIT) aufbaut. Teile des Routenführungs-Dekoders kamen über [`KleinDevEur/mst2-eu-carplay-maps`](https://github.com/KleinDevEur/mst2-eu-carplay-maps) (MIT). Einzelheiten: [`NOTICE`](NOTICE), [`docs/QUELLEN.md`](docs/QUELLEN.md).
-- Der Quelltext steht unter der [MIT-Lizenz](LICENSE). **Ausnahme:** [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) steht unter **PolyForm Noncommercial 1.0.0** (Required Notice: Copyright (c) 2026 tetesh, https://github.com/tetesh); ein damit gebautes HMI-Jar darf nur für nichtkommerzielle Zwecke genutzt und weitergegeben werden.
+- Der Quelltext steht unter der [MIT-Lizenz](LICENSE). **Ausnahme:** [`third_party/tetesh-mod-menu/`](third_party/tetesh-mod-menu/) steht unter **PolyForm Noncommercial 0.5.0** (Required Notice: Copyright (c) 2026 tetesh, https://github.com/tetesh); ein damit gebautes HMI-Jar darf nur für nichtkommerzielle Zwecke genutzt und weitergegeben werden.
 - Nicht in diesem Repository: Firmware, Signaturmaterial, Kartendaten, Herstellerdateien, Freischaltungen (auch keine Dateien von Community-Freischaltungen wie Congo/Duke oder NavIgnore), Fahrzeug- oder Personendaten. Beiträge dürfen nichts davon enthalten.
 - Volkswagen, Audi, Apple, CarPlay und andere Marken gehören ihren Inhabern. Dies ist ein unabhängiges Community-Projekt.

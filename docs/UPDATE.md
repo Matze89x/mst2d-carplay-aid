@@ -1,4 +1,6 @@
-# Updating and uninstalling (from beta.41)
+# Updating and uninstalling
+
+> **0.5.0 Public Beta starts a new line.** There is no update from the older line (beta.41 to beta.51) to 0.5.0: uninstall first, then install. From 0.5.0 Public Beta on, everything below applies again, with "0.5.0 Public Beta" in the place of "beta.41". The mechanism itself is unchanged.
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
@@ -65,7 +67,9 @@ A package updates only from the versions it names. beta.42 names beta.41. A late
 ---
 
 <a id="deutsch"></a>
-# Aktualisieren und Deinstallieren (ab beta.41)
+# Aktualisieren und Deinstallieren
+
+> **Mit 0.5.0 Public Beta beginnt eine neue Linie.** Von der älteren Linie (beta.41 bis beta.51) gibt es kein Update auf 0.5.0: erst deinstallieren, dann installieren. Ab 0.5.0 Public Beta gilt alles Folgende wieder, mit „0.5.0 Public Beta" an der Stelle von „beta.41". Der Ablauf selbst ist unverändert.
 
 Ab beta.42 lässt sich das Paket **ohne Deinstallation aktualisieren**, und es lässt sich **immer vollständig entfernen**, gleich welche Version installiert ist. Beides beginnt bei beta.41. Alles auf dieser Seite wird vor jeder Veröffentlichung am Rechner mit den echten Paketen geprobt. **Auf einem Radio ist noch kein Update gelaufen**; die ersten Berichte sind in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7) willkommen.
 

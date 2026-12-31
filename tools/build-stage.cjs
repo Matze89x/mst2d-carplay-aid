@@ -26,6 +26,7 @@ const path = require('node:path');
 const childProcess = require('node:child_process');
 const { rewriteIap2Config } = require('./build-iap2-config.cjs');
 const { neutralize, crc32, comparableLines } = require('./crc-neutral.cjs');
+const { makeDelta } = require('./delta.cjs');
 
 const INSTALL = '/extbin/apps/mst2-eu-carplay-maps';
 const INPUTS = {
@@ -266,17 +267,30 @@ function hmiVersionOf(data) {
 
 // beta.42: the versions an installed package can be updated from in place (install.sh, do_update). The first one is beta.41 (owner's decision:
 // older installations are uninstalled once and installed anew). Every jump in this list is rehearsed before a release.
+// 0.5.0 "Public Beta": a new line with plain numbers (0.5.0, 0.5.1, 0.5.2 ...; 0.5.0 is kept for the later release). The package holds no file
+// of the radio any more and is installed in another way, so nothing older can be updated in place: an installation of 0.1.0-beta.x is uninstalled
+// first (owner's decision). Inside one line (same first two numbers, from 0.5 on) every earlier version can be updated: 0.5.3 names 0.5.0 0.5.1 0.5.2.
 const UPDATE_FIRST_BETA = 41;
 function updateFrom(version) {
-  const m = /^(.*-beta\.)(\d+)$/.exec(String(version));
-  if (!m) return '';
-  const now = Number(m[2]);
   const list = [];
-  for (let n = UPDATE_FIRST_BETA; n < now; n += 1) list.push(m[1] + n);
+  const p = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(version));
+  if (p) {
+    if (Number(p[1]) === 0 && Number(p[2]) < 5) return '';
+    for (let n = 0; n < Number(p[3]); n += 1) list.push(`${p[1]}.${p[2]}.${n}`);
+    return list.join(' ');
+  }
+  const m = /^(0\.1\.0-beta\.)(\d+)$/.exec(String(version));
+  if (!m) return '';
+  for (let n = UPDATE_FIRST_BETA; n < Number(m[2]); n += 1) list.push(m[1] + n);
   return list.join(' ');
 }
 
-function stageConf(target, patched = {}, payload = {}, version = '', startPath = '') {
+// the name shown by the installer: plain numbers are the Public Beta line
+function stageName(version) {
+  return 'MST2 CarPlay AID ' + version + (/^0\.\d+\.\d+$/.test(String(version)) ? ' Public Beta' : '');
+}
+
+function stageConf(target, patched = {}, payload = {}, version = '', startPath = '', tool = null) {
   const line = (name, value) => {
     if (!/^[A-Za-z0-9_. -]+$/.test(String(value))) throw new Error(`unsafe value for ${name}`);
     return `${name}='${value}'`;
@@ -287,7 +301,7 @@ function stageConf(target, patched = {}, payload = {}, version = '', startPath =
     line('TARGET_ID', target.id),
     line('TARGET_TRAIN', target.release),
     line('TARGET_MU', target.muVersion),
-    ...(version ? [line('STAGE_VERSION', version)] : []),
+    ...(version ? [line('STAGE_VERSION', version), line('STAGE_NAME', stageName(version))] : []),
     ...(version && updateFrom(version) ? [line('UPDATE_FROM', updateFrom(version))] : []),
     ...(startPath ? [line('STARTPATH', startPath)] : []),
     line('EXPECT_IAP2', pair(expected(target, INPUTS.iap2))),
@@ -316,6 +330,7 @@ function stageConf(target, patched = {}, payload = {}, version = '', startPath =
   // Groesse und SHA-256 aller mitgelieferten Nutzlast-Dateien: install.sh prueft sie VOR jeder Aenderung (halb kopierte oder beschaedigte Karte)
   // size and SHA-256 of every shipped payload file: install.sh checks them BEFORE any change (half-copied or damaged card)
   for (const [name, data] of Object.entries(payload)) rows.push(line(`EXPECT_PAYLOAD_${name}`, `${data.length} ${sha256(data)}`));
+  if (tool) rows.push(line('EXPECT_TOOL', `${tool.length} ${sha256(tool)}`));
   return `${rows.join('\n')}\n`;
 }
 
@@ -352,6 +367,13 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
     if (!decoder.includes(Buffer.from('/dev/shmem/mst2_eu_dec_pics'))) throw new Error('decoder program has the wrong shared picture path');
     if (!native['libmst2_eu_video_gate.so'].includes(Buffer.from(`${INSTALL}/mst2-eu-decoder`))) throw new Error('video gate artifact does not start the decoder program of this package');
   }
+  // 0.5.0: the program of the package (native/delphi-qnx/tool/pkg_tool.c). It makes the changed files on the radio from the radio's own files.
+  const toolFile = path.join(nativeDir, 'mst2-eu-pkgtool');
+  if (!fs.existsSync(toolFile)) throw new Error('missing native artifact: mst2-eu-pkgtool (native/delphi-qnx/tool/build_tool.sh)');
+  const tool = fs.readFileSync(toolFile);
+  if (tool.length < 52 || tool[0] !== 0x7f || tool.subarray(1, 4).toString('ascii') !== 'ELF' || tool[4] !== 1 || tool[5] !== 1 ||
+      tool.readUInt16LE(16) !== 2 || tool.readUInt16LE(18) !== 40) throw new Error('mst2-eu-pkgtool is not an ELF32 little-endian ARM program');
+  if (!tool.includes(Buffer.from('MST2DELTA1'))) throw new Error('mst2-eu-pkgtool does not read the recipes of this package');
   if (!fs.statSync(hmiJar).isFile()) throw new Error('missing HMI jar');
   const jar = fs.readFileSync(hmiJar); validateJar(jar);
   const warnings = [];
@@ -390,10 +412,10 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
     for (const name of binaries) add(`payload/${name}`, native[name], 0o755);
     add('payload/mst2-eu-rgi-hmi.jar', jar);
     if (decoder) add('payload/mst2-eu-decoder', decoder, 0o755);
-    add('patched/hmi/HMI/runHMI.sh', neutralHmi.STOCK, 0o755);
-    if (neutralHmi.NAVIGNORE) add('patched/hmi/HMI/runHMI.navignore.sh', neutralHmi.NAVIGNORE, 0o755);
-    const patchedBundles = Buffer.from(patchBundles(checkedRead(target, firmwareRoot, INPUTS.bundles).toString('utf8')), 'utf8');
-    add('patched/hmi/HMI/config/bundles.properties', patchedBundles);
+    // 0.5.0: no file of the radio goes into the package. Per file one recipe to make the changed file from the stock file (.fwd) and one for the
+    // way back (.rev); both hold only the bytes that differ (tools/delta.cjs). makeDelta proves each recipe by applying it.
+    const bundlesStock = checkedRead(target, firmwareRoot, INPUTS.bundles);
+    const patchedBundles = Buffer.from(patchBundles(bundlesStock.toString('utf8')), 'utf8');
     const iap2Stock = checkedRead(target, firmwareRoot, INPUTS.iap2);
     const patchedIap2 = Buffer.from(patchIap2(iap2Stock.toString('utf8'), startPath), 'utf8');
     // bildtest: genau eine Zeile weicht vom Original ab / bildtest: exactly one line differs from the original
@@ -401,13 +423,15 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
       const a = iap2Stock.toString('utf8').split('\n'), b = patchedIap2.toString('utf8').split('\n');
       if (a.length !== b.length || a.filter((l, i) => l !== b[i]).length !== 1 || patchedIap2.length !== iap2Stock.length + 1 || patchedIap2.includes('[ident]')) throw new Error('start path bildtest: iap2.cfg does not differ from the original in exactly one line');
     }
-    add('patched/cfg/iap2.cfg', patchedIap2);
-    add('patched/etc/procman_core.cfg', neutralProcman);
+    const recipes = [['iap2', iap2Stock, patchedIap2], ['bundles', bundlesStock, patchedBundles], ['procman', procman, neutralProcman], ['hmi.stock', hmiStock, neutralHmi.STOCK]];
+    if (neutralHmi.NAVIGNORE) recipes.push(['hmi.navignore', fs.readFileSync(navignoreHmi), neutralHmi.NAVIGNORE]);
+    for (const [name, stock, changed] of recipes) { add(`delta/${name}.fwd`, makeDelta(stock, changed)); add(`delta/${name}.rev`, makeDelta(changed, stock)); }
+    add('mst2-eu-pkgtool', tool, 0o755);
     const patchedConf = { PROCMAN: neutralProcman, HMI_STOCK: neutralHmi.STOCK, IAP2: patchedIap2, BUNDLES: patchedBundles };
     if (neutralHmi.NAVIGNORE) patchedConf.HMI_NAVIGNORE = neutralHmi.NAVIGNORE;
     const payloadConf = { IPOD: native['libmst2_eu_ipod.so'], LAUNCH: native['libmst2_eu_launch.so'], GATE: native['libmst2_eu_video_gate.so'], AIRPLAY: native['libmst2_eu_airplay.so'], JAR: jar };
     if (decoder) payloadConf.DECODER = decoder;
-    add('stage.conf', stageConf(target, patchedConf, payloadConf, version, startPath));
+    add('stage.conf', stageConf(target, patchedConf, payloadConf, version, startPath, tool));
     add('install.sh', shellScripts[0][1], 0o755);
     add('uninstall.sh', shellScripts[1][1], 0o755);
     add('tools.sh', shellScripts[2][1], 0o644);

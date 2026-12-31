@@ -9,6 +9,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { updateFrom } = require('../tools/build-stage.cjs');
+const { makeDelta } = require('../tools/delta.cjs');
 
 const root = path.resolve(__dirname, '..');
 const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
@@ -17,6 +18,19 @@ const JAR_REF = '/extbin/apps/mst2-eu-carplay-maps/mst2-eu-rgi-hmi.jar';
 const TRAIN = 'MST2_EU_VW_TEST';
 const PAYLOAD = ['libmst2_eu_ipod.so', 'libmst2_eu_launch.so', 'libmst2_eu_video_gate.so', 'libmst2_eu_airplay.so', 'mst2-eu-rgi-hmi.jar', 'mst2-eu-decoder'];
 const KEYS = { 'libmst2_eu_ipod.so': 'IPOD', 'libmst2_eu_launch.so': 'LAUNCH', 'libmst2_eu_video_gate.so': 'GATE', 'libmst2_eu_airplay.so': 'AIRPLAY', 'mst2-eu-rgi-hmi.jar': 'JAR', 'mst2-eu-decoder': 'DECODER' };
+
+// 0.5.0: the program of the package, built once for this computer (on the radio it is the QNX build of the same source)
+let toolBytes = null;
+function tool() {
+  if (toolBytes) return toolBytes;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pkgtool-'));
+  const out = path.join(dir, 'mst2-eu-pkgtool');
+  const r = spawnSync('cc', ['-O1', '-o', out, path.join(root, 'native/delphi-qnx/tool/pkg_tool.c')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  toolBytes = fs.readFileSync(out); fs.rmSync(dir, { recursive: true, force: true });
+  return toolBytes;
+}
+const pairOf = (buf) => `${buf.length} ${crypto.createHash('sha256').update(buf).digest('hex')}`;
 
 const pair = (text) => `${Buffer.byteLength(text)} ${crypto.createHash('sha256').update(text).digest('hex')}`;
 const put = (file, text, mode = 0o644) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); fs.chmodSync(file, mode); };
@@ -52,14 +66,14 @@ function makeStage(dir, version, updateFrom, patched = PATCHED) {
     put(path.join(dir, 'payload', f), text, 0o755);
     rows.push(`EXPECT_PAYLOAD_${KEYS[f]}='${pair(text)}'`);
   }
-  put(path.join(dir, 'patched/cfg/iap2.cfg'), patched.iap2);
-  put(path.join(dir, 'patched/hmi/HMI/config/bundles.properties'), patched.bundles);
-  put(path.join(dir, 'patched/etc/procman_core.cfg'), patched.procman);
-  put(path.join(dir, 'patched/hmi/HMI/runHMI.sh'), patched.hmi, 0o755);
-  put(path.join(dir, 'stock/iap2.cfg'), STOCK.iap2);
-  put(path.join(dir, 'stock/bundles.properties'), STOCK.bundles);
-  put(path.join(dir, 'stock/procman_core.cfg'), STOCK.procman);
-  put(path.join(dir, 'stock/runHMI.sh'), STOCK.hmi, 0o755);
+  // 0.5.0: no file of the radio in the package: recipes and the program instead
+  for (const [name, key] of [['iap2', 'iap2'], ['bundles', 'bundles'], ['procman', 'procman'], ['hmi.stock', 'hmi']]) {
+    fs.mkdirSync(path.join(dir, 'delta'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'delta', `${name}.fwd`), makeDelta(Buffer.from(STOCK[key]), Buffer.from(patched[key])));
+    fs.writeFileSync(path.join(dir, 'delta', `${name}.rev`), makeDelta(Buffer.from(patched[key]), Buffer.from(STOCK[key])));
+  }
+  fs.writeFileSync(path.join(dir, 'mst2-eu-pkgtool'), tool()); fs.chmodSync(path.join(dir, 'mst2-eu-pkgtool'), 0o755);
+  rows.push(`EXPECT_TOOL='${pairOf(tool())}'`);
   fs.writeFileSync(path.join(dir, 'stage.conf'), rows.join('\n') + '\n');
   return dir;
 }
@@ -72,6 +86,7 @@ function world() {
   put(path.join(w.app, 'hmi/HMI/runHMI.sh'), STOCK.hmi, 0o755);
   put(path.join(w.etc, 'procman_core.cfg'), STOCK.procman);
   fs.mkdirSync(w.persist);
+  w.ram = path.join(top, 'ram'); fs.mkdirSync(w.ram);       // stands for /dev/shmem
   w.own = path.join(w.app, 'mst2-eu-carplay-maps');
   w.backup = path.join(w.app, 'mst2-eu-carplay-maps-backup');
   w.stage = (version, from, patched) => makeStage(fs.mkdtempSync(path.join(top, 'stage-')), version, from, patched);
@@ -79,7 +94,7 @@ function world() {
     w.n += 1;
     return spawnSync('/bin/sh', [path.join(stage, script), ...args], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, APP_ROOT: w.app, ETC_DIR: w.etc, PERSIST_DIR: w.persist, SD_BACKUP_DIR: path.join(top, `sd-${w.n}`) },
+      env: { PATH: process.env.PATH, APP_ROOT: w.app, ETC_DIR: w.etc, PERSIST_DIR: w.persist, SD_BACKUP_DIR: path.join(top, `sd-${w.n}`), MST2_WORK: w.ram },
     });
   };
   w.live = () => ({
@@ -158,9 +173,20 @@ test('update in place: new payload, settings and backup untouched, trial run aga
     // the same card again: nothing to do, nothing changed
     const before = w.snapshot();
     const again = w.run(stage, 'install.sh');
-    assert.notEqual(again.status, 0);
-    assert.match(again.stdout, /already installed \(version 0\.1\.0-beta\.42\); nothing to do/);
+    assert.equal(again.status, 0, again.stdout + again.stderr);      // 0.5.0: skipped, not an error
+    assert.match(again.stdout, /Version 0\.1\.0-beta\.42 is already installed and complete \(every file checked\)/);
     assert.deepEqual(w.snapshot(), before);
+    assert.deepEqual(fs.readdirSync(w.ram), [], 'nothing left in RAM');
+    // ... but only when it really is this package: one changed byte in a file of ours, or in a system file, and the card stops without a change
+    for (const file of [path.join(w.own, 'libmst2_eu_airplay.so'), path.join(w.app, 'cfg/iap2.cfg')]) {
+      const good = get(file); fs.writeFileSync(file, good.replace(/.$/m, '#'));
+      const mid = w.snapshot();
+      const foreign = w.run(stage, 'install.sh');
+      assert.notEqual(foreign.status, 0, file);
+      assert.match(foreign.stdout, /are not the ones of this package/);
+      assert.deepEqual(w.snapshot(), mid, 'nothing changed');
+      fs.writeFileSync(file, good);
+    }
   } finally { w.done(); }
 });
 
@@ -265,6 +291,103 @@ test('uninstall is universal: an older or a newer card removes an updated or a h
       assert.deepEqual(fs.readdirSync(w.app).filter((f) => f.startsWith('mst2-eu')), [], name);
     } finally { w.done(); }
   }
+});
+
+// ---- 0.5.0: a package without files of the radio ----------------------------------------------------------------------------------------------
+test('0.5.0: the package holds no file of the radio, and the installed files are exact to the byte', { skip }, () => {
+  const w = world();
+  try {
+    const stage = w.stage(V41, '');
+    const names = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else names.push(path.relative(stage, p)); } }; walk(stage);
+    assert.deepEqual(names.filter((f) => f.startsWith('patched') || f.startsWith('stock')), []);
+    // (the recipes for the way back, *.rev, hold the lines we changed in their stock wording; these stand-in files have one line each)
+    for (const f of names.filter((x) => !x.endsWith('.rev'))) { const data = fs.readFileSync(path.join(stage, f)); for (const k of Object.keys(STOCK)) assert.ok(!data.includes(Buffer.from(STOCK[k])), `${f} holds the stock ${k}`); }
+    const r = w.run(stage, 'install.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Changed files made from the files of the radio and verified \(SHA-256\)/);
+    assert.deepEqual(w.live(), PATCHED);
+    assert.deepEqual(fs.readdirSync(w.ram), [], 'nothing left in RAM');
+  } finally { w.done(); }
+});
+
+test('0.5.0: a radio whose file is not the stock file, a damaged recipe or a program that does not run: stop, nothing changed', { skip }, () => {
+  const cases = [
+    ['one byte differs in a file of the radio (same size)', (w) => { const f = path.join(w.app, 'cfg/iap2.cfg'); fs.writeFileSync(f, STOCK.iap2.replace('stock', 'stocK')); }, () => {}, /iap2\.cfg/],
+    ['damaged recipe', () => {}, (stage) => { const f = path.join(stage, 'delta/procman.fwd'); const b = fs.readFileSync(f); b[b.length - 40] ^= 1; fs.writeFileSync(f, b); }, /recipe for procman_core\.cfg is damaged/],
+    ['missing recipe', () => {}, (stage) => fs.rmSync(path.join(stage, 'delta/bundles.fwd')), /recipe .* is missing/],
+    ['the program is damaged', () => {}, (stage) => { const f = path.join(stage, 'mst2-eu-pkgtool'); const b = fs.readFileSync(f); b[b.length - 1] ^= 1; fs.writeFileSync(f, b); }, /does not run on this radio or is damaged/],
+    ['the program is no program', () => {}, (stage) => fs.writeFileSync(path.join(stage, 'mst2-eu-pkgtool'), 'not a program\n'), /does not run on this radio or is damaged/],
+    ['the program is missing', () => {}, (stage) => fs.rmSync(path.join(stage, 'mst2-eu-pkgtool')), /does not run on this radio or is damaged/],
+  ];
+  for (const [name, radio, card, message] of cases) {
+    const w = world();
+    try {
+      radio(w); const stage = w.stage(V41, ''); card(stage);
+      const before = w.snapshot();
+      const r = w.run(stage, 'install.sh');
+      assert.notEqual(r.status, 0, name);
+      assert.match(r.stdout, message, name);
+      assert.deepEqual(w.snapshot(), before, name + ': nothing changed');
+      assert.deepEqual(fs.readdirSync(w.ram), [], name + ': nothing left in RAM');
+    } finally { w.done(); }
+  }
+});
+
+test('0.5.0: the program runs from RAM when the card does not let it run', { skip }, () => {
+  const w = world();
+  try {
+    const stage = w.stage(V41, '');
+    fs.chmodSync(path.join(stage, 'mst2-eu-pkgtool'), 0o644);        // as on a card that gives no right to run
+    const r = spawnSync('/bin/sh', [path.join(stage, 'install.sh')], { encoding: 'utf8', uid: 0, env: { PATH: process.env.PATH, APP_ROOT: w.app, ETC_DIR: w.etc, PERSIST_DIR: w.persist, SD_BACKUP_DIR: path.join(w.top, 'sd-x'), MST2_WORK: w.ram } });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(w.live(), PATCHED);
+    assert.deepEqual(fs.readdirSync(w.ram), [], 'the copy in RAM is removed');
+  } finally { w.done(); }
+});
+
+test('0.5.0: uninstall without any backup makes the stock files back from the changed files, checked by SHA-256', { skip }, () => {
+  const w = world();
+  try {
+    installed(w);
+    fs.rmSync(w.backup, { recursive: true });
+    const stage = w.stage(V41, '');
+    const r = w.run(stage, 'uninstall.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /made back from the changed file of the radio and verified/);
+    assert.deepEqual(w.live(), STOCK);
+    assert.ok(!fs.existsSync(w.own));
+    assert.deepEqual(fs.readdirSync(w.ram), [], 'nothing left in RAM');
+  } finally { w.done(); }
+  // ... and when a changed file on the radio is not ours either: no source, stop before any change
+  const v = world();
+  try {
+    installed(v);
+    fs.rmSync(v.backup, { recursive: true });
+    fs.writeFileSync(path.join(v.etc, 'procman_core.cfg'), PATCHED.procman.replace('CarPlay', 'CarPlaY'));
+    const before = v.snapshot();
+    const r = v.run(v.stage(V41, ''), 'uninstall.sh');
+    assert.notEqual(r.status, 0);
+    assert.match(r.stdout, /no valid source for procman_core\.cfg/);
+    assert.deepEqual(v.snapshot(), before, 'nothing changed');
+  } finally { v.done(); }
+});
+
+test('0.5.0: a backup on the radio that is not the stock file is not used (checked by SHA-256, not only by size)', { skip }, () => {
+  const w = world();
+  try {
+    installed(w);
+    fs.writeFileSync(path.join(w.backup, 'iap2.cfg'), STOCK.iap2.replace('stock', 'stocK'));      // same size, other content
+    const r = w.run(w.stage(V41, ''), 'uninstall.sh');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(w.live(), STOCK, 'the stock file came from the way back, not from the wrong backup');
+  } finally { w.done(); }
+});
+
+test('0.5.0: the new line starts fresh: nothing of 0.1.0 can be updated in place, inside 0.5.0 every earlier beta can', () => {
+  assert.equal(updateFrom('0.5.0'), '');
+  assert.equal(updateFrom('0.5.3'), '0.5.0 0.5.1 0.5.2');
+  assert.equal(updateFrom('0.4.9'), '');
+  assert.equal(updateFrom('0.5.0-beta.1'), '');
 });
 
 test('the backup of the stock files is never written by an update: not on success, not on a refusal, not when the card cannot take a copy', { skip }, () => {

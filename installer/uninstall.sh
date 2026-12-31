@@ -59,6 +59,7 @@ JAR_REF=/extbin/apps/mst2-eu-carplay-maps/mst2-eu-rgi-hmi.jar
 HMI_LIVE=$APP_ROOT/hmi/HMI/runHMI.sh
 
 fail() {
+    [ "${T_LOADED:-0}" = "1" ] && rebuild_clean 2>/dev/null
     echo "FEHLER: $1"
     echo "  ERROR: $2"
     exit 1
@@ -101,6 +102,38 @@ t_isroot || fail "als root starten (Root-Shell)" "run this script from a root sh
 MISSING=$(t_missing_essential)
 [ -z "$MISSING" ] || fail "auf diesem Radio fehlen zwingend benoetigte Programme:$MISSING - es wurde nichts geaendert" "essential programs are missing on this radio:$MISSING - nothing was changed"
 [ -f "$SELF_DIR/stage.conf" ] && . "$SELF_DIR/stage.conf"
+# 0.5.0: das Programm des Pakets rechnet SHA-256 und kann ein Original aus der geaenderten Datei des Radios zurueckbauen (Rezept delta/*.rev).
+# Laeuft es nicht, bleibt als Quelle die Sicherung auf dem Radio (nur ueber die Groesse geprueft, wie bis beta.51 ohne sha256sum).
+# 0.5.0: the program of the package computes SHA-256 and can make a stock file back from the changed file of the radio (recipe delta/*.rev).
+# If it does not run, the backup on the radio stays as the source (checked by size only, as up to beta.51 without sha256sum).
+REBUILD=${MST2_WORK:-/dev/shmem}/mst2-eu-stock.$$
+rebuild_clean() {
+    rm -f "$REBUILD.iap2.cfg" "$REBUILD.bundles.properties" "$REBUILD.procman_core.cfg" "$REBUILD.runHMI.sh"
+    t_pkgtool_done
+    return 0
+}
+trap rebuild_clean 0
+if t_use_pkgtool "$SELF_DIR/mst2-eu-pkgtool" "${EXPECT_TOOL:-}"; then
+    echo "Programm des Pakets laeuft; alle Pruefungen mit SHA-256. / The program of the package runs; all checks use SHA-256."
+else
+    echo "Hinweis: Das Programm des Pakets (mst2-eu-pkgtool) laeuft hier nicht; Quelle der Originale ist nur die Sicherung auf dem Radio."
+    echo "  Note: the program of the package (mst2-eu-pkgtool) does not run here; the only source of the stock files is the backup on the radio."
+fi
+# rebuild NAME: Original aus der geaenderten Datei des Radios zurueckbauen; 0 = $REBUILD.NAME ist das Original (vom Programm per SHA-256 geprueft)
+# rebuild NAME: make the stock file back from the changed file of the radio; 0 = $REBUILD.NAME is the stock file (checked by the program, SHA-256)
+rebuild() {
+    [ -n "$T_PKGTOOL" ] || return 1
+    case $1 in
+        iap2.cfg) _rr=iap2.rev; _rl=$APP_ROOT/cfg/iap2.cfg ;;
+        bundles.properties) _rr=bundles.rev; _rl=$APP_ROOT/hmi/HMI/config/bundles.properties ;;
+        procman_core.cfg) _rr=procman.rev; _rl=$ETC_DIR/procman_core.cfg ;;
+        runHMI.sh) _rr=hmi.stock.rev; LC_ALL=C grep -q 'NavActiveIgnore.jar' "$HMI_LIVE" && _rr=hmi.navignore.rev; _rl=$HMI_LIVE ;;
+        *) return 1 ;;
+    esac
+    [ -f "$SELF_DIR/delta/$_rr" ] && [ -f "$_rl" ] || return 1
+    rm -f "$REBUILD.$1"
+    "$T_PKGTOOL" apply "$SELF_DIR/delta/$_rr" "$_rl" "$REBUILD.$1" > /dev/null 2>&1
+}
 
 # Erwartete Groesse bzw. SHA-256 einer Originaldatei laut stage.conf (leer = unbekannt) / expected size or SHA-256 per stage.conf
 expect_of() {
@@ -137,6 +170,31 @@ pick() {
         PICK=$BACKUP_DIR/$1
         PICK_HOW="Sicherung von install.sh / backup from install.sh ($BACKUP_DIR)"
         return 0
+    fi
+    if rebuild "$1" && ok_copy "$REBUILD.$1" "$1"; then
+        PICK=$REBUILD.$1
+        PICK_HOW="aus der geaenderten Datei des Radios zurueckgebaut und geprueft / made back from the changed file of the radio and verified"
+        return 0
+    fi
+    # 0.5.0: Die Datei des Radios IST schon das Original (halber Zustand: nur ein Teil der Dateien ist geaendert, oder es liegen nur noch Reste).
+    # Dann ist sie ihre eigene Quelle. Nur mit dem Programm des Pakets (SHA-256): die Groesse allein beweist nichts, zwei der geaenderten Dateien
+    # sind genauso lang wie ihr Original. / The file of the radio IS the stock file already (half state). Then it is its own source. Only with the
+    # package's program (SHA-256): size alone proves nothing, two of the changed files are as long as their stock file.
+    if [ -n "$T_PKGTOOL" ] && [ -n "$(expect_of "$1")" ]; then
+        case $1 in
+            iap2.cfg) _pl=$APP_ROOT/cfg/iap2.cfg ;;
+            bundles.properties) _pl=$APP_ROOT/hmi/HMI/config/bundles.properties ;;
+            procman_core.cfg) _pl=$ETC_DIR/procman_core.cfg ;;
+            *) _pl=$HMI_LIVE ;;
+        esac
+        if ok_copy "$_pl" "$1"; then
+            rm -f "$REBUILD.$1"
+            if cp "$_pl" "$REBUILD.$1" 2>/dev/null && ok_copy "$REBUILD.$1" "$1"; then
+                PICK=$REBUILD.$1
+                PICK_HOW="die Datei des Radios ist schon das Original (geprueft) / the file of the radio is the stock file already (verified)"
+                return 0
+            fi
+        fi
     fi
     # runHMI.sh: die Variante (Original oder NavIgnore) steht an der NavIgnore-Zeile der aktuellen, vorbereiteten Datei
     # runHMI.sh: the variant (stock or NavIgnore) is shown by the NavIgnore line of the current, prepared file

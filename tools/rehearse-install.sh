@@ -31,6 +31,26 @@ if [ "$LIMITED" != "0" ]; then
   echo "EINGESCHRAENKTE UMGEBUNG / LIMITED ENVIRONMENT: PATH=$LIMBIN ($(ls "$LIMBIN" | tr '\n' ' '))"
 fi
 FAILS=0
+# 0.5.0: Das Paket bringt keine Datei des Radios mehr mit; das Programm mst2-eu-pkgtool baut die geaenderten Dateien aus denen des Radios. Im Paket ist
+# es fuer das Radio gebaut (ARM, QNX) und laeuft auf diesem Rechner nicht. Die Probe arbeitet darum mit einer Kopie des Pakets, in der dasselbe Programm
+# aus demselben Quelltext fuer diesen Rechner gebaut ist. Geprobt werden also die Skripte und die Rezepte, NICHT die ARM-Datei selbst.
+# 0.5.0: the package holds no file of the radio; the program mst2-eu-pkgtool makes the changed files from those of the radio. In the package it is built
+# for the radio (ARM, QNX) and does not run on this computer. The rehearsal therefore works on a copy of the package in which the same program is built
+# from the same source for this computer. Rehearsed are the scripts and the recipes, NOT the ARM file itself.
+TOOLSRC="${TOOLSRC:-$(cd "$(dirname "$0")/.." && pwd)/native/delphi-qnx/tool/pkg_tool.c}"
+STAGE_ORIG="$STAGE"; STAGE=/tmp/stage-run.$$; rm -rf "$STAGE"; cp -R "$STAGE_ORIG" "$STAGE"
+[ ! -d "$STAGE/patched" ] && [ ! -d "$STAGE/stock" ] || { echo "FEHLER das Paket enthaelt Dateien des Radios (patched/ oder stock/)"; exit 1; }
+cc -O1 -o "$STAGE/mst2-eu-pkgtool" "$TOOLSRC" || { echo "FEHLER mst2-eu-pkgtool laesst sich fuer diesen Rechner nicht bauen"; exit 1; }
+TOOLPAIR="$(wc -c < "$STAGE/mst2-eu-pkgtool" | tr -d ' ') $(sha256sum "$STAGE/mst2-eu-pkgtool" | cut -d' ' -f1)"
+grep -v '^EXPECT_TOOL=' "$STAGE_ORIG/stage.conf" > "$STAGE/stage.conf"; echo "EXPECT_TOOL='$TOOLPAIR'" >> "$STAGE/stage.conf"
+RAM=/tmp/ram.$$; rm -rf "$RAM"; mkdir -p "$RAM"            # steht fuer /dev/shmem / stands for /dev/shmem
+# Die Dateien, die auf dem Radio herauskommen muessen: am Rechner aus den Originalen und den Rezepten gebaut / the files that must come out on the radio
+REF=/tmp/ref.$$; rm -rf "$REF"; mkdir -p "$REF/cfg" "$REF/etc" "$REF/hmi/HMI/config"
+"$STAGE/mst2-eu-pkgtool" apply "$STAGE/delta/iap2.fwd" "$STOCK/cfg/iap2.cfg" "$REF/cfg/iap2.cfg" > /dev/null || { echo "FEHLER Rezept iap2"; exit 1; }
+"$STAGE/mst2-eu-pkgtool" apply "$STAGE/delta/bundles.fwd" "$STOCK/hmi/HMI/config/bundles.properties" "$REF/hmi/HMI/config/bundles.properties" > /dev/null || { echo "FEHLER Rezept bundles"; exit 1; }
+"$STAGE/mst2-eu-pkgtool" apply "$STAGE/delta/procman.fwd" "$PROCMAN" "$REF/etc/procman_core.cfg" > /dev/null || { echo "FEHLER Rezept procman"; exit 1; }
+"$STAGE/mst2-eu-pkgtool" apply "$STAGE/delta/hmi.stock.fwd" "$STOCK/hmi/HMI/runHMI.sh" "$REF/hmi/HMI/runHMI.sh" > /dev/null || { echo "FEHLER Rezept hmi"; exit 1; }
+if [ -n "$COMMUNITY" ] && [ -f "$STAGE/delta/hmi.navignore.fwd" ]; then "$STAGE/mst2-eu-pkgtool" apply "$STAGE/delta/hmi.navignore.fwd" "$COMMUNITY" "$REF/hmi/HMI/runHMI.navignore.sh" > /dev/null || { echo "FEHLER Rezept hmi navignore"; exit 1; }; fi
 # CRC32 (wie zlib) ueber gzip-Anhang / CRC32 like zlib via the gzip trailer
 crc_of() { gzip -c "$1" | tail -c 8 | head -c 4 | od -An -tx4 | tr -d ' '; }
 ok()   { echo "  OK     $*"; }
@@ -40,9 +60,9 @@ lim() {  # lim VAR=WERT... SHELL SKRIPT [ARGS]: im eingeschraenkten Modus mit le
   if [ "$LIMITED" != "0" ]; then
     _e=""; while case "$1" in *=*) true;; *) false;; esac; do _e="$_e $1"; shift; done
     _sh=$(command -v "$1"); shift
-    env -i PATH="$LIMBIN" MST2_NO_EXTRA_PATH=1 MST2_FORCE_EMIT="${MST2_FORCE_EMIT:-}" $_e "$_sh" "$@"
+    env -i PATH="$LIMBIN" MST2_NO_EXTRA_PATH=1 MST2_WORK="$RAM" MST2_FORCE_EMIT="${MST2_FORCE_EMIT:-}" $_e "$_sh" "$@"
   else
-    env "$@"
+    env MST2_WORK="$RAM" "$@"
   fi
 }
 mock() {  # mock <wurzel>: Nachbau von /extbin/apps, /etc und /persistence / mock of /extbin/apps, /etc and /persistence
@@ -89,10 +109,10 @@ for SH in $SHELLS; do
   OUT=$(run "$SH" "$W/a" "$W/sd/b1"); echo "$OUT" | tail -5
   echo "$OUT" | grep -q "erfolgreich" && ok "Installation meldet Erfolg" || bad "Installation"
   grep -q "mst2-eu-rgi-hmi.jar" "$W/a/apps/hmi/HMI/runHMI.sh" && ok "Jar im Boot-Klassenpfad" || bad "Jar fehlt in runHMI.sh"
-  cmp -s "$W/a/apps/hmi/HMI/runHMI.sh" "$STAGE/patched/hmi/HMI/runHMI.sh" && ok "runHMI.sh = vorbereitete Datei" || bad "runHMI.sh weicht ab"
-  cmp -s "$W/a/apps/cfg/iap2.cfg" "$STAGE/patched/cfg/iap2.cfg" && ok "iap2.cfg = vorbereitete Datei" || bad "iap2.cfg weicht ab"
-  cmp -s "$W/a/apps/hmi/HMI/config/bundles.properties" "$STAGE/patched/hmi/HMI/config/bundles.properties" && ok "bundles.properties = vorbereitete Datei" || bad "bundles.properties weicht ab"
-  cmp -s "$W/a/etc/procman_core.cfg" "$STAGE/patched/etc/procman_core.cfg" && ok "procman_core.cfg = vorbereitete Datei" || bad "procman_core.cfg weicht ab"
+  cmp -s "$W/a/apps/hmi/HMI/runHMI.sh" "$REF/hmi/HMI/runHMI.sh" && ok "runHMI.sh = vorbereitete Datei" || bad "runHMI.sh weicht ab"
+  cmp -s "$W/a/apps/cfg/iap2.cfg" "$REF/cfg/iap2.cfg" && ok "iap2.cfg = vorbereitete Datei" || bad "iap2.cfg weicht ab"
+  cmp -s "$W/a/apps/hmi/HMI/config/bundles.properties" "$REF/hmi/HMI/config/bundles.properties" && ok "bundles.properties = vorbereitete Datei" || bad "bundles.properties weicht ab"
+  cmp -s "$W/a/etc/procman_core.cfg" "$REF/etc/procman_core.cfg" && ok "procman_core.cfg = vorbereitete Datei" || bad "procman_core.cfg weicht ab"
   # CRC-Vertrag der SystemManager: Laenge UND CRC32 der beiden ueberwachten Dateien bleiben wie im Original / CRC contract: length AND CRC32 unchanged
   [ "$(wc -c < "$W/a/etc/procman_core.cfg")" = "$(wc -c < "$PROCMAN")" ] && [ "$(crc_of "$W/a/etc/procman_core.cfg")" = "$(crc_of "$PROCMAN")" ] && ok "CRC-Vertrag: procman_core.cfg hat Laenge und CRC32 des Originals" || bad "CRC-Vertrag procman_core.cfg verletzt"
   [ "$(wc -c < "$W/a/apps/hmi/HMI/runHMI.sh")" = "$(wc -c < "$STOCK/hmi/HMI/runHMI.sh")" ] && [ "$(crc_of "$W/a/apps/hmi/HMI/runHMI.sh")" = "$(crc_of "$STOCK/hmi/HMI/runHMI.sh")" ] && ok "CRC-Vertrag: runHMI.sh hat Laenge und CRC32 des Originals" || bad "CRC-Vertrag runHMI.sh verletzt"
@@ -102,9 +122,15 @@ for SH in $SHELLS; do
   sdbackup_ok "$W/a/apps/mst2-eu-carplay-maps-backup" "$STOCK" && ok "Sicherung AUF DEM GERAET vollstaendig und byteidentisch zu den Originalen" || bad "Geraete-Sicherung unvollstaendig"
   if [ -f "$W/sd/b1/iap2.cfg" ] && cmp -s "$W/sd/b1/iap2.cfg" "$STOCK/cfg/iap2.cfg" && cmp -s "$W/sd/b1/runHMI.sh" "$STOCK/hmi/HMI/runHMI.sh" && cmp -s "$W/sd/b1/bundles.properties" "$STOCK/hmi/HMI/config/bundles.properties" && cmp -s "$W/sd/b1/procman_core.cfg" "$PROCMAN" && [ -f "$W/sd/b1/MANIFEST.txt" ] && [ -f "$W/sd/b1/LIESMICH.txt" ]; then ok "Sicherung AUF DER SD-KARTE vollstaendig (4 Dateien + MANIFEST + LIESMICH) und byteidentisch"; else bad "SD-Sicherung unvollstaendig"; fi
 
-  echo "[3] zweite Installation wird abgelehnt / second install is refused"
-  OUT=$(run "$SH" "$W/a" "$W/sd/b2"); echo "$OUT" | grep -q "FEHLER" && ok "abgelehnt" || bad "doppelte Installation nicht abgelehnt"
-  [ ! -e "$W/sd/b2" ] && ok "dabei keine weitere SD-Sicherung angelegt" || bad "SD-Ordner bei abgelehnter Installation angelegt"
+  echo "[3] dieselbe Version noch einmal: jede Datei wird geprueft, nichts wird geaendert; weicht eine ab, wird abgelehnt / the same version again: every file is checked, nothing is changed; refused when one differs"
+  snapshot "$W/a" > "$W/a.inst"
+  OUT=$(run "$SH" "$W/a" "$W/sd/b2"); rc=$?
+  [ "$rc" = "0" ] && echo "$OUT" | grep -q "bereits installiert und vollstaendig" && ! echo "$OUT" | grep -q "FEHLER" && ok "meldet: bereits installiert und vollstaendig (Rueckgabe 0)" || bad "doppelte Installation nicht wie erwartet (rc=$rc)"
+  [ "$(snapshot "$W/a")" = "$(cat "$W/a.inst")" ] && [ ! -e "$W/sd/b2" ] && ok "dabei nichts geaendert, keine weitere SD-Sicherung angelegt" || bad "zweiter Lauf hat etwas geaendert oder einen SD-Ordner angelegt"
+  cp -R "$W/a" "$W/a2"; printf 'x' >> "$W/a2/apps/mst2-eu-carplay-maps/libmst2_eu_launch.so"; snapshot "$W/a2" > "$W/a2.snap"
+  OUT=$(run "$SH" "$W/a2" "$W/sd/b3"); rc=$?
+  [ "$rc" != "0" ] && echo "$OUT" | grep -q "FEHLER" && [ "$(snapshot "$W/a2")" = "$(cat "$W/a2.snap")" ] && ok "eine installierte Datei weicht ab: abgelehnt, nichts geaendert" || bad "abweichende installierte Datei nicht abgelehnt (rc=$rc)"
+  rm -rf "$W/a2"
 
   echo "[4] Deinstallation: ALLES vom Geraet weg, Originale byteidentisch, SD-Sicherung bleibt / uninstall: everything off the unit, SD backup kept"
   OUT=$(runun "$SH" "$W/a" "$W/sd/u1"); echo "$OUT" | tail -5
@@ -172,13 +198,21 @@ for SH in $SHELLS; do
   echo "$OUT" | grep -q "UMBENANNT" && ok "Deinstallation meldet: umbenannt" || bad "Deinstallation (ohne Sicherung) fehlgeschlagen"
   [ "$(snapshot "$W/g")" = "$(cat "$W/g.before")" ] && ok "Radio exakt wie vor der Installation (ohne Sicherung)" || bad "Radio NICHT wie vorher"
   [ -d "$W/g/apps/mst2-eu-carplay-maps.entfernt-T1" ] && ok "Ordner umbenannt (.entfernt-T1), nichts geloescht" || bad "kein umbenannter Ordner"
-  echo "$OUT" | grep -q "eigene Kopie" && ok "Quellen im Protokoll" || bad "Quellen fehlen im Protokoll"
+  echo "$OUT" | grep -q "zurueckgebaut" && ok "Quellen im Protokoll (aus der geaenderten Datei zurueckgebaut)" || bad "Quellen fehlen im Protokoll"
   mock "$W/h"; snapshot "$W/h" > "$W/h.before"
   run "$SH" "$W/h" "$W/sd/h1" > /dev/null
   rm -rf "$W/h/apps/mst2-eu-carplay-maps-backup" "$W/stockcopy/iap2.cfg"
+  printf 'x' >> "$W/h/apps/cfg/iap2.cfg"      # 0.5.0: auch der Rueckbau darf nicht gehen: die Datei des Radios ist nicht mehr die dieses Pakets / the way back must fail too
   OUT=$(lim APP_ROOT="$W/h/apps" ETC_DIR="$W/h/etc" PERSIST_DIR="$W/h/persist" SD_BACKUP_DIR="$W/sd/h2" STOCK_DIR="$W/stockcopy" "$SH" "$STAGE/uninstall.sh" 2>&1)
   echo "$OUT" | grep -q "keine gueltige Quelle fuer iap2.cfg" && ok "fehlende Quelle: Abbruch vor jeder Aenderung" || bad "fehlende Quelle nicht gemeldet"
   [ "$(snapshot "$W/h")" != "$(cat "$W/h.before")" ] && [ -f "$W/h/apps/mst2-eu-carplay-maps/.installed" ] && ok "Radio blieb dabei im installierten Zustand (nichts halb zurueckgebaut)" || bad "halb zurueckgebaut"
+  echo "[10b] 0.5.0: halber Zustand ohne Sicherung (nur procman_core.cfg ist die Fassung dieses Pakets, die drei anderen sind Original) -> alles Original / half state without any backup"
+  mock "$W/hz"; snapshot "$W/hz" > "$W/hz.before"; cp "$REF/etc/procman_core.cfg" "$W/hz/etc/procman_core.cfg"
+  OUT=$(lim APP_ROOT="$W/hz/apps" ETC_DIR="$W/hz/etc" PERSIST_DIR="$W/hz/persist" SD_BACKUP_DIR="$W/sd/hz" "$SH" "$STAGE/uninstall.sh" 2>&1); rc=$?
+  [ "$rc" = "0" ] && [ "$(snapshot "$W/hz")" = "$(cat "$W/hz.before")" ] && echo "$OUT" | grep -q "ist schon das Original" && echo "$OUT" | grep -q "zurueckgebaut" && ok "procman_core.cfg zurueckgebaut, die anderen als Original erkannt, Radio Bit fuer Bit Original" || { bad "halber Zustand nicht bereinigt (rc=$rc)"; echo "$OUT" | tail -3; }
+  mock "$W/hy"; printf '@#' | dd of="$W/hy/etc/procman_core.cfg" bs=1 seek=100 conv=notrunc 2>/dev/null; snapshot "$W/hy" > "$W/hy.before"
+  OUT=$(lim APP_ROOT="$W/hy/apps" ETC_DIR="$W/hy/etc" PERSIST_DIR="$W/hy/persist" SD_BACKUP_DIR="$W/sd/hy" "$SH" "$STAGE/uninstall.sh" 2>&1); rc=$?
+  [ "$rc" != "0" ] && [ "$(snapshot "$W/hy")" = "$(cat "$W/hy.before")" ] && ok "gleich lange fremde procman_core.cfg ohne Sicherung: abgelehnt, nichts geaendert" || bad "fremde Datei gleicher Laenge wurde angefasst (rc=$rc)"
   echo "[11] Boot-Schleifen-Schutz: altes (ausgeloestes) Journal wird bei der Installation entfernt, bei der Deinstallation ebenfalls / old tripped journal is removed by install and uninstall"
   mock "$W/j"; snapshot "$W/j" > "$W/j.before"
   printf 'J1 T 04 B 0000\n' > "$W/j/persist/mst2-eu-boot.dat"
