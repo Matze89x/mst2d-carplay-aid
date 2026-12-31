@@ -44,7 +44,8 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Long drives and many ignition cycles are not confirmed.
 - Cover art and the speed limit sign are experiments. The 24 new menu languages are not checked on a radio (text widths, fonts).
 - The menu has many rows; some exist only to find faults (colour test, "Car directly (DSI)", pictures per second). They will be thinned out once reports show which are needed.
-- Not built: vehicle data to the phone, wireless CarPlay (plan only).
+- **Wireless CarPlay (WLAN): planned, not built.** The radios with factory navigation carry the radio module with WLAN, and the firmware knows the messages for CarPlay without cable. Open is the first step: the iPhone must agree the WLAN data with the radio over a serial Bluetooth channel, and no free one is visible in the factory state. A report from the community says the module accepts a second such channel; this is not checked on our radio. It is taken up once picture and arrows by cable are stable in cars. Plan: [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md)
+- Not built: vehicle data to the phone.
 - The script that assembles the SD cards is not in the repository yet ([`sdcard/`](sdcard/README.md) holds the card scripts).
 
 beta.51: fixes from three tester reports. The boot protection kept a mark after every drive that was first taken back and then confirmed; after nine drives the nine free short starts were used up for good, and a car that wakes its radio while charging could switch the parts off without any fault (issue 7). The search for the debug file could end too early in one case, and the log tool now names a crash of the navigation program. French menu texts corrected by a native speaker (issue 10). Details: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Checked on a computer only.
@@ -369,7 +370,8 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Lange Fahrten und viele Zündwechsel sind nicht bestätigt.
 - Cover und Tempolimit-Schild sind Versuche. Die 24 neuen Menüsprachen sind auf keinem Radio geprüft (Textbreiten, Schriften).
 - Das Menü hat viele Zeilen; einige gibt es nur zur Fehlersuche (Farbtest, „Auto direkt (DSI)", Bilder pro Sekunde). Sie werden ausgedünnt, sobald Berichte zeigen, welche gebraucht werden.
-- Nicht gebaut: Fahrzeugdaten zum Telefon, CarPlay ohne Kabel (nur Plan).
+- **CarPlay ohne Kabel (WLAN): geplant, nicht gebaut.** Die Radios mit Werksnavigation tragen das Funkmodul mit WLAN, und die Firmware kennt die Nachrichten für CarPlay ohne Kabel. Offen ist der erste Schritt: Das iPhone muss die WLAN-Daten über einen seriellen Bluetooth-Kanal mit dem Radio aushandeln, und im Werkszustand ist kein freier zu sehen. Ein Bericht aus der Community sagt, dass das Modul einen zweiten solchen Kanal annimmt; auf unserem Radio ist das nicht geprüft. Es wird angegangen, sobald Bild und Pfeile per Kabel in Autos stabil laufen. Plan: [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md)
+- Nicht gebaut: Fahrzeugdaten zum Telefon.
 - Das Skript, das die SD-Karten zusammenstellt, liegt noch nicht im Repository ([`sdcard/`](sdcard/README.md) enthält die Karten-Skripte).
 
 beta.51: Korrekturen aus drei Tester-Berichten. Der Boot-Schutz behielt nach jeder Fahrt, die erst zurückgenommen und dann bestätigt wurde, eine Marke; nach neun Fahrten waren die neun freien kurzen Starts dauerhaft aufgebraucht, und ein Auto, das sein Radio beim Laden aufweckt, konnte die Teile ohne jeden Fehler abschalten (Issue 7). Die Suche nach der Debug-Datei konnte in einem Fall zu früh enden, und das Auswerte-Werkzeug nennt jetzt einen Absturz des Navigationsprogramms. Französische Menütexte von einem Muttersprachler korrigiert (Issue 10). Einzelheiten: [`docs/SCHUTZ.md`](docs/SCHUTZ.md). Nur am Rechner geprüft.
