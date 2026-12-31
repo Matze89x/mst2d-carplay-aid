@@ -1,3 +1,8 @@
+> [!WARNING]
+> **Branch `wireless-0.6` – PRE-ALPHA.** Work in progress for CarPlay without cable (Wi-Fi), planned as version 0.6.0. Nothing here is finished, verified or tested in a car, and no package is built from this branch. It holds only first building blocks. **Do not install anything from this branch.** The version to use is 0.5.0 on the branch `main` and on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases).
+>
+> **Zweig `wireless-0.6` – PRE-ALPHA.** Arbeitsstand für CarPlay ohne Kabel (WLAN), geplant als Version 0.6.0. Hier ist nichts fertig, geprüft oder im Auto getestet, und aus diesem Zweig wird kein Paket gebaut. Er enthält nur erste Bausteine. **Bitte nichts aus diesem Zweig installieren.** Die Version zum Benutzen ist 0.5.0 im Zweig `main` und auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases).
+
 # MST2 CarPlay AID for Delphi
 
 CarPlay map and route guidance in the instrument cluster (Active Info Display) of Delphi MST2 radios, EU.
