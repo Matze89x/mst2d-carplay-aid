@@ -135,6 +135,20 @@ ${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -pthread -I"$HERE/../video/
   "$OUT.veprogram.o" "$HERE/../video/src/dcc_nv12.c" "$HERE/../video/src/dcc_video_slot.c" "$HERE/test/veprogram_host.c"
 "$OUT.veprogram" "$OUT.decshare" "$OUT.decin"
 rm -f "$OUT.decshare" "$OUT.decin" "$OUT.veprogram.o"
+# 0.6.0, the step journal and the ladder of the wireless chain (include/dcc_wl.h): name tables and the fixed word list, the journal line (format, parse,
+# buffer bounds), nothing written with debug off, the 32 KiB stop and the 16 KiB rotation, the 24-byte record with damage in every byte, strikes, the
+# persistence table of the module commands (fake file system)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
+  -I"$HERE/include" -o "$OUT.wl" "$HERE/test/wl_host.c"
+"$OUT.wl"
+# 0.6.0, the frames between the telephone program and the radio module (include/dcc_hif.h): builders, parsers, every cut against a buffer that
+# ends at an inaccessible page (hosted libc), no device address in any parsed structure, the counter table
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.hif" "$HERE/test/hif_host.c"
+"$OUT.hif"
+# 0.6.0, the byte ring between two processes (include/dcc_ring.h): wrap point, full and empty, a damaged head with the block between inaccessible
+# pages, restart of writer or reader, close, high-water mark, and one writer thread against one reader thread (hosted libc, pthread)
+${CLANG:-clang} -std=gnu99 -O1 -Wall -Wextra -Werror -pthread -I"$HERE/include" -o "$OUT.ring" "$HERE/test/ring_host.c"
+"$OUT.ring"
 
 # The CMake tests of the video and guidance cores (18 and 8 programs). They were once left out before a push and a wrong test went out (beta.35):
 # they run here whenever cmake is there, so one script covers everything.
