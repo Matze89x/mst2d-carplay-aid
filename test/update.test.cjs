@@ -112,6 +112,7 @@ test('stageConf lists the versions an update is possible from: beta.41 up to the
   assert.equal(updateFrom('0.1.0-beta.45'), '0.1.0-beta.41 0.1.0-beta.42 0.1.0-beta.43 0.1.0-beta.44');
   assert.equal(updateFrom('0.1.0-beta.46'), '0.1.0-beta.41 0.1.0-beta.42 0.1.0-beta.43 0.1.0-beta.44 0.1.0-beta.45');
   assert.equal(updateFrom('0.1.0-beta.47'), '0.1.0-beta.41 0.1.0-beta.42 0.1.0-beta.43 0.1.0-beta.44 0.1.0-beta.45 0.1.0-beta.46');
+  assert.equal(updateFrom('0.1.0-beta.48'), '0.1.0-beta.41 0.1.0-beta.42 0.1.0-beta.43 0.1.0-beta.44 0.1.0-beta.45 0.1.0-beta.46 0.1.0-beta.47');
   assert.equal(updateFrom(V41), '');
   assert.equal(updateFrom(V40), '');
   assert.equal(updateFrom('1.0.0'), '');

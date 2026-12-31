@@ -39,7 +39,7 @@ The numbers the radio names to the iPhone in `/info` for the cluster (size in pi
 
 | Cluster | Pixels | Millimetres | Safe area | Pictures/s |
 |---|---|---|---|---|
-| 12.3 inch (AID 1), also while the cluster is not recognised yet | 800 × 480 | 193 × 116 | 127/52/546/346 | 20 |
+| 12.3 inch (AID 1), also while the cluster is not recognised yet | 800 × 480 | 193 × 116 | 127/52/546/346; with the speed limit sign switched on, from beta.48: 127/108/546/290 | 20 |
 | 10.25 inch (AID 2), picture through the factory encoder | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 12 |
 | 10.25 inch (AID 2), switch "Picture directly" on | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 15 |
 
@@ -277,7 +277,7 @@ Die Zahlen, die das Radio dem iPhone im `/info` für das Kombi nennt (Größe in
 
 | Kombi | Pixel | Millimeter | sichere Fläche | Bilder/s |
 |---|---|---|---|---|
-| 12,3 Zoll (AID 1), auch solange das Kombi noch nicht erkannt ist | 800 × 480 | 193 × 116 | 127/52/546/346 | 20 |
+| 12,3 Zoll (AID 1), auch solange das Kombi noch nicht erkannt ist | 800 × 480 | 193 × 116 | 127/52/546/346; mit eingeschaltetem Tempolimit-Schild ab beta.48: 127/108/546/290 | 20 |
 | 10,25 Zoll (AID 2), Bild über den Werks-Encoder | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 12 |
 | 10,25 Zoll (AID 2), Schalter „Bild direkt" an | 1010 × 376 | 244 × 91 | 0/38/1010/262 | 15 |
 

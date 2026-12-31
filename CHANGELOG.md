@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.47 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. Every version from beta.1 to beta.48 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.39 to beta.47 were checked on a computer only and have not run on a radio yet.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 and beta.48 were checked on a computer only.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **beta.48** | 2026-12-31 | 12.3 inch cluster: speed limit sign no longer under the header | below |
 | **beta.47** | 2026-12-31 | Menu in 24 more languages (French, Spanish, Italian, Portuguese ...) | below |
 | **beta.46** | 2026-12-31 | Map colours follow the car (no clock), speed limit sign as a menu choice | below |
 | **beta.45** | 2026-12-30 | Privacy of the log folders, measurement asks the debug switch less often | below |
@@ -51,6 +52,27 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## beta.48 – 2026-12-31 – 12.3 inch cluster: the speed limit sign no longer sits under the header
+
+First report of beta.46 from a car with the 12.3 inch cluster: map, arrows, distance, street and arrival time are shown. Two things were reported: the speed limit sign drawn by the phone sits half under the header of the cluster, and the menu choices "Always light" / "Always dark" changed nothing.
+
+**Changed**
+- **With the speed limit sign switched on, the visible area ("safe area") of the 12.3 inch cluster is 127/108/546/290 instead of 127/52/546/346.** With route guidance this cluster shows two header lines of its own (clock and temperature; below them distance, street and arrival time). The phone draws its sign at the upper edge of the area it is told to be free; that edge was row 52, under the second line. With the sign on it is now row 108. The lower edge (398) and the sides are unchanged.
+- **Without the sign nothing changes.** 127/52/546/346 is what has been driven and what the other projects for this cluster use, so it stays for everyone who leaves the sign off (the default).
+- The picture itself (800 × 480, 20 pictures a second) is the same in both cases. With the sign on, the phone also places its other elements (position of the car, street label) a little lower.
+- The view "Vehicle centred" of the menu keeps the upper edge that applies (52, or 108 with the sign).
+- The 10.25 inch cluster is untouched. A `display.conf` of your own with `safe_*` lines still overrules these numbers.
+- The phone is told the area when it connects. After switching the sign on or off, unplug the iPhone, wait 10 seconds and plug it in again.
+
+**How the number was found, and what that means**
+- From one photo of the cluster, not from a drawing: the sign started about 12 rows below the old edge, and about 105 rows of the picture were covered by the two header lines. 108 leaves a few rows of margin. If the sign still touches the header in your car, or sits too low, tell us with a photo.
+
+**Not changed: "Always light" / "Always dark" on the 12.3 inch cluster**
+- The report says the menu choice had no effect. That this cluster keeps a dark map by day was known before (see README). We have no logs of that drive yet and changed nothing on a guess.
+
+**Checked on a computer only**
+- New checks: without the sign the old numbers; with the sign 127/108/546/290, lower and right edge as before; a second call changes nothing; the centred view keeps the edge; an own file still decides; the same while the cluster is not recognised yet; the 10.25 inch cluster untouched. Counter-check on a throw-away copy (edge put back to 52) turned the test red.
 
 ## beta.47 – 2026-12-31 – The menu in 24 more languages
 
@@ -255,14 +277,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.47 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. Jede Version von beta.1 bis beta.48 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.39 bis beta.47 sind nur am Rechner geprüft und noch auf keinem Radio gelaufen.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 und beta.48 sind nur am Rechner geprüft.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **beta.48** | 2026-12-31 | 12,3-Zoll-Kombi: Tempolimit-Schild nicht mehr unter der Kopfzeile | unten |
 | **beta.47** | 2026-12-31 | Menü in 24 weiteren Sprachen (Französisch, Spanisch, Italienisch, Portugiesisch ...) | unten |
 | **beta.46** | 2026-12-31 | Kartenfarben folgen dem Auto (keine Uhr), Tempolimit-Schild als Menüwahl | unten |
 | **beta.45** | 2026-12-30 | Datenschutz der Log-Ordner, Messung fragt den Debug-Schalter seltener | unten |
@@ -304,6 +327,27 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.48 – 2026-12-31 – 12,3-Zoll-Kombi: das Tempolimit-Schild liegt nicht mehr unter der Kopfzeile
+
+Erster Bericht von beta.46 aus einem Auto mit dem 12,3-Zoll-Kombi: Karte, Pfeile, Entfernung, Straße und Ankunftszeit werden gezeigt. Zwei Dinge wurden gemeldet: Das Tempolimit-Schild, das das Telefon zeichnet, liegt halb unter der Kopfzeile des Kombis, und die Menüwahl „Immer hell" / „Immer dunkel" hat nichts geändert.
+
+**Geändert**
+- **Mit eingeschaltetem Tempolimit-Schild ist der sichtbare Bereich („Safe Area") des 12,3-Zoll-Kombis 127/108/546/290 statt 127/52/546/346.** Mit Zielführung zeigt dieses Kombi zwei eigene Kopfzeilen (Uhr und Temperatur; darunter Entfernung, Straße und Ankunftszeit). Das Telefon zeichnet sein Schild an die Oberkante des Bereichs, der ihm als frei genannt wird; diese Kante war Zeile 52, unter der zweiten Zeile. Mit Schild ist sie jetzt Zeile 108. Unterkante (398) und Seiten sind unverändert.
+- **Ohne Schild ändert sich nichts.** 127/52/546/346 ist das, was gefahren wurde und was die anderen Projekte für dieses Kombi nehmen; es bleibt für alle, die das Schild aus lassen (Voreinstellung).
+- Das Bild selbst (800 × 480, 20 Bilder je Sekunde) ist in beiden Fällen dasselbe. Mit Schild setzt das Telefon auch seine anderen Elemente (Position des Autos, Straßenschild) etwas tiefer.
+- Die Ansicht „Auto mittig" des Menüs behält die Oberkante, die gerade gilt (52, oder 108 mit Schild).
+- Das 10,25-Zoll-Kombi ist nicht angefasst. Eine eigene `display.conf` mit `safe_*`-Zeilen geht diesen Zahlen weiterhin vor.
+- Das Telefon bekommt den Bereich beim Verbinden genannt. Nach dem Ein- oder Ausschalten des Schilds: iPhone abstecken, 10 Sekunden warten, wieder anstecken.
+
+**Wie die Zahl gefunden wurde und was das heißt**
+- Aus einem einzigen Foto des Kombis, nicht aus einer Zeichnung: Das Schild begann etwa 12 Zeilen unter der alten Kante, und etwa 105 Zeilen des Bildes waren von den zwei Kopfzeilen verdeckt. 108 lässt ein paar Zeilen Abstand. Berührt das Schild in deinem Auto noch die Kopfzeile oder sitzt es zu tief: bitte mit Foto melden.
+
+**Nicht geändert: „Immer hell" / „Immer dunkel" am 12,3-Zoll-Kombi**
+- Laut Bericht hatte die Menüwahl keine Wirkung. Dass dieses Kombi am Tag eine dunkle Karte behält, war schon bekannt (siehe README). Logs dieser Fahrt haben wir noch nicht; auf Verdacht wurde nichts geändert.
+
+**Nur am Rechner geprüft**
+- Neue Prüfungen: ohne Schild die alten Zahlen; mit Schild 127/108/546/290, Unter- und rechte Kante wie bisher; ein zweiter Aufruf ändert nichts; die mittige Ansicht behält die Kante; eine eigene Datei entscheidet weiter; dasselbe, solange das Kombi noch nicht erkannt ist; das 10,25-Zoll-Kombi unberührt. Gegenprobe an einer Wegwerf-Kopie (Kante zurück auf 52) hat den Test rot gemacht.
 
 ## beta.47 – 2026-12-31 – Das Menü in 24 weiteren Sprachen
 

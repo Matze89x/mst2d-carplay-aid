@@ -131,6 +131,25 @@ int main(void)
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
         CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 52u && k.safe_w == 260u && k.safe_h == 346u && k.fps == 20u, "the SAME file on the 12.3 inch cluster: its own numbers");
+        /* beta.48: with the speed limit sign of the phone on, the safe area of the 12.3 inch cluster starts below its two header lines; without the sign nothing changes */
+        dcc_display_for(&k, 1u, 0);
+        CHECK(k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u, "12.3 inch, no sign: safe area 127/52/546/346 as before");
+        dcc_display_sign(&k, 1u, 0u);
+        CHECK(k.safe_y == 52u && k.safe_h == 346u, "12.3 inch, sign off: untouched");
+        dcc_display_sign(&k, 1u, 1u);
+        CHECK(k.safe_x == 127u && k.safe_y == 108u && k.safe_w == 546u && k.safe_h == 290u, "12.3 inch, sign on: safe area 127/108/546/290");
+        CHECK(k.safe_y + k.safe_h == 398u && k.safe_x + k.safe_w == 673u && k.safe_y + k.safe_h <= k.height, "12.3 inch, sign on: lower edge 398 and right edge 673 as before");
+        dcc_display_sign(&k, 1u, 1u);
+        CHECK(k.safe_y == 108u && k.safe_h == 290u, "12.3 inch, sign on: a second call changes nothing");
+        dcc_display_parse_for(TEXT("# view=k fps=auto\nview=1\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.safe_x == 270u && k.safe_y == 108u && k.safe_w == 260u && k.safe_h == 290u, "12.3 inch, sign on, view centred: the upper edge stays 108");
+        dcc_display_for(&k, 1u, 0); dcc_display_sign(&k, 1u, 1u);
+        dcc_display_parse_for(TEXT("safe_x=100\nsafe_y=60\nsafe_w=500\nsafe_h=300\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.safe_y == 60u && k.safe_h == 300u, "12.3 inch, sign on: an own file still decides");
+        dcc_display_for(&k, 0u, 1); dcc_display_sign(&k, 0u, 1u);
+        CHECK(k.safe_y == 108u && k.safe_h == 290u, "cluster not known yet, sign on: as the 12.3 inch one");
+        dcc_display_for(&k, 2u, 0); dcc_display_sign(&k, 2u, 1u);
+        CHECK(k.safe_x == 0u && k.safe_y == 38u && k.safe_w == 1010u && k.safe_h == 262u, "10.25 inch, sign on: safe area untouched");
         dcc_display_for(&k, 0u, 0);
         dcc_display_parse_for(TEXT("view=1\nfps=10\n"), &k, &r, 0u);
         CHECK(r.status == DCC_DISPLAY_OK && r.keys == 2u && k.width == 800u && k.mm_w == 193u && k.safe_x == 270u && k.safe_w == 260u && k.fps == 10u, "view 1 with a rate, cluster not known: 12.3 inch numbers");

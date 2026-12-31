@@ -8,7 +8,7 @@
  * safe area, and the frame rate offered to the phone. The phone chooses the profile, level, picture size and number of reference pictures of its stream from them,
  * so they decide whether the stream is one the cluster can show.
  *
- * Without a file (from beta.36) the numbers of the cluster in this car apply (dcc_display_for): 12.3" 800 x 480, 193 x 116 mm, safe area 127/52/546/346,
+ * Without a file (from beta.36) the numbers of the cluster in this car apply (dcc_display_for): 12.3" 800 x 480, 193 x 116 mm, safe area 127/52/546/346 (with the speed limit sign of the phone switched on, from beta.48: 127/108/546/290, dcc_display_sign()),
  * 20 frames/s; 10.25" 1010 x 376, 244 x 91 mm, safe area 0/38/1010/262, 12 frames/s through the factory encoder and 15 with the picture directly.
  * dcc_display_default() holds the reference values of the time before (1010 x 376, safe area 365/46/280/280, 20 frames/s) and is used by the tests only.
  * The numbers offered until beta.25 (safe area 0/58/1010/248) stay possible with a file (dcc_display_earlier()).
@@ -60,6 +60,8 @@ struct dcc_display_result {
     unsigned keys;                  /* keys applied */
 };
 
+#define DCC_DISPLAY_AID1_SIGN_TOP 108u   /* first picture row of the 12.3" cluster that its two header lines leave free (measured on a photo, see below) */
+
 static inline void dcc_display_default(struct dcc_display *d)
 {
     d->width = 1010u; d->height = 376u;
@@ -81,6 +83,18 @@ static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
     }
 }
 
+/* beta.48: the speed limit sign the phone can draw (menu choice, off unless chosen) sits at the upper edge of the safe area. With route guidance the 12.3"
+ * cluster shows TWO header lines of its own (clock and temperature; below them distance, street and arrival time), and a report from a car showed the sign
+ * half under the second line. With the sign on, the safe area therefore starts at row 108 instead of 52; its lower edge and its sides stay. 108 is
+ * measured on a photo of that cluster (about 105 rows covered), not on a drawing. WITHOUT the sign nothing changes: 52 is what has been driven, and what the
+ * other projects for this cluster use. The 10.25" cluster is not touched. Called after dcc_display_for() and before a file is read (a file still wins). */
+static inline void dcc_display_sign(struct dcc_display *d, uint32_t kind, uint32_t sign)
+{
+    if (kind == 2u || !sign || d->safe_y >= DCC_DISPLAY_AID1_SIGN_TOP || d->safe_y + d->safe_h <= DCC_DISPLAY_AID1_SIGN_TOP) return;
+    d->safe_h = d->safe_y + d->safe_h - DCC_DISPLAY_AID1_SIGN_TOP;
+    d->safe_y = DCC_DISPLAY_AID1_SIGN_TOP;
+}
+
 /* beta.38: the frame rate without a file goes by the way of the picture too. Through the factory encoder only about 12 pictures a second reach the 10.25"
  * cluster, whatever the phone sends (measured in a Polo): asking for more only decodes pictures nobody sees. The direct way was driven with 15. */
 static inline void dcc_display_for(struct dcc_display *d, uint32_t kind, int direct)
@@ -98,7 +112,7 @@ static inline void dcc_display_view(struct dcc_display *d, uint32_t kind, uint32
         if (middle) { d->safe_x = 375u; d->safe_y = 38u; d->safe_w = 260u; d->safe_h = 298u; }
     } else {
         if (more) { d->mm_w = 251u; d->mm_h = 151u; }
-        if (middle) { d->safe_x = 270u; d->safe_y = 52u; d->safe_w = 260u; d->safe_h = 346u; }
+        if (middle) { d->safe_x = 270u; d->safe_w = 260u; }   /* upper and lower edge stay what they are: 52..398, or 108..398 with the sign (dcc_display_sign) */
     }
 }
 
