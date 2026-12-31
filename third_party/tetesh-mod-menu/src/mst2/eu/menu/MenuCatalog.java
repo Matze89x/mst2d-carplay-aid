@@ -191,11 +191,15 @@ final class MenuCatalog {
 
     private MenuCatalog() {}
 
-    /** The language of the menu: the choice of the user (pl, en, de), or with "auto" the one of the radio; English when there are no texts for it. */
+    /** The language of the menu: the choice of the user (de, en, pl or one of MenuLanguages.CODES), or with "auto" the one of the radio; English when there are no texts for it. */
     static String language(String choice, String locale) {
         String wanted = choice == null || "auto".equals(choice) ? locale : choice;
         wanted = wanted == null ? "" : wanted.toLowerCase();
-        return wanted.startsWith("de") ? "de" : wanted.startsWith("pl") ? "pl" : "en";
+        if (wanted.startsWith("de")) return "de";
+        if (wanted.startsWith("pl")) return "pl";
+        String two = wanted.length() >= 2 ? wanted.substring(0, 2) : "";
+        if ("bs".equals(two)) two = "hr";   // no own texts for Bosnian: the Croatian ones are the nearest
+        return MenuLanguages.index(two) >= 0 ? two : "en";
     }
 
     static boolean visible(String[] item, String activeProfile) {
@@ -213,10 +217,20 @@ final class MenuCatalog {
 
     static String text(String key, String language) {
         int column = "de".equals(language) ? 1 : "pl".equals(language) ? 3 : 2;
+        if (column == 2 && !"en".equals(language)) {
+            // one of the further languages (MenuLanguages); a text it does not have is shown in English
+            String other = MenuLanguages.text(language, key);
+            if (other != null && other.length() > 0) return other;
+        }
         for (int i = 0; i < TEXT.length; i++) {
             if (TEXT[i][0].equals(key)) {
                 return TEXT[i][column];
             }
+        }
+        if (key != null && key.startsWith("choice.")) {
+            // the name of a further language in the list of languages: always in that language itself
+            String name = MenuLanguages.name(key.substring(7));
+            if (name != null) return name;
         }
         return key;
     }

@@ -22,6 +22,7 @@ Required Notice: Copyright (c) 2026 tetesh (https://github.com/tetesh)
 | `MenuView.java` | written for this project: finds the main menu also when another screen layer lies above it (after the first use of voice control the entry stayed away until the next start) |
 | `SkinBuilds.java` | written for this project (beta.40): the two HMI builds the menu attaches to, in one place, so that a test can check them |
 | `MenuCatalog.java`, `MenuSettings.java`, `MenuInformation.java`, `MenuService.java`, `MenuDiagnostics.java` | written for this project (same class names and interface as in the original, own content): German, English and Polish texts (setting "Language", automatic by default), the option files of this project, no native helper, no restart |
+| `MenuLanguages.java`, `texts/*.txt` | written for this project (beta.47): the texts of the menu in 24 further languages. The text files (one per language, `key=text`) are the source; `node tools/menu-languages.cjs` makes the Java file from them, and a test checks that the two agree. Corrections go into the text file. |
 
 Not taken over: the installer, the native settings helper, the Android Auto pages, the restart logic, the picture files, and everything the
 original marks as "provenance-pending".

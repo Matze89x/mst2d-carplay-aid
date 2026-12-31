@@ -92,7 +92,7 @@ public final class MenuSettingsCheck {
         put(new File(MenuSettings.store),"settings.lines=e\nsettings.eta=false\n");lines.delete();
         ok(MenuSettings.restore()==1&&!lines.exists()&&"a".equals(MenuSettings.open(null).get("settings.long_text")),"old row for long texts is ignored");
         File menuLanguage=new File(ram,"mst2-eu-menu-language");String[] languages=MenuSettings.choices("settings.language");
-        ok(languages.length==4&&"auto".equals(MenuSettings.open(null).get("settings.language")),"language default");
+        ok(languages.length==28&&"auto".equals(languages[0])&&"auto".equals(MenuSettings.open(null).get("settings.language")),"language default");
         for(int i=0;i<languages.length;i++){
             s.set("settings.language",languages[i]);ok(s.requestApply()&&menuLanguage.delete()&&MenuSettings.restore()>0&&languages[i].equals(MenuSettings.open(null).get("settings.language")),"language "+languages[i]+" comes back after a restart");
         }
@@ -188,6 +188,8 @@ public final class MenuSettingsCheck {
         for(int i=0;i<MenuSettings.TABLE.length;i++){
             String[] all=MenuSettings.choices((String)MenuSettings.TABLE[i][0]);
             if("settings.fps".equals(MenuSettings.TABLE[i][0]))continue;
+            // the languages are told apart by the whole word (many share a first letter), all other rows by the first letter
+            if("settings.language".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
             for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(all[a].charAt(0)!=all[b].charAt(0),"choices "+MenuSettings.TABLE[i][0]);
         }
         // texts: every row has all three languages, every key is there once, every choice has a name
@@ -213,9 +215,32 @@ public final class MenuSettingsCheck {
             if("page".equals(item[2]))MenuCatalog.title(item[3]);
             else if(!"value".equals(item[2]))ok(s.canEdit(item[3]),"setting "+item[3]);
         }
-        ok("de".equals(MenuCatalog.language("auto","de_DE"))&&"pl".equals(MenuCatalog.language("auto","pl_PL"))&&"en".equals(MenuCatalog.language("auto",null))&&"en".equals(MenuCatalog.language("auto","fr_FR"))
+        ok("de".equals(MenuCatalog.language("auto","de_DE"))&&"pl".equals(MenuCatalog.language("auto","pl_PL"))&&"en".equals(MenuCatalog.language("auto",null))&&"en".equals(MenuCatalog.language("auto","ja_JP"))&&"en".equals(MenuCatalog.language("auto","zh_CN"))&&"en".equals(MenuCatalog.language("auto","ar_SA"))&&"en".equals(MenuCatalog.language("auto","en_SA"))&&"en".equals(MenuCatalog.language("xx","de_DE"))
             &&"pl".equals(MenuCatalog.language("pl","de_DE"))&&"en".equals(MenuCatalog.language("en","pl_PL"))&&"de".equals(MenuCatalog.language("de",null)),"language");
         ok("Zapisz".equals(MenuCatalog.text("ui.save","pl"))&&"Save".equals(MenuCatalog.text("ui.save","en"))&&"Speichern".equals(MenuCatalog.text("ui.save","de")),"columns");
+        // the further languages (MenuLanguages, made from the text files): found by the radio's language or by the choice, complete, English where a text has no translation
+        ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
+            &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
+            &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==110,"further languages: 24 with 110 texts");
+        for(int i=0;i<MenuLanguages.CODES.length;i++){
+            String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
+            ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
+            ok(table.length==MenuLanguages.KEYS.length,"texts of "+code);
+            for(int k=0;k<table.length;k++)ok(table[k]!=null&&table[k].length()>0&&table[k].equals(MenuCatalog.text(MenuLanguages.KEYS[k],code)),"text "+MenuLanguages.KEYS[k]+" of "+code);
+            ok("CarPlay AID".equals(MenuCatalog.text("page.root",code))&&"px".equals(MenuCatalog.text("ui.pixels",code))&&"20".equals(MenuCatalog.text("choice.20",code))&&"Deutsch".equals(MenuCatalog.text("choice.de",code)),"English where "+code+" has no text");
+            ok(MenuCatalog.text("setting.language",code).endsWith(" / Language"),"the language row is found again in "+code);
+            ok(MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,"de"))&&MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,code))&&MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,"pl")),"name of "+code);
+        }
+        for(int k=0;k<MenuLanguages.KEYS.length;k++)ok(!MenuCatalog.text(MenuLanguages.KEYS[k],"en").equals(MenuLanguages.KEYS[k])&&MenuCatalog.text(MenuLanguages.KEYS[k],"en").length()>0,"key of the further languages unknown to the menu: "+MenuLanguages.KEYS[k]);
+        // every text of the menu that is a sentence or a word has a translation; only names and numbers stay as they are
+        for(int i=0;i<MenuCatalog.TEXT.length;i++){
+            String k=MenuCatalog.TEXT[i][0];boolean asIs="page.root".equals(k)||"ui.pixels".equals(k)||"ui.project_credit".equals(k)||"choice.pl".equals(k)||"choice.en".equals(k)||"choice.de".equals(k)||(k.startsWith("choice.")&&k.length()==9&&k.charAt(7)>='0'&&k.charAt(7)<='9');
+            boolean there=false;for(int a=0;a<MenuLanguages.KEYS.length;a++)if(MenuLanguages.KEYS[a].equals(k))there=true;
+            ok(MenuCatalog.TEXT[i][2].length()==0||asIs||there,"no translation for "+k);
+        }
+        ok("Enregistrer".equals(MenuCatalog.text("ui.save","fr"))&&"Guardar".equals(MenuCatalog.text("ui.save","es"))&&"Salva".equals(MenuCatalog.text("ui.save","it"))&&"Opslaan".equals(MenuCatalog.text("ui.save","nl"))&&"Fran\u00e7ais".equals(MenuCatalog.text("choice.fr","en"))
+            &&"Save".equals(MenuCatalog.text("ui.save","xx"))&&"ui.nothing".equals(MenuCatalog.text("ui.nothing","fr"))&&MenuLanguages.text("xx","ui.save")==null&&MenuLanguages.text("fr","ui.nothing")==null,"texts of the further languages");
         System.out.println("MENU SETTINGS TESTS PASSED");
     }
 }

@@ -59,8 +59,14 @@ public final class MenuSettings {
     private static final String[] TEXT_KINDS = {"g", "j", "o"};
     /* The colours of the phone's map in the cluster (dcc_night.h): as the car (its day/night design), always light, always dark, the colour test (dcc_colour.h). */
     private static final String[] COLOURS = {"auto", "day", "night", "test"};
-    /* The language of the menu itself; the first letters differ, meaning() goes by them. */
-    private static final String[] LANGUAGES = {"auto", "pl", "en", "de"};
+    /* The language of the menu itself: the radio's, the three of MenuCatalog, then the further ones of MenuLanguages. Many share a first letter, so meaning() takes the whole word here. */
+    private static final String[] LANGUAGES = languages();
+    private static String[] languages() {
+        String[] first = {"auto", "pl", "en", "de"}, all = new String[first.length + MenuLanguages.CODES.length];
+        System.arraycopy(first, 0, all, 0, first.length);
+        System.arraycopy(MenuLanguages.CODES, 0, all, first.length, MenuLanguages.CODES.length);
+        return all;
+    }
     /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
     static final String MAP_VIEW = "settings.map_view", TEXT_ROW = "settings.text";
     static final Object[][] TABLE = {
@@ -157,6 +163,10 @@ public final class MenuSettings {
         }
         if (kind(row) == CHOICE || kind(row) == VIEW) {
             String[] all = choices((String) row[0]);
+            if ("menu-language".equals(name)) {
+                for (int i = 0; i < all.length; i++) if (all[i].equals(content)) return all[i];
+                return null;
+            }
             for (int i = 0; i < all.length; i++) if (all[i].charAt(0) == c) return all[i];
             return null;
         }

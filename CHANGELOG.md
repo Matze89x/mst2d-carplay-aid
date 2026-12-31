@@ -2,14 +2,15 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-Newest version first. Every version from beta.1 to beta.46 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
+Newest version first. Every version from beta.1 to beta.47 is in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.39 to beta.46 were checked on a computer only and have not run on a radio yet.
+Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.39 to beta.47 were checked on a computer only and have not run on a radio yet.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| **beta.47** | 2026-12-31 | Menu in 24 more languages (French, Spanish, Italian, Portuguese ...) | below |
 | **beta.46** | 2026-12-31 | Map colours follow the car (no clock), speed limit sign as a menu choice | below |
 | **beta.45** | 2026-12-30 | Privacy of the log folders, measurement asks the debug switch less often | below |
 | **beta.44** | 2026-12-30 | Measurement over time (debug file only), menu logs readable | below |
@@ -50,6 +51,30 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## beta.47 – 2026-12-31 – The menu in 24 more languages
+
+Asked for in issue 9 (French). Nothing else changed: the picture, the arrows, the installer and the uninstaller are those of beta.46.
+
+**New**
+- The menu "CarPlay AID" now has texts in 27 languages. German, English and Polish as before; new: Bulgarian, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Greek, Hungarian, Italian, Latvian, Lithuanian, Norwegian, Portuguese, Romanian, Russian, Serbian (Latin letters), Slovak, Slovenian, Spanish, Swedish, Turkish and Ukrainian.
+- With "Language: Automatic" the menu takes the language of the radio (`fr_FR` and `fr_CA` give French, `pt_PT` and `pt_BR` Portuguese, `es_ES` and `es_MX` Spanish). A radio set to Bosnian gets the Croatian texts. The list under "Language" shows every language by its own name.
+- The translations are plain text files, one per language, one line per text: [`third_party/tetesh-mod-menu/texts`](third_party/tetesh-mod-menu/texts). `node tools/menu-languages.cjs` turns them into the Java table. **Corrections by native speakers are welcome** - change a line in the text file and open an issue or a pull request.
+
+**Fixed**
+- The chosen language was read back from its file by the first letter only. That was enough for three languages; with 27 it would have mixed up, for example, Spanish, Estonian and Greek. The whole word is compared now.
+
+**Not translated, stays English**
+- Arabic, Japanese and Chinese (three variants): the radio has them, the menu does not. Right-to-left text and the letters of these languages in the menu font have not been checked on a radio.
+- The names "CarPlay AID", "Skin", "px" and the credit line are the same in every language.
+
+**Checked on a computer only**
+- A test compares every language with the list of texts: none may be missing or empty, the fixed words (CarPlay, MEDIA, Waze, the folder name of the logs) must still be there, and the Java table must be exactly what the text files give. Each language is saved, read back from the settings file and found again. Counter-checks on throw-away copies (first letter instead of the whole word; further languages ignored; one French text emptied; translation not used) each turned the tests red.
+- Not checked on a radio: whether every text fits its row (some languages are longer than English), and whether the menu font shows Cyrillic and Greek letters. The radio itself has these languages, which is why we expect it to; nobody has seen it yet. If letters are missing, set "Language" to English and tell us.
+- The translations were written by us, not by native speakers. They follow the English texts; wording may be unusual in places.
+
+**Looked at, not built: vehicle data for the phone (range, outside temperature, fuel warning)**
+- The radio's own configuration for the phone link has a section for it (`[vehicle]`, with `statustypes=range,outsidetemp,rangewarn`), switched **off** from the factory (`enable=no`). The phone driver knows the messages. We have not found the place where the radio would hand the values to that driver, and the interface between the radio's screen software and CarPlay has no call for it. Switching the section on without values behind it would promise the phone something the radio does not deliver. Nothing was changed.
 
 ## beta.46 – 2026-12-31 – Map colours follow the car, speed limit sign as a choice
 
@@ -230,14 +255,15 @@ Corrections to the picture decoder after comparing with another project on the s
 
 # Deutsch
 
-Neueste Version zuerst. Jede Version von beta.1 bis beta.46 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
+Neueste Version zuerst. Jede Version von beta.1 bis beta.47 steht in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.39 bis beta.46 sind nur am Rechner geprüft und noch auf keinem Radio gelaufen.
+Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.39 bis beta.47 sind nur am Rechner geprüft und noch auf keinem Radio gelaufen.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| **beta.47** | 2026-12-31 | Menü in 24 weiteren Sprachen (Französisch, Spanisch, Italienisch, Portugiesisch ...) | unten |
 | **beta.46** | 2026-12-31 | Kartenfarben folgen dem Auto (keine Uhr), Tempolimit-Schild als Menüwahl | unten |
 | **beta.45** | 2026-12-30 | Datenschutz der Log-Ordner, Messung fragt den Debug-Schalter seltener | unten |
 | **beta.44** | 2026-12-30 | Messung im Verlauf (nur mit Debug-Datei), Menü-Protokolle lesbar | unten |
@@ -278,6 +304,30 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## beta.47 – 2026-12-31 – Das Menü in 24 weiteren Sprachen
+
+Gewünscht in Issue 9 (Französisch). Sonst ist nichts geändert: Bild, Pfeile, Installation und Deinstallation sind die von beta.46.
+
+**Neu**
+- Das Menü „CarPlay AID" hat jetzt Texte in 27 Sprachen. Deutsch, Englisch und Polnisch wie bisher; neu: Bulgarisch, Dänisch, Estnisch, Finnisch, Französisch, Griechisch, Italienisch, Kroatisch, Lettisch, Litauisch, Niederländisch, Norwegisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Serbisch (lateinische Schrift), Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch und Ungarisch.
+- Mit „Sprache: Automatisch" nimmt das Menü die Sprache des Radios (`fr_FR` und `fr_CA` ergeben Französisch, `pt_PT` und `pt_BR` Portugiesisch, `es_ES` und `es_MX` Spanisch). Ein Radio auf Bosnisch bekommt die kroatischen Texte. Die Liste unter „Sprache" zeigt jede Sprache mit ihrem eigenen Namen.
+- Die Übersetzungen sind einfache Textdateien, eine je Sprache, eine Zeile je Text: [`third_party/tetesh-mod-menu/texts`](third_party/tetesh-mod-menu/texts). `node tools/menu-languages.cjs` macht daraus die Java-Tabelle. **Korrekturen von Muttersprachlern sind willkommen** - eine Zeile in der Textdatei ändern und ein Issue oder einen Pull Request öffnen.
+
+**Behoben**
+- Die gewählte Sprache wurde aus ihrer Datei nur am ersten Buchstaben erkannt. Für drei Sprachen reichte das; bei 27 wären zum Beispiel Spanisch, Estnisch und Griechisch verwechselt worden. Jetzt wird das ganze Wort verglichen.
+
+**Nicht übersetzt, bleibt Englisch**
+- Arabisch, Japanisch und Chinesisch (drei Varianten): Das Radio hat sie, das Menü nicht. Schrift von rechts nach links und die Zeichen dieser Sprachen in der Menü-Schrift sind auf keinem Radio geprüft.
+- Die Namen „CarPlay AID", „Skin", „px" und die Zeile mit dem Dank sind in jeder Sprache gleich.
+
+**Nur am Rechner geprüft**
+- Ein Test vergleicht jede Sprache mit der Liste der Texte: Keiner darf fehlen oder leer sein, die festen Wörter (CarPlay, MEDIA, Waze, der Ordnername der Logs) müssen noch da sein, und die Java-Tabelle muss genau das sein, was die Textdateien ergeben. Jede Sprache wird gespeichert, aus der Einstellungsdatei zurückgelesen und wiedergefunden. Gegenproben an Wegwerf-Kopien (erster Buchstabe statt ganzem Wort; weitere Sprachen übergangen; ein französischer Text geleert; Übersetzung nicht benutzt) haben die Tests jeweils rot gemacht.
+- Nicht auf einem Radio geprüft: ob jeder Text in seine Zeile passt (manche Sprachen sind länger als Englisch) und ob die Menü-Schrift kyrillische und griechische Buchstaben zeigt. Das Radio selbst hat diese Sprachen, deshalb erwarten wir es; gesehen hat es noch niemand. Fehlen Buchstaben: „Sprache" auf Englisch stellen und uns Bescheid geben.
+- Die Übersetzungen sind von uns geschrieben, nicht von Muttersprachlern. Sie folgen den englischen Texten; die Wortwahl kann stellenweise ungewohnt sein.
+
+**Angesehen, nicht gebaut: Fahrzeugdaten für das Telefon (Reichweite, Außentemperatur, Tankwarnung)**
+- Die radioeigene Konfiguration für die Telefonverbindung hat dafür einen Abschnitt (`[vehicle]`, mit `statustypes=range,outsidetemp,rangewarn`), ab Werk **ausgeschaltet** (`enable=no`). Der Telefon-Treiber kennt die Nachrichten. Die Stelle, an der das Radio die Werte an diesen Treiber übergeben würde, haben wir nicht gefunden, und die Schnittstelle zwischen der Bildschirm-Software des Radios und CarPlay hat keinen Aufruf dafür. Den Abschnitt einzuschalten, ohne dass Werte dahinterstehen, würde dem Telefon etwas zusagen, was das Radio nicht liefert. Es wurde nichts geändert.
 
 ## beta.46 – 2026-12-31 – Kartenfarben folgen dem Auto, Tempolimit-Schild als Wahl
 
