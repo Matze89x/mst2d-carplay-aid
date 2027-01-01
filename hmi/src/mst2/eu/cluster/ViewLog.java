@@ -35,6 +35,12 @@ final class ViewLog {
         return "# messages of the cluster: milliseconds, unit/function/type, value; seen "+all+"\n"+text;
     }
 
+    /** 0.5.1.11: the view of the cluster as its service names it (factory names of DCDisplayViewConfiguration), with the validity the radio gives. */
+    static String view(int view,int validity){
+        String name=view==0?"unknown":view==1?"normal":view==2?"large":view>=3&&view<=12?"display view "+(view-2):"not named";
+        return view+" ("+name+") validity "+validity;
+    }
+
     /** The first bytes of a byte sequence; none for the phone units, they may hold names and numbers. */
     static String bytes(int unit,byte[] data){
         if(data==null)return "none";

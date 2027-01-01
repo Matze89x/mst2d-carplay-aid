@@ -56,6 +56,8 @@ Under each failing step stands what the counter says and what to look at next. W
 
 ## Measurement over time (from beta.44)
 
+With the debug file the HMI part also writes `mst2-eu-clusterview.log` (from 0.5.1.11; card logger: `hook_mst2-eu-clusterview.log`): the view of the instrument cluster as the radio's cluster service names it (0 unknown, 1 normal, 2 large), one line per change, numbers only. It is a record; nothing depends on it yet. If the file holds only the line `asked`, the car does not deliver the value.
+
 With the debug file the video part also writes `mst2-eu-measure.log` (card logger: `hook_mst2-eu-measure.log`). It holds three kinds of lines. Each kind comes every two minutes, and the three are taken 40 seconds apart, so that no measurement runs while another one is taken.
 
 | Line | What it holds for its two minutes |
@@ -130,6 +132,8 @@ Unter jedem Fehlschritt steht, was der Zähler sagt und wo man als Nächstes hin
 | `journal_boot.txt` | - | Journal des Boot-Schutzes |
 
 ## Messung im Verlauf (ab beta.44)
+
+Mit der Debug-Datei schreibt der HMI-Teil zusätzlich `mst2-eu-clusterview.log` (ab 0.5.1.11; Karten-Protokoll: `hook_mst2-eu-clusterview.log`): die Ansicht des Kombiinstruments, wie der Kombi-Dienst des Radios sie nennt (0 unbekannt, 1 normal, 2 groß), eine Zeile je Änderung, nur Zahlen. Es ist eine Aufzeichnung; noch hängt nichts davon ab. Steht in der Datei nur die Zeile `asked`, liefert das Auto den Wert nicht.
 
 Mit der Debug-Datei schreibt der Bildteil zusätzlich `mst2-eu-measure.log` (Karten-Protokoll: `hook_mst2-eu-measure.log`). Darin stehen drei Arten von Zeilen. Jede Art kommt alle zwei Minuten, und die drei liegen 40 Sekunden auseinander, damit keine Messung läuft, während eine andere genommen wird.
 

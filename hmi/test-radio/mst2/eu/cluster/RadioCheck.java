@@ -43,6 +43,8 @@ public final class RadioCheck {
             if(n.equals("addListenerInterceptor")){if(((Class)a[0]).getName().endsWith("DSIKeyPanelListener"))panel=(DSIInterceptor)a[1];}
             if(n.equals("removeListenerInterceptor")&&a[1]==panel)panel=null;
             if(n.equals("requestModeChange"))calls+="mode"+de.vw.mib.asl.internal.carplay.common.CarPlayHMIRequestParameterConfiguration.asked+" ";
+            if(n.equals("setNotification")&&a!=null&&a.length==2&&a[0] instanceof Integer&&a[1].getClass().getName().endsWith("ClusterView")){viewAsked++;viewAttr=((Integer)a[0]).intValue();viewListener=a[1];}
+            if(n.equals("clearNotification")&&a!=null&&a.length==2&&a[1]==viewListener)viewListener=null;
             if(n.equals("getContext"))return new Integer(context);
             if(n.equals("getService"))return any((Class)a[1]);
             if(r==Void.TYPE)return null;
@@ -70,7 +72,7 @@ public final class RadioCheck {
             return m.getName().equals("count")?(Object)new Integer(list.length):list[((Integer)a[0]).intValue()];}});
         ASLDeviceHandlingFactory.api=(ASLDeviceHandlingAPI)Proxy.newProxyInstance(RadioCheck.class.getClassLoader(),new Class[]{ASLDeviceHandlingAPI.class},new InvocationHandler(){public Object invoke(Object o,Method m,Object[] a){return devices;}});
         PlayKey.file=System.getProperty("java.io.tmpdir")+"/no-such-playkey";
-        gate();contents();hear(2);media(list);reconnect();viewKey();door();stuckSound();ScreenGate.stop();check(carplay.handler().getClass()==de.vw.mib.asl.internal.carplay.target.DSIHandler.class,"the stock handler is back");
+        gate();contents();hear(2);media(list);reconnect();viewKey();clusterView();door();stuckSound();ScreenGate.stop();check(carplay.handler().getClass()==de.vw.mib.asl.internal.carplay.target.DSIHandler.class,"the stock handler is back");
         check(Stage.log.indexOf("failed")<0,"no error");
         System.out.println("RADIO TESTS PASSED ("+checks+" checks)");
     }
@@ -237,6 +239,22 @@ public final class RadioCheck {
         phone(1,2,2);check(!ScreenGate.stuck(),"Siri: never");phone(1,1,1);check(!ScreenGate.stuck(),"the radio owns the sound");
         n.setInt(null,6);stuckNow(true);at.setLong(null,System.currentTimeMillis()-4100);ScreenGate.poll(false);check(de.vw.mib.asl.internal.carplay.audio.CarPlayAudiohandling.taken==took+2,"not for ever");
         ClusterCarPlay.c=ClusterCarPlay.CONN_NO;ScreenGate.poll(false);check(!ScreenGate.stuck()&&n.getInt(null)==0,"phone gone");ClusterCarPlay.c=ClusterCarPlay.CONN_YES;TrackText.plays=false;ViewKey.stop();
+    }
+    static int viewAsked,viewAttr;static Object viewListener;
+    /* 0.5.1.11: the record of the cluster's view: asked once, attribute 100 of the cluster service, changes written down, given back at the end. */
+    static void clusterView()throws Exception{
+        written=null;ClusterView.poll();ClusterView.poll();
+        check(viewAsked==1&&viewAttr==100&&viewListener!=null,"cluster view: asked once for attribute 100: "+viewAsked+"/"+viewAttr);
+        org.dsi.ifc.carkombi.DSICarKombiListener l=(org.dsi.ifc.carkombi.DSICarKombiListener)viewListener;
+        l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(1),1);
+        l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(1),1);
+        l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(2),1);
+        l.updateDCDisplayViewConfiguration(null,0);
+        ClusterView.poll();
+        check(written!=null&&written.indexOf("view 1 (normal) validity 1\n")>0&&written.indexOf("view 2 (large) validity 1\n")>0&&written.indexOf("view -1 (not named) validity 0\n")>0,"cluster view: written down: "+written);
+        check(written.indexOf("(normal)")==written.lastIndexOf("(normal)"),"cluster view: the same value once");
+        check(viewAsked==1,"cluster view: not asked again");
+        ClusterView.stop();check(viewListener==null,"cluster view: given back");
     }
     static int flips(){return mst2.eu.menu.MenuSettings.flips;}
     static Device[] devices0;

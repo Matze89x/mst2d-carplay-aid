@@ -38,6 +38,7 @@ final class ClusterGates {
     private static long satSince,healthRead,lastRefresh,lastSample;
     private static final ClusterRules.GuidanceShown ARROWS=new ClusterRules.GuidanceShown();
     private static boolean arrowsOn=true;
+    private static boolean viewUsed,viewFailed;               // 0.5.1.11: the record of the cluster view (ClusterView), debug only
     private static int notes;
     private static final ClusterRules.EarlyWindow WINDOW=new ClusterRules.EarlyWindow();
 
@@ -54,6 +55,7 @@ final class ClusterGates {
         started=false;
         apply(true);
         try{ViewKey.stop();}catch(Throwable ignored){}
+        if(viewUsed){viewUsed=false;try{ClusterView.stop();}catch(Throwable ignored){}}
         try{ScreenGate.stop();}catch(Throwable ignored){}
         haveOwns=false;lastOwns=false;lastEarly=false;lastNav=false;lastWindow=false;
         WINDOW.reset();ARROWS.reset();
@@ -72,6 +74,9 @@ final class ClusterGates {
         if(mapOn){try{KombiMapOwner.setForceEvents(exists(MAP_EVENTS));}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}}
         apply(bundleKilled);
         try{ViewKey.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
+        if(!bundleKilled&&!viewFailed&&Debug.on()){          // 0.5.1.11: a record of the cluster's view, only with the debug file (the class is not loaded without it)
+            try{viewUsed=true;ClusterView.poll();}catch(Throwable error){viewFailed=true;Stage.inc(Stage.GATES_ERRORS);}
+        }
         try{ScreenGate.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
         try{
             if(navOn)ClusterNavigation.retry();   // the stock services are created by the stock code, maybe later than the first try; later they are looked at
