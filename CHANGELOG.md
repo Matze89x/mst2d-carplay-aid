@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.3 (work state, not released) | 2027-01-01 | Menu: colour test removed | below |
 | 0.5.1.2 (work state, not released) | 2027-01-01 | Debug record four times as long, reason for missing processor values | below |
 | 0.5.1.1 (work state, not released) | – | Third size of the map view, clearer texts for the steering wheel keys | below |
 | **0.5.0 Public Beta** | 2026-12-31 | New line: package without any file of the radio; older versions must be uninstalled first; updates from here on | below |
@@ -58,6 +59,12 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.3 – work state, NOT released – one choice less in the menu
+
+- **"Colour test" is gone from the row "Map colours".** It was a tool to find a fault and confused more than it helped. Left are: Automatic (the car's lights, the standard), Always light, Always dark, Car directly (DSI). A radio that had the colour test stored goes back to Automatic after the update.
+- **Still there on purpose:** "Car directly (DSI)", "Picture directly" and "Pictures per second". Two cars report a working change between day and night, but we do not know yet with which choice; the reports decide which way stays. Nothing was removed on a guess.
+- Checked on a computer only.
 
 ## 0.5.1.2 – work state, NOT released – the record with the debug file holds more
 
@@ -402,6 +409,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.3 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Menü: Farbtest entfernt | unten |
 | 0.5.1.2 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung viermal so lang, Grund für fehlende Prozessorwerte | unten |
 | 0.5.1.1 (Arbeitsstand, nicht veröffentlicht) | – | Dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten | unten |
 | **0.5.0 Public Beta** | 2026-12-31 | Neue Linie: Paket ohne jede Datei des Radios; ältere Versionen erst deinstallieren; ab hier Updates | unten |
@@ -450,6 +458,12 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.3 – Arbeitsstand, NICHT veröffentlicht – eine Wahl weniger im Menü
+
+- **„Farbtest" ist aus der Zeile „Kartenfarben" verschwunden.** Er war ein Werkzeug zur Fehlersuche und hat mehr verwirrt als geholfen. Es bleiben: Automatisch (das Licht des Autos, der Standard), Immer hell, Immer dunkel, Auto direkt (DSI). Ein Radio, in dem der Farbtest gespeichert war, steht nach dem Update wieder auf Automatisch.
+- **Absichtlich noch da:** „Auto direkt (DSI)", „Bild direkt" und „Bilder pro Sekunde". Zwei Autos melden einen funktionierenden Wechsel zwischen Tag und Nacht, aber wir wissen noch nicht, mit welcher Wahl; die Berichte entscheiden, welcher Weg bleibt. Auf Verdacht wurde nichts entfernt.
+- Nur am Rechner geprüft.
 
 ## 0.5.1.2 – Arbeitsstand, NICHT veröffentlicht – die Aufzeichnung mit der Debug-Datei fasst mehr
 

@@ -52,7 +52,9 @@ public final class MenuSettingsCheck {
         ok("120".equals(s.get("settings.top"))&&"120\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge: back after a restart");
         s.set("settings.top","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge automatic again");s=MenuSettings.open(null);
         // the colours of the map: the first letter is what the native part reads
-        ok("auto".equals(s.get("settings.night")),"colours default");s.set("settings.night","day");ok(s.requestApply()&&"day\n".equals(get(new File(ram,"mst2-eu-feat-night"))),"always light");
+        ok("auto".equals(s.get("settings.night")),"colours default");
+        {String[] all=MenuSettings.choices("settings.night");boolean test=false;for(int i=0;i<all.length;i++)test|=all[i].charAt(0)=='t';s.set("settings.night","test");
+         ok(all.length==4&&!test&&"auto".equals(s.get("settings.night")),"0.5.1.3: the colour test is no choice of the menu and cannot be set");}s.set("settings.night","day");ok(s.requestApply()&&"day\n".equals(get(new File(ram,"mst2-eu-feat-night"))),"always light");
         s.set("settings.night","night");ok(s.requestApply()&&"night\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"night".equals(MenuSettings.open(null).get("settings.night")),"always dark");
         s.set("settings.night","car");ok(s.requestApply()&&"car\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"car".equals(MenuSettings.open(null).get("settings.night"))&&!s.takeReconnect(),"the car's value directly: written, read back, without a new connection");
         s.set("settings.night","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&!s.takeReconnect(),"by itself, without a new connection");
