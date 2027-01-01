@@ -37,6 +37,9 @@
  * DCC_MAPURL_KEY_MS after the phone accepted it one forceKeyFrame follows. */
 #define DCC_MAPURL_KEY_ACTION 8
 #define DCC_MAPURL_KEY_MS 400u
+/* 0.5.1.5: the request for the cluster display is sent a second time in every connection, this long after the first one went out. Report from a car
+ * (wireless adapter, 0.5.0): the cluster stayed empty after the start until a map option was changed by hand, which is nothing but a second requestUI. */
+#define DCC_MAPURL_AGAIN_MS 6000u
 
 struct dcc_mapmode {
     char cards;        /* 'm' map, 'c' instruction cards */
@@ -164,6 +167,7 @@ struct dcc_urlwatch {
     uint32_t changes;       /* changes of the word seen while a session ran */
     uint32_t sent, refused, ok, failed, status;
     uint32_t key_due, key_at, keys;     /* one forceKeyFrame after an accepted showUI */
+    uint32_t again, again_at, agains;   /* 0.5.1.5: the second request of a connection: 0 = not armed, 1 = waiting, 2 = asked for; how many so far */
 };
 
 static inline void dcc_urlwatch_init(struct dcc_urlwatch *w)
@@ -183,6 +187,20 @@ static inline void dcc_urlwatch_applied(struct dcc_urlwatch *w, uint32_t word)
     w->pending = 0;
     w->tries = 0;
     w->key_due = 0;
+    w->again = 0;
+}
+
+/* 0.5.1.5: 1 = the second request of this connection is due now (told once per connection): the caller's next dcc_urlwatch_step() sends requestUI with the
+ * URL in force. first_out = the first requestUI of the connection went out. A change that is waiting anyway is not doubled. */
+static inline int dcc_urlwatch_again(struct dcc_urlwatch *w, uint32_t now, int first_out)
+{
+    if (!w || !w->valid || !first_out || w->again == 2u) return 0;
+    if (!w->again) { w->again = 1; w->again_at = now + DCC_MAPURL_AGAIN_MS; return 0; }
+    if ((int32_t)(now - w->again_at) < 0) return 0;
+    w->again = 2;
+    ++w->agains;
+    if (!w->pending) { w->pending = 1; w->tries = 0; }
+    return 1;
 }
 
 /* 1 = the word differs from the one in force: the caller builds the URL again. send_needed = 0 when the first requestUI of the session has not gone out

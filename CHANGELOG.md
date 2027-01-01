@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.5 (work state, not released) | 2027-01-01 | Cluster picture asked for a second time per connection | below |
 | 0.5.1.4 (work state, not released) | 2027-01-01 | Build: standard start path with arrows | below |
 | 0.5.1.3 (work state, not released) | 2027-01-01 | Menu: colour test removed | below |
 | 0.5.1.2 (work state, not released) | 2027-01-01 | Debug record four times as long, reason for missing processor values | below |
@@ -60,6 +61,14 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.5 – work state, NOT released – the cluster picture is asked for a second time
+
+- **What:** in every connection the radio now asks the iPhone a second time to show the cluster display, six seconds after the first request, followed by one fresh full picture. Once per connection, never a third time.
+- **Why:** a report of 0.5.0 from a car (with a wireless adapter, [issue 13](https://github.com/Matze89x/mst2d-carplay-aid/issues/13)): the cluster stayed empty after the start until the speed limit sign was switched in the menu and saved. That switch does nothing else than send this second request. It may also help the case on cable where the map stayed on "loading" at the first connection ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)).
+- **How:** the very same way as the menu change, no new one. The address stays the same, so no sign flashes up.
+- **Not known yet:** whether the iPhone treats a request with the same address like one with a changed address, and whether the map twitches for a moment at that point. Only a car can show it; with the debug file the event log says "second request for the cluster display".
+- Checked on a computer only.
 
 ## 0.5.1.4 – work state, NOT released – tidied up: the build no longer falls back to the old way without arrows
 
@@ -416,6 +425,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.5 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kombi-Bild je Verbindung ein zweites Mal angefragt | unten |
 | 0.5.1.4 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Bau: Standard-Startpfad mit Pfeilen | unten |
 | 0.5.1.3 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Menü: Farbtest entfernt | unten |
 | 0.5.1.2 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung viermal so lang, Grund für fehlende Prozessorwerte | unten |
@@ -466,6 +476,14 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.5 – Arbeitsstand, NICHT veröffentlicht – das Kombi-Bild wird ein zweites Mal angefragt
+
+- **Was:** Bei jeder Verbindung bittet das Radio das iPhone jetzt ein zweites Mal, die Kombi-Anzeige zu zeigen, sechs Sekunden nach der ersten Anfrage; danach folgt ein frisches Vollbild. Einmal je Verbindung, nie ein drittes Mal.
+- **Warum:** ein Bericht zu 0.5.0 aus einem Auto (mit WLAN-Adapter, [Issue 13](https://github.com/Matze89x/mst2d-carplay-aid/issues/13)): Das Kombi blieb nach dem Start leer, bis im Menü das Tempolimit-Schild umgeschaltet und gespeichert wurde. Dieses Umschalten tut nichts anderes, als diese zweite Anfrage zu schicken. Es kann auch dem Fall am Kabel helfen, bei dem die Karte beim ersten Anstecken auf „lädt" stehen blieb ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)).
+- **Wie:** genau derselbe Weg wie bei der Menü-Änderung, kein neuer. Die Adresse bleibt gleich, es blitzt also kein Schild auf.
+- **Noch nicht bekannt:** ob das iPhone eine Anfrage mit gleicher Adresse so behandelt wie eine mit geänderter, und ob die Karte an der Stelle kurz zuckt. Das zeigt nur ein Auto; mit der Debug-Datei steht im Ereignisprotokoll „second request for the cluster display".
+- Nur am Rechner geprüft.
 
 ## 0.5.1.4 – Arbeitsstand, NICHT veröffentlicht – aufgeräumt: der Bau fällt nicht mehr auf den alten Weg ohne Pfeile zurück
 

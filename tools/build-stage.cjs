@@ -131,7 +131,7 @@ function checkShellScript(name, data, executable = true) {
 // holds the coming release in "version" and the number of the work state in "workState"; the release itself has no "workState". A work state is
 // never offered as a download. WORK_STATES names the highest work state each release had, so that the release and every later version can name
 // them in UPDATE_FROM: a radio that carries a work state built from `main` is updated in place like any other.
-const WORK_STATES = { '0.5.1': 4 };
+const WORK_STATES = { '0.5.1': 5 };
 function versionOf(version, workState) {
   if (!/^[0-9A-Za-z.-]+$/.test(String(version))) throw new Error('package.json has no usable version');
   if (workState === undefined || workState === null || workState === 0) return version;

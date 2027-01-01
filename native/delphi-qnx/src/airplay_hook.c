@@ -1896,6 +1896,7 @@ static void control_extra(uint32_t now, int night_on, int map)
     }
     if (playkey_turn(now, ready)) return;
     if (silence_turn(now, ready)) return;
+    if (dcc_urlwatch_again(&urlwatch, now, ctl.show_sent > 0u) && urlwatch.agains <= 12u) air_event(dcc_stage_ms(), "second request for the cluster display of this connection is due (0.5.1.5), so far", 1, urlwatch.agains);
     e = dcc_urlwatch_step(&urlwatch, now, ready && ctl.show_sent > 0u);
     if (dcc_urlwatch_key(&urlwatch, now, ready)) {
         if (!control_send(DCC_MAPURL_KEY_ACTION, 0)) { extra_busy = 1; extra_sent_at = now; }

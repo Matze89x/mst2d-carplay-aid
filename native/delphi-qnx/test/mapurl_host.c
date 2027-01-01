@@ -85,6 +85,23 @@ int main(void)
     /* ---- the watch ---- */
     dcc_urlwatch_init(&w);
     CHECK(!dcc_urlwatch_change(&w, 5, 1) && !dcc_urlwatch_step(&w, 100, 1), "nothing before a URL was offered");
+    {   /* 0.5.1.5: the second request of a connection */
+        struct dcc_urlwatch a;
+        dcc_urlwatch_init(&a);
+        CHECK(!dcc_urlwatch_again(&a, 1000, 1) && !a.again, "second request: nothing before a URL was offered");
+        dcc_urlwatch_applied(&a, 1);
+        CHECK(!dcc_urlwatch_again(&a, 1000, 0) && !a.again, "second request: not armed before the first request went out");
+        CHECK(!dcc_urlwatch_again(&a, 2000, 1) && a.again == 1 && !a.pending, "second request: armed when the first one is out");
+        CHECK(!dcc_urlwatch_again(&a, 2000 + DCC_MAPURL_AGAIN_MS - 1, 1) && !dcc_urlwatch_step(&a, 2000 + DCC_MAPURL_AGAIN_MS - 1, 1), "second request: not before its time");
+        CHECK(dcc_urlwatch_again(&a, 2000 + DCC_MAPURL_AGAIN_MS, 1) && a.pending && a.agains == 1 && dcc_urlwatch_step(&a, 2000 + DCC_MAPURL_AGAIN_MS, 1), "second request: due after its time, requestUI is sent");
+        dcc_urlwatch_sent(&a, 2000 + DCC_MAPURL_AGAIN_MS, 0);
+        CHECK(a.sent == 1 && !a.pending && a.key_due && !dcc_urlwatch_again(&a, 900000, 1) && !dcc_urlwatch_step(&a, 900000, 1) && a.agains == 1, "second request: once per connection, a key frame follows");
+        dcc_urlwatch_applied(&a, 1);
+        CHECK(!dcc_urlwatch_again(&a, 1000000, 1) && a.again == 1 && dcc_urlwatch_again(&a, 1000000 + DCC_MAPURL_AGAIN_MS, 1) && a.agains == 2, "second request: again in the next connection");
+        dcc_urlwatch_applied(&a, 1);
+        (void)dcc_urlwatch_again(&a, 5000, 1);
+        CHECK(dcc_urlwatch_change(&a, 2, 1) && a.pending && dcc_urlwatch_again(&a, 5000 + DCC_MAPURL_AGAIN_MS, 1) && a.pending == 1 && a.changes == 1, "second request: a change that waits anyway is not doubled");
+    }
     dcc_urlwatch_applied(&w, 1);
     CHECK(w.valid && w.applied == 1 && !w.pending, "a URL was offered");
     CHECK(!dcc_urlwatch_change(&w, 1, 1) && !dcc_urlwatch_step(&w, 100, 1), "the same word: no change, nothing to send");
