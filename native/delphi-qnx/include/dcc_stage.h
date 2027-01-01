@@ -21,7 +21,7 @@
  * Do not call dcc_stage_ms() from inside a hooked open/close/write (dlsym may use them): hooked paths pass the time they already have. */
 
 #define DCC_STAGE_EVENTS "/dev/shmem/mst2-eu-stage-events.log"
-#define DCC_STAGE_EVENT_LIMIT 24000
+#define DCC_STAGE_EVENT_LIMIT 96000   /* 0.5.1.2: was 24000; a drive with nine connections filled that after the fourth one (report of 0.5.0). RAM only, and only with the debug file. */
 #define DCC_STAGE_DIR "/dev/shmem/mst2-eu-stage-"
 
 /* The debug switch (beta.35): counter files and events are written only when a marker file is found, so a radio in daily use writes nothing.

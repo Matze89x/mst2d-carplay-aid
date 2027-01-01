@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.2 (work state, not released) | 2027-01-01 | Debug record four times as long, reason for missing processor values | below |
 | 0.5.1.1 (work state, not released) | – | Third size of the map view, clearer texts for the steering wheel keys | below |
 | **0.5.0 Public Beta** | 2026-12-31 | New line: package without any file of the radio; older versions must be uninstalled first; updates from here on | below |
 | **beta.51** | 2026-12-31 | Boot protection: mark left after confirmed drives fixed; debug file search; log tool names crashes; French texts | below |
@@ -57,6 +58,14 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.2 – work state, NOT released – the record with the debug file holds more
+
+Only with the debug file `mst2-eu-debug` on the card; without it nothing of this runs. Checked on a computer only.
+
+- **Event record four times as long** (96,000 instead of 24,000 bytes, in the memory of the radio). In the first report of 0.5.0 from a car the record was full after the fourth of nine connections, so the later changes of the picture rate were missing. The record of the last drive in the radio still takes the newest 24,000 bytes.
+- **Measurement, line "cpu": the reason when a value is missing.** In that report every value was "-". The line now ends with `why=` and a number when a processor time could not be read: 1 = the radio does not offer the call `ClockId`, 2 = not `ClockTime`, 4 = `ClockId` refused, 8 = `ClockTime` refused (the numbers add up). A decoder program that does not run is no reason.
+- Looked at and **not** changed, because the logs of that drive prove no fault: day/night (night is proven from the car to the picture; the car's "day" came after the phone had gone), the picture rate (with 12 fewer long gaps but fewer pictures, with 20 the other way round; needs a comparison in one car), the first connection after installing (not recorded).
 
 ## 0.5.1.1 – work state on the way to 0.5.1, NOT released – the download is still 0.5.0 Public Beta
 
@@ -393,6 +402,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.2 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung viermal so lang, Grund für fehlende Prozessorwerte | unten |
 | 0.5.1.1 (Arbeitsstand, nicht veröffentlicht) | – | Dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten | unten |
 | **0.5.0 Public Beta** | 2026-12-31 | Neue Linie: Paket ohne jede Datei des Radios; ältere Versionen erst deinstallieren; ab hier Updates | unten |
 | **beta.51** | 2026-12-31 | Boot-Schutz: Marke nach bestätigten Fahrten behoben; Suche nach der Debug-Datei; Auswertung nennt Abstürze; französische Texte | unten |
@@ -440,6 +450,14 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.2 – Arbeitsstand, NICHT veröffentlicht – die Aufzeichnung mit der Debug-Datei fasst mehr
+
+Nur mit der Debug-Datei `mst2-eu-debug` auf der Karte; ohne sie läuft davon nichts. Nur am Rechner geprüft.
+
+- **Ereignisprotokoll viermal so lang** (96.000 statt 24.000 Bytes, im Arbeitsspeicher des Radios). Im ersten Bericht zu 0.5.0 aus einem Auto war das Protokoll nach der vierten von neun Verbindungen voll, die späteren Wechsel der Bildrate fehlten deshalb. Die Aufzeichnung der letzten Fahrt im Radio nimmt weiter die neuesten 24.000 Bytes.
+- **Messung, Zeile „cpu": der Grund, wenn ein Wert fehlt.** In dem Bericht stand bei jedem Wert „-". Die Zeile endet jetzt mit `why=` und einer Zahl, wenn eine Prozessorzeit nicht lesbar war: 1 = das Radio bietet den Aufruf `ClockId` nicht an, 2 = `ClockTime` nicht, 4 = `ClockId` hat abgelehnt, 8 = `ClockTime` hat abgelehnt (die Zahlen addieren sich). Ein Decoder-Programm, das nicht läuft, ist kein Grund.
+- Angesehen und **nicht** geändert, weil die Protokolle dieser Fahrt keinen Fehler belegen: Tag/Nacht (Nacht ist vom Auto bis ins Bild belegt; das „Tag" des Autos kam, als das Telefon schon weg war), die Bildrate (mit 12 weniger lange Lücken, aber weniger Bilder, mit 20 umgekehrt; braucht einen Vergleich in einem Auto), das erste Anstecken nach der Installation (nicht aufgezeichnet).
 
 ## 0.5.1.1 – Arbeitsstand auf dem Weg zu 0.5.1, NICHT veröffentlicht – der Download ist weiter 0.5.0 Public Beta
 

@@ -33,7 +33,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 
 0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer and, since 2027-01-01, confirmed in a car. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
-**`main` is ahead of the download:** it carries the work state 0.5.1.1 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
+**`main` is ahead of the download:** it carries the work state 0.5.1.2 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
 
 **Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder. Contributions are taken in as pull requests (see Support).
 
@@ -45,8 +45,8 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 
 **Open points of 0.5.0**
 
-- Confirmed so far in one car (see above). The uninstaller of 0.5.0 has no report from a car yet. On the first connection after installing, the map came only after one ignition cycle; the cause is not recorded. Short gaps in the picture were seen at times. On red nothing is changed; please send the folder of the card.
-- 12.3 inch cluster: the map stays dark by day, and the menu choices "Always light" / "Always dark" change nothing there. The cause is not known.
+- Confirmed so far in two cars: the report above, and a second one with the 12.3 inch cluster after uninstalling beta.46 first ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). **Photos are very welcome** with every report (cluster with the map, the settings pages of the menu); street and place names may be covered. The uninstaller of 0.5.0 has no report from a car yet. On the first connection after installing, the map came only after one ignition cycle; the cause is not recorded. Short gaps in the picture were seen at times. On red nothing is changed; please send the folder of the card.
+- 12.3 inch cluster, day and night: two different reports. In one car (beta.46) the map stayed dark by day and the menu choices "Always light" / "Always dark" changed nothing. In another car with 0.5.0 the automatic change between day and night works ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). The difference is not understood yet; a photo of the settings and the iOS version help.
 - 12.3 inch cluster: the menu switch "Picture directly" does not work.
 - `P0883D`: no report from a car yet. Our own package on the 10.25 inch cluster: no report yet.
 - Long drives and many ignition cycles are not confirmed.
@@ -367,7 +367,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 
 0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Am Rechner geprüft und seit 2027-01-01 in einem Auto bestätigt. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
 
-**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.1 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
+**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.2 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
 
 **Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
 
@@ -379,8 +379,8 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 
 **Baustellen von 0.5.0**
 
-- Bisher in einem Auto bestätigt (siehe oben). Zum Deinstaller von 0.5.0 gibt es noch keinen Bericht aus einem Auto. Beim ersten Anstecken nach der Installation kam die Karte erst nach einem Zündwechsel; die Ursache ist nicht aufgezeichnet. Zeitweise wurden kurze Lücken im Bild gesehen. Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
-- 12,3-Zoll-Kombi: Die Karte bleibt am Tag dunkel, und die Menüwahl „Immer hell" / „Immer dunkel" ändert dort nichts. Die Ursache ist nicht bekannt.
+- Bisher in zwei Autos bestätigt: der Bericht oben und ein zweiter mit dem 12,3-Zoll-Kombi, nachdem zuerst beta.46 deinstalliert wurde ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). **Fotos sind bei jedem Bericht sehr willkommen** (Kombi mit Karte, die Einstellungsseiten des Menüs); Straßen- und Ortsnamen dürfen abgedeckt sein. Zum Deinstaller von 0.5.0 gibt es noch keinen Bericht aus einem Auto. Beim ersten Anstecken nach der Installation kam die Karte erst nach einem Zündwechsel; die Ursache ist nicht aufgezeichnet. Zeitweise wurden kurze Lücken im Bild gesehen. Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
+- 12,3-Zoll-Kombi, Tag und Nacht: zwei verschiedene Berichte. In einem Auto (beta.46) blieb die Karte am Tag dunkel, und die Menüwahl „Immer hell" / „Immer dunkel" änderte nichts. In einem anderen Auto mit 0.5.0 funktioniert der automatische Wechsel zwischen Tag und Nacht ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). Der Unterschied ist noch nicht verstanden; ein Foto der Einstellungen und die iOS-Version helfen.
 - 12,3-Zoll-Kombi: Der Menüschalter „Bild direkt" funktioniert nicht.
 - `P0883D`: noch kein Bericht aus einem Auto. Unser eigenes Paket am 10,25-Zoll-Kombi: noch kein Bericht.
 - Lange Fahrten und viele Zündwechsel sind nicht bestätigt.

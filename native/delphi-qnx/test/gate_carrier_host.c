@@ -492,6 +492,7 @@ static void measure_checks(void){
     check(o1&&near(ms,120000u,300u),"measurement: a cpu line covers two minutes");
     check(o2&&o3&&near(nav,ms*3u/10u,3u)&&near(idle,ms,3u),"measurement: processor time of the NavigationServer (30 %) and idle time of both cores (2 x 50 %) of exactly that time");
     check(!o4,"measurement: the decoder program does not run here: its value is \"-\", not a number");
+    (void)measure_num(c,"why",&o4);check(!o4,"measurement: every clock asked for was read: the cpu line carries no reason (a decoder that does not run is none)");
     ms=measure_num(p,"ms",&o1);n=measure_num(p,"in",&o2);sum=measure_num(p,"gap_max",&o3);
     check(o1&&near(ms,120000u,300u)&&o2&&n>0u&&n<=ms/20u&&o3&&sum==77u,"measurement: the pictures line counts the units of the phone in its two minutes and carries the largest gap");
     n=measure_num(d,"n",&o1);sum=measure_num(d,"sum",&o2);ms=measure_num(d,"max",&o3);

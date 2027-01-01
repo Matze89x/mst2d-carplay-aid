@@ -52,7 +52,7 @@ import java.io.FileOutputStream;
 final class Stage {
     static final String FILE="/dev/shmem/mst2-eu-stage-hmi.txt";
     static final String EVENTS="/dev/shmem/mst2-eu-stage-events.log";
-    static final int EVENT_LIMIT=24000;
+    static final int EVENT_LIMIT=96000;      // 0.5.1.2: was 24000, the same number as DCC_STAGE_EVENT_LIMIT (dcc_stage.h); the drive record still takes the last 24000 bytes (DriveLog)
     /* The events of this bundle alone, so that a full shared file does not hide them; the native parts write a lot in the first minutes. */
     static final String OWN_EVENTS="/dev/shmem/mst2-eu-hmi-events.log";
     static final int OWN_LIMIT=60000;

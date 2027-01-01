@@ -1422,6 +1422,7 @@ typedef int (*clock_id_fn)(int, int);
 typedef int (*clock_time_fn)(int, const uint64_t *, uint64_t *);
 /* Processor time used so far by a process (thread 0 = all of it) or by one thread, in ms. 1 = read. The two calls of the system are looked up by name,
  * once: a radio without them gets "-" in the line instead of a number. The clocks are only read. */
+static uint32_t st_cpu_why;      /* 0.5.1.2: why a value was not read, bits: 1 ClockId not found, 2 ClockTime not found, 4 ClockId refused, 8 ClockTime refused */
 static int cpu_used(int pid, int tid, uint32_t *ms)
 {
     static clock_id_fn id_of;
@@ -1430,9 +1431,10 @@ static int cpu_used(int pid, int tid, uint32_t *ms)
     uint64_t ns = 0;
     int id;
     if (!looked) { looked = 1; id_of = (clock_id_fn)dlsym(RTLD_DEFAULT, "ClockId"); time_of = (clock_time_fn)dlsym(RTLD_DEFAULT, "ClockTime"); }
-    if (!id_of || !time_of) return 0;
+    if (!id_of || !time_of) { st_cpu_why |= dcc_measure_cpu_why(id_of != NULL, time_of != NULL, 0, 0); return 0; }
     id = id_of(pid, tid);
-    if (id == -1 || time_of(id, NULL, &ns) == -1) return 0;
+    if (id == -1) { st_cpu_why |= dcc_measure_cpu_why(1, 1, -1, 0); return 0; }
+    if (time_of(id, NULL, &ns) == -1) { st_cpu_why |= dcc_measure_cpu_why(1, 1, id, -1); return 0; }
     *ms = dcc_measure_ns_ms(ns);
     return 1;
 }
@@ -1443,7 +1445,7 @@ static void measure_service(uint32_t now)
     static struct dcc_measure plan;
     static uint32_t at[DCC_MEASURE_KINDS], was[DCC_MEASURE_KINDS][11], had[DCC_MEASURE_KINDS];
     static int dec_pid;
-    static const char *const cpu_names[] = { "nav", "dec", "idle" };
+    static const char *const cpu_names[] = { "nav", "dec", "idle", "why" };
     static const char *const pic_names[] = { "in", "dec", "put", "out", "gaps", "gap_sum", "gap_max", "gaps200", "work_sum", "lost", "luma" };
     static const char *const delay_names[] = { "n", "sum", "max" };
     const struct dcc_vefeed_stats *f = dcc_vefeed_get_stats();
@@ -1463,6 +1465,7 @@ static void measure_service(uint32_t now)
         if (cpu_used(0, 0, &v[0])) known |= 1u;
         if (ext_running && ext_pid > 0 && cpu_used(ext_pid, 0, &v[1])) known |= 2u;
         if (cpu_used(1, 1, &a) && cpu_used(1, 2, &b)) { v[2] = a + b; known |= 4u; }      /* the idle threads of the two cores */
+        if (st_cpu_why) { count = 4; v[3] = st_cpu_why; known |= 8u; peaks |= 8u; st_cpu_why = 0; }      /* 0.5.1.2: only when something was not read (a decoder that does not run is no reason) */
         break; }
     case DCC_MEASURE_PICTURES:
         names = pic_names; kind_name = "pictures"; count = 10; known = 0x3ffu; peaks = 1u << 6;

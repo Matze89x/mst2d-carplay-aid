@@ -76,6 +76,15 @@ static inline int dcc_measure_turn(struct dcc_measure *m, uint32_t now, int *fir
     return -1;
 }
 
+/* 0.5.1.2: why a processor time was not read, as bits for the word "why" of the cpu line: 1 the call ClockId was not found, 2 ClockTime was not
+ * found, 4 ClockId refused (returned -1), 8 ClockTime refused. id_result and time_result are only looked at as far as the calls before them worked. */
+static inline uint32_t dcc_measure_cpu_why(int have_id, int have_time, int id_result, int time_result)
+{
+    if (!have_id || !have_time) return (have_id ? 0u : 1u) | (have_time ? 0u : 2u);
+    if (id_result == -1) return 4u;
+    return time_result == -1 ? 8u : 0u;
+}
+
 /* "t=<ms> <kind> ms=<covered> name=value ...\n" into out, returns the length. Bit i of known = value i was read; otherwise "-" is written. */
 static inline unsigned dcc_measure_line(char *out, unsigned cap, uint32_t now, const char *kind, uint32_t covered,
                                         const char *const *names, const uint32_t *values, unsigned count, uint32_t known)

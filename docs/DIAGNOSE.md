@@ -60,7 +60,7 @@ With the debug file the video part also writes `mst2-eu-measure.log` (card logge
 
 | Line | What it holds for its two minutes |
 |---|---|
-| `cpu` | processor time of the NavigationServer (the factory's work plus our video part), of the decoder program, and the idle time of both cores |
+| `cpu` | processor time of the NavigationServer (the factory's work plus our video part), of the decoder program, and the idle time of both cores. A value that could not be read is `-`; from 0.5.1.2 the line then ends with `why=` and a number (1 = the radio does not offer `ClockId`, 2 = not `ClockTime`, 4 = `ClockId` refused, 8 = `ClockTime` refused; the numbers add up) |
 | `pictures` | units from the iPhone, pictures decoded, new pictures at the encoder, frames the encoder made, longest gap, time the decoder worked |
 | `delay` | time from the iPhone picture taken by the video part to the buffer of the factory encoder: count, sum, largest value |
 
@@ -135,7 +135,7 @@ Mit der Debug-Datei schreibt der Bildteil zusätzlich `mst2-eu-measure.log` (Kar
 
 | Zeile | Was sie für ihre zwei Minuten enthält |
 |---|---|
-| `cpu` | Prozessorzeit des NavigationServers (Arbeit des Werks plus unser Bildteil), des Decoder-Programms und die Leerlaufzeit beider Kerne |
+| `cpu` | Prozessorzeit des NavigationServers (Arbeit des Werks plus unser Bildteil), des Decoder-Programms und die Leerlaufzeit beider Kerne. Ein nicht lesbarer Wert ist `-`; ab 0.5.1.2 endet die Zeile dann mit `why=` und einer Zahl (1 = das Radio bietet `ClockId` nicht an, 2 = `ClockTime` nicht, 4 = `ClockId` hat abgelehnt, 8 = `ClockTime` hat abgelehnt; die Zahlen addieren sich) |
 | `pictures` | Einheiten vom iPhone, decodierte Bilder, neue Bilder am Encoder, Bilder des Encoders, längste Lücke, Arbeitszeit des Decoders |
 | `delay` | Zeit vom iPhone-Bild im Bildteil bis in den Puffer des Werks-Encoders: Anzahl, Summe, größter Wert |
 

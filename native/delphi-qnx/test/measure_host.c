@@ -73,6 +73,15 @@ int main(void)
     /* the line: only what was read is a number */
     n = dcc_measure_line(line, sizeof line, 5u, "cpu", 120000u, names, v, 3u, 5u);
     check(same(line, "t=5 cpu ms=120000 nav=12 dec=- idle=7\n", n), "FAIL: line with a value that was not read");
+    /* 0.5.1.2: the reason a processor time was not read */
+    check(dcc_measure_cpu_why(1, 1, 100, 0) == 0u && dcc_measure_cpu_why(0, 1, 0, 0) == 1u && dcc_measure_cpu_why(1, 0, 0, 0) == 2u && dcc_measure_cpu_why(0, 0, -1, -1) == 3u
+          && dcc_measure_cpu_why(1, 1, -1, 0) == 4u && dcc_measure_cpu_why(1, 1, -1, -1) == 4u && dcc_measure_cpu_why(1, 1, 7, -1) == 8u, "FAIL: reason for a processor time that was not read");
+    {
+        static const char *const four[] = { "nav", "dec", "idle", "why" };
+        uint32_t w[4] = { 0u, 0u, 0u, 12u };
+        n = dcc_measure_line(line, sizeof line, 9u, "cpu", 120000u, four, w, 4u, 8u);
+        check(same(line, "t=9 cpu ms=120000 nav=- dec=- idle=- why=12\n", n), "FAIL: cpu line with the reason");
+    }
     n = dcc_measure_line(line, sizeof line, 4294967295u, "pictures", 4294967295u, many, v + 3, 7u, 0x7fu);
     check(n > 100u && n < sizeof line && line[n - 1u] == '\n', "FAIL: line with the largest numbers");
     /* a buffer that is too small ends the line before a value, never inside one */
