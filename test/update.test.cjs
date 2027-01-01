@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { updateFrom } = require('../tools/build-stage.cjs');
+const { updateFrom, versionOf, stageName, WORK_STATES } = require('../tools/build-stage.cjs');
 const { makeDelta } = require('../tools/delta.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -385,9 +385,30 @@ test('0.5.0: a backup on the radio that is not the stock file is not used (check
 
 test('0.5.0: the new line starts fresh: nothing of 0.1.0 can be updated in place, inside 0.5.0 every earlier beta can', () => {
   assert.equal(updateFrom('0.5.0'), '');
-  assert.equal(updateFrom('0.5.3'), '0.5.0 0.5.1 0.5.2');
+  assert.equal(updateFrom('0.5.3'), '0.5.0 0.5.1.1 0.5.1 0.5.2');
   assert.equal(updateFrom('0.4.9'), '');
   assert.equal(updateFrom('0.5.0-beta.1'), '');
+});
+
+test('0.5.1: work states (0.5.1.1 ...) update from the releases before them and from earlier work states, and the release takes them all', () => {
+  assert.deepEqual(WORK_STATES, { '0.5.1': 1 }, 'a new work state is entered here AND in tools/build-stage.cjs, with its rehearsal');
+  assert.equal(updateFrom('0.5.1.1'), '0.5.0');
+  assert.equal(updateFrom('0.5.1'), '0.5.0 0.5.1.1', 'the release names its own work states');
+  assert.equal(updateFrom('0.5.1.2'), '', 'a work state nobody entered names nothing');
+  assert.equal(updateFrom('0.5.1.0'), '');
+  assert.equal(updateFrom('0.5.0.1'), '', '0.5.0 had no work state');
+  assert.equal(versionOf('0.5.1', 1), '0.5.1.1');
+  assert.equal(versionOf('0.5.1', undefined), '0.5.1');
+  assert.equal(versionOf('0.5.1', 0), '0.5.1');
+  assert.throws(() => versionOf('0.5.1', 2), /WORK_STATES/);
+  assert.throws(() => versionOf('0.5.1', 1.5), /workState/);
+  assert.throws(() => versionOf('0.5.1', '1'), /workState/);
+  assert.throws(() => versionOf('0.1.0-beta.51', 1), /workState/);
+  assert.equal(stageName('0.5.1.1'), 'MST2 CarPlay AID 0.5.1.1 work state');
+  assert.equal(stageName('0.5.1'), 'MST2 CarPlay AID 0.5.1 Public Beta');
+  assert.equal(stageName('0.1.0-beta.51'), 'MST2 CarPlay AID 0.1.0-beta.51');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.doesNotThrow(() => versionOf(pkg.version, pkg.workState), 'package.json names a version this tool knows');
 });
 
 test('the backup of the stock files is never written by an update: not on success, not on a refusal, not when the card cannot take a copy', { skip }, () => {

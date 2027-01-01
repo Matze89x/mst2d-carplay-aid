@@ -126,10 +126,21 @@ function checkShellScript(name, data, executable = true) {
   const probe = childProcess.spawnSync('sh', ['-n'], { input: data });
   if (!probe.error && probe.status !== 0) throw new Error(`${name} has a shell syntax error: ${String(probe.stderr).trim()}`);
 }
-function packageVersion() {
-  const version = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
+// 0.5.1: work states. Between two releases `main` carries the coming version with a fourth number: 0.5.1.1, 0.5.1.2 ... (owner's naming). package.json
+// holds the coming release in "version" and the number of the work state in "workState"; the release itself has no "workState". A work state is
+// never offered as a download. WORK_STATES names the highest work state each release had, so that the release and every later version can name
+// them in UPDATE_FROM: a radio that carries a work state built from `main` is updated in place like any other.
+const WORK_STATES = { '0.5.1': 1 };
+function versionOf(version, workState) {
   if (!/^[0-9A-Za-z.-]+$/.test(String(version))) throw new Error('package.json has no usable version');
-  return version;
+  if (workState === undefined || workState === null || workState === 0) return version;
+  if (!Number.isInteger(workState) || workState < 1 || !/^\d+\.\d+\.\d+$/.test(String(version))) throw new Error('package.json: workState must be a whole number from 1 on, next to a plain version');
+  if (workState > (WORK_STATES[version] || 0)) throw new Error(`package.json: work state ${workState} of ${version} is not named in WORK_STATES (tools/build-stage.cjs)`);
+  return `${version}.${workState}`;
+}
+function packageVersion() {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  return versionOf(pkg.version, pkg.workState);
 }
 
 function expected(target, relative) {
@@ -273,10 +284,19 @@ function hmiVersionOf(data) {
 const UPDATE_FIRST_BETA = 41;
 function updateFrom(version) {
   const list = [];
-  const p = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(version));
+  const p = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(version));
   if (p) {
     if (Number(p[1]) === 0 && Number(p[2]) < 5) return '';
-    for (let n = 0; n < Number(p[3]); n += 1) list.push(`${p[1]}.${p[2]}.${n}`);
+    // every earlier release of the line, each after its own work states; then the earlier work states of this very version (all of them for the release)
+    const states = (release, below) => { for (let w = 1; w < below; w += 1) list.push(`${release}.${w}`); };
+    for (let n = 0; n < Number(p[3]); n += 1) {
+      const release = `${p[1]}.${p[2]}.${n}`;
+      states(release, (WORK_STATES[release] || 0) + 1);
+      list.push(release);
+    }
+    const own = `${p[1]}.${p[2]}.${p[3]}`;
+    if (p[4] !== undefined && (Number(p[4]) < 1 || Number(p[4]) > (WORK_STATES[own] || 0))) return '';
+    states(own, p[4] !== undefined ? Number(p[4]) : (WORK_STATES[own] || 0) + 1);
     return list.join(' ');
   }
   const m = /^(0\.1\.0-beta\.)(\d+)$/.exec(String(version));
@@ -287,7 +307,7 @@ function updateFrom(version) {
 
 // the name shown by the installer: plain numbers are the Public Beta line
 function stageName(version) {
-  return 'MST2 CarPlay AID ' + version + (/^0\.\d+\.\d+$/.test(String(version)) ? ' Public Beta' : '');
+  return 'MST2 CarPlay AID ' + version + (/^0\.\d+\.\d+$/.test(String(version)) ? ' Public Beta' : /^0\.\d+\.\d+\.\d+$/.test(String(version)) ? ' work state' : '');
 }
 
 function stageConf(target, patched = {}, payload = {}, version = '', startPath = '', tool = null) {
@@ -462,4 +482,4 @@ function main(rawArgv) {
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; } }
-module.exports = { build, stageConf, updateFrom, patchBundles, patchHmi, patchProcman, patchIap2, patchIap2Bildtest, chooseStartPath, checkProcmanStartPath, START_PATHS, DEFAULT_START_PATH, validateArmElf, validateJar, jarEntryNames, checkJarAgainstSources, checkShellScript, nativeStaleness, INSTALL, JAR };
+module.exports = { build, stageConf, updateFrom, versionOf, stageName, WORK_STATES, patchBundles, patchHmi, patchProcman, patchIap2, patchIap2Bildtest, chooseStartPath, checkProcmanStartPath, START_PATHS, DEFAULT_START_PATH, validateArmElf, validateJar, jarEntryNames, checkJarAgainstSources, checkShellScript, nativeStaleness, INSTALL, JAR };
