@@ -4,7 +4,7 @@
 
 Newest version first. **0.5.0 Public Beta starts a new line**: the package no longer holds any file of the radio and can be offered as a download. The earlier line (0.1.0, beta.1 to beta.51) is complete in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2027-01-01: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13). **0.5.1 Public Beta is the download**; it was checked on a computer only (new installation and update from 0.5.0) and has not run on a radio yet.
+Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13, 14). **0.5.1 Public Beta is the download.** **0.5.1 runs in a car: the update from 0.5.0 with card 1 was done on a radio with `P0879D` and the 12.3 inch cluster** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); map, arrows, title and cover checked with the car standing, drive report to follow). A new installation of 0.5.1 and its uninstaller have no report from a car yet; they were rehearsed on a computer with the real packages.
 
 ## All versions at a glance
 
@@ -102,7 +102,7 @@ Status 2027-01-01: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 **Checked, and what is not**
 
 - Rehearsed on a computer with the real packages for both software trains: new installation, update from the released 0.5.0, the same version again, every refusal, uninstall after an update, card 2 of 0.5.1 on a radio with 0.5.0 and card 2 of 0.5.0 on a radio with 0.5.1 (radio afterwards bit for bit as before).
-- The base (0.5.0) is confirmed in cars. **0.5.1 itself has not run on a radio yet.** On red nothing is changed; please send the folder of the card.
+- The base (0.5.0) is confirmed in cars. At the release 0.5.1 itself had not run on a radio; **since 2027-01-02 the update from 0.5.0 is confirmed in one car** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258)). On red nothing is changed; please send the folder of the card.
 - Still open: "Always light" / "Always dark" changed nothing in one car (no log yet); wireless adapters between phone and radio; `P0883D` and the 10.25 inch cluster have no report with our own package; "Picture directly" does not work on the 12.3 inch cluster.
 - The single steps are the entries 0.5.1.1 to 0.5.1.13 below.
 
@@ -543,7 +543,7 @@ Corrections to the picture decoder after comparing with another project on the s
 
 Neueste Version zuerst. **Mit 0.5.0 Public Beta beginnt eine neue Linie**: Das Paket enthält keine Datei des Radios mehr und kann zum Download angeboten werden. Die frühere Linie (0.1.0, beta.1 bis beta.51) steht vollständig in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2027-01-01: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13). **0.5.1 Public Beta ist der Download**; es ist nur am Rechner geprüft (Neuinstallation und Update von 0.5.0) und noch auf keinem Radio gelaufen.
+Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13, 14). **0.5.1 Public Beta ist der Download.** **0.5.1 läuft in einem Auto: Das Update von 0.5.0 mit Karte 1 wurde auf einem Radio mit `P0879D` und 12,3-Zoll-Kombi gemacht** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); Karte, Pfeile, Titel und Cover im Stand geprüft, Fahrbericht folgt). Zu einer Neuinstallation von 0.5.1 und zu seinem Deinstaller gibt es noch keinen Bericht aus einem Auto; sie wurden am Rechner mit den echten Paketen geprobt.
 
 ## Alle Versionen auf einen Blick
 
@@ -641,7 +641,7 @@ Stand 2027-01-01: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 **Geprüft, und was nicht**
 
 - Am Rechner mit den echten Paketen für beide Softwarestände geprobt: Neuinstallation, Update vom veröffentlichten 0.5.0, dieselbe Version noch einmal, jede Ablehnung, Deinstallation nach einem Update, Karte 2 von 0.5.1 auf einem Radio mit 0.5.0 und Karte 2 von 0.5.0 auf einem Radio mit 0.5.1 (Radio danach Bit für Bit wie vorher).
-- Die Grundlage (0.5.0) ist in Autos bestätigt. **0.5.1 selbst ist noch auf keinem Radio gelaufen.** Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
+- Die Grundlage (0.5.0) ist in Autos bestätigt. Zur Veröffentlichung war 0.5.1 selbst noch auf keinem Radio gelaufen; **seit 2027-01-02 ist das Update von 0.5.0 in einem Auto bestätigt** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258)). Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
 - Weiter offen: „Immer hell" / „Immer dunkel" änderte in einem Auto nichts (noch kein Protokoll); Funk-Adapter zwischen Telefon und Radio; zu `P0883D` und zum 10,25-Zoll-Kombi gibt es keinen Bericht mit unserem eigenen Paket; „Bild direkt" funktioniert am 12,3-Zoll-Kombi nicht.
 - Die einzelnen Schritte sind die Einträge 0.5.1.1 bis 0.5.1.13 darunter.
 

@@ -4,7 +4,7 @@
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-From 0.5.0 Public Beta on the package can be **updated without uninstalling**, and it can **always be removed completely**, whatever version is installed. Everything on this page is rehearsed on a computer with the real packages before every release. **No update has run on a radio yet**; the first reports are welcome in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7).
+From 0.5.0 Public Beta on the package can be **updated without uninstalling**, and it can **always be removed completely**, whatever version is installed. Everything on this page is rehearsed on a computer with the real packages before every release. **The update from 0.5.0 to 0.5.1 is confirmed in one car** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258)); further reports are welcome in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7).
 
 ## Which way is mine?
 
@@ -72,7 +72,7 @@ A package updates only from the versions it names. 0.5.1 names 0.5.0 and the wor
 
 > **Die Linie 0.5.x beginnt mit 0.5.0 Public Beta.** Von der älteren Linie (bis beta.51) gibt es kein Update auf 0.5.x: erst mit Karte 2 deinstallieren, dann installieren.
 
-Ab 0.5.0 Public Beta lässt sich das Paket **ohne Deinstallation aktualisieren**, und es lässt sich **immer vollständig entfernen**, gleich welche Version installiert ist. Alles auf dieser Seite wird vor jeder Veröffentlichung am Rechner mit den echten Paketen geprobt. **Auf einem Radio ist noch kein Update gelaufen**; die ersten Berichte sind in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7) willkommen.
+Ab 0.5.0 Public Beta lässt sich das Paket **ohne Deinstallation aktualisieren**, und es lässt sich **immer vollständig entfernen**, gleich welche Version installiert ist. Alles auf dieser Seite wird vor jeder Veröffentlichung am Rechner mit den echten Paketen geprobt. **Das Update von 0.5.0 auf 0.5.1 ist in einem Auto bestätigt** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258)); weitere Berichte sind in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7) willkommen.
 
 ## Welcher Weg ist meiner?
 

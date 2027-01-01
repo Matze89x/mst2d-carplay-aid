@@ -13,7 +13,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 > **New: 0.5.1 Public Beta.** Corrections that came out of the reports and logs of the testers (day/night during the drive, edges on
 > the 12.3 inch cluster, 12 pictures a second, and more). **From 0.5.0 it updates in place with card 1; an older version (up to beta.51)
 > must be uninstalled first.** Details: [`CHANGELOG.md`](CHANGELOG.md), [`docs/UPDATE.md`](docs/UPDATE.md).
-> 0.5.0 is confirmed in cars; 0.5.1 is rehearsed on a computer with the real packages and has not run on a radio yet.
+> 0.5.0 is confirmed in cars. **0.5.1 runs in a car: the update from 0.5.0 with card 1 was done on a radio with `P0879D` and the 12.3 inch cluster** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); map, arrows, title and cover checked with the car standing, drive report to follow). A new installation of 0.5.1 and its uninstaller have no report from a car yet; they were rehearsed on a computer with the real packages.
 
 > [!CAUTION]
 > **Beta.** The project changes startup files of the radio and can cause a boot loop. Use it only with stable power, a working root shell,
@@ -293,7 +293,7 @@ What the installer does for safety:
 - **Installed is a version up to beta.51 (line 0.1.0):** uninstall first, then install the current version. There is no update across the two lines; the installer changes nothing on such a radio.
 - **Installed is 0.5.0 Public Beta or later:** run `install.sh` of the newer package. It recognises the installed version and updates in place: the new files are put next to the old ones, verified and then swapped; the backup of the original files on the radio is not touched; your settings stay; the next start is a trial run again. While the files are swapped, all parts are switched off, so a power cut leaves the radio running as from the factory until the update has been repeated.
 - **The same version is installed already:** the installer checks every file and ends without changing anything.
-- A package updates only from the versions it names (`UPDATE_FROM` in `stage.conf`). Every one of these jumps is rehearsed on a computer before a release. **No update has run on a radio yet.**
+- A package updates only from the versions it names (`UPDATE_FROM` in `stage.conf`). Every one of these jumps is rehearsed on a computer before a release. **The update 0.5.0 -> 0.5.1 is confirmed in one car** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258)).
 - **Card 2 (uninstall) fits every version from 0.5.0 on:** card 2 of 0.5.1 also removes an installed 0.5.0, and card 2 of 0.5.0 removes 0.5.1. This is a fixed rule for all later versions and is rehearsed with the real packages before every release ([`docs/UPDATE.md`](docs/UPDATE.md)).
 
 ## Uninstall / recover
@@ -349,7 +349,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 > **Neu: 0.5.1 Public Beta.** Korrekturen aus den Berichten und Protokollen der Tester (Tag/Nacht während der Fahrt, Ränder am
 > 12,3-Zoll-Kombi, 12 Bilder pro Sekunde und mehr). **Von 0.5.0 aus aktualisiert Karte 1 an Ort und Stelle; eine ältere Version (bis beta.51)
 > muss zuerst deinstalliert werden.** Einzelheiten: [`CHANGELOG.md`](CHANGELOG.md#deutsch), [`docs/UPDATE.md`](docs/UPDATE.md#deutsch).
-> 0.5.0 ist in Autos bestätigt; 0.5.1 ist am Rechner mit den echten Paketen geprobt und noch auf keinem Radio gelaufen.
+> 0.5.0 ist in Autos bestätigt. **0.5.1 läuft in einem Auto: Das Update von 0.5.0 mit Karte 1 wurde auf einem Radio mit `P0879D` und 12,3-Zoll-Kombi gemacht** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); Karte, Pfeile, Titel und Cover im Stand geprüft, Fahrbericht folgt). Zu einer Neuinstallation von 0.5.1 und zu seinem Deinstaller gibt es noch keinen Bericht aus einem Auto; sie wurden am Rechner mit den echten Paketen geprobt.
 
 > [!CAUTION]
 > **Beta.** Das Projekt ändert Startdateien des Radios und kann eine Boot-Schleife auslösen. Nur mit stabiler Stromversorgung, funktionierendem Root-Zugang,
@@ -564,7 +564,7 @@ Was der Installer zur Sicherheit tut:
 - **Installiert ist eine Version bis beta.51 (Linie 0.1.0):** erst deinstallieren, dann die aktuelle Version installieren. Zwischen den zwei Linien gibt es kein Update; der Installer ändert an so einem Radio nichts.
 - **Installiert ist 0.5.0 Public Beta oder neuer:** `install.sh` des neueren Pakets starten. Es erkennt die installierte Version und aktualisiert an Ort und Stelle: Die neuen Dateien werden neben die alten gelegt, geprüft und dann getauscht; die Sicherung der Originaldateien auf dem Radio wird nicht angefasst; die Einstellungen bleiben; der nächste Start ist wieder ein Probelauf. Während des Tauschs sind alle Teile ausgeschaltet. Fällt der Strom aus, läuft das Radio wie ab Werk, bis das Update wiederholt wurde.
 - **Dieselbe Version ist schon installiert:** Der Installer prüft jede Datei und endet, ohne etwas zu ändern.
-- Ein Paket aktualisiert nur von den Versionen, die es nennt (`UPDATE_FROM` in `stage.conf`). Jeder dieser Sprünge wird vor einer Veröffentlichung am Rechner geprobt. **Auf einem Radio ist noch kein Update gelaufen.**
+- Ein Paket aktualisiert nur von den Versionen, die es nennt (`UPDATE_FROM` in `stage.conf`). Jeder dieser Sprünge wird vor einer Veröffentlichung am Rechner geprobt. **Das Update 0.5.0 -> 0.5.1 ist in einem Auto bestätigt** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258)).
 - **Karte 2 (Deinstallation) passt zu jeder Version ab 0.5.0:** Karte 2 von 0.5.1 entfernt auch ein installiertes 0.5.0, und Karte 2 von 0.5.0 entfernt 0.5.1. Das ist eine feste Regel für alle späteren Versionen und wird vor jeder Veröffentlichung mit den echten Paketen geprobt ([`docs/UPDATE.md`](docs/UPDATE.md#deutsch)).
 
 ## Deinstallieren / Wiederherstellen
