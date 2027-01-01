@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.8 (work state, not released) | 2027-01-01 | Standard 12 pictures/s on the 12.3 inch cluster | below |
 | 0.5.1.7 (work state, not released) | 2027-01-01 | Documents tidied, old tester texts archived | below |
 | 0.5.1.6 (work state, not released) | 2027-01-01 | Debug record: brightness of the first picture of a connection | below |
 | 0.5.1.5 (work state, not released) | 2027-01-01 | Cluster picture asked for a second time per connection | below |
@@ -63,6 +64,14 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.8 – work state, NOT released – 12 pictures a second as the standard on the 12.3 inch cluster
+
+- **What:** without an own choice the 12.3 inch cluster (AID 1) is now offered **12** pictures a second instead of 20, like the 10.25 inch cluster. One menu row for both clusters ("Pictures per second": 10, 12, 15, 20); the standard follows the cluster and the way of the picture by itself, and everybody can still choose another rate.
+- **Why (measured in two cars with the 12.3 inch cluster, 0.5.0):** the factory encoder passes on only about 10 to 12 pictures a second, whatever the phone sends. With 16 to 20 from the phone the decoder worked 50 to 71 % of the time and the picture had 32 to 54 gaps longer than 0.2 s in two minutes. With 8 to 12 it was 19 to 24 % and 0 to 7 gaps. So 20 cost processor time for pictures that never reached the cluster.
+- **After an update:** a radio without an own choice gets 12 by itself (on the 12.3 inch cluster 20 was the standard and was never stored). An own choice such as 15 stays. Who wants 20 back chooses it in the menu.
+- **Unchanged:** with "Picture directly" the 12.3 inch cluster keeps 20 (no decoder works on that way), the 10.25 inch cluster 15.
+- **Not known yet:** whether the map feels smoother with 12 in every car. Checked on a computer only.
 
 ## 0.5.1.7 – work state, NOT released – documents tidied
 
@@ -442,6 +451,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.8 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Standard 12 Bilder/s am 12,3-Zoll-Kombi | unten |
 | 0.5.1.7 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Dokumente aufgeräumt, alte Testertexte ins Archiv | unten |
 | 0.5.1.6 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung: Helligkeit des ersten Bildes einer Verbindung | unten |
 | 0.5.1.5 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kombi-Bild je Verbindung ein zweites Mal angefragt | unten |
@@ -495,6 +505,14 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.8 – Arbeitsstand, NICHT veröffentlicht – 12 Bilder pro Sekunde als Standard am 12,3-Zoll-Kombi
+
+- **Was:** Ohne eigene Wahl werden dem 12,3-Zoll-Kombi (AID 1) jetzt **12** Bilder pro Sekunde angeboten statt 20, wie dem 10,25-Zoll-Kombi. Eine Menüzeile für beide Kombis („Bilder pro Sekunde": 10, 12, 15, 20); der Standard richtet sich von selbst nach Kombi und Bildweg, und jeder kann weiter eine andere Rate wählen.
+- **Warum (gemessen in zwei Autos mit dem 12,3-Zoll-Kombi, 0.5.0):** Der Werks-Encoder gibt nur etwa 10 bis 12 Bilder pro Sekunde weiter, egal was das Telefon schickt. Mit 16 bis 20 vom Telefon arbeitete der Decoder 50 bis 71 % der Zeit, und das Bild hatte 32 bis 54 Lücken über 0,2 s in zwei Minuten. Mit 8 bis 12 waren es 19 bis 24 % und 0 bis 7 Lücken. 20 kostete also Prozessorzeit für Bilder, die das Kombi nie erreicht haben.
+- **Nach einem Update:** Ein Radio ohne eigene Wahl bekommt von selbst 12 (am 12,3-Zoll-Kombi war 20 der Standard und wurde nie gespeichert). Eine eigene Wahl wie 15 bleibt. Wer 20 zurück möchte, wählt es im Menü.
+- **Unverändert:** Mit „Bild direkt" behält das 12,3-Zoll-Kombi 20 (auf dem Weg arbeitet kein Decoder), das 10,25-Zoll-Kombi 15.
+- **Noch nicht bekannt:** ob sich die Karte mit 12 in jedem Auto flüssiger anfühlt. Nur am Rechner geprüft.
 
 ## 0.5.1.7 – Arbeitsstand, NICHT veröffentlicht – Dokumente aufgeräumt
 

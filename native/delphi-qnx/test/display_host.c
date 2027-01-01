@@ -123,18 +123,20 @@ int main(void)
         dcc_display_for(&k, 2u, 0); CHECK(k.fps == 12u && k.width == 1010u, "10.25 inch, factory encoder: 12 pictures");
         dcc_display_for(&k, 2u, 1); CHECK(k.fps == 15u && k.width == 1010u, "10.25 inch, directly: 15 pictures");
         dcc_display_for(&k, 1u, 1); CHECK(k.fps == 20u && k.width == 800u, "12.3 inch, directly: 20 pictures");
-        dcc_display_for(&k, 0u, 0); CHECK(k.fps == 20u && k.width == 800u, "not known, factory encoder: the 12.3 inch numbers");
+        dcc_display_for(&k, 0u, 0); CHECK(k.fps == 12u && k.width == 800u, "not known, factory encoder: the 12.3 inch numbers, 12 pictures (0.5.1.8)");
+        dcc_display_for(&k, 1u, 0); CHECK(k.fps == 12u && k.width == 800u, "0.5.1.8: 12.3 inch, factory encoder: 12 pictures");
+        dcc_display_for(&k, 0u, 1); CHECK(k.fps == 20u && k.width == 800u, "not known, directly: 20 pictures");
         /* beta.38: the menu writes the view only, the size comes from the cluster of this car */
         dcc_display_for(&k, 2u, 0);
         dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 2u);
         CHECK(r.status == DCC_DISPLAY_OK && r.keys == 1u && k.width == 1010u && k.height == 376u && k.mm_w == 317u && k.mm_h == 118u && k.safe_x == 375u && k.safe_y == 38u && k.safe_w == 260u && k.safe_h == 298u && k.fps == 12u, "view 3 on the 10.25 inch cluster");
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 52u && k.safe_w == 260u && k.safe_h == 346u && k.fps == 20u, "the SAME file on the 12.3 inch cluster: its own numbers");
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 52u && k.safe_w == 260u && k.safe_h == 346u && k.fps == 12u, "the SAME file on the 12.3 inch cluster: its own numbers");
         /* 0.5.1: the third size ("most map"): views 4 and 5 = 1.6 times the millimetres, the pixels and the rate never change; 5 adds the middle part */
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=s fps=auto\nview=4\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u && k.fps == 20u, "view 4 on the 12.3 inch cluster: 309 x 186 mm, everything else as it was");
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u && k.fps == 12u, "view 4 on the 12.3 inch cluster: 309 x 186 mm, everything else as it was");
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=y fps=auto\nview=5\n"), &k, &r, 1u);
         CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 270u && k.safe_w == 260u && k.safe_y == 52u && k.safe_h == 346u, "view 5 on the 12.3 inch cluster: most map and the middle part");
@@ -189,7 +191,7 @@ int main(void)
             CHECK(r.status == DCC_DISPLAY_DUPLICATE && r.error_line == 2u && equal(&k, &before), "the view twice: refused");
         }
         dcc_display_for_kind(&k, 0u);
-        CHECK(k.width == 800u && k.fps == 20u, "not known yet: the 12.3 inch numbers");
+        CHECK(k.width == 800u && k.fps == 12u, "not known yet: the 12.3 inch numbers");
     }
     /* a refused file leaves ANY previous content untouched, also one that is not the standard */
     d = earlier;

@@ -33,7 +33,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 
 0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer and, since 2027-01-01, confirmed in a car. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
-**`main` is ahead of the download:** it carries the work state 0.5.1.7 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
+**`main` is ahead of the download:** it carries the work state 0.5.1.8 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
 
 **Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder. Contributions are taken in as pull requests (see Support).
 
@@ -199,7 +199,7 @@ Solid lines are the default, the dotted line is the menu switch "Picture directl
 | Factory encoder (default) | 9.8 to 11.2 in three drives | no crash, longest gap 0.4 to 2.8 s |
 | Picture directly | 14.6 to 15.3 | no gaps; not confirmed on the 12.3 inch cluster |
 
-The factory encoder is called only about 12.6 times a second, so the default way cannot pass on more. Without an own choice the 12.3 inch cluster is offered 20 pictures/s, the 10.25 inch cluster 12 (15 with "Picture directly").
+The factory encoder is called only about 12.6 times a second, so the default way cannot pass on more. Without an own choice both clusters are offered 12 pictures/s on this way; with "Picture directly" the 12.3 inch cluster gets 20 and the 10.25 inch cluster 15. (In 0.5.0 the 12.3 inch cluster is still offered 20 on both ways; `main` has 12 since 0.5.1.8, after measurements in two cars.)
 
 **Debug data only on request:** the mod collects logs only when a file named `mst2-eu-debug` lies on the SD card. How they get onto the card (menu entry, tester card, or by hand): [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md).
 
@@ -367,7 +367,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 
 0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Am Rechner geprüft und seit 2027-01-01 in einem Auto bestätigt. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
 
-**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.7 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
+**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.8 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
 
 **Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
 
@@ -500,7 +500,7 @@ Bild direkt (Menüschalter, ab Werk aus):
 | Werks-Encoder (Standard) | 9,8 bis 11,2 in drei Fahrten | kein Absturz, längste Lücke 0,4 bis 2,8 s |
 | Bild direkt | 14,6 bis 15,3 | keine Lücken; am 12,3-Zoll-Kombi nicht bestätigt |
 
-Der Werks-Encoder wird nur etwa 12,6-mal pro Sekunde aufgerufen, mehr kann der Standardweg nicht weitergeben. Ohne eigene Wahl werden dem 12,3-Zoll-Kombi 20 Bilder/s angeboten, dem 10,25-Zoll-Kombi 12 (15 mit „Bild direkt").
+Der Werks-Encoder wird nur etwa 12,6-mal pro Sekunde aufgerufen, mehr kann der Standardweg nicht weitergeben. Ohne eigene Wahl werden beiden Kombis auf diesem Weg 12 Bilder/s angeboten; mit „Bild direkt" bekommt das 12,3-Zoll-Kombi 20 und das 10,25-Zoll-Kombi 15. (In 0.5.0 werden dem 12,3-Zoll-Kombi noch auf beiden Wegen 20 angeboten; `main` hat 12 seit 0.5.1.8, nach Messungen in zwei Autos.)
 
 **Debug-Daten nur auf Wunsch:** Die Erweiterung sammelt Protokolle nur, wenn eine Datei namens `mst2-eu-debug` auf der SD-Karte liegt. Wie sie auf die Karte kommen (Menüeintrag, Tester-Karte oder von Hand): [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md).
 

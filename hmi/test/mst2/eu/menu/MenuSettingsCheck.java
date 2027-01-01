@@ -72,19 +72,19 @@ public final class MenuSettingsCheck {
         }
         view.delete();MenuSettings.restore();ok(view.exists(),"view restored");
         // view and rate share the file: each keeps what the other says, also after a restart
-        s=MenuSettings.open(null);ok("20".equals(s.get("settings.fps")),"rate default");
+        s=MenuSettings.open(null);ok("12".equals(s.get("settings.fps")),"rate default (0.5.1.8: 12)");
         String[] rates=MenuSettings.choices("settings.fps");
         for(int i=0;i<rates.length;i++){
-            String want=rates[i].equals("20")?"# view=z fps=auto\nview=3\n":"# view=z fps="+rates[i]+"\nview=3\nfps="+rates[i]+"\n";
+            String want=rates[i].equals("12")?"# view=z fps=auto\nview=3\n":"# view=z fps="+rates[i]+"\nview=3\nfps="+rates[i]+"\n";
             s.set("settings.view","z");s.set("settings.fps",rates[i]);ok(s.requestApply()&&want.equals(get(view)),"rate "+rates[i]);
-            ok((get(new File(MenuSettings.store)).indexOf("settings.fps="+rates[i]+"\n")>=0)==!rates[i].equals("20")&&(get(new File(MenuSettings.store)).indexOf("settings.fps=")>=0)==!rates[i].equals("20"),"only an own rate is kept: "+rates[i]);
+            ok((get(new File(MenuSettings.store)).indexOf("settings.fps="+rates[i]+"\n")>=0)==!rates[i].equals("12")&&(get(new File(MenuSettings.store)).indexOf("settings.fps=")>=0)==!rates[i].equals("12"),"only an own rate is kept: "+rates[i]);
             ok(rates[i].equals(MenuSettings.open(null).get("settings.fps"))&&"z".equals(MenuSettings.open(null).get("settings.view")),"rate read back "+rates[i]);
             view.delete();MenuSettings.restore();ok(want.equals(get(view)),"rate restored "+rates[i]);
         }
         s.set("settings.view","w");s.set("settings.fps","15");ok(s.requestApply()&&"# view=w fps=15\nview=0\nfps=15\n".equals(get(view)),"normal view with another rate keeps the file");
         s.set("settings.fps","99");ok("15".equals(s.get("settings.fps")),"unknown rate ignored");
-        s.set("settings.fps","20");ok(s.requestApply()&&!view.exists(),"both normal: no file");
-        put(view,"# view=z\nwidth=1010\n");s=MenuSettings.open(null);ok("z".equals(s.get("settings.view"))&&"20".equals(s.get("settings.fps")),"file of the version before");
+        s.set("settings.fps","12");ok(s.requestApply()&&!view.exists(),"both normal: no file");
+        put(view,"# view=z\nwidth=1010\n");s=MenuSettings.open(null);ok("z".equals(s.get("settings.view"))&&"12".equals(s.get("settings.fps")),"file of the version before");
         s=MenuSettings.open(null);s.set("settings.view","w");s.set("settings.zoom","u");s.set("settings.direct","true");
         ok(s.requestApply()&&!view.exists()&&"u\n".equals(get(new File(ram,"mst2-eu-feat-zoom")))&&new File(ram,"mst2-eu-feat-direct").exists(),"view back to normal, zoom, direct");
         ok(new File(ram,"mst2-eu-feat-direct").delete()&&MenuSettings.restore()>0&&new File(ram,"mst2-eu-feat-direct").exists(),"the direct way comes back after a restart");
@@ -135,16 +135,16 @@ public final class MenuSettingsCheck {
             boolean directWas=direct.exists();String languageWas=MenuSettings.open(null).get("settings.language");
             MenuSettings.aidFiles=new String[]{now.getPath(),kept.getPath()};
             direct.delete();view.delete();
-            ok(MenuSettings.aid()==1&&"20".equals(MenuSettings.rate()),"no file: the 12.3 inch cluster");
-            put(direct,"menu\n");ok("20".equals(MenuSettings.rate()),"12.3 inch, picture directly: still 20");direct.delete();
+            ok(MenuSettings.aid()==1&&"12".equals(MenuSettings.rate()),"no file: the 12.3 inch cluster, 12 through the factory encoder");
+            put(direct,"menu\n");ok("20".equals(MenuSettings.rate()),"12.3 inch, picture directly: 20");direct.delete();
             put(kept,"2");
             ok(MenuSettings.aid()==2&&"12".equals(MenuSettings.rate()),"kept from before: the 10.25 inch cluster, 12 pictures through the factory encoder");
             put(direct,"menu\n");ok("15".equals(MenuSettings.rate()),"10.25 inch, picture directly: 15");direct.delete();
             put(now,"1\n");
-            ok(MenuSettings.aid()==1&&"20".equals(MenuSettings.rate()),"what was recognised now wins over what was kept");
+            ok(MenuSettings.aid()==1&&"12".equals(MenuSettings.rate()),"what was recognised now wins over what was kept");
             now.delete();kept.delete();
             // Save BEFORE the cluster is recognised (found by a reader of beta.37): changing only the language must not pin the rate of the 12.3 inch cluster
-            s=MenuSettings.open(null);ok("20".equals(s.get("settings.fps")),"not recognised yet: 20 shown");
+            s=MenuSettings.open(null);ok("12".equals(s.get("settings.fps")),"not recognised yet: 12 shown");
             s.set("settings.language","en".equals(languageWas)?"de":"en");
             ok(s.requestApply()&&get(conf).indexOf("settings.fps=")<0&&!view.exists(),"language only: no rate kept, no display file");
             put(kept,"2");
@@ -168,7 +168,7 @@ public final class MenuSettingsCheck {
             s.set("settings.fps","15");ok(s.requestApply()&&"# view=k fps=auto\nview=1\n".equals(get(view))&&get(conf).indexOf("settings.fps=")<0,"choosing the rate that applies anyway: not kept");
             s.set("settings.view","w");s.set("settings.direct","false");ok(s.requestApply()&&!view.exists(),"normal view, no own rate: no file");
             kept.delete();
-            s=MenuSettings.open(null);s.takeReconnect();s.set("settings.direct","true");ok(s.requestApply()&&!s.takeReconnect()&&"20".equals(s.get("settings.fps")),"12.3 inch: directly on, no new connection");
+            s=MenuSettings.open(null);s.takeReconnect();s.set("settings.direct","true");ok(s.requestApply()&&s.takeReconnect()&&"20".equals(s.get("settings.fps")),"0.5.1.8: 12.3 inch: directly on, 20, new connection");
             // back to what the checks below expect
             s.set("settings.direct",directWas?"true":"false");s.set("settings.language",languageWas);ok(s.requestApply()&&direct.exists()==directWas&&!view.exists(),"state as before");
             MenuSettings.aidFiles=real;

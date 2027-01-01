@@ -27,7 +27,7 @@ The factory encoder is called about 12.6 times a second in the radio, so the def
 
 | Cluster | Factory encoder | Picture directly |
 |---|---|---|
-| 12.3 inch (AID 1) | 20 pictures/s offered | 20 (not confirmed in a car) |
+| 12.3 inch (AID 1) | 12 pictures/s offered (0.5.0: 20; measured in two cars, see the changelog of 0.5.1.8) | 20 (not confirmed in a car) |
 | 10.25 inch (AID 2) | 12 | 15 |
 
 ## What protects the picture
@@ -72,7 +72,7 @@ Der Werks-Encoder wird im Radio etwa 12,6-mal pro Sekunde aufgerufen, mehr kann 
 
 | Kombi | Werks-Encoder | Bild direkt |
 |---|---|---|
-| 12,3 Zoll (AID 1) | 20 Bilder/s angeboten | 20 (im Auto nicht bestätigt) |
+| 12,3 Zoll (AID 1) | 12 Bilder/s angeboten (0.5.0: 20; gemessen in zwei Autos, siehe Änderungsprotokoll zu 0.5.1.8) | 20 (im Auto nicht bestätigt) |
 | 10,25 Zoll (AID 2) | 12 | 15 |
 
 ## Was das Bild schützt

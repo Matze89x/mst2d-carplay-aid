@@ -35,7 +35,10 @@ public final class MenuSettings {
     /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". Without an own choice the
      * line says "fps=auto" and the file has no rate: the rate then follows the cluster and the way of the picture (rate()). */
     private static final String[] RATES = {"10", "12", "15", "20"};
-    static final String RATE = "20";      // the rate without an own choice for the 12.3" cluster; the 10.25" one has 12 or 15 (rate())
+    /* 0.5.1.8: was "20". Two cars with the 12.3" cluster measured it: the factory encoder passes on about 10 to 12 pictures a second, whatever the phone sends;
+     * with 16 to 20 from the phone the decoder worked 50 to 71 % of the time and the picture had 32 to 54 gaps above 0.2 s in two minutes, with 8 to 12 it
+     * was 19 to 24 % and 0 to 7 gaps. */
+    static final String RATE = "12";      // the rate without an own choice through the factory encoder, both clusters; with the picture directly see rate()
     /* Which cluster the car has, written by the video part once the factory encoder has run (dcc_aid.h): "1" = 12.3", "2" = 10.25". The first file that
      * holds a digit decides; none = not known yet, treated as the 12.3" one (the same rule as in the CarPlay part). */
     static String[] aidFiles = {"/dev/shmem/mst2-eu-aid", "/persistence/mst2-eu-aid"};
@@ -48,8 +51,8 @@ public final class MenuSettings {
         return 1;
     }
     /** Pictures per second that apply without an own choice, for the cluster of this car and the way of the picture (the same rule as dcc_display_for):
-     *  the 12.3" cluster 20; the 10.25" one 12 through the factory encoder (it passes on no more) and 15 with the picture directly. */
-    static String rate() { return aid() != 2 ? RATE : new File(ramDir, "mst2-eu-feat-direct").exists() ? "15" : "12"; }
+     *  12 through the factory encoder (it passes on no more) on both clusters; with the picture directly 20 on the 12.3" cluster and 15 on the 10.25" one. */
+    static String rate() { return !new File(ramDir, "mst2-eu-feat-direct").exists() ? RATE : aid() != 2 ? "20" : "15"; }
     /* Long texts in the cluster: their parts in turn, or one line. */
     private static final String[] LONG_TEXTS = {"a", "e"};
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the

@@ -385,13 +385,13 @@ test('0.5.0: a backup on the radio that is not the stock file is not used (check
 
 test('0.5.0: the new line starts fresh: nothing of 0.1.0 can be updated in place, inside 0.5.0 every earlier beta can', () => {
   assert.equal(updateFrom('0.5.0'), '');
-  assert.equal(updateFrom('0.5.3'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5 0.5.1.6 0.5.1.7 0.5.1 0.5.2');
+  assert.equal(updateFrom('0.5.3'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5 0.5.1.6 0.5.1.7 0.5.1.8 0.5.1 0.5.2');
   assert.equal(updateFrom('0.4.9'), '');
   assert.equal(updateFrom('0.5.0-beta.1'), '');
 });
 
 test('0.5.1: work states (0.5.1.1 ...) update from the releases before them and from earlier work states, and the release takes them all', () => {
-  assert.deepEqual(WORK_STATES, { '0.5.1': 7 }, 'a new work state is entered here AND in tools/build-stage.cjs, with its rehearsal');
+  assert.deepEqual(WORK_STATES, { '0.5.1': 8 }, 'a new work state is entered here AND in tools/build-stage.cjs, with its rehearsal');
   assert.equal(updateFrom('0.5.1.1'), '0.5.0');
   assert.equal(updateFrom('0.5.1.2'), '0.5.0 0.5.1.1');
   assert.equal(updateFrom('0.5.1.3'), '0.5.0 0.5.1.1 0.5.1.2');
@@ -399,8 +399,9 @@ test('0.5.1: work states (0.5.1.1 ...) update from the releases before them and 
   assert.equal(updateFrom('0.5.1.5'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4');
   assert.equal(updateFrom('0.5.1.6'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5');
   assert.equal(updateFrom('0.5.1.7'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5 0.5.1.6');
-  assert.equal(updateFrom('0.5.1'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5 0.5.1.6 0.5.1.7', 'the release names its own work states');
-  assert.equal(updateFrom('0.5.1.8'), '', 'a work state nobody entered names nothing');
+  assert.equal(updateFrom('0.5.1.8'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5 0.5.1.6 0.5.1.7');
+  assert.equal(updateFrom('0.5.1'), '0.5.0 0.5.1.1 0.5.1.2 0.5.1.3 0.5.1.4 0.5.1.5 0.5.1.6 0.5.1.7 0.5.1.8', 'the release names its own work states');
+  assert.equal(updateFrom('0.5.1.9'), '', 'a work state nobody entered names nothing');
   assert.equal(updateFrom('0.5.1.0'), '');
   assert.equal(updateFrom('0.5.0.1'), '', '0.5.0 had no work state');
   assert.equal(versionOf('0.5.1', 1), '0.5.1.1');
@@ -412,7 +413,8 @@ test('0.5.1: work states (0.5.1.1 ...) update from the releases before them and 
   assert.equal(versionOf('0.5.1', 5), '0.5.1.5');
   assert.equal(versionOf('0.5.1', 6), '0.5.1.6');
   assert.equal(versionOf('0.5.1', 7), '0.5.1.7');
-  assert.throws(() => versionOf('0.5.1', 8), /WORK_STATES/);
+  assert.equal(versionOf('0.5.1', 8), '0.5.1.8');
+  assert.throws(() => versionOf('0.5.1', 9), /WORK_STATES/);
   assert.throws(() => versionOf('0.5.1', 1.5), /workState/);
   assert.throws(() => versionOf('0.5.1', '1'), /workState/);
   assert.throws(() => versionOf('0.1.0-beta.51', 1), /workState/);

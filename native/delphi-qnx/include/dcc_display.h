@@ -92,7 +92,7 @@ static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
         d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 12u;   /* 12: what the factory encoder passes on (dcc_display_for) */
     } else {
         d->width = 800u; d->height = 480u; d->mm_w = 193u; d->mm_h = 116u;
-        d->safe_x = 127u; d->safe_y = 52u; d->safe_w = 546u; d->safe_h = 346u; d->fps = 20u;
+        d->safe_x = 127u; d->safe_y = 52u; d->safe_w = 546u; d->safe_h = 346u; d->fps = 12u;   /* 0.5.1.8: was 20; two cars measured that the factory encoder passes on about 10 to 12 here too */
     }
 }
 
@@ -141,7 +141,7 @@ static inline int dcc_display_top(struct dcc_display *d, uint32_t row)
 static inline void dcc_display_for(struct dcc_display *d, uint32_t kind, int direct)
 {
     dcc_display_for_kind(d, kind);
-    if (kind == 2u && direct) d->fps = 15u;
+    if (direct) d->fps = kind == 2u ? 15u : 20u;      /* 0.5.1.8: the 12.3" cluster keeps 20 on the direct way (no decoder works there) */
 }
 
 /* The views of the menu on the numbers of the cluster (d holds them on entry). "More" and "middle" for the 12.3" cluster are computed, not tried in a car. */
