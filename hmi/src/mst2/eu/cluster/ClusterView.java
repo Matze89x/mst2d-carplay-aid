@@ -3,6 +3,8 @@ package mst2.eu.cluster;
 import de.vw.mib.asl.framework.api.dsiproxy.DSIProxyFactory;
 import de.vw.mib.asl.internal.system.DsiCarKombiListenerAdapter;
 
+import java.io.FileOutputStream;
+
 import org.dsi.ifc.carkombi.DCDisplayViewConfiguration;
 import org.dsi.ifc.carkombi.DSICarKombi;
 
@@ -10,10 +12,13 @@ import org.dsi.ifc.carkombi.DSICarKombi;
  *
  * The radio's own cluster service has a value for it (DSICarKombi, attribute 100, DCDisplayViewConfiguration.activeDisplayView; the factory names are
  * 0 unknown, 1 normal, 2 large, 3 to 12 "display view 1 to 10"). The factory software of this radio does not ask for it, so nobody knows yet whether a
- * car delivers it and which number belongs to which view. Here the value is asked for once and every change is written to LOG. Nothing is set, nothing
- * in the picture or in what the phone is told depends on it. Without the debug file this class is never loaded (ClusterGates). */
+ * car delivers it and which number belongs to which view. Here the value is asked for once and every change is written to LOG. Nothing is set in the car.
+ * 0.5.1.12: the number is also handed to the CarPlay part in a RAM file; with it the phone is asked to use the wider view area while the cluster shows its
+ * wide view (dcc_viewarea.h). Without the debug file this class is never loaded (ClusterGates), so nothing of that happens. */
 final class ClusterView extends DsiCarKombiListenerAdapter {
     static final String LOG="/dev/shmem/mst2-eu-clusterview.log";
+    static String car="/dev/shmem/mst2-eu-clusterview.car";   // 0.5.1.12: the view for the CarPlay part (dcc_viewarea.h, DCC_VIEWAREA_CAR_FILE)
+    private static String told="";
     static final int ATTR=100,TRIES=5;
     private static final long START=System.currentTimeMillis();
     private static final ViewLog log=new ViewLog();
@@ -25,7 +30,21 @@ final class ClusterView extends DsiCarKombiListenerAdapter {
 
     /** From the radio, on its own thread. Quick, never waits. */
     public void updateDCDisplayViewConfiguration(DCDisplayViewConfiguration view,int validity){
-        try{log.note(System.currentTimeMillis()-START,"view",ViewLog.view(view==null?-1:view.activeDisplayView,validity));}catch(Throwable ignored){}
+        try{
+            int number=view==null?-1:view.activeDisplayView;
+            log.note(System.currentTimeMillis()-START,"view",ViewLog.view(number,validity));
+            tell(ViewLog.carFile(number));
+        }catch(Throwable ignored){}
+    }
+
+    /** 0.5.1.12: the view for the CarPlay part, written on a change only. A write that fails is tried again at the next message. */
+    private static synchronized void tell(String content){
+        if(content.equals(told))return;
+        try{
+            FileOutputStream out=new FileOutputStream(car);
+            try{out.write((content+"\n").getBytes("ISO-8859-1"));}finally{out.close();}
+            told=content;
+        }catch(Throwable problem){}
     }
 
     private static void failed(String where,Throwable error){
@@ -59,6 +78,7 @@ final class ClusterView extends DsiCarKombiListenerAdapter {
         final DSICarKombi known=service;
         if(!subscribed||known==null)return;
         subscribed=false;service=null;tries=0;
+        tell("0");                                             // nobody listens any more: the CarPlay part changes nothing from here on
         Asl.enqueue(new Runnable(){public void run(){try{known.clearNotification(ATTR,LISTENER);}catch(Throwable ignored){}}});
     }
 }

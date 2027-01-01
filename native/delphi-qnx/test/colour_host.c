@@ -125,6 +125,44 @@ static struct obj *info(struct obj **main_display)
 }
 static struct obj *shown(struct obj *i, int n) { return O(i->value[at(i, "displays")])->value[n]; }
 
+static CFMutableArrayRef f_array_copy(void *a, CFIndex n, CFArrayRef from) { struct obj *o = make(4), *f = O(from); int i; (void)a; (void)n; for (i = 0; i < f->count; ++i) { o->key[i] = NULL; o->value[i] = hold(f->value[i]); } o->count = f->count; return (CFMutableArrayRef)o; }
+static struct obj *in(struct obj *d, const char *k) { int i = at(d, k); return i < 0 ? NULL : d->value[i]; }
+
+/* 0.5.1.12: the second view area in the answer to the phone and the command that chooses it (dcc_viewarea.h), with the real code of the hook. */
+static void view_areas(void)
+{
+    struct obj *i, *a, *c, *areas, *req, *p, *adj;
+    int base;
+    cf_array_copy = f_array_copy;
+    dcc_display_for(&disp, 1u, 0);
+    disp_wide_on = dcc_display_wide(&disp, 1u, &disp_wide);
+    base = live;
+    i = info(&a); add_display((CFMutableDictionaryRef)i, "maps:/car/instrumentcluster/map");
+    c = shown(i, 2); areas = in(c, "viewAreas");
+    CHECK(disp_wide_on && areas && areas->count == 2 && num(c, "initialViewArea") == 0, "12.3 inch, two areas told: the first one is the start");
+    CHECK(areas->count == 2 && num(areas->value[0], "widthPixels") == 800 && num(areas->value[1], "widthPixels") == 800 && num(areas->value[0], "heightPixels") == 480 && num(areas->value[1], "heightPixels") == 480, "both areas are the whole picture, 800 x 480");
+    CHECK(areas->count == 2 && num(in(areas->value[0], "safeArea"), "originXPixels") == 127 && num(in(areas->value[0], "safeArea"), "widthPixels") == 546, "first area: the narrow sides as before");
+    CHECK(areas->count == 2 && num(in(areas->value[1], "safeArea"), "originXPixels") == 64 && num(in(areas->value[1], "safeArea"), "widthPixels") == 672, "second area: the wide sides");
+    CHECK(areas->count == 2 && num(in(areas->value[1], "safeArea"), "originYPixels") == 60 && num(in(areas->value[1], "safeArea"), "heightPixels") == 318 && in(areas->value[1], "drawUIOutsideSafeArea") == &yes, "second area: upper and lower edge and the flag as in the first");
+    CHECK(num(c, "widthPixels") == 800 && num(c, "heightPixels") == 480 && num(c, "maxFPS") == CLUSTER_MAX_FPS, "the display itself is unchanged");
+    drop(i); drop(a);
+    disp_wide_on = 0;
+    i = info(&a); add_display((CFMutableDictionaryRef)i, "maps:/car/instrumentcluster/map");
+    areas = in(shown(i, 2), "viewAreas");
+    CHECK(areas && areas->count == 1 && num(in(areas->value[0], "safeArea"), "originXPixels") == 127, "switched off: one area, as before 0.5.1.12");
+    drop(i); drop(a);
+    req = (struct obj *)control_request(DCC_VIEWAREA_ACTION, 1u);
+    p = req ? in(req, "params") : NULL; adj = p ? in(p, "adjacentViewAreas") : NULL;
+    CHECK(req && same(in(req, "type")->text, "updateViewArea") && p && same(in(p, "uuid")->text, CLUSTER_UUID) && num(p, "viewAreaIndex") == 1 && num(p, "animationDurationMillis") == 0, "the command for the wide area: type, uuid, index 1");
+    CHECK(adj && adj->kind == 4 && adj->count == 1 && adj->value[0]->kind == 2 && adj->value[0]->number == 0 && p->count == 4, "it names the other area (0) and holds nothing else");
+    if (req) drop(req);
+    req = (struct obj *)control_request(DCC_VIEWAREA_ACTION, 0u);
+    p = req ? in(req, "params") : NULL; adj = p ? in(p, "adjacentViewAreas") : NULL;
+    CHECK(req && num(p, "viewAreaIndex") == 0 && adj && adj->count == 1 && adj->value[0]->number == 1, "the command for the narrow area names the other one (1)");
+    if (req) drop(req);
+    CHECK(live == base, "view areas: nothing left behind");
+}
+
 static int run_all(void)
 {
     struct obj *i, *a, *c, *old;
@@ -180,6 +218,9 @@ static int run_all(void)
     round_text[0] = '0'; refuse = 1; base = live;
     for (; clock_now < 200000; clock_now += 100) (void)colour_turn(clock_now, !extra_busy, 1);
     CHECK(colour.phase == 4 && colour.refused == 12 && live == base, "every command refused: it ends all the same");
+
+    refuse = 0;
+    view_areas();
 
     out_int((unsigned)checks); out(" checks, "); out_int((unsigned)failures); out(" failed\n");
     out(failures || misuse ? "COLOUR HOST TEST FAILED\n" : "COLOUR HOST TEST PASSED\n");

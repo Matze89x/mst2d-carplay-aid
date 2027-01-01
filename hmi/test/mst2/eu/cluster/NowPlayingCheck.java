@@ -16,6 +16,7 @@ public final class NowPlayingCheck {
         if(!"2 (large) validity 1".equals(ViewLog.view(2,1))||!"1 (normal) validity 0".equals(ViewLog.view(1,0))||!"0 (unknown) validity 2".equals(ViewLog.view(0,2))
             ||!"3 (display view 1) validity 1".equals(ViewLog.view(3,1))||!"12 (display view 10) validity 1".equals(ViewLog.view(12,1))
             ||!"13 (not named) validity 1".equals(ViewLog.view(13,1))||!"-1 (not named) validity 0".equals(ViewLog.view(-1,0)))throw new RuntimeException("cluster view names (0.5.1.11)");
+        if(!"1".equals(ViewLog.carFile(1))||!"2".equals(ViewLog.carFile(2))||!"0".equals(ViewLog.carFile(0))||!"0".equals(ViewLog.carFile(3))||!"0".equals(ViewLog.carFile(-1)))throw new RuntimeException("cluster view for the CarPlay part (0.5.1.12)");
         if(!"len=2".equals(ViewLog.bytes(41,new byte[]{65,66}))||!"len=5 01 ff 00 02".equals(ViewLog.bytes(50,new byte[]{1,-1,0,2,3})))throw new RuntimeException("no content of phone units");
     }
     public static void main(String[] ignored){views();

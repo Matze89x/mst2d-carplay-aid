@@ -9,6 +9,7 @@
 #include "dcc_guard.h"
 #include "dcc_mapurl.h"
 #include "dcc_zoom.h"
+#include "dcc_viewarea.h"
 #include "dcc_playkey.h"
 #include "dcc_night.h"
 #include "dcc_appear.h"
@@ -99,6 +100,8 @@ static const void *array_callbacks;
  * standard (dcc_display.h) unless the file mst2-eu-display.conf says otherwise; it is read at every /info (display_load). The ceiling of the frame rate
  * is derived as the working Delphi system does: a value from 1 to 19 stays, anything else becomes 20 (dcc_alt111_offer_fps); the same number goes to
  * dcc_alt111_ingress_set_fps(). Before: 25 (beta.18), 30 (A and C before that). */
+static struct dcc_display disp_wide;   /* 0.5.1.12: the second view area for the wide view of the cluster (dcc_viewarea.h) */
+static int disp_wide_on;               /* this connection was told two view areas */
 static struct dcc_display disp = { 1010u, 376u, 244u, 91u, 365u, 46u, 280u, 280u, 20u };   /* = dcc_display_default(); the init and every /info set it again */
 #define CLUSTER_MAX_FPS dcc_alt111_offer_fps((int)disp.fps)
 static const CFTypeRef *cf_true;
@@ -259,6 +262,7 @@ static int url_overridden(void)
  * connection. State words of st_disp_state: 0 no file (the standard), 1 file applied, 100 + status the file was refused (dcc_display.h DCC_DISPLAY_*). */
 static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number);
 static uint32_t st_disp_direct;   /* beta.38: 1 = the menu switch "picture directly" was on when the numbers were chosen (the rate of the 10.25" cluster goes by it) */
+static uint32_t st_view_areas_told;   /* 0.5.1.12: answers that named the second view area */
 static uint32_t st_disp_kind;   /* the cluster the numbers without a file were chosen for: 0 = not known yet (12.3" numbers), 1 = 12.3", 2 = 10.25" */
 static uint32_t st_disp_loads, st_disp_source, st_disp_state, st_disp_line, st_disp_keys, st_disp_last_state, st_disp_last_source, st_disp_last_sig;
 
@@ -330,6 +334,8 @@ static int display_load(void)
     }
     if (own_top && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_top(&disp, top);   /* a file with its own safe_* keys decides */
     if (own_bottom && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_bottom(&disp, bottom_rows);
+    /* 0.5.1.12: a second area for the wide view of the cluster; first step: only with the debug file, so a radio in daily use tells the phone what it told before */
+    disp_wide_on = dcc_debug_on() && dcc_display_wide(&disp, st_disp_kind, &disp_wide);
     news = st_disp_loads <= 3u || st_disp_state != st_disp_last_state || st_disp_source != st_disp_last_source || display_signature() != st_disp_last_sig;
     if (news) {
         if (st_disp_state >= 100u) {
@@ -433,6 +439,8 @@ static uint32_t st_night_hook_calls, st_night_hook_off, st_night_hook_events, st
 static struct dcc_rate rate;
 /* AID2 build: the zoom keys of the steering wheel for the phone's map (dcc_zoom.h) */
 static struct dcc_zoom zoom;
+static struct dcc_viewarea viewarea;   /* 0.5.1.12: the second view area for the wide view of the cluster (dcc_viewarea.h) */
+static char view_car;                  /* first character of DCC_VIEWAREA_CAR_FILE, read once a second */
 static char zoom_mode = 'n';
 static uint32_t st_zoom_last;
 /* AID2 build: play and pause for the phone (dcc_playkey.h) */
@@ -577,6 +585,7 @@ static void stage_flush(void)
     ITEM("mode_url_watch_valid", urlwatch.valid); ITEM("mode_url_changes", urlwatch.changes);
     ITEM("mode_url_sent", urlwatch.sent); ITEM("mode_url_refused", urlwatch.refused); ITEM("mode_url_completed_ok", urlwatch.ok);
     ITEM("mode_url_completed_failed", urlwatch.failed); ITEM("mode_url_last_status", urlwatch.status); ITEM("mode_url_keys", urlwatch.keys);
+    ITEM("view_areas_told", st_view_areas_told); ITEM("view_area_wanted", viewarea.want); ITEM("view_area_shown", viewarea.current); ITEM("view_area_changes", viewarea.changes); ITEM("view_area_sent", viewarea.sent); ITEM("view_area_refused", viewarea.refused); ITEM("view_area_ok", viewarea.ok); ITEM("view_area_failed", viewarea.failed); ITEM("view_area_status", viewarea.status); ITEM("view_area_gave_up", viewarea.gave_up);
     ITEM("zoom_steps_seen", zoom.steps_seen); ITEM("zoom_sent", zoom.sent); ITEM("zoom_refused", zoom.refused); ITEM("zoom_completed_ok", zoom.ok);
     ITEM("zoom_completed_failed", zoom.failed); ITEM("zoom_last_status", zoom.status); ITEM("zoom_given_up", zoom.given_up); ITEM("zoom_last_direction", st_zoom_last);
     ITEM("playkey_described", st_playkey_info); ITEM("playkey_not_the_known_device", st_playkey_unlike); ITEM("playkey_no_data_calls", st_playkey_nocf); ITEM("playkey_switch_off", st_playkey_off);
@@ -989,6 +998,23 @@ static void add_display(CFMutableDictionaryRef info, const char *url)
     }
     dict_set(view, "safeArea", safe);
     cf_array_append(views, view);
+    if (disp_wide_on) {   /* 0.5.1.12: the same picture with wider sides for the cards, chosen later by updateViewArea (dcc_viewarea.h) */
+        CFMutableDictionaryRef view2 = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
+        CFMutableDictionaryRef safe2 = cf_dict_new(NULL, 0, dict_key_callbacks, dict_value_callbacks);
+        if (view2 && safe2) {
+            set_area(view2, 0, 0, (int)disp_wide.width, (int)disp_wide.height);
+            set_area(safe2, (int)disp_wide.safe_x, (int)disp_wide.safe_y, (int)disp_wide.safe_w, (int)disp_wide.safe_h);
+            if (cf_true) {
+                dict_set(view2, "drawUIOutsideSafeArea", *cf_true);
+                dict_set(safe2, "drawUIOutsideSafeArea", *cf_true);
+            }
+            dict_set(view2, "safeArea", safe2);
+            cf_array_append(views, view2);
+            ++st_view_areas_told;
+        }
+        if (safe2) cf_release(safe2);
+        if (view2) cf_release(view2);
+    }
     dict_set_i64(stream, "originXPixels", 0);
     dict_set_i64(stream, "originYPixels", 0);
     dict_set_i64(stream, "zIndex", 0);
@@ -1606,6 +1632,25 @@ static CFMutableDictionaryRef control_request(int action, uint32_t arg)
         dict_set_string(params, "uuid", CLUSTER_UUID);
         if (action == DCC_MAPURL_ACTION) dict_set_string(params, "url", alt_url_now);
         if (action == DCC_ZOOM_ACTION) dict_set_i64(params, "zoomDirection", (int64_t)arg);
+        if (action == DCC_VIEWAREA_ACTION) {   /* 0.5.1.12: all four fields or nothing: a phone ignores the command without adjacentViewAreas */
+            CFMutableArrayRef other = cf_array_new(NULL, 0, array_callbacks);
+            CFTypeRef number;
+            dict_set_string(request, "type", "updateViewArea");
+            dict_set_i64(params, "viewAreaIndex", (int64_t)arg);
+            dict_set_i64(params, "animationDurationMillis", 0);
+            dict_set_i64(params, "mst2OtherArea", arg ? 0 : 1);      /* the only way to a number object here; taken out again below */
+            number = dict_get(params, "mst2OtherArea");
+            if (other && number) cf_array_append(other, number);
+            dict_remove(params, "mst2OtherArea");
+            if (!other || !number) {
+                if (other) cf_release(other);
+                cf_release(params);
+                cf_release(request);
+                return NULL;
+            }
+            dict_set(params, "adjacentViewAreas", other);
+            cf_release(other);
+        }
     }
     dict_set(request, "params", params);
     cf_release(params);
@@ -1636,6 +1681,12 @@ static void control_completion(OSStatus status, CFDictionaryRef response, void *
         extra_busy = 0;
         dcc_appear_done(&appear, action, (int32_t)status);
         if (appear.ok + appear.failed <= 12u) air_event(dcc_stage_ms(), action == DCC_APPEAR_MAP_ACTION ? "mapAppearanceUpdate answered, status (0 = the phone accepted)" : "uiAppearanceUpdate answered, status (0 = the phone accepted)", 1, (uint32_t)status);
+        return;
+    }
+    if (action == DCC_VIEWAREA_ACTION) {
+        extra_busy = 0;
+        dcc_viewarea_done(&viewarea, (int32_t)status);
+        if (viewarea.ok + viewarea.failed <= 12u) air_event(dcc_stage_ms(), "updateViewArea answered, status (0 = the phone accepted)", 1, (uint32_t)status);
         return;
     }
     if (action == DCC_NIGHT_ACTION || action == DCC_MAPURL_ACTION || action == DCC_ZOOM_ACTION) {
@@ -1917,6 +1968,18 @@ static void control_extra(uint32_t now, int night_on, int map)
         stage_flush();
         return;
     }
+    if (disp_wide_on && schema_now == 1u) {   /* 0.5.1.12: the cluster changed its view (only the default description names two areas): the phone is asked to use the other view area */
+        dcc_viewarea_observe(&viewarea, dcc_viewarea_index(view_car), now);
+        if (dcc_viewarea_step(&viewarea, now, ready && map)) {
+            uint32_t index = viewarea.want;
+            e = control_send(DCC_VIEWAREA_ACTION, index);
+            dcc_viewarea_sent(&viewarea, now, index, e);
+            if (!e) { extra_busy = 1; extra_sent_at = now; }
+            if (viewarea.sent + viewarea.refused <= 12u) air_event(dcc_stage_ms(), index ? "updateViewArea sent: the wide area (cluster shows the wide view), SendCommand result (0 = queued)" : "updateViewArea sent: the narrow area (cluster shows the big dials), SendCommand result (0 = queued)", 1, (uint32_t)e);
+            stage_flush();
+            return;
+        }
+    }
     zoom_poll();
     e = dcc_zoom_step(&zoom, now, ready && ctl.show_sent > 0u);
     if (e) {
@@ -1976,6 +2039,7 @@ static void *control_thread(void *unused)
                 zoom_mode = (z == 'u' || z == 'U') ? 'u' : (z == 'x' || z == 'X' || z == '0') ? 'x' : 'n';
                 night_on = switch_on(DCC_NIGHT_FILE); colour_want = colour_wanted(); to_switch = 1000;
                 if (night_on) night_decide();
+                view_car = disp_wide_on && schema_now == 1u ? first_char_of(DCC_VIEWAREA_CAR_FILE) : 0;
             }   /* the night switch once a second, the option files every DCC_MAPURL_POLL_MS */
             if (to_poll <= 0) { url_poll(); to_poll = (int32_t)DCC_MAPURL_POLL_MS; }
             to_switch -= (int32_t)pause_ms;
@@ -2021,6 +2085,7 @@ static void start_control(AirPlayReceiverSessionRef session)
     if (first_char_of(DCC_SILENCE_FILE) == '1') { int fd = open(DCC_SILENCE_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666); if (fd >= 0) { (void)write(fd, "0\n", 2); close(fd); } }
     dcc_silence_begin(&silence);
     dcc_zoom_begin(&zoom);
+    dcc_viewarea_begin(&viewarea);
     dcc_playkey_begin(&playkey);
     extra_busy = 0;
     ctl_session = (AirPlayReceiverSessionRef)cf_retain((CFTypeRef)session);

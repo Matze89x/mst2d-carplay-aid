@@ -41,6 +41,9 @@ final class ViewLog {
         return view+" ("+name+") validity "+validity;
     }
 
+    /** 0.5.1.12: what the CarPlay part is told about the view (dcc_viewarea.h): "1" normal, "2" large, "0" anything else (not known: nothing is changed). */
+    static String carFile(int view){return view==1?"1":view==2?"2":"0";}
+
     /** The first bytes of a byte sequence; none for the phone units, they may hold names and numbers. */
     static String bytes(int unit,byte[] data){
         if(data==null)return "none";

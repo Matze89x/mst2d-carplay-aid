@@ -130,6 +130,20 @@ static inline int dcc_display_top_read(const char *text, size_t length, uint32_t
 /* 0.5.1.10: the lower edge as a choice of the menu ("Lower edge of the map"), like the upper one. The RAM file DCC_DISPLAY_BOTTOM_FILE holds "auto" (or does
  * not exist): nothing changes. Or it holds the number of picture rows to keep free at the lower edge (the menu offers 0 to 160 in steps of 20): the safe area
  * then ends at height - rows. Read with dcc_display_top_read(). Not applied when fewer than DCC_DISPLAY_TOP_KEEP rows would be left. */
+/* 0.5.1.12: the second view area for the wide view of the 12.3 inch cluster (small dials): the same picture, the cards may use columns 64 to 736 instead
+ * of 127 to 673. Estimated from a video of the factory map in both views (the wide map gains about 96 columns on each side; two thirds of that are used).
+ * Only for the standard sides: with the cards in the middle, with own numbers, on the 10.25 inch cluster (whole width already) there is no second area. */
+#define DCC_DISPLAY_WIDE_X 64u
+#define DCC_DISPLAY_WIDE_W 672u
+static inline int dcc_display_wide(const struct dcc_display *d, uint32_t kind, struct dcc_display *wide)
+{
+    if (kind != 1u || d->width != 800u || d->safe_x != 127u || d->safe_w != 546u) return 0;
+    *wide = *d;
+    wide->safe_x = DCC_DISPLAY_WIDE_X;
+    wide->safe_w = DCC_DISPLAY_WIDE_W;
+    return 1;
+}
+
 #define DCC_DISPLAY_BOTTOM_FILE "/dev/shmem/mst2-eu-feat-bottom"
 
 /* 1 = applied */

@@ -241,20 +241,31 @@ public final class RadioCheck {
         ClusterCarPlay.c=ClusterCarPlay.CONN_NO;ScreenGate.poll(false);check(!ScreenGate.stuck()&&n.getInt(null)==0,"phone gone");ClusterCarPlay.c=ClusterCarPlay.CONN_YES;TrackText.plays=false;ViewKey.stop();
     }
     static int viewAsked,viewAttr;static Object viewListener;
+    static String fileText(java.io.File f)throws Exception{
+        if(!f.isFile())return "";
+        java.io.FileInputStream in=new java.io.FileInputStream(f);
+        try{byte[] b=new byte[16];int n=in.read(b);return n<=0?"":new String(b,0,n,"ISO-8859-1");}finally{in.close();}
+    }
     /* 0.5.1.11: the record of the cluster's view: asked once, attribute 100 of the cluster service, changes written down, given back at the end. */
     static void clusterView()throws Exception{
+        java.io.File car=new java.io.File(System.getProperty("java.io.tmpdir"),"mst2-eu-clusterview-test.car");car.delete();ClusterView.car=car.getPath();
         written=null;ClusterView.poll();ClusterView.poll();
         check(viewAsked==1&&viewAttr==100&&viewListener!=null,"cluster view: asked once for attribute 100: "+viewAsked+"/"+viewAttr);
         org.dsi.ifc.carkombi.DSICarKombiListener l=(org.dsi.ifc.carkombi.DSICarKombiListener)viewListener;
         l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(1),1);
         l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(1),1);
+        check("1\n".equals(fileText(car)),"cluster view: normal handed to the CarPlay part: "+fileText(car));
         l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(2),1);
+        check("2\n".equals(fileText(car)),"cluster view: large handed on");
         l.updateDCDisplayViewConfiguration(null,0);
+        check("0\n".equals(fileText(car)),"cluster view: not known handed on");
+        l.updateDCDisplayViewConfiguration(new org.dsi.ifc.carkombi.DCDisplayViewConfiguration(2),1);
         ClusterView.poll();
         check(written!=null&&written.indexOf("view 1 (normal) validity 1\n")>0&&written.indexOf("view 2 (large) validity 1\n")>0&&written.indexOf("view -1 (not named) validity 0\n")>0,"cluster view: written down: "+written);
         check(written.indexOf("(normal)")==written.lastIndexOf("(normal)"),"cluster view: the same value once");
         check(viewAsked==1,"cluster view: not asked again");
         ClusterView.stop();check(viewListener==null,"cluster view: given back");
+        check("0\n".equals(fileText(car)),"cluster view: stopped = not known for the CarPlay part");car.delete();
     }
     static int flips(){return mst2.eu.menu.MenuSettings.flips;}
     static Device[] devices0;

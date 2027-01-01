@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.12 (work state, not released) | 2027-01-01 | Cards follow the view of the 12.3 inch cluster (debug file only for now) | below |
 | 0.5.1.11 (work state, not released) | 2027-01-01 | Record of the cluster's view, debug file only | below |
 | 0.5.1.10 (work state, not released) | 2027-01-01 | Edges of the cards on the 12.3 inch cluster, menu row "Lower edge of the map" | below |
 | 0.5.1.9 (work state, not released) | 2027-01-01 | Steering wheel zoom named in all menu languages, update guide for 0.5.x | below |
@@ -68,12 +69,26 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 
+## 0.5.1.12 – work state, NOT released – the cards follow the view of the 12.3 inch cluster (first step: debug file only)
+
+The 12.3 inch cluster has two views, changed with the OK key of the steering wheel: big dials with a narrow map, and small dials with a wide map. Until now the phone's cards (instruction, arrival time, speed limit sign) always stayed inside the narrow middle.
+
+- **New:** at the connection the phone is told two areas for its cards: the narrow one as before (picture columns 127 to 673) and a wide one (columns 64 to 736). Upper and lower edge are the same in both. While the cluster shows the wide view, the phone is asked to use the wide area; back in the other view, the narrow one. The phone then arranges its cards itself. No new connection, no menu row.
+- **The picture does not change:** same size (800 x 480), same rate, same way to the cluster. Only the room for the cards differs.
+- **How the view is known:** from the value recorded since 0.5.1.11 (factory names: 1 normal, 2 large). "Large" is taken as the wide view. If the car delivers no value, nothing is sent and everything stays as before.
+- **First step, on purpose:** all of this is active only with the debug file `mst2-eu-debug` on the card. Without it the phone is told exactly what it was told before. It is opened for everybody once a car has shown that the value arrives, that "large" is the wide view, and that the wide numbers fit.
+- **Not for:** the 10.25 inch cluster (its cards use the whole width already), the menu choice with the cards in the middle, and own numbers in `mst2-eu-display.conf`.
+- **In the log:** `updateViewArea sent …` and `updateViewArea answered, status` in the events, counters `view_area_*` in the state file, the view itself in `mst2-eu-clusterview.log`.
+- **Not known yet:** whether a car delivers the value; whether this radio's CarPlay software passes the command on as another MST2 project reports from a car; the wide numbers are estimated from a video of the factory map, not measured.
+- **Wanted from testers (12.3 inch, with the debug file):** change the view with the OK key a few times while a route runs, a photo of each view, and the log folder.
+- Not run on a radio.
+
 ## 0.5.1.11 – work state, NOT released – record of the cluster's view (debug file only)
 
 The instrument cluster has two views: big dials with a narrow map between them, and small dials with a wide map. The upper and lower edge are the same in both (0.5.1.10); at the sides the wide view has room the phone's cards do not use yet.
 
 - **New, only with the debug file `mst2-eu-debug`:** the radio asks its own cluster service once for the view of the cluster (factory value "display view configuration"; the factory names are 0 unknown, 1 normal, 2 large) and writes every change to `mst2-eu-clusterview.log` (on the card: `hook_mst2-eu-clusterview.log`). The file holds numbers only.
-- **Nothing else changes.** The value is not used for the picture or for what the phone is told. Without the debug file nothing is asked and the part is not even loaded.
+- **Nothing else changes in 0.5.1.11.** The value is not used for the picture or for what the phone is told (from 0.5.1.12 on it is, see above). Without the debug file nothing is asked and the part is not even loaded.
 - **Why a record first:** the factory software of this radio never asks for this value, so nobody knows yet whether a car delivers it, and which number belongs to which view. No other project we know uses it.
 - **Wanted from testers (with the debug file):** during a drive, switch the cluster between the two views a few times with the OK key of the steering wheel, and send the log folder.
 - **Planned after that, not built:** tell the phone the wider area while the wide view is shown, without a new connection.
@@ -484,6 +499,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.12 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (vorerst nur mit Debug-Datei) | unten |
 | 0.5.1.11 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Aufzeichnung der Kombi-Ansicht, nur mit Debug-Datei | unten |
 | 0.5.1.10 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Ränder der Hinweise am 12,3-Zoll-Kombi, Menüzeile „Unterer Rand der Karte" | unten |
 | 0.5.1.9 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für 0.5.x | unten |
@@ -542,12 +558,26 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 
+## 0.5.1.12 – Arbeitsstand, NICHT veröffentlicht – die Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (erster Schritt: nur mit Debug-Datei)
+
+Das 12,3-Zoll-Kombi hat zwei Ansichten, die man mit der OK-Taste am Lenkrad wechselt: große Rundinstrumente mit schmaler Karte und kleine Rundinstrumente mit breiter Karte. Bisher blieben die Hinweise des iPhones (Abbiegehinweis, Ankunftszeit, Tempolimit-Schild) immer in der schmalen Mitte.
+
+- **Neu:** Beim Verbinden bekommt das iPhone zwei Flächen für seine Hinweise genannt: die schmale wie bisher (Bildspalten 127 bis 673) und eine breite (Spalten 64 bis 736). Oberer und unterer Rand sind in beiden gleich. Zeigt das Kombi die breite Ansicht, wird das iPhone gebeten, die breite Fläche zu nehmen; in der anderen Ansicht wieder die schmale. Das iPhone ordnet seine Hinweise dann selbst an. Keine neue Verbindung, keine Menüzeile.
+- **Das Bild ändert sich nicht:** gleiche Größe (800 x 480), gleiche Bildrate, gleicher Weg zum Kombi. Nur der Platz für die Hinweise ist ein anderer.
+- **Woher die Ansicht bekannt ist:** aus dem Wert, der seit 0.5.1.11 aufgezeichnet wird (Werksnamen: 1 normal, 2 groß). „Groß" wird als die breite Ansicht genommen. Liefert das Auto keinen Wert, wird nichts gesendet und alles bleibt wie bisher.
+- **Bewusst als erster Schritt:** Das alles ist nur mit der Debug-Datei `mst2-eu-debug` auf der Karte aktiv. Ohne sie bekommt das iPhone genau das genannt, was es bisher genannt bekam. Für alle freigeschaltet wird es, sobald ein Auto gezeigt hat, dass der Wert ankommt, dass „groß" die breite Ansicht ist und dass die breiten Zahlen passen.
+- **Nicht für:** das 10,25-Zoll-Kombi (dort nutzen die Hinweise schon die ganze Breite), die Menü-Wahl mit den Hinweisen in der Mitte und eigene Zahlen in `mst2-eu-display.conf`.
+- **Im Protokoll:** `updateViewArea sent …` und `updateViewArea answered, status` in den Ereignissen, Zähler `view_area_*` in der Zustandsdatei, die Ansicht selbst in `mst2-eu-clusterview.log`.
+- **Noch nicht bekannt:** ob ein Auto den Wert liefert; ob die CarPlay-Software dieses Radios den Befehl so weitergibt, wie ein anderes MST2-Projekt es aus einem Auto berichtet; die breiten Zahlen sind aus einem Video der Werkskarte geschätzt, nicht gemessen.
+- **Bitte an Tester (12,3 Zoll, mit Debug-Datei):** bei laufender Route die Ansicht ein paar Mal mit der OK-Taste wechseln, von jeder Ansicht ein Foto, dazu den Protokoll-Ordner.
+- Auf keinem Radio gelaufen.
+
 ## 0.5.1.11 – Arbeitsstand, NICHT veröffentlicht – Aufzeichnung der Kombi-Ansicht (nur mit Debug-Datei)
 
 Das Kombiinstrument hat zwei Ansichten: große Rundinstrumente mit schmaler Karte dazwischen und kleine Rundinstrumente mit breiter Karte. Oberer und unterer Rand sind in beiden gleich (0.5.1.10); seitlich hat die breite Ansicht Platz, den die Hinweise des iPhones noch nicht nutzen.
 
 - **Neu, nur mit der Debug-Datei `mst2-eu-debug`:** Das Radio fragt seinen eigenen Kombi-Dienst einmal nach der Ansicht des Kombis (Werkswert „display view configuration"; die Werksnamen sind 0 unbekannt, 1 normal, 2 groß) und schreibt jede Änderung nach `mst2-eu-clusterview.log` (auf der Karte: `hook_mst2-eu-clusterview.log`). In der Datei stehen nur Zahlen.
-- **Sonst ändert sich nichts.** Der Wert wird weder für das Bild noch für das benutzt, was dem iPhone gemeldet wird. Ohne Debug-Datei wird nichts gefragt und der Teil nicht einmal geladen.
+- **Sonst ändert sich in 0.5.1.11 nichts.** Der Wert wird weder für das Bild noch für das benutzt, was dem iPhone gemeldet wird (ab 0.5.1.12 schon, siehe oben). Ohne Debug-Datei wird nichts gefragt und der Teil nicht einmal geladen.
 - **Warum erst eine Aufzeichnung:** Die Werks-Software dieses Radios fragt diesen Wert nie ab. Deshalb weiß noch niemand, ob ein Auto ihn liefert und welche Zahl zu welcher Ansicht gehört. Kein anderes uns bekanntes Projekt benutzt ihn.
 - **Bitte an Tester (mit Debug-Datei):** während einer Fahrt das Kombi mit der OK-Taste am Lenkrad ein paar Mal zwischen den beiden Ansichten umschalten und den Protokoll-Ordner schicken.
 - **Danach geplant, nicht gebaut:** dem iPhone in der breiten Ansicht die breitere Fläche melden, ohne neue Verbindung.

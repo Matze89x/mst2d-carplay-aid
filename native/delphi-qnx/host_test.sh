@@ -87,6 +87,9 @@ ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror
 # the zoom keys of the steering wheel for the phone's map (changeMapZoomLevel)
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.zoom" "$HERE/test/zoom_host.c"
 "$OUT.zoom"
+# 0.5.1.12: the second view area for the wide view of the cluster (updateViewArea)
+${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.viewarea" "$HERE/test/viewarea_host.c"
+"$OUT.viewarea"
 # play and pause for the phone: the changed descriptor of the button device, press and release
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -fno-builtin -Wall -Wextra -Werror -I"$HERE/include" -o "$OUT.playkey" "$HERE/test/playkey_host.c"
 "$OUT.playkey"
