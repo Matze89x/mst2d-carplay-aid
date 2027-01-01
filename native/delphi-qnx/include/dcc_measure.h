@@ -76,6 +76,25 @@ static inline int dcc_measure_turn(struct dcc_measure *m, uint32_t now, int *fir
     return -1;
 }
 
+/* 0.5.1.6: the brightness of the first picture of every phone connection, and of one picture DCC_LUMANOTE_LATER_MS later, as two lines of the event
+ * log. A report from a car (wireless adapter) had a black cluster although pictures arrived; the two-minute measurement came too late to say what
+ * the phone had drawn. Only with the debug file: debug is asked by the caller when the connection number changes, never in between.
+ * Returns 0 = nothing, 1 = drop an old value and ask for the next picture to be measured, 2 = `have` is the first picture's value (+1): write it,
+ * 3 = `have` is the later picture's value (+1): write it. have = the value waiting (0 = none), only looked at while a picture is waited for. */
+#define DCC_LUMANOTE_LATER_MS 8000u
+struct dcc_lumanote { uint32_t conn, stage, at; };
+static inline int dcc_lumanote_step(struct dcc_lumanote *n, uint32_t now, uint32_t connections, int debug, uint32_t have)
+{
+    if (!n) return 0;
+    if (connections != n->conn) { n->conn = connections; n->stage = debug ? 1u : 0u; return debug ? 1 : 0; }
+    switch (n->stage) {
+    case 1u: if (!have) return 0; n->stage = 2u; n->at = now + DCC_LUMANOTE_LATER_MS; return 2;
+    case 2u: if ((int32_t)(now - n->at) < 0) return 0; n->stage = 3u; return 1;
+    case 3u: if (!have) return 0; n->stage = 0u; return 3;
+    default: return 0;
+    }
+}
+
 /* 0.5.1.2: why a processor time was not read, as bits for the word "why" of the cpu line: 1 the call ClockId was not found, 2 ClockTime was not
  * found, 4 ClockId refused (returned -1), 8 ClockTime refused. id_result and time_result are only looked at as far as the calls before them worked. */
 static inline uint32_t dcc_measure_cpu_why(int have_id, int have_time, int id_result, int time_result)

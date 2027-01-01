@@ -1439,6 +1439,20 @@ static int cpu_used(int pid, int tid, uint32_t *ms)
     return 1;
 }
 
+/* 0.5.1.6: brightness of the first picture of a phone connection and of one a few seconds later (dcc_lumanote_step). Without the debug file: one
+ * comparison of two numbers per turn, nothing else; the debug rule is asked only when the connection number changes. */
+static void luma_note_service(uint32_t now)
+{
+    static struct dcc_lumanote note;
+    const uint32_t connections = phase.connections;
+    int what;
+    if (connections == note.conn && !note.stage) return;
+    what = dcc_lumanote_step(&note, now, connections, connections != note.conn && dcc_debug_state(now) == 1, dcc_vefeed_peek_luma());
+    if (what == 1) { (void)dcc_vefeed_take_luma(); dcc_vefeed_ask_luma(); }
+    else if (what == 2) gate_event("brightness of the first picture of this connection (0 dark .. 255 light)", 1, dcc_vefeed_peek_luma() - 1u);
+    else if (what == 3) gate_event("brightness of a picture 8 s later (0 dark .. 255 light)", 1, dcc_vefeed_peek_luma() - 1u);
+}
+
 /* Called on every turn of the worker. Without the debug file it returns at once: no clock is read, nothing is written. */
 static void measure_service(uint32_t now)
 {
@@ -1530,6 +1544,7 @@ static void *video_worker(void *unused)
 #ifdef DCC_FEED
         ext_service(now);
         measure_service(now);
+        luma_note_service(now);
         feed_test_look(now, killed);
 #endif
         if ((clock_ok && (uint32_t)(now - last_kill) >= 500u) || (!clock_ok && (spin & 63u) == 1u)) {

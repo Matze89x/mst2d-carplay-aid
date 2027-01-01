@@ -26,6 +26,7 @@ uint32_t dcc_vefeed_take_gap_peak(void){++fk_peaks_taken;return 77u;}
 uint32_t dcc_vefeed_take_delay_peak(void){++fk_peaks_taken;return 55u;}
 void dcc_vefeed_ask_luma(void){}
 uint32_t dcc_vefeed_take_luma(void){return 0u;}
+uint32_t dcc_vefeed_peek_luma(void){return 0u;}
 static uint32_t fake_ms_now(void);
 /* the NavigationServer uses 30 % of one core, each of the two cores is idle half of the time; the decoder program does not run in this test */
 static int fk_clock_id(int pid,int tid){++fk_cpu_asked;if(pid==0&&tid==0)return 100;if(pid==1&&(tid==1||tid==2))return 100+tid;return -1;}

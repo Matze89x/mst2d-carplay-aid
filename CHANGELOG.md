@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.6 (work state, not released) | 2027-01-01 | Debug record: brightness of the first picture of a connection | below |
 | 0.5.1.5 (work state, not released) | 2027-01-01 | Cluster picture asked for a second time per connection | below |
 | 0.5.1.4 (work state, not released) | 2027-01-01 | Build: standard start path with arrows | below |
 | 0.5.1.3 (work state, not released) | 2027-01-01 | Menu: colour test removed | below |
@@ -61,6 +62,15 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.6 – work state, NOT released – the record says how light the first picture of a connection is
+
+Only with the debug file `mst2-eu-debug`; without it this costs one comparison of two numbers per turn of the video part and nothing else.
+
+- **New lines in the event log:** "brightness of the first picture of this connection" and "brightness of a picture 8 s later" (0 dark .. 255 light), for every connection of the phone.
+- **Why:** the log folder of a car with a wireless adapter ([issue 13](https://github.com/Matze89x/mst2d-carplay-aid/issues/13)) shows that pictures of the phone arrived while the cluster was black. The brightness was only measured every few minutes, so the log could not say whether the phone had drawn a black picture or the cluster did not show it. Now it can.
+- **Load of the record, looked through:** without the debug file the parts write no log and read no clock for it; that was already so and stays so. Nothing was found there that could be saved without a measurement from a car.
+- Checked on a computer only.
 
 ## 0.5.1.5 – work state, NOT released – the cluster picture is asked for a second time
 
@@ -425,6 +435,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.6 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung: Helligkeit des ersten Bildes einer Verbindung | unten |
 | 0.5.1.5 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kombi-Bild je Verbindung ein zweites Mal angefragt | unten |
 | 0.5.1.4 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Bau: Standard-Startpfad mit Pfeilen | unten |
 | 0.5.1.3 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Menü: Farbtest entfernt | unten |
@@ -476,6 +487,15 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.6 – Arbeitsstand, NICHT veröffentlicht – die Aufzeichnung sagt, wie hell das erste Bild einer Verbindung ist
+
+Nur mit der Debug-Datei `mst2-eu-debug`; ohne sie kostet das je Runde des Bildteils einen Vergleich zweier Zahlen und sonst nichts.
+
+- **Neue Zeilen im Ereignisprotokoll:** „brightness of the first picture of this connection" und „brightness of a picture 8 s later" (0 dunkel .. 255 hell), für jede Verbindung des Telefons.
+- **Warum:** Der Protokollordner eines Autos mit WLAN-Adapter ([Issue 13](https://github.com/Matze89x/mst2d-carplay-aid/issues/13)) zeigt, dass Bilder des Telefons ankamen, während das Kombi schwarz war. Die Helligkeit wurde nur alle paar Minuten gemessen, das Protokoll konnte also nicht sagen, ob das Telefon ein schwarzes Bild gemalt hat oder das Kombi es nicht zeigte. Jetzt kann es das.
+- **Last der Aufzeichnung, durchgesehen:** Ohne die Debug-Datei schreiben die Teile kein Protokoll und lesen dafür keine Uhr; das war schon so und bleibt so. Dort fand sich nichts, was man ohne eine Messung aus einem Auto einsparen könnte.
+- Nur am Rechner geprüft.
 
 ## 0.5.1.5 – Arbeitsstand, NICHT veröffentlicht – das Kombi-Bild wird ein zweites Mal angefragt
 

@@ -73,6 +73,20 @@ int main(void)
     /* the line: only what was read is a number */
     n = dcc_measure_line(line, sizeof line, 5u, "cpu", 120000u, names, v, 3u, 5u);
     check(same(line, "t=5 cpu ms=120000 nav=12 dec=- idle=7\n", n), "FAIL: line with a value that was not read");
+    {   /* 0.5.1.6: brightness of the first picture of a connection and of one later */
+        struct dcc_lumanote ln = { 0u, 0u, 0u };
+        check(dcc_lumanote_step(&ln, 100u, 0u, 1, 50u) == 0, "FAIL: brightness note without a connection");
+        check(dcc_lumanote_step(&ln, 200u, 1u, 0, 50u) == 0 && ln.conn == 1u && !ln.stage, "FAIL: brightness note without the debug file");
+        check(dcc_lumanote_step(&ln, 300u, 1u, 1, 50u) == 0, "FAIL: brightness note started in the middle of a connection");
+        check(dcc_lumanote_step(&ln, 1000u, 2u, 1, 50u) == 1 && ln.stage == 1u, "FAIL: brightness note: a new connection with the debug file asks for a picture");
+        check(dcc_lumanote_step(&ln, 1100u, 2u, 0, 0u) == 0, "FAIL: brightness note: no picture yet");
+        check(dcc_lumanote_step(&ln, 1500u, 2u, 0, 17u) == 2 && ln.stage == 2u, "FAIL: brightness note: first picture");
+        check(dcc_lumanote_step(&ln, 1500u + DCC_LUMANOTE_LATER_MS - 1u, 2u, 0, 17u) == 0, "FAIL: brightness note: the later picture too early");
+        check(dcc_lumanote_step(&ln, 1500u + DCC_LUMANOTE_LATER_MS, 2u, 0, 17u) == 1 && ln.stage == 3u, "FAIL: brightness note: the later picture is asked for");
+        check(dcc_lumanote_step(&ln, 1600u + DCC_LUMANOTE_LATER_MS, 2u, 0, 0u) == 0 && dcc_lumanote_step(&ln, 1700u + DCC_LUMANOTE_LATER_MS, 2u, 0, 70u) == 3 && !ln.stage, "FAIL: brightness note: the later picture");
+        check(dcc_lumanote_step(&ln, 900000u, 2u, 0, 70u) == 0, "FAIL: brightness note: more than two per connection");
+        check(dcc_lumanote_step(&ln, 900100u, 3u, 1, 0u) == 1 && dcc_lumanote_step(&ln, 900200u, 4u, 1, 0u) == 1 && ln.stage == 1u, "FAIL: brightness note: a connection that ends early starts the next one anew");
+    }
     /* 0.5.1.2: the reason a processor time was not read */
     check(dcc_measure_cpu_why(1, 1, 100, 0) == 0u && dcc_measure_cpu_why(0, 1, 0, 0) == 1u && dcc_measure_cpu_why(1, 0, 0, 0) == 2u && dcc_measure_cpu_why(0, 0, -1, -1) == 3u
           && dcc_measure_cpu_why(1, 1, -1, 0) == 4u && dcc_measure_cpu_why(1, 1, -1, -1) == 4u && dcc_measure_cpu_why(1, 1, 7, -1) == 8u, "FAIL: reason for a processor time that was not read");

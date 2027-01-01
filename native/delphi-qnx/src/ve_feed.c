@@ -365,4 +365,5 @@ uint32_t dcc_vefeed_take_gap_peak(void) { uint32_t v = gap_peak; gap_peak = 0; r
 uint32_t dcc_vefeed_take_delay_peak(void) { uint32_t v = delay_peak; delay_peak = 0; return v; }
 /* beta.50: the brightness of one picture for the measurement (only asked with the debug file): ask, and take the answer at a later turn. */
 void dcc_vefeed_ask_luma(void) { luma_want = 1; }
+uint32_t dcc_vefeed_peek_luma(void) { return luma_have; }
 uint32_t dcc_vefeed_take_luma(void) { uint32_t v = luma_have; luma_have = 0; return v; }
