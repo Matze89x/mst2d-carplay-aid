@@ -72,6 +72,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 - **After an update:** a radio without an own choice gets 12 by itself (on the 12.3 inch cluster 20 was the standard and was never stored). An own choice such as 15 stays. Who wants 20 back chooses it in the menu.
 - **Unchanged:** with "Picture directly" the 12.3 inch cluster keeps 20 (no decoder works on that way), the 10.25 inch cluster 15.
 - **Not known yet:** whether the map feels smoother with 12 in every car. Checked on a computer only.
+- **Documentation:** the README now explains the first use: the cluster is recognised once at the first connection and stored, so the second connection starts right (install step 6).
 
 ## 0.5.1.7 – work state, NOT released – documents tidied
 
@@ -513,6 +514,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 - **Nach einem Update:** Ein Radio ohne eigene Wahl bekommt von selbst 12 (am 12,3-Zoll-Kombi war 20 der Standard und wurde nie gespeichert). Eine eigene Wahl wie 15 bleibt. Wer 20 zurück möchte, wählt es im Menü.
 - **Unverändert:** Mit „Bild direkt" behält das 12,3-Zoll-Kombi 20 (auf dem Weg arbeitet kein Decoder), das 10,25-Zoll-Kombi 15.
 - **Noch nicht bekannt:** ob sich die Karte mit 12 in jedem Auto flüssiger anfühlt. Nur am Rechner geprüft.
+- **Dokumentation:** Die README erklärt jetzt die erste Verwendung: Das Kombi wird einmalig bei der ersten Verbindung erkannt und gespeichert, die zweite Verbindung startet damit richtig (Installationsschritt 6).
 
 ## 0.5.1.7 – Arbeitsstand, NICHT veröffentlicht – Dokumente aufgeräumt
 

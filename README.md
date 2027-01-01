@@ -274,6 +274,7 @@ sh tools/rehearse-install.sh <stage-dir> <apps.tmp> <procman_core.cfg> [<communi
    ```
 
 5. After "Installation completed successfully": remove the card and restart the radio **by hand**.
+6. **First use:** at the first connection of the iPhone the package finds out once which cluster the car has (12.3 inch or 10.25 inch) and stores one digit for it in the radio. From the second connection on it starts with the right numbers at once, also after switching the car off. So if the map in the cluster is missing or has the wrong size the first time (expected with the 10.25 inch cluster, which starts with the numbers of the 12.3 inch one): unplug the iPhone, wait 10 seconds, plug it in again. Uninstalling removes the stored digit.
 
 What the installer does for safety:
 
@@ -543,6 +544,7 @@ Firmware ist **nicht** enthalten. Nötig sind die entpackte Original-Firmware vo
    ```
 
 5. Nach „Installation completed successfully": Karte entfernen und das Radio **von Hand** neu starten.
+6. **Erste Verwendung:** Bei der ersten Verbindung des iPhones stellt das Paket einmalig fest, welches Kombi das Auto hat (12,3 Zoll oder 10,25 Zoll), und legt dafür eine Ziffer im Radio ab. Ab der zweiten Verbindung startet es sofort mit den richtigen Zahlen, auch nach Zündung aus. Fehlt die Karte im Kombi beim ersten Mal oder hat sie die falsche Größe (beim 10,25-Zoll-Kombi zu erwarten, weil es mit den Zahlen des 12,3-Zoll-Kombis beginnt): iPhone abstecken, 10 Sekunden warten, wieder anstecken. Die Deinstallation entfernt die abgelegte Ziffer.
 
 Was der Installer zur Sicherheit tut:
 
