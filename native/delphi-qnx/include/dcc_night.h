@@ -22,7 +22,10 @@
  * AID2 build:
  *   - which value counts is chosen by dcc_night_choose(): the menu (first character of DCC_NIGHT_FILE: d = always day, n = always night, c = the car's value read
  *     directly (DCC_NIGHT_CAR_FILE, beta.50; the radio's value while that one is not known), anything else = by itself), then
- *     the radio's own value. That value is the day/night design of the car (it follows the lights and the light sensor of the car, so it is dark in a tunnel too); the
+ *     the radio's own value. 0.5.1.13: "by itself" takes the car's value read directly as well, as soon as it is known. The reason, from logs of cars: the radio's
+ *     value reaches this code only when the phone asks /info (at the connection); the radio's own call for a change (SetNightMode) was seen in one log of all.
+ *     In a drive of 45 minutes the car's value went from night design to day design and the map stayed dark. The value read directly is looked at every 5 s.
+ *     That value is the day/night design of the car (it follows the lights and the light sensor of the car, so it is dark in a tunnel too); the
  *     factory map in the cluster and the factory CarPlay on the main screen go by the same value. beta.46: no clock and no place are asked any more (up to beta.45 the height
  *     of the sun was reckoned from the clock of the car for one fixed place, which was wrong everywhere else and in every tunnel);
  *   - dcc_night_kick(): the picture has started. Some map programs only react to a CHANGE of the value and start dark whatever was sent before. By day the phone is told night and
@@ -65,7 +68,7 @@ static inline uint32_t dcc_night_choose(char menu, uint32_t radio_known, uint32_
 {
     if (menu == 'd' || menu == 'D') { *value = 0; return DCC_NIGHT_BY_MENU; }
     if (menu == 'n' || menu == 'N') { *value = 1; return DCC_NIGHT_BY_MENU; }
-    if ((menu == 'c' || menu == 'C') && (car == '1' || car == '2')) { *value = car == '2' ? 1u : 0u; return DCC_NIGHT_BY_CAR; }   /* not known yet: the radio's value below */
+    if (car == '1' || car == '2') { *value = car == '2' ? 1u : 0u; return DCC_NIGHT_BY_CAR; }   /* 0.5.1.13: for "by itself" too, not only for the choice c; not known yet: the radio's value below */
     if (radio_known) { *value = radio_value ? 1u : 0u; return DCC_NIGHT_BY_RADIO; }
     return 0;
 }

@@ -21,6 +21,8 @@ final class LogSaver implements Runnable {
     static final long FILE_MAX=2*1024*1024,ALL_MAX=24*1024*1024;
     static final int NONE=0,SAVING=1,SAVED=2,NO_CARD=3,FAILED=4;
     static final int RAW=0,STATE=1,SYSTEM=2,LINE_MAX=8192;
+    /** 0.5.1.13: what is installed ("train version", written by the installer) goes into every saved folder, so a report names its version by itself. */
+    static final String MARKER="/extbin/apps/mst2-eu-carplay-maps/.installed",VERSION_NAME="mst2-eu-version.txt";
     static final String STATE_NAME="mst2-eu-rgi.state",SYSTEM_RAW="/dev/shmem/mst2-eu-syslog.tmp",SYSTEM_NAME="dziennik-systemu.txt";
 
     private static volatile int state=NONE;
@@ -53,6 +55,7 @@ final class LogSaver implements Runnable {
                 if(into==null){shell("mount -uw "+card.getPath(),4000);into=save(card,FROM);}
                 if(into!=null){
                     entry=into.getName();result=SAVED;
+                    version(new File(MARKER),into);
                     File raw=new File(SYSTEM_RAW);
                     try{
                         shell("cd "+into.getPath()+" && { pidin; } > procesy.txt 2>&1; sloginfo > "+SYSTEM_RAW+" 2>&1; sync",12000);
@@ -123,6 +126,11 @@ final class LogSaver implements Runnable {
             }
         }
         return copied>0?into:null;
+    }
+
+    /** The installer's mark as VERSION_NAME into the folder. Only a small plain file is taken; a missing mark is no fault. */
+    static boolean version(File marker,File into){
+        try{return marker.isFile()&&marker.length()>0&&marker.length()<=256&&copy(marker,new File(into,VERSION_NAME),RAW);}catch(Throwable error){return false;}
     }
 
     /** Copies a file; kind STATE or SYSTEM: line by line, without the lines that must not reach the card. A copy that fails half way is removed. */

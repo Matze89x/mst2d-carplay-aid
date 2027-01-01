@@ -84,6 +84,10 @@ public final class DailyCheck {
         ok(one.getName().equals("run-1")&&two.getName().equals("run-2")&&one.getParentFile().getName().equals("logs-from-menu"),"a new folder each time");
         ok(one.list().length==2&&get(new File(one,"mst2-eu-stage.txt")).equals("a")&&get(new File(one,"mst2-eu-ap.log")).equals("line\n"),"only the files of this project");
         ok(LogSaver.save(new File(dir,"missing"),from)==null&&LogSaver.save(card,new String[]{empty.getPath()})==null,"not writable, or nothing copied: no success");
+        // 0.5.1.13: the saved folder names the installed version
+        File mark=new File(dir,"installed-mark");put(mark,"MST2_EU_VW_P0879D 0.5.1.13\n");
+        ok(LogSaver.version(mark,two)&&get(new File(two,LogSaver.VERSION_NAME)).equals("MST2_EU_VW_P0879D 0.5.1.13\n")&&two.list().length==3,"the installed version is put into the saved folder");
+        ok(!LogSaver.version(new File(dir,"no-mark"),one)&&one.list().length==2&&LogSaver.MARKER.equals("/extbin/apps/mst2-eu-carplay-maps/.installed"),"no mark: no file, and the mark is the installer's");
         // beta.45: nothing private onto the card (the texts that look like a position or an identification are put together here, the repository holds none)
         String rmc="$"+"GP"+"RMC",gga="$"+"GN"+"GGA",id="TESTTEST"+"TEST12345";
         put(new File(ram,"mst2-eu-rgi.state"),"active=1\nstate=1\nstreet=Main St\nafter=Short Rd\nrtt=10\nsay=Turn left\nlanes=0\n");

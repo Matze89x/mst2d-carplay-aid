@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.13 (work state, not released) | 2027-01-01 | Map colours "Automatic" follow the car during the drive | below |
 | 0.5.1.12 (work state, not released) | 2027-01-01 | Cards follow the view of the 12.3 inch cluster (debug file only for now) | below |
 | 0.5.1.11 (work state, not released) | 2027-01-01 | Record of the cluster's view, debug file only | below |
 | 0.5.1.10 (work state, not released) | 2027-01-01 | Edges of the cards on the 12.3 inch cluster, menu row "Lower edge of the map" | below |
@@ -68,6 +69,19 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.13 – work state, NOT released – map colours "Automatic" follow the car during the drive
+
+Found by reading all logs from cars again ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11) and others):
+
+- **The fault:** with "Map colours: Automatic" the map took the day/night value the radio gave at the connection and kept it. A later change reached our part only if the phone asked the radio again; the radio's own call for a change was seen in one log of all we have. In one drive of 45 minutes the car went from night design to day design and the map in the cluster stayed dark.
+- **The fix:** "Automatic" now takes the car's day/night design read directly from the radio's day/night service (looked at every 5 seconds), as soon as that value is known. Until then, and if it is never known, the radio's value counts as before. No clock, no place.
+- **In the three logs that hold both values they agree** at the connection (night design = night, day design = day).
+- **The menu:** "Car directly (DSI)" now does the same as "Automatic". The row is left as it is for now. "Always light" and "Always dark" are unchanged.
+- **Not changed and not explained by this:** map programs that pick their colours themselves. Photos from one car show Apple Maps light and Google Maps dark in the same hour.
+- **The main screen is not touched** by any of this.
+- **Logs saved from the menu now name the installed version:** a small file `mst2-eu-version.txt` (software train and package version, nothing else) is put into every `logs-from-menu/run-N` folder. Until now only the folders of the card logger named it; a report made from the menu did not.
+- Not run on a radio.
 
 ## 0.5.1.12 – work state, NOT released – the cards follow the view of the 12.3 inch cluster (first step: debug file only)
 
@@ -499,6 +513,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.13 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt | unten |
 | 0.5.1.12 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (vorerst nur mit Debug-Datei) | unten |
 | 0.5.1.11 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Aufzeichnung der Kombi-Ansicht, nur mit Debug-Datei | unten |
 | 0.5.1.10 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Ränder der Hinweise am 12,3-Zoll-Kombi, Menüzeile „Unterer Rand der Karte" | unten |
@@ -557,6 +572,19 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.13 – Arbeitsstand, NICHT veröffentlicht – Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt
+
+Gefunden beim erneuten Lesen aller Protokolle aus Autos ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11) und andere):
+
+- **Der Fehler:** Mit „Kartenfarben: Automatisch" nahm die Karte den Tag-/Nacht-Wert, den das Radio beim Verbinden nannte, und behielt ihn. Eine spätere Änderung kam bei unserem Teil nur an, wenn das iPhone das Radio erneut fragte; der eigene Änderungs-Aufruf des Radios steht in einem einzigen aller vorliegenden Protokolle. In einer Fahrt von 45 Minuten wechselte das Auto vom Nacht- ins Tag-Design, und die Karte im Kombi blieb dunkel.
+- **Die Korrektur:** „Automatisch" nimmt jetzt das Tag-/Nacht-Design des Autos, direkt aus dem Tag-/Nacht-Dienst des Radios gelesen (alle 5 Sekunden), sobald dieser Wert bekannt ist. Bis dahin, und falls er nie bekannt wird, zählt wie bisher der Wert des Radios. Keine Uhr, kein Ort.
+- **In den drei Protokollen, die beide Werte enthalten, stimmen sie** beim Verbinden überein (Nacht-Design = Nacht, Tag-Design = Tag).
+- **Das Menü:** „Auto direkt (DSI)" tut jetzt dasselbe wie „Automatisch". Die Zeile bleibt vorerst, wie sie ist. „Immer hell" und „Immer dunkel" sind unverändert.
+- **Nicht geändert und damit nicht erklärt:** Kartenprogramme, die ihre Farben selbst wählen. Fotos aus einem Auto zeigen Apple Maps hell und Google Maps dunkel in derselben Stunde.
+- **Der Hauptbildschirm wird** von alledem **nicht berührt.**
+- **Aus dem Menü gesicherte Protokolle nennen jetzt die installierte Version:** eine kleine Datei `mst2-eu-version.txt` (Softwarestand und Paketversion, sonst nichts) kommt in jeden Ordner `logs-from-menu/run-N`. Bisher stand sie nur in den Ordnern des Karten-Loggers; ein Bericht aus dem Menü nannte sie nicht.
+- Auf keinem Radio gelaufen.
 
 ## 0.5.1.12 – Arbeitsstand, NICHT veröffentlicht – die Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (erster Schritt: nur mit Debug-Datei)
 
