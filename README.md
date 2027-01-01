@@ -10,10 +10,10 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 > For US units use the original: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
 > [!TIP]
-> **New: 0.5.0 Public Beta – a new line.** The package no longer holds any file of the radio; a small program of our own makes the
-> changed files on the radio from the radio's own files and checks everything by SHA-256. **An older version (up to beta.51) must be
-> uninstalled first**; from 0.5.0 Public Beta on, later versions update in place. Details: [`CHANGELOG.md`](CHANGELOG.md), [`docs/UPDATE.md`](docs/UPDATE.md).
-> Rehearsed on a computer with the real files; not yet run on a radio.
+> **New: 0.5.1 Public Beta.** Corrections that came out of the reports and logs of the testers (day/night during the drive, edges on
+> the 12.3 inch cluster, 12 pictures a second, and more). **From 0.5.0 it updates in place with card 1; an older version (up to beta.51)
+> must be uninstalled first.** Details: [`CHANGELOG.md`](CHANGELOG.md), [`docs/UPDATE.md`](docs/UPDATE.md).
+> 0.5.0 is confirmed in cars; 0.5.1 is rehearsed on a computer with the real packages and has not run on a radio yet.
 
 > [!CAUTION]
 > **Beta.** The project changes startup files of the radio and can cause a boot loop. Use it only with stable power, a working root shell,
@@ -29,24 +29,24 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2027-01-01, 0.5.0 Public Beta)
+## Where we stand (2027-01-01, 0.5.1 Public Beta)
 
-0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer and, since 2027-01-01, confirmed in a car. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
+**0.5.1 Public Beta is the download.** It is 0.5.0 with the corrections that came out of the testers' reports and logs; the full list is in the [changelog](CHANGELOG.md). A radio with 0.5.0 is updated in place by card 1 of 0.5.1: nothing is uninstalled, the settings stay, the backup of the original files is not touched. A new installation works as before. 0.5.1 was rehearsed on a computer with the real packages for both software trains (new installation, update from the released 0.5.0, uninstall after the update); **it has not run on a radio yet**. 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
-**`main` is ahead of the download:** it carries the work state 0.5.1.13 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
+**Thank you** to the more than 20 testers who helped, here in the issues and in the Telegram group. Their drives, photos and log folders are what the corrections of 0.5.1 are made of.
 
-**Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder. Contributions are taken in as pull requests (see Support).
+**Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder, photos and your menu settings. Contributions are taken in as pull requests (see Support).
 
-**Confirmed in a car (2027-01-01):** 0.5.0 from the releases page was installed on a radio with `MST2_EU_VW_P0879D` and ran on a drive: the installation went through without a fault, the arrows and the CarPlay map appear in the cluster, no crash of our parts ([report with logs](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)). So the new way of installing works on a real radio.
+**Confirmed in a car (2027-01-01, the base 0.5.0):** 0.5.0 from the releases page was installed on a radio with `MST2_EU_VW_P0879D` and ran on a drive: the installation went through without a fault, the arrows and the CarPlay map appear in the cluster, no crash of our parts ([report with logs](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)). So the new way of installing works on a real radio.
 
 **Condition for a clean result:** the radio must be free of every earlier version before you install - no version up to beta.51 from here, no self-built or mixed package, no package of another project or person for the same function. Uninstall those first with their own uninstall card. On top of such remains the package can run with faults, and we do not work on such reports.
 
 **Wireless adapters (USB sticks that make cable CarPlay wireless):** with such an adapter between phone and radio the map does not come into the cluster; it works with the iPhone on the cable directly. Wireless CarPlay built into the radio itself, without any adapter, is planned (see below); it is not built yet.
 
-**Open points of 0.5.0**
+**Open points**
 
 - Confirmed so far in two cars: the report above, and a second one with the 12.3 inch cluster after uninstalling beta.46 first ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). **Photos are very welcome** with every report (cluster with the map, the settings pages of the menu); street and place names may be covered. The uninstaller of 0.5.0 has no report from a car yet. On the first connection after installing, the map came only after one ignition cycle; the cause is not recorded. Short gaps in the picture were seen at times. On red nothing is changed; please send the folder of the card.
-- 12.3 inch cluster, day and night: two different reports. In one car (beta.46) the map stayed dark by day and the menu choices "Always light" / "Always dark" changed nothing. In another car with 0.5.0 the automatic change between day and night works ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). The difference is not understood yet; a photo of the settings and the iOS version help.
+- 12.3 inch cluster, day and night: two different reports. In one car (beta.46) the map stayed dark by day and the menu choices "Always light" / "Always dark" changed nothing. In another car with 0.5.0 the automatic change between day and night works ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). One cause is corrected in 0.5.1 ("Automatic" kept the value of the moment of connection); why "Always light" changed nothing is not understood yet. A photo of the settings and the iOS version help.
 - 12.3 inch cluster: the menu switch "Picture directly" does not work.
 - `P0883D`: no report from a car yet. Our own package on the 10.25 inch cluster: no report yet.
 - Long drives and many ignition cycles are not confirmed.
@@ -290,10 +290,11 @@ What the installer does for safety:
 
 ### Changing to a newer version of this package
 
-- **Installed is a version up to beta.51 (line 0.1.0):** uninstall first, then install 0.5.0. There is no update across the two lines; the installer changes nothing on such a radio.
+- **Installed is a version up to beta.51 (line 0.1.0):** uninstall first, then install the current version. There is no update across the two lines; the installer changes nothing on such a radio.
 - **Installed is 0.5.0 Public Beta or later:** run `install.sh` of the newer package. It recognises the installed version and updates in place: the new files are put next to the old ones, verified and then swapped; the backup of the original files on the radio is not touched; your settings stay; the next start is a trial run again. While the files are swapped, all parts are switched off, so a power cut leaves the radio running as from the factory until the update has been repeated.
 - **The same version is installed already:** the installer checks every file and ends without changing anything.
 - A package updates only from the versions it names (`UPDATE_FROM` in `stage.conf`). Every one of these jumps is rehearsed on a computer before a release. **No update has run on a radio yet.**
+- **Card 2 (uninstall) fits every version from 0.5.0 on:** card 2 of 0.5.1 also removes an installed 0.5.0, and card 2 of 0.5.0 removes 0.5.1. This is a fixed rule for all later versions and is rehearsed with the real packages before every release ([`docs/UPDATE.md`](docs/UPDATE.md)).
 
 ## Uninstall / recover
 
@@ -345,10 +346,10 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 > Für US-Geräte bitte das Original verwenden: <https://github.com/tehfalcon-vw/mst2-nar-carplay-maps>
 
 > [!TIP]
-> **Neu: 0.5.0 Public Beta – eine neue Linie.** Das Paket enthält keine Datei des Radios mehr; ein kleines eigenes Programm baut die
-> geänderten Dateien im Radio aus dessen eigenen Dateien und prüft alles per SHA-256. **Eine ältere Version (bis beta.51) muss zuerst
-> deinstalliert werden**; ab 0.5.0 Public Beta aktualisieren spätere Versionen an Ort und Stelle. Einzelheiten: [`CHANGELOG.md`](CHANGELOG.md#deutsch), [`docs/UPDATE.md`](docs/UPDATE.md#deutsch).
-> Am Rechner mit den echten Dateien geprobt; auf einem Radio noch nicht gelaufen.
+> **Neu: 0.5.1 Public Beta.** Korrekturen aus den Berichten und Protokollen der Tester (Tag/Nacht während der Fahrt, Ränder am
+> 12,3-Zoll-Kombi, 12 Bilder pro Sekunde und mehr). **Von 0.5.0 aus aktualisiert Karte 1 an Ort und Stelle; eine ältere Version (bis beta.51)
+> muss zuerst deinstalliert werden.** Einzelheiten: [`CHANGELOG.md`](CHANGELOG.md#deutsch), [`docs/UPDATE.md`](docs/UPDATE.md#deutsch).
+> 0.5.0 ist in Autos bestätigt; 0.5.1 ist am Rechner mit den echten Paketen geprobt und noch auf keinem Radio gelaufen.
 
 > [!CAUTION]
 > **Beta.** Das Projekt ändert Startdateien des Radios und kann eine Boot-Schleife auslösen. Nur mit stabiler Stromversorgung, funktionierendem Root-Zugang,
@@ -364,24 +365,24 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2027-01-01, 0.5.0 Public Beta)
+## Wo wir stehen (2027-01-01, 0.5.1 Public Beta)
 
-0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Am Rechner geprüft und seit 2027-01-01 in einem Auto bestätigt. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
+**0.5.1 Public Beta ist der Download.** Es ist 0.5.0 mit den Korrekturen aus den Berichten und Protokollen der Tester; die ganze Liste steht im [Changelog](CHANGELOG.md#deutsch). Ein Radio mit 0.5.0 wird von Karte 1 von 0.5.1 an Ort und Stelle aktualisiert: Es wird nichts deinstalliert, die Einstellungen bleiben, die Sicherung der Originaldateien wird nicht angefasst. Eine Neuinstallation geht wie bisher. 0.5.1 wurde am Rechner mit den echten Paketen für beide Softwarestände geprobt (Neuinstallation, Update vom veröffentlichten 0.5.0, Deinstallation nach dem Update); **auf einem Radio ist es noch nicht gelaufen**. 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
 
-**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.13 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
+**Danke** an die mehr als 20 Tester, die mitgeholfen haben, hier in den Issues und in der Telegram-Gruppe. Aus ihren Fahrten, Fotos und Protokollordnern sind die Korrekturen von 0.5.1 entstanden.
 
-**Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
+**Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner, Fotos und den Menü-Einstellungen. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
 
-**Im Auto bestätigt (2027-01-01):** 0.5.0 von der Release-Seite wurde auf einem Radio mit `MST2_EU_VW_P0879D` installiert und ist bei einer Fahrt gelaufen: Die Installation lief ohne Fehler durch, Pfeile und CarPlay-Karte erscheinen im Kombi, kein Absturz unserer Teile ([Bericht mit Protokollen](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)). Der neue Weg der Installation funktioniert also auf einem echten Radio.
+**Im Auto bestätigt (2027-01-01, die Grundlage 0.5.0):** 0.5.0 von der Release-Seite wurde auf einem Radio mit `MST2_EU_VW_P0879D` installiert und ist bei einer Fahrt gelaufen: Die Installation lief ohne Fehler durch, Pfeile und CarPlay-Karte erscheinen im Kombi, kein Absturz unserer Teile ([Bericht mit Protokollen](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)). Der neue Weg der Installation funktioniert also auf einem echten Radio.
 
 **Voraussetzung für ein sauberes Ergebnis:** Das Radio muss vor der Installation frei von jeder früheren Version sein - keine Version bis beta.51 von hier, kein Eigenbau oder gemischtes Paket, kein Paket eines anderen Projekts oder einer anderen Person für dieselbe Funktion. Diese zuerst mit der jeweils eigenen Deinstallationskarte entfernen. Auf solchen Resten kann das Paket fehlerhaft laufen, und solche Berichte bearbeiten wir nicht.
 
 **Funk-Adapter (USB-Sticks, die Kabel-CarPlay kabellos machen):** Mit so einem Adapter zwischen Telefon und Radio kommt die Karte nicht ins Kombi; mit dem iPhone direkt am Kabel geht es. CarPlay ohne Kabel direkt im Radio, ganz ohne Adapter, ist geplant (siehe unten); gebaut ist es noch nicht.
 
-**Baustellen von 0.5.0**
+**Baustellen**
 
 - Bisher in zwei Autos bestätigt: der Bericht oben und ein zweiter mit dem 12,3-Zoll-Kombi, nachdem zuerst beta.46 deinstalliert wurde ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). **Fotos sind bei jedem Bericht sehr willkommen** (Kombi mit Karte, die Einstellungsseiten des Menüs); Straßen- und Ortsnamen dürfen abgedeckt sein. Zum Deinstaller von 0.5.0 gibt es noch keinen Bericht aus einem Auto. Beim ersten Anstecken nach der Installation kam die Karte erst nach einem Zündwechsel; die Ursache ist nicht aufgezeichnet. Zeitweise wurden kurze Lücken im Bild gesehen. Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
-- 12,3-Zoll-Kombi, Tag und Nacht: zwei verschiedene Berichte. In einem Auto (beta.46) blieb die Karte am Tag dunkel, und die Menüwahl „Immer hell" / „Immer dunkel" änderte nichts. In einem anderen Auto mit 0.5.0 funktioniert der automatische Wechsel zwischen Tag und Nacht ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). Der Unterschied ist noch nicht verstanden; ein Foto der Einstellungen und die iOS-Version helfen.
+- 12,3-Zoll-Kombi, Tag und Nacht: zwei verschiedene Berichte. In einem Auto (beta.46) blieb die Karte am Tag dunkel, und die Menüwahl „Immer hell" / „Immer dunkel" änderte nichts. In einem anderen Auto mit 0.5.0 funktioniert der automatische Wechsel zwischen Tag und Nacht ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/7#issuecomment-8282767756)). Eine Ursache ist in 0.5.1 korrigiert („Automatisch" behielt den Wert vom Moment des Verbindens); warum „Immer hell" nichts änderte, ist noch nicht verstanden. Ein Foto der Einstellungen und die iOS-Version helfen.
 - 12,3-Zoll-Kombi: Der Menüschalter „Bild direkt" funktioniert nicht.
 - `P0883D`: noch kein Bericht aus einem Auto. Unser eigenes Paket am 10,25-Zoll-Kombi: noch kein Bericht.
 - Lange Fahrten und viele Zündwechsel sind nicht bestätigt.
@@ -560,10 +561,11 @@ Was der Installer zur Sicherheit tut:
 
 ### Auf eine neuere Version dieses Pakets wechseln
 
-- **Installiert ist eine Version bis beta.51 (Linie 0.1.0):** erst deinstallieren, dann 0.5.0 installieren. Zwischen den zwei Linien gibt es kein Update; der Installer ändert an so einem Radio nichts.
+- **Installiert ist eine Version bis beta.51 (Linie 0.1.0):** erst deinstallieren, dann die aktuelle Version installieren. Zwischen den zwei Linien gibt es kein Update; der Installer ändert an so einem Radio nichts.
 - **Installiert ist 0.5.0 Public Beta oder neuer:** `install.sh` des neueren Pakets starten. Es erkennt die installierte Version und aktualisiert an Ort und Stelle: Die neuen Dateien werden neben die alten gelegt, geprüft und dann getauscht; die Sicherung der Originaldateien auf dem Radio wird nicht angefasst; die Einstellungen bleiben; der nächste Start ist wieder ein Probelauf. Während des Tauschs sind alle Teile ausgeschaltet. Fällt der Strom aus, läuft das Radio wie ab Werk, bis das Update wiederholt wurde.
 - **Dieselbe Version ist schon installiert:** Der Installer prüft jede Datei und endet, ohne etwas zu ändern.
 - Ein Paket aktualisiert nur von den Versionen, die es nennt (`UPDATE_FROM` in `stage.conf`). Jeder dieser Sprünge wird vor einer Veröffentlichung am Rechner geprobt. **Auf einem Radio ist noch kein Update gelaufen.**
+- **Karte 2 (Deinstallation) passt zu jeder Version ab 0.5.0:** Karte 2 von 0.5.1 entfernt auch ein installiertes 0.5.0, und Karte 2 von 0.5.0 entfernt 0.5.1. Das ist eine feste Regel für alle späteren Versionen und wird vor jeder Veröffentlichung mit den echten Paketen geprobt ([`docs/UPDATE.md`](docs/UPDATE.md#deutsch)).
 
 ## Deinstallieren / Wiederherstellen
 

@@ -4,25 +4,26 @@
 
 Newest version first. **0.5.0 Public Beta starts a new line**: the package no longer holds any file of the radio and can be offered as a download. The earlier line (0.1.0, beta.1 to beta.51) is complete in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining distance and arrival time (report in issue 7). beta.46 runs in one car with the 12.3 inch cluster (first report, logs still to come). beta.47 to beta.51 and 0.5.0 Public Beta were checked on a computer only.
+Status 2027-01-01: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13). **0.5.1 Public Beta is the download**; it was checked on a computer only (new installation and update from 0.5.0) and has not run on a radio yet.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.1.13 (work state, not released) | 2027-01-01 | Map colours "Automatic" follow the car during the drive | below |
-| 0.5.1.12 (work state, not released) | 2027-01-01 | Cards follow the view of the 12.3 inch cluster (debug file only for now) | below |
-| 0.5.1.11 (work state, not released) | 2027-01-01 | Record of the cluster's view, debug file only | below |
-| 0.5.1.10 (work state, not released) | 2027-01-01 | Edges of the cards on the 12.3 inch cluster, menu row "Lower edge of the map" | below |
-| 0.5.1.9 (work state, not released) | 2027-01-01 | Steering wheel zoom named in all menu languages, update guide for 0.5.x | below |
-| 0.5.1.8 (work state, not released) | 2027-01-01 | Standard 12 pictures/s on the 12.3 inch cluster | below |
-| 0.5.1.7 (work state, not released) | 2027-01-01 | Documents tidied, old tester texts archived | below |
-| 0.5.1.6 (work state, not released) | 2027-01-01 | Debug record: brightness of the first picture of a connection | below |
-| 0.5.1.5 (work state, not released) | 2027-01-01 | Cluster picture asked for a second time per connection | below |
-| 0.5.1.4 (work state, not released) | 2027-01-01 | Build: standard start path with arrows | below |
-| 0.5.1.3 (work state, not released) | 2027-01-01 | Menu: colour test removed | below |
-| 0.5.1.2 (work state, not released) | 2027-01-01 | Debug record four times as long, reason for missing processor values | below |
-| 0.5.1.1 (work state, not released) | – | Third size of the map view, clearer texts for the steering wheel keys | below |
+| **0.5.1 Public Beta** | 2027-01-01 | Corrections from tester reports and logs: day/night during the drive, edges on the 12.3 inch cluster, 12 pictures/s, update from 0.5.0 | below |
+| 0.5.1.13 (work state, part of 0.5.1) | 2027-01-01 | Map colours "Automatic" follow the car during the drive | below |
+| 0.5.1.12 (work state, part of 0.5.1) | 2027-01-01 | Cards follow the view of the 12.3 inch cluster (debug file only for now) | below |
+| 0.5.1.11 (work state, part of 0.5.1) | 2027-01-01 | Record of the cluster's view, debug file only | below |
+| 0.5.1.10 (work state, part of 0.5.1) | 2027-01-01 | Edges of the cards on the 12.3 inch cluster, menu row "Lower edge of the map" | below |
+| 0.5.1.9 (work state, part of 0.5.1) | 2027-01-01 | Steering wheel zoom named in all menu languages, update guide for 0.5.x | below |
+| 0.5.1.8 (work state, part of 0.5.1) | 2027-01-01 | Standard 12 pictures/s on the 12.3 inch cluster | below |
+| 0.5.1.7 (work state, part of 0.5.1) | 2027-01-01 | Documents tidied, old tester texts archived | below |
+| 0.5.1.6 (work state, part of 0.5.1) | 2027-01-01 | Debug record: brightness of the first picture of a connection | below |
+| 0.5.1.5 (work state, part of 0.5.1) | 2027-01-01 | Cluster picture asked for a second time per connection | below |
+| 0.5.1.4 (work state, part of 0.5.1) | 2027-01-01 | Build: standard start path with arrows | below |
+| 0.5.1.3 (work state, part of 0.5.1) | 2027-01-01 | Menu: colour test removed | below |
+| 0.5.1.2 (work state, part of 0.5.1) | 2027-01-01 | Debug record four times as long, reason for missing processor values | below |
+| 0.5.1.1 (work state, part of 0.5.1) | – | Third size of the map view, clearer texts for the steering wheel keys | below |
 | **0.5.0 Public Beta** | 2026-12-31 | New line: package without any file of the radio; older versions must be uninstalled first; updates from here on | below |
 | **beta.51** | 2026-12-31 | Boot protection: mark left after confirmed drives fixed; debug file search; log tool names crashes; French texts | below |
 | **beta.50** | 2026-12-31 | Map colours: second way "Car directly (DSI)" to compare, and day/night in the debug record | below |
@@ -70,7 +71,42 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 
-## 0.5.1.13 – work state, NOT released – map colours "Automatic" follow the car during the drive
+## 0.5.1 Public Beta – 2027-01-01 – Corrections from the reports and logs of the testers
+
+**Thank you.** More than 20 testers helped on this day alone, here in the issues and in the Telegram group: with drives, photos, settings and log folders. Every point below comes from such a report or was found in such a log. It is a great pleasure to see it work in your cars.
+
+**How to get it**
+
+- **New installation:** as before with card 1 (radio free of every earlier version up to beta.51 and of other packages).
+- **Update from 0.5.0 Public Beta:** card 1 of 0.5.1 updates in place. Nothing is uninstalled, the menu settings stay, the backup of the original files on the radio is not touched. The four system files are the same as in 0.5.0 and are left alone; only our own files are replaced, each checked by SHA-256.
+- **Uninstall:** card 2, as before. Nothing remains. **Card 2 of 0.5.1 also fits a radio with 0.5.0** (and card 2 of 0.5.0 a radio with 0.5.1). From now on this is a fixed rule: every card 2 from 0.5.0 on removes every version from 0.5.0 on.
+- Work states built from `main` (0.5.1.1 to 0.5.1.13) are updated in the same way.
+
+**What is better for everybody**
+
+- **Map colours "Automatic" follow the car during the drive.** Before, the map kept the day/night value of the moment of connection (found in a tester's log: the car changed to its day design, the map stayed dark). No clock, no place.
+- **12.3 inch cluster: edges of the phone's cards corrected.** The cards (turn instruction, arrival time, sign) now stand between row 60 and row 378, so nothing lies under the header or is cut off at the bottom. New menu row **"Lower edge of the map"** next to "Upper edge of the map".
+- **12 pictures a second are the standard on both clusters** (the factory encoder passes on about 12; more only made gaps). The menu still offers other rates.
+- **The cluster picture is asked for a second time per connection.** Helps when the map stayed black after the first connection.
+- **A third size of the map view** ("More map +", also centred). Picture size and rate are unchanged.
+- **Steering wheel keys:** the menu page says clearly what the zoom does, in all 27 languages.
+- **Menu:** the colour test is gone (it was a tool to find a fault).
+- **Logs saved from the menu name the installed version** (`mst2-eu-version.txt`).
+- **Build:** the standard start path is the one with arrows; the build no longer falls back to the old way.
+
+**Only with the debug file `mst2-eu-debug` on the card (for testers)**
+
+- The record is four times as long, names why processor values are missing and says how light the first picture of a connection is.
+- **12.3 inch cluster, first step:** the phone's cards follow the view of the cluster (big dials = narrow map, small dials = wide map), without a menu and without changing the picture size. **It is off in the package as delivered**, because the debug file lies on card 1: it needs the debug file and a second, empty file `mst2-eu-viewtest` in the top folder of card 1. It stays that way until a car has shown that the value arrives and the numbers fit.
+
+**Checked, and what is not**
+
+- Rehearsed on a computer with the real packages for both software trains: new installation, update from the released 0.5.0, the same version again, every refusal, uninstall after an update, card 2 of 0.5.1 on a radio with 0.5.0 and card 2 of 0.5.0 on a radio with 0.5.1 (radio afterwards bit for bit as before).
+- The base (0.5.0) is confirmed in cars. **0.5.1 itself has not run on a radio yet.** On red nothing is changed; please send the folder of the card.
+- Still open: "Always light" / "Always dark" changed nothing in one car (no log yet); wireless adapters between phone and radio; `P0883D` and the 10.25 inch cluster have no report with our own package; "Picture directly" does not work on the 12.3 inch cluster.
+- The single steps are the entries 0.5.1.1 to 0.5.1.13 below.
+
+## 0.5.1.13 – work state, part of 0.5.1 Public Beta – map colours "Automatic" follow the car during the drive
 
 Found by reading all logs from cars again ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11) and others):
 
@@ -83,7 +119,7 @@ Found by reading all logs from cars again ([issue 11](https://github.com/Matze89
 - **Logs saved from the menu now name the installed version:** a small file `mst2-eu-version.txt` (software train and package version, nothing else) is put into every `logs-from-menu/run-N` folder. Until now only the folders of the card logger named it; a report made from the menu did not.
 - Not run on a radio.
 
-## 0.5.1.12 – work state, NOT released – the cards follow the view of the 12.3 inch cluster (first step: debug file only)
+## 0.5.1.12 – work state, part of 0.5.1 Public Beta – the cards follow the view of the 12.3 inch cluster (first step: debug file only)
 
 The 12.3 inch cluster has two views, changed with the OK key of the steering wheel: big dials with a narrow map, and small dials with a wide map. Until now the phone's cards (instruction, arrival time, speed limit sign) always stayed inside the narrow middle.
 
@@ -94,21 +130,21 @@ The 12.3 inch cluster has two views, changed with the OK key of the steering whe
 - **Not for:** the 10.25 inch cluster (its cards use the whole width already), the menu choice with the cards in the middle, and own numbers in `mst2-eu-display.conf`.
 - **In the log:** `updateViewArea sent …` and `updateViewArea answered, status` in the events, counters `view_area_*` in the state file, the view itself in `mst2-eu-clusterview.log`.
 - **Not known yet:** whether a car delivers the value; whether this radio's CarPlay software passes the command on as another MST2 project reports from a car; the wide numbers are estimated from a video of the factory map, not measured.
-- **Wanted from testers (12.3 inch, with the debug file):** change the view with the OK key a few times while a route runs, a photo of each view, and the log folder.
+- **Wanted from testers (12.3 inch, with the debug file and the file `mst2-eu-viewtest`):** change the view with the OK key a few times while a route runs, a photo of each view, and the log folder.
 - Not run on a radio.
 
-## 0.5.1.11 – work state, NOT released – record of the cluster's view (debug file only)
+## 0.5.1.11 – work state, part of 0.5.1 Public Beta – record of the cluster's view (debug file only)
 
 The instrument cluster has two views: big dials with a narrow map between them, and small dials with a wide map. The upper and lower edge are the same in both (0.5.1.10); at the sides the wide view has room the phone's cards do not use yet.
 
 - **New, only with the debug file `mst2-eu-debug`:** the radio asks its own cluster service once for the view of the cluster (factory value "display view configuration"; the factory names are 0 unknown, 1 normal, 2 large) and writes every change to `mst2-eu-clusterview.log` (on the card: `hook_mst2-eu-clusterview.log`). The file holds numbers only.
 - **Nothing else changes in 0.5.1.11.** The value is not used for the picture or for what the phone is told (from 0.5.1.12 on it is, see above). Without the debug file nothing is asked and the part is not even loaded.
 - **Why a record first:** the factory software of this radio never asks for this value, so nobody knows yet whether a car delivers it, and which number belongs to which view. No other project we know uses it.
-- **Wanted from testers (with the debug file):** during a drive, switch the cluster between the two views a few times with the OK key of the steering wheel, and send the log folder.
+- **Wanted from testers (with the debug file and, from 0.5.1 on, the file `mst2-eu-viewtest`):** during a drive, switch the cluster between the two views a few times with the OK key of the steering wheel, and send the log folder.
 - **Planned after that, not built:** tell the phone the wider area while the wide view is shown, without a new connection.
 - Not run on a radio.
 
-## 0.5.1.10 – work state, NOT released – edges of the cards on the 12.3 inch cluster, new menu row "Lower edge of the map"
+## 0.5.1.10 – work state, part of 0.5.1 Public Beta – edges of the cards on the 12.3 inch cluster, new menu row "Lower edge of the map"
 
 From the first photos of 0.5.0 from a car ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)), 12.3 inch cluster, view with the two large dials:
 
@@ -120,13 +156,13 @@ From the first photos of 0.5.0 from a car ([issue 11](https://github.com/Matze89
 - **After an update:** who never chose an edge gets the new automatic values; an own choice stays.
 - **Not run on a radio.** Measured on photos, not on the cluster itself.
 
-## 0.5.1.9 – work state, NOT released – steering wheel zoom named in all menu languages, update guide for the 0.5.x line
+## 0.5.1.9 – work state, part of 0.5.1 Public Beta – steering wheel zoom named in all menu languages, update guide for the 0.5.x line
 
 - **Menu texts:** the row for the zoom and its hint now say in all 24 further languages that the **steering wheel** zoom is meant (English, German and Polish have said so since 0.5.1.1). These translations were not checked by native speakers and their widths were not seen on a radio; corrections are welcome by pull request.
 - **Documentation:** [`docs/UPDATE.md`](docs/UPDATE.md) now explains updating with the versions of today (0.5.0 Public Beta and later) instead of beta.41/42. The procedure itself is unchanged.
 - **Unchanged:** every native program. Checked on a computer only.
 
-## 0.5.1.8 – work state, NOT released – 12 pictures a second as the standard on the 12.3 inch cluster
+## 0.5.1.8 – work state, part of 0.5.1 Public Beta – 12 pictures a second as the standard on the 12.3 inch cluster
 
 - **What:** without an own choice the 12.3 inch cluster (AID 1) is now offered **12** pictures a second instead of 20, like the 10.25 inch cluster. One menu row for both clusters ("Pictures per second": 10, 12, 15, 20); the standard follows the cluster and the way of the picture by itself, and everybody can still choose another rate.
 - **Why (measured in two cars with the 12.3 inch cluster, 0.5.0):** the factory encoder passes on only about 10 to 12 pictures a second, whatever the phone sends. With 16 to 20 from the phone the decoder worked 50 to 71 % of the time and the picture had 32 to 54 gaps longer than 0.2 s in two minutes. With 8 to 12 it was 19 to 24 % and 0 to 7 gaps. So 20 cost processor time for pictures that never reached the cluster.
@@ -135,13 +171,13 @@ From the first photos of 0.5.0 from a car ([issue 11](https://github.com/Matze89
 - **Not known yet:** whether the map feels smoother with 12 in every car. Checked on a computer only.
 - **Documentation:** the README now explains the first use: the cluster is recognised once at the first connection and stored, so the second connection starts right (install step 6).
 
-## 0.5.1.7 – work state, NOT released – documents tidied
+## 0.5.1.7 – work state, part of 0.5.1 Public Beta – documents tidied
 
 - **Tester page** ([`docs/TESTEN.md`](docs/TESTEN.md)) brought to today: both software trains, the condition "clean radio", the package from the releases page, photos and settings asked for.
 - **Into the archive:** the instructions and the report form of the tester packages of beta.31 (`docs/archive/tester-beta31/`); the instructions of today are inside the release ZIP.
 - No change to the package.
 
-## 0.5.1.6 – work state, NOT released – the record says how light the first picture of a connection is
+## 0.5.1.6 – work state, part of 0.5.1 Public Beta – the record says how light the first picture of a connection is
 
 Only with the debug file `mst2-eu-debug`; without it this costs one comparison of two numbers per turn of the video part and nothing else.
 
@@ -150,7 +186,7 @@ Only with the debug file `mst2-eu-debug`; without it this costs one comparison o
 - **Load of the record, looked through:** without the debug file the parts write no log and read no clock for it; that was already so and stays so. Nothing was found there that could be saved without a measurement from a car.
 - Checked on a computer only.
 
-## 0.5.1.5 – work state, NOT released – the cluster picture is asked for a second time
+## 0.5.1.5 – work state, part of 0.5.1 Public Beta – the cluster picture is asked for a second time
 
 - **What:** in every connection the radio now asks the iPhone a second time to show the cluster display, six seconds after the first request, followed by one fresh full picture. Once per connection, never a third time.
 - **Why:** a report of 0.5.0 from a car (with a wireless adapter, [issue 13](https://github.com/Matze89x/mst2d-carplay-aid/issues/13)): the cluster stayed empty after the start until the speed limit sign was switched in the menu and saved. That switch does nothing else than send this second request. It may also help the case on cable where the map stayed on "loading" at the first connection ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)).
@@ -158,19 +194,19 @@ Only with the debug file `mst2-eu-debug`; without it this costs one comparison o
 - **Not known yet:** whether the iPhone treats a request with the same address like one with a changed address, and whether the map twitches for a moment at that point. Only a car can show it; with the debug file the event log says "second request for the cluster display".
 - Checked on a computer only.
 
-## 0.5.1.4 – work state, NOT released – tidied up: the build no longer falls back to the old way without arrows
+## 0.5.1.4 – work state, part of 0.5.1 Public Beta – tidied up: the build no longer falls back to the old way without arrows
 
 - **For people who build the package themselves:** a target file without the entry `stage.startPath` used to give the old start path `bildtest` - a package with the map but **without the factory arrows**, the fault of the early versions. Now the standard is `kette` (with arrows), as our two target files have set it since beta.35. `bildtest` is only built when asked for by name. Our own packages do not change by this: compared with 0.5.1.3 every file of the package is the same byte for byte, except the Java part (jar), which is packed anew at every build; its source did not change.
 - **Looked through for leftovers:** all tests, tools and commands. No test was found that checks nothing any more, and no tool without a user, so nothing was deleted on a guess.
 - Checked on a computer only.
 
-## 0.5.1.3 – work state, NOT released – one choice less in the menu
+## 0.5.1.3 – work state, part of 0.5.1 Public Beta – one choice less in the menu
 
 - **"Colour test" is gone from the row "Map colours".** It was a tool to find a fault and confused more than it helped. Left are: Automatic (the car's lights, the standard), Always light, Always dark, Car directly (DSI). A radio that had the colour test stored goes back to Automatic after the update.
 - **Still there on purpose:** "Car directly (DSI)", "Picture directly" and "Pictures per second". Two cars report a working change between day and night, but we do not know yet with which choice; the reports decide which way stays. Nothing was removed on a guess.
 - Checked on a computer only.
 
-## 0.5.1.2 – work state, NOT released – the record with the debug file holds more
+## 0.5.1.2 – work state, part of 0.5.1 Public Beta – the record with the debug file holds more
 
 Only with the debug file `mst2-eu-debug` on the card; without it nothing of this runs. Checked on a computer only.
 
@@ -178,7 +214,7 @@ Only with the debug file `mst2-eu-debug` on the card; without it nothing of this
 - **Measurement, line "cpu": the reason when a value is missing.** In that report every value was "-". The line now ends with `why=` and a number when a processor time could not be read: 1 = the radio does not offer the call `ClockId`, 2 = not `ClockTime`, 4 = `ClockId` refused, 8 = `ClockTime` refused (the numbers add up). A decoder program that does not run is no reason.
 - Looked at and **not** changed, because the logs of that drive prove no fault: day/night (night is proven from the car to the picture; the car's "day" came after the phone had gone), the picture rate (with 12 fewer long gaps but fewer pictures, with 20 the other way round; needs a comparison in one car), the first connection after installing (not recorded).
 
-## 0.5.1.1 – work state on the way to 0.5.1, NOT released – the download is still 0.5.0 Public Beta
+## 0.5.1.1 – work state, part of 0.5.1 Public Beta – a third size of the map view
 
 This is the state of `main`. Work states carry a fourth number (0.5.1.1, 0.5.1.2 ...); when they are ready they become **0.5.1 Public Beta**. No package of a work state is offered. A radio that carries one (built from `main`) is updated in place by the later work states and by 0.5.1. Checked on a computer only, nothing of it has run on a radio.
 
@@ -507,25 +543,26 @@ Corrections to the picture decoder after comparing with another project on the s
 
 Neueste Version zuerst. **Mit 0.5.0 Public Beta beginnt eine neue Linie**: Das Paket enthält keine Datei des Radios mehr und kann zum Download angeboten werden. Die frühere Linie (0.1.0, beta.1 bis beta.51) steht vollständig in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restentfernung und Ankunftszeit (Bericht in Issue 7). beta.46 läuft in einem Auto mit dem 12,3-Zoll-Kombi (erster Bericht, Logs folgen noch). beta.47 bis beta.51 und 0.5.0 Public Beta sind nur am Rechner geprüft.
+Stand 2027-01-01: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13). **0.5.1 Public Beta ist der Download**; es ist nur am Rechner geprüft (Neuinstallation und Update von 0.5.0) und noch auf keinem Radio gelaufen.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.1.13 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt | unten |
-| 0.5.1.12 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (vorerst nur mit Debug-Datei) | unten |
-| 0.5.1.11 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Aufzeichnung der Kombi-Ansicht, nur mit Debug-Datei | unten |
-| 0.5.1.10 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Ränder der Hinweise am 12,3-Zoll-Kombi, Menüzeile „Unterer Rand der Karte" | unten |
-| 0.5.1.9 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für 0.5.x | unten |
-| 0.5.1.8 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Standard 12 Bilder/s am 12,3-Zoll-Kombi | unten |
-| 0.5.1.7 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Dokumente aufgeräumt, alte Testertexte ins Archiv | unten |
-| 0.5.1.6 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung: Helligkeit des ersten Bildes einer Verbindung | unten |
-| 0.5.1.5 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kombi-Bild je Verbindung ein zweites Mal angefragt | unten |
-| 0.5.1.4 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Bau: Standard-Startpfad mit Pfeilen | unten |
-| 0.5.1.3 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Menü: Farbtest entfernt | unten |
-| 0.5.1.2 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung viermal so lang, Grund für fehlende Prozessorwerte | unten |
-| 0.5.1.1 (Arbeitsstand, nicht veröffentlicht) | – | Dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten | unten |
+| **0.5.1 Public Beta** | 2027-01-01 | Korrekturen aus Tester-Berichten und Protokollen: Tag/Nacht während der Fahrt, Ränder am 12,3-Zoll-Kombi, 12 Bilder/s, Update von 0.5.0 | unten |
+| 0.5.1.13 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt | unten |
+| 0.5.1.12 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (vorerst nur mit Debug-Datei) | unten |
+| 0.5.1.11 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Aufzeichnung der Kombi-Ansicht, nur mit Debug-Datei | unten |
+| 0.5.1.10 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Ränder der Hinweise am 12,3-Zoll-Kombi, Menüzeile „Unterer Rand der Karte" | unten |
+| 0.5.1.9 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für 0.5.x | unten |
+| 0.5.1.8 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Standard 12 Bilder/s am 12,3-Zoll-Kombi | unten |
+| 0.5.1.7 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Dokumente aufgeräumt, alte Testertexte ins Archiv | unten |
+| 0.5.1.6 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Debug-Aufzeichnung: Helligkeit des ersten Bildes einer Verbindung | unten |
+| 0.5.1.5 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Kombi-Bild je Verbindung ein zweites Mal angefragt | unten |
+| 0.5.1.4 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Bau: Standard-Startpfad mit Pfeilen | unten |
+| 0.5.1.3 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Menü: Farbtest entfernt | unten |
+| 0.5.1.2 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Debug-Aufzeichnung viermal so lang, Grund für fehlende Prozessorwerte | unten |
+| 0.5.1.1 (Arbeitsstand, Teil von 0.5.1) | – | Dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten | unten |
 | **0.5.0 Public Beta** | 2026-12-31 | Neue Linie: Paket ohne jede Datei des Radios; ältere Versionen erst deinstallieren; ab hier Updates | unten |
 | **beta.51** | 2026-12-31 | Boot-Schutz: Marke nach bestätigten Fahrten behoben; Suche nach der Debug-Datei; Auswertung nennt Abstürze; französische Texte | unten |
 | **beta.50** | 2026-12-31 | Kartenfarben: zweiter Weg „Auto direkt (DSI)" zum Vergleichen, und Tag/Nacht in der Debug-Aufzeichnung | unten |
@@ -573,7 +610,42 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 
-## 0.5.1.13 – Arbeitsstand, NICHT veröffentlicht – Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt
+## 0.5.1 Public Beta – 2027-01-01 – Korrekturen aus den Berichten und Protokollen der Tester
+
+**Danke.** Allein an diesem Tag haben mehr als 20 Tester mitgeholfen, hier in den Issues und in der Telegram-Gruppe: mit Fahrten, Fotos, Einstellungen und Protokollordnern. Jeder Punkt unten stammt aus so einem Bericht oder wurde in so einem Protokoll gefunden. Es freut uns sehr, dass es in euren Autos funktioniert.
+
+**So kommt man daran**
+
+- **Neuinstallation:** wie bisher mit Karte 1 (Radio frei von jeder früheren Version bis beta.51 und von anderen Paketen).
+- **Update von 0.5.0 Public Beta:** Karte 1 von 0.5.1 aktualisiert an Ort und Stelle. Es wird nichts deinstalliert, die Menü-Einstellungen bleiben, die Sicherung der Originaldateien im Radio wird nicht angefasst. Die vier Systemdateien sind dieselben wie in 0.5.0 und bleiben unberührt; ersetzt werden nur unsere eigenen Dateien, jede per SHA-256 geprüft.
+- **Deinstallation:** Karte 2, wie bisher. Es bleibt nichts zurück. **Karte 2 von 0.5.1 passt auch zu einem Radio mit 0.5.0** (und Karte 2 von 0.5.0 zu einem Radio mit 0.5.1). Das ist ab jetzt eine feste Regel: Jede Karte 2 ab 0.5.0 entfernt jede Version ab 0.5.0.
+- Aus `main` gebaute Arbeitsstände (0.5.1.1 bis 0.5.1.13) werden genauso aktualisiert.
+
+**Was für alle besser ist**
+
+- **Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt.** Bisher behielt die Karte den Tag-/Nacht-Wert vom Moment des Verbindens (gefunden im Protokoll eines Testers: Das Auto wechselte ins Tag-Design, die Karte blieb dunkel). Keine Uhr, kein Ort.
+- **12,3-Zoll-Kombi: Ränder der Hinweise des iPhones korrigiert.** Die Hinweise (Abbiegehinweis, Ankunftszeit, Schild) stehen jetzt zwischen Zeile 60 und Zeile 378, es liegt nichts mehr unter der Kopfzeile und unten wird nichts abgeschnitten. Neue Menüzeile **„Unterer Rand der Karte"** neben „Oberer Rand der Karte".
+- **12 Bilder pro Sekunde sind der Standard an beiden Kombis** (der Werks-Encoder gibt etwa 12 weiter; mehr machte nur Lücken). Das Menü bietet weiter andere Raten an.
+- **Das Kombi-Bild wird je Verbindung ein zweites Mal angefragt.** Hilft, wenn die Karte nach dem ersten Verbinden schwarz blieb.
+- **Eine dritte Größe des Kartenausschnitts** („Mehr Karte +", auch mittig). Bildgröße und Bildrate sind unverändert.
+- **Lenkradtasten:** Die Menüseite sagt klar, was der Zoom tut, in allen 27 Sprachen.
+- **Menü:** Der Farbtest ist entfernt (er war ein Werkzeug zur Fehlersuche).
+- **Aus dem Menü gesicherte Protokolle nennen die installierte Version** (`mst2-eu-version.txt`).
+- **Bau:** Der Standard-Startweg ist der mit Pfeilen; der Bau fällt nicht mehr auf den alten Weg zurück.
+
+**Nur mit der Debug-Datei `mst2-eu-debug` auf der Karte (für Tester)**
+
+- Die Aufzeichnung ist viermal so lang, nennt den Grund für fehlende Prozessorwerte und sagt, wie hell das erste Bild einer Verbindung ist.
+- **12,3-Zoll-Kombi, erster Schritt:** Die Hinweise des iPhones folgen der Ansicht des Kombis (große Rundinstrumente = schmale Karte, kleine = breite Karte), ohne Menü und ohne die Bildgröße zu ändern. **Im ausgelieferten Paket ist das aus**, weil die Debug-Datei auf Karte 1 beiliegt: Es braucht die Debug-Datei und eine zweite, leere Datei `mst2-eu-viewtest` im Hauptordner von Karte 1. So bleibt es, bis ein Auto gezeigt hat, dass der Wert ankommt und die Zahlen passen.
+
+**Geprüft, und was nicht**
+
+- Am Rechner mit den echten Paketen für beide Softwarestände geprobt: Neuinstallation, Update vom veröffentlichten 0.5.0, dieselbe Version noch einmal, jede Ablehnung, Deinstallation nach einem Update, Karte 2 von 0.5.1 auf einem Radio mit 0.5.0 und Karte 2 von 0.5.0 auf einem Radio mit 0.5.1 (Radio danach Bit für Bit wie vorher).
+- Die Grundlage (0.5.0) ist in Autos bestätigt. **0.5.1 selbst ist noch auf keinem Radio gelaufen.** Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
+- Weiter offen: „Immer hell" / „Immer dunkel" änderte in einem Auto nichts (noch kein Protokoll); Funk-Adapter zwischen Telefon und Radio; zu `P0883D` und zum 10,25-Zoll-Kombi gibt es keinen Bericht mit unserem eigenen Paket; „Bild direkt" funktioniert am 12,3-Zoll-Kombi nicht.
+- Die einzelnen Schritte sind die Einträge 0.5.1.1 bis 0.5.1.13 darunter.
+
+## 0.5.1.13 – Arbeitsstand, Teil von 0.5.1 Public Beta – Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt
 
 Gefunden beim erneuten Lesen aller Protokolle aus Autos ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11) und andere):
 
@@ -586,7 +658,7 @@ Gefunden beim erneuten Lesen aller Protokolle aus Autos ([Issue 11](https://gith
 - **Aus dem Menü gesicherte Protokolle nennen jetzt die installierte Version:** eine kleine Datei `mst2-eu-version.txt` (Softwarestand und Paketversion, sonst nichts) kommt in jeden Ordner `logs-from-menu/run-N`. Bisher stand sie nur in den Ordnern des Karten-Loggers; ein Bericht aus dem Menü nannte sie nicht.
 - Auf keinem Radio gelaufen.
 
-## 0.5.1.12 – Arbeitsstand, NICHT veröffentlicht – die Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (erster Schritt: nur mit Debug-Datei)
+## 0.5.1.12 – Arbeitsstand, Teil von 0.5.1 Public Beta – die Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (erster Schritt: nur mit Debug-Datei)
 
 Das 12,3-Zoll-Kombi hat zwei Ansichten, die man mit der OK-Taste am Lenkrad wechselt: große Rundinstrumente mit schmaler Karte und kleine Rundinstrumente mit breiter Karte. Bisher blieben die Hinweise des iPhones (Abbiegehinweis, Ankunftszeit, Tempolimit-Schild) immer in der schmalen Mitte.
 
@@ -597,21 +669,21 @@ Das 12,3-Zoll-Kombi hat zwei Ansichten, die man mit der OK-Taste am Lenkrad wech
 - **Nicht für:** das 10,25-Zoll-Kombi (dort nutzen die Hinweise schon die ganze Breite), die Menü-Wahl mit den Hinweisen in der Mitte und eigene Zahlen in `mst2-eu-display.conf`.
 - **Im Protokoll:** `updateViewArea sent …` und `updateViewArea answered, status` in den Ereignissen, Zähler `view_area_*` in der Zustandsdatei, die Ansicht selbst in `mst2-eu-clusterview.log`.
 - **Noch nicht bekannt:** ob ein Auto den Wert liefert; ob die CarPlay-Software dieses Radios den Befehl so weitergibt, wie ein anderes MST2-Projekt es aus einem Auto berichtet; die breiten Zahlen sind aus einem Video der Werkskarte geschätzt, nicht gemessen.
-- **Bitte an Tester (12,3 Zoll, mit Debug-Datei):** bei laufender Route die Ansicht ein paar Mal mit der OK-Taste wechseln, von jeder Ansicht ein Foto, dazu den Protokoll-Ordner.
+- **Bitte an Tester (12,3 Zoll, mit Debug-Datei und der Datei `mst2-eu-viewtest`):** bei laufender Route die Ansicht ein paar Mal mit der OK-Taste wechseln, von jeder Ansicht ein Foto, dazu den Protokoll-Ordner.
 - Auf keinem Radio gelaufen.
 
-## 0.5.1.11 – Arbeitsstand, NICHT veröffentlicht – Aufzeichnung der Kombi-Ansicht (nur mit Debug-Datei)
+## 0.5.1.11 – Arbeitsstand, Teil von 0.5.1 Public Beta – Aufzeichnung der Kombi-Ansicht (nur mit Debug-Datei)
 
 Das Kombiinstrument hat zwei Ansichten: große Rundinstrumente mit schmaler Karte dazwischen und kleine Rundinstrumente mit breiter Karte. Oberer und unterer Rand sind in beiden gleich (0.5.1.10); seitlich hat die breite Ansicht Platz, den die Hinweise des iPhones noch nicht nutzen.
 
 - **Neu, nur mit der Debug-Datei `mst2-eu-debug`:** Das Radio fragt seinen eigenen Kombi-Dienst einmal nach der Ansicht des Kombis (Werkswert „display view configuration"; die Werksnamen sind 0 unbekannt, 1 normal, 2 groß) und schreibt jede Änderung nach `mst2-eu-clusterview.log` (auf der Karte: `hook_mst2-eu-clusterview.log`). In der Datei stehen nur Zahlen.
 - **Sonst ändert sich in 0.5.1.11 nichts.** Der Wert wird weder für das Bild noch für das benutzt, was dem iPhone gemeldet wird (ab 0.5.1.12 schon, siehe oben). Ohne Debug-Datei wird nichts gefragt und der Teil nicht einmal geladen.
 - **Warum erst eine Aufzeichnung:** Die Werks-Software dieses Radios fragt diesen Wert nie ab. Deshalb weiß noch niemand, ob ein Auto ihn liefert und welche Zahl zu welcher Ansicht gehört. Kein anderes uns bekanntes Projekt benutzt ihn.
-- **Bitte an Tester (mit Debug-Datei):** während einer Fahrt das Kombi mit der OK-Taste am Lenkrad ein paar Mal zwischen den beiden Ansichten umschalten und den Protokoll-Ordner schicken.
+- **Bitte an Tester (mit Debug-Datei und, ab 0.5.1, der Datei `mst2-eu-viewtest`):** während einer Fahrt das Kombi mit der OK-Taste am Lenkrad ein paar Mal zwischen den beiden Ansichten umschalten und den Protokoll-Ordner schicken.
 - **Danach geplant, nicht gebaut:** dem iPhone in der breiten Ansicht die breitere Fläche melden, ohne neue Verbindung.
 - Auf keinem Radio gelaufen.
 
-## 0.5.1.10 – Arbeitsstand, NICHT veröffentlicht – Ränder der Hinweise am 12,3-Zoll-Kombi, neue Menüzeile „Unterer Rand der Karte"
+## 0.5.1.10 – Arbeitsstand, Teil von 0.5.1 Public Beta – Ränder der Hinweise am 12,3-Zoll-Kombi, neue Menüzeile „Unterer Rand der Karte"
 
 Aus den ersten Fotos von 0.5.0 aus einem Auto ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)), 12,3-Zoll-Kombi, Ansicht mit den zwei großen Rundinstrumenten:
 
@@ -623,13 +695,13 @@ Aus den ersten Fotos von 0.5.0 aus einem Auto ([Issue 11](https://github.com/Mat
 - **Nach einem Update:** Wer nie einen Rand gewählt hat, bekommt die neuen automatischen Werte; eine eigene Wahl bleibt.
 - **Nicht auf einem Radio gelaufen.** An Fotos gemessen, nicht am Kombi selbst.
 
-## 0.5.1.9 – Arbeitsstand, NICHT veröffentlicht – Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für die Linie 0.5.x
+## 0.5.1.9 – Arbeitsstand, Teil von 0.5.1 Public Beta – Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für die Linie 0.5.x
 
 - **Menütexte:** Die Zeile für den Zoom und ihr Hinweis sagen jetzt auch in den 24 weiteren Sprachen, dass der Zoom **am Lenkrad** gemeint ist (Deutsch, Englisch und Polnisch seit 0.5.1.1). Diese Übersetzungen hat kein Muttersprachler geprüft, und ihre Breite wurde auf keinem Radio gesehen; Korrekturen gern per Pull Request.
 - **Dokumentation:** [`docs/UPDATE.md`](docs/UPDATE.md) erklärt das Aktualisieren jetzt mit den heutigen Versionen (0.5.0 Public Beta und später) statt mit beta.41/42. Der Ablauf selbst ist unverändert.
 - **Unverändert:** alle nativen Programme. Nur am Rechner geprüft.
 
-## 0.5.1.8 – Arbeitsstand, NICHT veröffentlicht – 12 Bilder pro Sekunde als Standard am 12,3-Zoll-Kombi
+## 0.5.1.8 – Arbeitsstand, Teil von 0.5.1 Public Beta – 12 Bilder pro Sekunde als Standard am 12,3-Zoll-Kombi
 
 - **Was:** Ohne eigene Wahl werden dem 12,3-Zoll-Kombi (AID 1) jetzt **12** Bilder pro Sekunde angeboten statt 20, wie dem 10,25-Zoll-Kombi. Eine Menüzeile für beide Kombis („Bilder pro Sekunde": 10, 12, 15, 20); der Standard richtet sich von selbst nach Kombi und Bildweg, und jeder kann weiter eine andere Rate wählen.
 - **Warum (gemessen in zwei Autos mit dem 12,3-Zoll-Kombi, 0.5.0):** Der Werks-Encoder gibt nur etwa 10 bis 12 Bilder pro Sekunde weiter, egal was das Telefon schickt. Mit 16 bis 20 vom Telefon arbeitete der Decoder 50 bis 71 % der Zeit, und das Bild hatte 32 bis 54 Lücken über 0,2 s in zwei Minuten. Mit 8 bis 12 waren es 19 bis 24 % und 0 bis 7 Lücken. 20 kostete also Prozessorzeit für Bilder, die das Kombi nie erreicht haben.
@@ -638,13 +710,13 @@ Aus den ersten Fotos von 0.5.0 aus einem Auto ([Issue 11](https://github.com/Mat
 - **Noch nicht bekannt:** ob sich die Karte mit 12 in jedem Auto flüssiger anfühlt. Nur am Rechner geprüft.
 - **Dokumentation:** Die README erklärt jetzt die erste Verwendung: Das Kombi wird einmalig bei der ersten Verbindung erkannt und gespeichert, die zweite Verbindung startet damit richtig (Installationsschritt 6).
 
-## 0.5.1.7 – Arbeitsstand, NICHT veröffentlicht – Dokumente aufgeräumt
+## 0.5.1.7 – Arbeitsstand, Teil von 0.5.1 Public Beta – Dokumente aufgeräumt
 
 - **Testerseite** ([`docs/TESTEN.md`](docs/TESTEN.md)) auf den heutigen Stand gebracht: beide Softwarestände, die Bedingung „sauberes Radio", das Paket von der Release-Seite, Bitte um Fotos und Einstellungen.
 - **Ins Archiv:** Anleitung und Rückmeldebogen der Tester-Pakete von beta.31 (`docs/archive/tester-beta31/`); die heutige Anleitung liegt im Release-ZIP.
 - Keine Änderung am Paket.
 
-## 0.5.1.6 – Arbeitsstand, NICHT veröffentlicht – die Aufzeichnung sagt, wie hell das erste Bild einer Verbindung ist
+## 0.5.1.6 – Arbeitsstand, Teil von 0.5.1 Public Beta – die Aufzeichnung sagt, wie hell das erste Bild einer Verbindung ist
 
 Nur mit der Debug-Datei `mst2-eu-debug`; ohne sie kostet das je Runde des Bildteils einen Vergleich zweier Zahlen und sonst nichts.
 
@@ -653,7 +725,7 @@ Nur mit der Debug-Datei `mst2-eu-debug`; ohne sie kostet das je Runde des Bildte
 - **Last der Aufzeichnung, durchgesehen:** Ohne die Debug-Datei schreiben die Teile kein Protokoll und lesen dafür keine Uhr; das war schon so und bleibt so. Dort fand sich nichts, was man ohne eine Messung aus einem Auto einsparen könnte.
 - Nur am Rechner geprüft.
 
-## 0.5.1.5 – Arbeitsstand, NICHT veröffentlicht – das Kombi-Bild wird ein zweites Mal angefragt
+## 0.5.1.5 – Arbeitsstand, Teil von 0.5.1 Public Beta – das Kombi-Bild wird ein zweites Mal angefragt
 
 - **Was:** Bei jeder Verbindung bittet das Radio das iPhone jetzt ein zweites Mal, die Kombi-Anzeige zu zeigen, sechs Sekunden nach der ersten Anfrage; danach folgt ein frisches Vollbild. Einmal je Verbindung, nie ein drittes Mal.
 - **Warum:** ein Bericht zu 0.5.0 aus einem Auto (mit WLAN-Adapter, [Issue 13](https://github.com/Matze89x/mst2d-carplay-aid/issues/13)): Das Kombi blieb nach dem Start leer, bis im Menü das Tempolimit-Schild umgeschaltet und gespeichert wurde. Dieses Umschalten tut nichts anderes, als diese zweite Anfrage zu schicken. Es kann auch dem Fall am Kabel helfen, bei dem die Karte beim ersten Anstecken auf „lädt" stehen blieb ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)).
@@ -661,19 +733,19 @@ Nur mit der Debug-Datei `mst2-eu-debug`; ohne sie kostet das je Runde des Bildte
 - **Noch nicht bekannt:** ob das iPhone eine Anfrage mit gleicher Adresse so behandelt wie eine mit geänderter, und ob die Karte an der Stelle kurz zuckt. Das zeigt nur ein Auto; mit der Debug-Datei steht im Ereignisprotokoll „second request for the cluster display".
 - Nur am Rechner geprüft.
 
-## 0.5.1.4 – Arbeitsstand, NICHT veröffentlicht – aufgeräumt: der Bau fällt nicht mehr auf den alten Weg ohne Pfeile zurück
+## 0.5.1.4 – Arbeitsstand, Teil von 0.5.1 Public Beta – aufgeräumt: der Bau fällt nicht mehr auf den alten Weg ohne Pfeile zurück
 
 - **Für alle, die das Paket selbst bauen:** Eine Zieldatei ohne den Eintrag `stage.startPath` ergab bisher den alten Startpfad `bildtest` - ein Paket mit Karte, aber **ohne die Werks-Pfeile**, der Fehler der frühen Versionen. Jetzt ist `kette` (mit Pfeilen) der Standard, wie ihn unsere beiden Zieldateien seit beta.35 setzen. `bildtest` wird nur noch gebaut, wenn man es beim Namen nennt. Unsere eigenen Pakete ändern sich dadurch nicht: Gegenüber 0.5.1.3 ist jede Datei des Pakets Byte für Byte gleich, außer dem Java-Teil (jar), der bei jedem Bau neu gepackt wird; sein Quelltext ist unverändert.
 - **Nach Resten durchgesehen:** alle Tests, Werkzeuge und Befehle. Es fand sich kein Test, der nichts mehr prüft, und kein Werkzeug ohne Nutzer; auf Verdacht wurde deshalb nichts gelöscht.
 - Nur am Rechner geprüft.
 
-## 0.5.1.3 – Arbeitsstand, NICHT veröffentlicht – eine Wahl weniger im Menü
+## 0.5.1.3 – Arbeitsstand, Teil von 0.5.1 Public Beta – eine Wahl weniger im Menü
 
 - **„Farbtest" ist aus der Zeile „Kartenfarben" verschwunden.** Er war ein Werkzeug zur Fehlersuche und hat mehr verwirrt als geholfen. Es bleiben: Automatisch (das Licht des Autos, der Standard), Immer hell, Immer dunkel, Auto direkt (DSI). Ein Radio, in dem der Farbtest gespeichert war, steht nach dem Update wieder auf Automatisch.
 - **Absichtlich noch da:** „Auto direkt (DSI)", „Bild direkt" und „Bilder pro Sekunde". Zwei Autos melden einen funktionierenden Wechsel zwischen Tag und Nacht, aber wir wissen noch nicht, mit welcher Wahl; die Berichte entscheiden, welcher Weg bleibt. Auf Verdacht wurde nichts entfernt.
 - Nur am Rechner geprüft.
 
-## 0.5.1.2 – Arbeitsstand, NICHT veröffentlicht – die Aufzeichnung mit der Debug-Datei fasst mehr
+## 0.5.1.2 – Arbeitsstand, Teil von 0.5.1 Public Beta – die Aufzeichnung mit der Debug-Datei fasst mehr
 
 Nur mit der Debug-Datei `mst2-eu-debug` auf der Karte; ohne sie läuft davon nichts. Nur am Rechner geprüft.
 
@@ -681,7 +753,7 @@ Nur mit der Debug-Datei `mst2-eu-debug` auf der Karte; ohne sie läuft davon nic
 - **Messung, Zeile „cpu": der Grund, wenn ein Wert fehlt.** In dem Bericht stand bei jedem Wert „-". Die Zeile endet jetzt mit `why=` und einer Zahl, wenn eine Prozessorzeit nicht lesbar war: 1 = das Radio bietet den Aufruf `ClockId` nicht an, 2 = `ClockTime` nicht, 4 = `ClockId` hat abgelehnt, 8 = `ClockTime` hat abgelehnt (die Zahlen addieren sich). Ein Decoder-Programm, das nicht läuft, ist kein Grund.
 - Angesehen und **nicht** geändert, weil die Protokolle dieser Fahrt keinen Fehler belegen: Tag/Nacht (Nacht ist vom Auto bis ins Bild belegt; das „Tag" des Autos kam, als das Telefon schon weg war), die Bildrate (mit 12 weniger lange Lücken, aber weniger Bilder, mit 20 umgekehrt; braucht einen Vergleich in einem Auto), das erste Anstecken nach der Installation (nicht aufgezeichnet).
 
-## 0.5.1.1 – Arbeitsstand auf dem Weg zu 0.5.1, NICHT veröffentlicht – der Download ist weiter 0.5.0 Public Beta
+## 0.5.1.1 – Arbeitsstand, Teil von 0.5.1 Public Beta – eine dritte Größe des Kartenausschnitts
 
 Das ist der Stand von `main`. Arbeitsstände tragen eine vierte Zahl (0.5.1.1, 0.5.1.2 ...); sind sie fertig, wird daraus **0.5.1 Public Beta**. Ein Paket eines Arbeitsstands wird nicht angeboten. Ein Radio, das einen trägt (aus `main` gebaut), wird von den späteren Arbeitsständen und von 0.5.1 an Ort und Stelle aktualisiert. Nur am Rechner geprüft, auf keinem Radio gelaufen.
 

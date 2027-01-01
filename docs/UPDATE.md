@@ -49,7 +49,7 @@ The parts stay switched off, so the radio runs as from the factory. Leave the ca
 
 ## Jumps between versions
 
-A package updates only from the versions it names. 0.5.1 will name 0.5.0 and the work states 0.5.1.1, 0.5.1.2 … that lie on `main` before it (work states are no downloads, but who built one can update from it). A later package names every version from 0.5.0 up to the one before it, so a jump over several versions (for example 0.5.0 to 0.5.3) is one step, not a chain. Every named jump to a release is rehearsed with the real older package: install the old one with its own installer, update, compare every file, uninstall, compare the radio before and after.
+A package updates only from the versions it names. 0.5.1 names 0.5.0 and the work states 0.5.1.1, 0.5.1.2 … that lie on `main` before it (work states are no downloads, but who built one can update from it). A later package names every version from 0.5.0 up to the one before it, so a jump over several versions (for example 0.5.0 to 0.5.3) is one step, not a chain. Every named jump to a release is rehearsed with the real older package: install the old one with its own installer, update, compare every file, uninstall, compare the radio before and after.
 
 ## Uninstalling: nothing remains
 
@@ -57,6 +57,7 @@ A package updates only from the versions it names. 0.5.1 will name 0.5.0 and the
 - All sources are checked **before** anything is changed. Every file is written next to its target, verified, then moved into place.
 - Removed are: our whole folder, the backup folder, and in the persistence storage **every file whose name starts with `mst2-eu-`** – also files that only a later version creates. So an older card 2 also removes a newer version completely.
 - At the end it checks: the four files are the originals, nothing of this project is left. Green only if all of that is true.
+- **Card 2 fits every version from 0.5.0 on, in both directions.** Card 2 of 0.5.1 removes an installed 0.5.0 (also one that was never updated), card 2 of 0.5.0 removes an installed 0.5.1. This is a fixed rule for all later versions: every card 2 from 0.5.0 on must remove every version from 0.5.0 on, and a version is released only when that was rehearsed with the real packages (radio afterwards bit for bit as before). So one card 2 is enough; you do not have to keep the card 2 that belongs to your version.
 
 ## Limits
 
@@ -116,7 +117,7 @@ Die Teile bleiben ausgeschaltet, das Radio läuft wie ab Werk. Karte stecken las
 
 ## Sprünge zwischen Versionen
 
-Ein Paket aktualisiert nur von den Versionen, die es nennt. 0.5.1 wird 0.5.0 nennen und die Arbeitsstände 0.5.1.1, 0.5.1.2 …, die vor ihm auf `main` liegen (Arbeitsstände sind kein Download, aber wer einen gebaut hat, kann von ihm aktualisieren). Ein späteres Paket nennt jede Version von 0.5.0 bis zu der vor ihm; ein Sprung über mehrere Versionen (zum Beispiel 0.5.0 auf 0.5.3) ist also ein Schritt, keine Kette. Jeder genannte Sprung auf eine Veröffentlichung wird mit dem echten älteren Paket geprobt: das alte mit seinem eigenen Installer installieren, aktualisieren, jede Datei vergleichen, deinstallieren, das Radio vorher und nachher vergleichen.
+Ein Paket aktualisiert nur von den Versionen, die es nennt. 0.5.1 nennt 0.5.0 und die Arbeitsstände 0.5.1.1, 0.5.1.2 …, die vor ihm auf `main` liegen (Arbeitsstände sind kein Download, aber wer einen gebaut hat, kann von ihm aktualisieren). Ein späteres Paket nennt jede Version von 0.5.0 bis zu der vor ihm; ein Sprung über mehrere Versionen (zum Beispiel 0.5.0 auf 0.5.3) ist also ein Schritt, keine Kette. Jeder genannte Sprung auf eine Veröffentlichung wird mit dem echten älteren Paket geprobt: das alte mit seinem eigenen Installer installieren, aktualisieren, jede Datei vergleichen, deinstallieren, das Radio vorher und nachher vergleichen.
 
 ## Deinstallieren: Es bleibt nichts zurück
 
@@ -124,6 +125,7 @@ Ein Paket aktualisiert nur von den Versionen, die es nennt. 0.5.1 wird 0.5.0 nen
 - Alle Quellen werden geprüft, **bevor** etwas geändert wird. Jede Datei wird neben ihr Ziel geschrieben, geprüft und dann an ihre Stelle gesetzt.
 - Entfernt werden: unser ganzer Ordner, der Sicherungsordner und im Persistenz-Speicher **jede Datei, deren Name mit `mst2-eu-` beginnt** – auch solche, die erst eine spätere Version anlegt. So entfernt auch eine ältere Karte 2 eine neuere Version vollständig.
 - Am Ende wird geprüft: Die vier Dateien sind die Originale, von diesem Projekt ist nichts mehr da. Grün gibt es nur, wenn das alles stimmt.
+- **Karte 2 passt zu jeder Version ab 0.5.0, in beide Richtungen.** Karte 2 von 0.5.1 entfernt ein installiertes 0.5.0 (auch eines, das nie aktualisiert wurde), Karte 2 von 0.5.0 entfernt ein installiertes 0.5.1. Das ist eine feste Regel für alle späteren Versionen: Jede Karte 2 ab 0.5.0 muss jede Version ab 0.5.0 entfernen, und eine Version wird nur veröffentlicht, wenn das mit den echten Paketen geprobt wurde (Radio danach Bit für Bit wie vorher). Eine Karte 2 genügt also; man muss nicht die Karte 2 aufheben, die zur eigenen Version gehört.
 
 ## Grenzen
 

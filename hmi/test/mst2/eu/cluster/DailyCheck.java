@@ -158,6 +158,13 @@ public final class DailyCheck {
         new File(dir,"folder").mkdir();
         ok(new Debug(new String[]{new File(dir,"folder").getPath()}).state(1)==Debug.OPEN,"a folder of that name is no marker");
         ok(Debug.on(),"on a computer the switch is on");
+        // 0.5.1: the parts that follow the cluster's view need a second file
+        File viewMark=new File(dir,"mst2-eu-viewtest");
+        ok(!ViewTest.found(new String[]{viewMark.getPath(),new File(dir,"none").getPath()})&&!ViewTest.on(),"no test file: the view parts stay off, also with the debug switch on");
+        put(viewMark,"");
+        ok(ViewTest.found(new String[]{new File(dir,"none").getPath(),viewMark.getPath()})&&!ViewTest.found(new String[]{dir.getPath()}),"the test file is found; a folder of that name is none");
+        ok(ViewTest.allowed(true,true)&&!ViewTest.allowed(true,false)&&!ViewTest.allowed(false,true)&&!ViewTest.allowed(false,false),"both files are needed");
+        ok(ViewTest.MARKS.length==7&&ViewTest.MARKS[0].equals("/dev/shmem/mst2-eu-viewtest")&&ViewTest.MARKS[1].equals("/sdc1/mst2-eu-viewtest")&&ViewTest.MARKS[6].equals("/sdc0/mst2-eu-viewtest.txt"),"where the test file is looked for");
     }
 
     /** beta.50: the day/night design of the car goes into its RAM file on every change, and only then. */

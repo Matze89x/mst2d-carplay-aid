@@ -74,7 +74,7 @@ final class ClusterGates {
         if(mapOn){try{KombiMapOwner.setForceEvents(exists(MAP_EVENTS));}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}}
         apply(bundleKilled);
         try{ViewKey.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
-        if(!bundleKilled&&!viewFailed&&Debug.on()){          // 0.5.1.11: a record of the cluster's view, only with the debug file (the class is not loaded without it)
+        if(!bundleKilled&&!viewFailed&&ViewTest.on()){       // 0.5.1.11: a record of the cluster's view; 0.5.1: only with the debug file AND the file mst2-eu-viewtest (the class is not loaded without them)
             try{viewUsed=true;ClusterView.poll();}catch(Throwable error){viewFailed=true;Stage.inc(Stage.GATES_ERRORS);}
         }
         try{ScreenGate.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}

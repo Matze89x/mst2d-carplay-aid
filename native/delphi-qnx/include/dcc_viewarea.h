@@ -22,6 +22,12 @@
 #define DCC_VIEWAREA_RETRY_MS 2000u
 #define DCC_VIEWAREA_MAX_TRIES 3u
 
+/* 0.5.1: this part has not run on a radio yet, and the package is delivered with the debug file on card 1. So the debug file alone does not switch it on:
+ * a second, empty file mst2-eu-viewtest (or .txt) in the top folder of the SD card, or DCC_VIEWAREA_TEST_RAM, is needed as well (the HMI part: ViewTest.java). */
+#define DCC_VIEWAREA_TEST_RAM "/dev/shmem/mst2-eu-viewtest"
+#define DCC_VIEWAREA_TEST_PLACES { DCC_VIEWAREA_TEST_RAM, "/sdc1/mst2-eu-viewtest", "/sdc1/mst2-eu-viewtest.txt", "/sdc2/mst2-eu-viewtest", "/sdc2/mst2-eu-viewtest.txt", "/sdc0/mst2-eu-viewtest", "/sdc0/mst2-eu-viewtest.txt" }
+static inline int dcc_viewarea_allowed(int debug_on, int test_file) { return debug_on && test_file; }
+
 struct dcc_viewarea {
     uint32_t want;         /* the area the cluster's view asks for: 0 narrow, 1 wide */
     uint32_t want_since;
