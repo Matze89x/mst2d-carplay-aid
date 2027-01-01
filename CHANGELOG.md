@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.4 (work state, not released) | 2027-01-01 | Build: standard start path with arrows | below |
 | 0.5.1.3 (work state, not released) | 2027-01-01 | Menu: colour test removed | below |
 | 0.5.1.2 (work state, not released) | 2027-01-01 | Debug record four times as long, reason for missing processor values | below |
 | 0.5.1.1 (work state, not released) | – | Third size of the map view, clearer texts for the steering wheel keys | below |
@@ -59,6 +60,12 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.4 – work state, NOT released – tidied up: the build no longer falls back to the old way without arrows
+
+- **For people who build the package themselves:** a target file without the entry `stage.startPath` used to give the old start path `bildtest` - a package with the map but **without the factory arrows**, the fault of the early versions. Now the standard is `kette` (with arrows), as our two target files have set it since beta.35. `bildtest` is only built when asked for by name. Our own packages do not change by this: compared with 0.5.1.3 every file of the package is the same byte for byte, except the Java part (jar), which is packed anew at every build; its source did not change.
+- **Looked through for leftovers:** all tests, tools and commands. No test was found that checks nothing any more, and no tool without a user, so nothing was deleted on a guess.
+- Checked on a computer only.
 
 ## 0.5.1.3 – work state, NOT released – one choice less in the menu
 
@@ -409,6 +416,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.4 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Bau: Standard-Startpfad mit Pfeilen | unten |
 | 0.5.1.3 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Menü: Farbtest entfernt | unten |
 | 0.5.1.2 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung viermal so lang, Grund für fehlende Prozessorwerte | unten |
 | 0.5.1.1 (Arbeitsstand, nicht veröffentlicht) | – | Dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten | unten |
@@ -458,6 +466,12 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.4 – Arbeitsstand, NICHT veröffentlicht – aufgeräumt: der Bau fällt nicht mehr auf den alten Weg ohne Pfeile zurück
+
+- **Für alle, die das Paket selbst bauen:** Eine Zieldatei ohne den Eintrag `stage.startPath` ergab bisher den alten Startpfad `bildtest` - ein Paket mit Karte, aber **ohne die Werks-Pfeile**, der Fehler der frühen Versionen. Jetzt ist `kette` (mit Pfeilen) der Standard, wie ihn unsere beiden Zieldateien seit beta.35 setzen. `bildtest` wird nur noch gebaut, wenn man es beim Namen nennt. Unsere eigenen Pakete ändern sich dadurch nicht: Gegenüber 0.5.1.3 ist jede Datei des Pakets Byte für Byte gleich, außer dem Java-Teil (jar), der bei jedem Bau neu gepackt wird; sein Quelltext ist unverändert.
+- **Nach Resten durchgesehen:** alle Tests, Werkzeuge und Befehle. Es fand sich kein Test, der nichts mehr prüft, und kein Werkzeug ohne Nutzer; auf Verdacht wurde deshalb nichts gelöscht.
+- Nur am Rechner geprüft.
 
 ## 0.5.1.3 – Arbeitsstand, NICHT veröffentlicht – eine Wahl weniger im Menü
 

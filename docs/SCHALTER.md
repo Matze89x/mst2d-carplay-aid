@@ -45,7 +45,7 @@ No switch. The size of the factory encoder's input buffer decides: 576,000 bytes
 
 ## Start path (build setting)
 
-`tools/build-stage.cjs --start-path=kette|bildtest`. The target file sets **`kette`**: the library on MediaHandler and the `[ident]` section in `iap2.cfg` are active, which the factory arrows need. `bildtest` leaves MediaHandler untouched and gives the map without arrows. The value is recorded in `stage.conf` (`STARTPATH`).
+`tools/build-stage.cjs --start-path=kette|bildtest`. The target file sets **`kette`**: the library on MediaHandler and the `[ident]` section in `iap2.cfg` are active, which the factory arrows need. `bildtest` leaves MediaHandler untouched and gives the map without arrows; it is only built when asked for by name (from 0.5.1.4 a target file without the entry gives `kette`). The value is recorded in `stage.conf` (`STARTPATH`).
 
 Source of all names: `native/delphi-qnx/include`, `native/delphi-qnx/src`, `hmi/src`, `installer/`.
 
@@ -98,6 +98,6 @@ Kein Schalter. Die Größe des Encoder-Eingabepuffers entscheidet: 576.000 Byte 
 
 ## Startpfad (Bau-Einstellung)
 
-`tools/build-stage.cjs --start-path=kette|bildtest`. Die Zieldatei setzt **`kette`**: die Bibliothek am MediaHandler und der Abschnitt `[ident]` in `iap2.cfg` sind aktiv, das brauchen die Werks-Pfeile. `bildtest` lässt den MediaHandler unberührt und liefert die Karte ohne Pfeile. Der Wert steht in `stage.conf` (`STARTPATH`).
+`tools/build-stage.cjs --start-path=kette|bildtest`. Die Zieldatei setzt **`kette`**: die Bibliothek am MediaHandler und der Abschnitt `[ident]` in `iap2.cfg` sind aktiv, das brauchen die Werks-Pfeile. `bildtest` lässt den MediaHandler unberührt und liefert die Karte ohne Pfeile; er wird nur noch gebaut, wenn man ihn beim Namen nennt (ab 0.5.1.4 ergibt eine Zieldatei ohne den Eintrag `kette`). Der Wert steht in `stage.conf` (`STARTPATH`).
 
 Quelle aller Namen: `native/delphi-qnx/include`, `native/delphi-qnx/src`, `hmi/src`, `installer/`.

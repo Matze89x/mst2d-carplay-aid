@@ -69,11 +69,14 @@ const NAV=' -f  NavigationServer       -n"navigationserver"         -l99  -x5   
 const CP15=' -f  CarPlay                -n"carplay"                  -l20 -x10 -r   -c15';
 const PROCMAN_STOCK=['##  core managers',' -f  RearViewCam            -n"rearviewcam"                        -p25 -c0',' -f  ECD                    -n"ecd"                      -l5  -x5  -p40 -c0',' -f  CPUMonitor             -n"cpumonitor"                              -c0         -a"-c 5"',' -f  PrioWatchdog           -n"priowatchdog"                            -c0         -a"-n5" -a"-m0x07729C00"',' -f  TraceServer            -n"traceserver"                        -r   -c0',' -f  VIPLogger              -n"viplogger"                               -c0         -a"-t"',' -f  SystemManager          -n"systemmanager"            -l5  -x5       -c0         -a"-m400,500"',MEDIA,NAV,CP15,' -f  GPSUpdate              -n"im_gpsupdate"                            -c3 -a"-s"'].join('\n');
 
-test('the default start path is bildtest and kette stays selectable',()=>{
-  assert.equal(DEFAULT_START_PATH,'bildtest');
+test('0.5.1.4: the default start path is kette (with the factory arrows); bildtest is only built when asked for by name',()=>{
+  assert.equal(DEFAULT_START_PATH,'kette');
   assert.deepEqual(START_PATHS,['bildtest','kette']);
   delete process.env.MST2_STAGE_STARTPATH;
-  assert.equal(chooseStartPath({}),'bildtest');
+  assert.equal(chooseStartPath({}),'kette');
+  assert.equal(chooseStartPath({},'bildtest'),'bildtest');
+  process.env.MST2_STAGE_STARTPATH='bildtest';
+  try{assert.equal(chooseStartPath({}),'bildtest');}finally{delete process.env.MST2_STAGE_STARTPATH;}
   assert.equal(chooseStartPath({stage:{startPath:'kette'}}),'kette');
   assert.equal(chooseStartPath({stage:{startPath:'kette'}},'bildtest'),'bildtest');
   process.env.MST2_STAGE_STARTPATH='kette';
@@ -84,7 +87,9 @@ test('the default start path is bildtest and kette stays selectable',()=>{
   assert.equal(chooseStartPath(eu),'kette');
 });
 test('patchProcman bildtest leaves the MediaHandler line byte for byte and changes only NavigationServer and CarPlay',()=>{
-  const result=patchProcman(PROCMAN_STOCK);
+  const result=patchProcman(PROCMAN_STOCK,'bildtest');
+  assert.notEqual(patchProcman(PROCMAN_STOCK),result,'0.5.1.4: without a name the chain is built');
+  assert.equal(patchProcman(PROCMAN_STOCK),patchProcman(PROCMAN_STOCK,'kette'));
   assert.ok(result.split('\n').includes(MEDIA),'stock MediaHandler line is still there');
   assert.doesNotMatch(result,/libmst2_eu_launch|libmst2_eu_ipod/);
   assert.match(result,/libmst2_eu_video_gate\.so" -a"NavigationServer"/);
@@ -121,7 +126,8 @@ test('patchIap2Bildtest changes exactly one line: [nowplaying] enable=no -> yes,
   assert.equal(after[9],'enable=no');        // [other] bleibt / stays
   assert.doesNotMatch(result,/\[ident\]/);
   assert.equal(result.endsWith('\n'),false);  // das Original endet ohne Zeilenende und bleibt so / the original has no final newline and stays so
-  assert.equal(patchIap2(IAP2_STOCK),result);
+  assert.equal(patchIap2(IAP2_STOCK,'bildtest'),result);
+  assert.equal(patchIap2(IAP2_STOCK),patchIap2(IAP2_STOCK,'kette'),'0.5.1.4: without a name the chain is built');
   assert.match(patchIap2(IAP2_STOCK,'kette'),/\[ident\]\nsendmsgs=0x5200,0x5203/);
   assert.match(patchIap2(IAP2_STOCK,'kette'),/\[nowplaying\]\nenable=yes\nmetadata=A,B/);   // from beta.30 the chain path switches now playing on too
   assert.match(patchIap2(IAP2_STOCK,'kette'),/\[general\]\nenable=no/);

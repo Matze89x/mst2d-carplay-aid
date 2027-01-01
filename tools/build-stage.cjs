@@ -9,13 +9,13 @@
 //   node tools/build-stage.cjs <target.json> <apps.tmp> <STDF.bin> <native-build-dir> <HMI-jar> <empty-output-dir> [<NavIgnore-runHMI.sh>] [--start-path=bildtest|kette]
 //
 // Startpfad / start path (Bau-Variante der drei Startdateien / build variant of the startup files):
-//   bildtest (nur Rueckfall, wenn weder Schalter, Umgebung noch Ziel etwas sagen / fallback only, when neither the switch, the environment nor the target says anything):
+//   bildtest (nur auf ausdruecklichen Wunsch, seit 0.5.1.4 kein Rueckfall mehr / only when asked for by name, no fallback any more since 0.5.1.4):
 //                    Karte OHNE Werks-Pfeile / map WITHOUT factory arrows. MediaHandler in procman_core.cfg bleibt wie im Original (kein LD_PRELOAD, keine iPod-/launch-Bibliothek);
 //                    iap2.cfg = Original mit genau einer Aenderung ([nowplaying] enable=yes, Original: no), KEIN [ident]-Abschnitt.
 //                    Nur NavigationServer (Video) und CarPlay (AirPlay) bekommen ihre Bibliothek (LD_PRELOAD).
 //                    MediaHandler stays as in the original (no LD_PRELOAD, no iPod/launch library); iap2.cfg = original with exactly one
 //                    change ([nowplaying] enable=yes, original: no), NO [ident] section. Only NavigationServer (video) and CarPlay (AirPlay) get their library.
-//   kette (vom Ziel MST2_EU_VW_P0879D gesetzt, noetig fuer die Werks-Pfeile / set by the target MST2_EU_VW_P0879D, needed for the factory arrows):
+//   kette (Standard, auch von den Zielen gesetzt, noetig fuer die Werks-Pfeile / the standard, also set by the targets, needed for the factory arrows):
 //                    launch-Bibliothek auf MediaHandler, [ident] 0x5200/0x5203 in iap2.cfg / launch library on MediaHandler, [ident] in iap2.cfg (iPod chain).
 // Waehlbar ueber --start-path=..., die Umgebungsvariable MST2_STAGE_STARTPATH oder "stage.startPath" im Ziel (in dieser Reihenfolge).
 // Selectable by --start-path=..., the environment variable MST2_STAGE_STARTPATH or "stage.startPath" in the target (in this order).
@@ -39,7 +39,8 @@ const INPUTS = {
 };
 const JAR = `${INSTALL}/mst2-eu-rgi-hmi.jar`;
 const START_PATHS = ['bildtest', 'kette'];
-const DEFAULT_START_PATH = 'bildtest';
+const DEFAULT_START_PATH = 'kette';   // 0.5.1.4: was 'bildtest'. A target file without "stage.startPath" gave a package without the factory arrows, the fault of the early versions.
+                                        // 'bildtest' is only built when somebody asks for it by name.
 
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
 function validateArmElf(data, name) {
@@ -130,7 +131,7 @@ function checkShellScript(name, data, executable = true) {
 // holds the coming release in "version" and the number of the work state in "workState"; the release itself has no "workState". A work state is
 // never offered as a download. WORK_STATES names the highest work state each release had, so that the release and every later version can name
 // them in UPDATE_FROM: a radio that carries a work state built from `main` is updated in place like any other.
-const WORK_STATES = { '0.5.1': 3 };
+const WORK_STATES = { '0.5.1': 4 };
 function versionOf(version, workState) {
   if (!/^[0-9A-Za-z.-]+$/.test(String(version))) throw new Error('package.json has no usable version');
   if (workState === undefined || workState === null || workState === 0) return version;
