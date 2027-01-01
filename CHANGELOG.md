@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.7 (work state, not released) | 2027-01-01 | Documents tidied, old tester texts archived | below |
 | 0.5.1.6 (work state, not released) | 2027-01-01 | Debug record: brightness of the first picture of a connection | below |
 | 0.5.1.5 (work state, not released) | 2027-01-01 | Cluster picture asked for a second time per connection | below |
 | 0.5.1.4 (work state, not released) | 2027-01-01 | Build: standard start path with arrows | below |
@@ -62,6 +63,12 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.7 – work state, NOT released – documents tidied
+
+- **Tester page** ([`docs/TESTEN.md`](docs/TESTEN.md)) brought to today: both software trains, the condition "clean radio", the package from the releases page, photos and settings asked for.
+- **Into the archive:** the instructions and the report form of the tester packages of beta.31 (`docs/archive/tester-beta31/`); the instructions of today are inside the release ZIP.
+- No change to the package.
 
 ## 0.5.1.6 – work state, NOT released – the record says how light the first picture of a connection is
 
@@ -435,6 +442,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.7 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Dokumente aufgeräumt, alte Testertexte ins Archiv | unten |
 | 0.5.1.6 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung: Helligkeit des ersten Bildes einer Verbindung | unten |
 | 0.5.1.5 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Kombi-Bild je Verbindung ein zweites Mal angefragt | unten |
 | 0.5.1.4 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Bau: Standard-Startpfad mit Pfeilen | unten |
@@ -487,6 +495,12 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.7 – Arbeitsstand, NICHT veröffentlicht – Dokumente aufgeräumt
+
+- **Testerseite** ([`docs/TESTEN.md`](docs/TESTEN.md)) auf den heutigen Stand gebracht: beide Softwarestände, die Bedingung „sauberes Radio", das Paket von der Release-Seite, Bitte um Fotos und Einstellungen.
+- **Ins Archiv:** Anleitung und Rückmeldebogen der Tester-Pakete von beta.31 (`docs/archive/tester-beta31/`); die heutige Anleitung liegt im Release-ZIP.
+- Keine Änderung am Paket.
 
 ## 0.5.1.6 – Arbeitsstand, NICHT veröffentlicht – die Aufzeichnung sagt, wie hell das erste Bild einer Verbindung ist
 
