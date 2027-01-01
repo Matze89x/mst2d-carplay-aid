@@ -132,14 +132,14 @@ int main(void)
         CHECK(r.status == DCC_DISPLAY_OK && r.keys == 1u && k.width == 1010u && k.height == 376u && k.mm_w == 317u && k.mm_h == 118u && k.safe_x == 375u && k.safe_y == 38u && k.safe_w == 260u && k.safe_h == 298u && k.fps == 12u, "view 3 on the 10.25 inch cluster");
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 52u && k.safe_w == 260u && k.safe_h == 346u && k.fps == 12u, "the SAME file on the 12.3 inch cluster: its own numbers");
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 60u && k.safe_w == 260u && k.safe_h == 318u && k.fps == 12u, "the SAME file on the 12.3 inch cluster: its own numbers");
         /* 0.5.1: the third size ("most map"): views 4 and 5 = 1.6 times the millimetres, the pixels and the rate never change; 5 adds the middle part */
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=s fps=auto\nview=4\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u && k.fps == 12u, "view 4 on the 12.3 inch cluster: 309 x 186 mm, everything else as it was");
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 127u && k.safe_y == 60u && k.safe_w == 546u && k.safe_h == 318u && k.fps == 12u, "view 4 on the 12.3 inch cluster: 309 x 186 mm, everything else as it was");
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=y fps=auto\nview=5\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 270u && k.safe_w == 260u && k.safe_y == 52u && k.safe_h == 346u, "view 5 on the 12.3 inch cluster: most map and the middle part");
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 270u && k.safe_w == 260u && k.safe_y == 60u && k.safe_h == 318u, "view 5 on the 12.3 inch cluster: most map and the middle part");
         dcc_display_for(&k, 2u, 0);
         dcc_display_parse_for(TEXT("# view=s fps=auto\nview=4\n"), &k, &r, 2u);
         CHECK(r.status == DCC_DISPLAY_OK && k.width == 1010u && k.height == 376u && k.mm_w == 390u && k.mm_h == 146u && k.safe_x == 0u && k.safe_y == 38u && k.safe_w == 1010u && k.safe_h == 262u && k.fps == 12u, "view 4 on the 10.25 inch cluster: 390 x 146 mm");
@@ -154,21 +154,21 @@ int main(void)
         CHECK(r.status == DCC_DISPLAY_BAD_VALUE && k.mm_w == 193u && k.mm_h == 116u, "view 6 does not exist: refused, the numbers of the cluster stay");
         /* beta.48: with the speed limit sign of the phone on, the safe area of the 12.3 inch cluster starts below its two header lines; without the sign nothing changes */
         dcc_display_for(&k, 1u, 0);
-        CHECK(k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u, "12.3 inch, no sign: safe area 127/52/546/346 as before");
+        CHECK(k.safe_x == 127u && k.safe_y == 60u && k.safe_w == 546u && k.safe_h == 318u, "12.3 inch, no sign: safe area 127/60/546/318 (0.5.1.10)");
         dcc_display_sign(&k, 1u, 0u);
-        CHECK(k.safe_y == 52u && k.safe_h == 346u, "12.3 inch, sign off: untouched");
+        CHECK(k.safe_y == 60u && k.safe_h == 318u, "12.3 inch, sign off: untouched");
         dcc_display_sign(&k, 1u, 1u);
-        CHECK(k.safe_x == 127u && k.safe_y == 108u && k.safe_w == 546u && k.safe_h == 290u, "12.3 inch, sign on: safe area 127/108/546/290");
-        CHECK(k.safe_y + k.safe_h == 398u && k.safe_x + k.safe_w == 673u && k.safe_y + k.safe_h <= k.height, "12.3 inch, sign on: lower edge 398 and right edge 673 as before");
+        CHECK(k.safe_x == 127u && k.safe_y == 108u && k.safe_w == 546u && k.safe_h == 270u, "12.3 inch, sign on: safe area 127/108/546/270");
+        CHECK(k.safe_y + k.safe_h == 378u && k.safe_x + k.safe_w == 673u && k.safe_y + k.safe_h <= k.height, "12.3 inch, sign on: lower edge 378 and right edge 673 as before");
         dcc_display_sign(&k, 1u, 1u);
-        CHECK(k.safe_y == 108u && k.safe_h == 290u, "12.3 inch, sign on: a second call changes nothing");
+        CHECK(k.safe_y == 108u && k.safe_h == 270u, "12.3 inch, sign on: a second call changes nothing");
         dcc_display_parse_for(TEXT("# view=k fps=auto\nview=1\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && k.safe_x == 270u && k.safe_y == 108u && k.safe_w == 260u && k.safe_h == 290u, "12.3 inch, sign on, view centred: the upper edge stays 108");
+        CHECK(r.status == DCC_DISPLAY_OK && k.safe_x == 270u && k.safe_y == 108u && k.safe_w == 260u && k.safe_h == 270u, "12.3 inch, sign on, view centred: the upper edge stays 108");
         dcc_display_for(&k, 1u, 0); dcc_display_sign(&k, 1u, 1u);
         dcc_display_parse_for(TEXT("safe_x=100\nsafe_y=60\nsafe_w=500\nsafe_h=300\n"), &k, &r, 1u);
         CHECK(r.status == DCC_DISPLAY_OK && k.safe_y == 60u && k.safe_h == 300u, "12.3 inch, sign on: an own file still decides");
         dcc_display_for(&k, 0u, 1); dcc_display_sign(&k, 0u, 1u);
-        CHECK(k.safe_y == 108u && k.safe_h == 290u, "cluster not known yet, sign on: as the 12.3 inch one");
+        CHECK(k.safe_y == 108u && k.safe_h == 270u, "cluster not known yet, sign on: as the 12.3 inch one");
         dcc_display_for(&k, 2u, 0); dcc_display_sign(&k, 2u, 1u);
         CHECK(k.safe_x == 0u && k.safe_y == 38u && k.safe_w == 1010u && k.safe_h == 262u, "10.25 inch, sign on: safe area untouched");
         dcc_display_for(&k, 0u, 0);
@@ -226,19 +226,19 @@ int main(void)
         row = 999u;
         CHECK(!dcc_display_top_read(TEXT("1600\n"), &row) && !dcc_display_top_read(TEXT("80x\n"), &row) && !dcc_display_top_read(TEXT("-80\n"), &row) && !dcc_display_top_read(TEXT("8.0\n"), &row) && row == 999u, "upper edge: anything but a short plain number is no row");
         dcc_display_for(&k, 1u, 0);
-        CHECK(dcc_display_top(&k, 80u) && k.safe_x == 127u && k.safe_y == 80u && k.safe_w == 546u && k.safe_h == 318u, "12.3 inch, upper edge 80: safe area 127/80/546/318, lower edge 398 stays");
-        CHECK(dcc_display_top(&k, 0u) && k.safe_y == 0u && k.safe_h == 398u, "12.3 inch, upper edge 0: up to the top, lower edge stays");
-        CHECK(dcc_display_top(&k, 160u) && k.safe_y == 160u && k.safe_h == 238u, "12.3 inch, upper edge 160");
-        CHECK(dcc_display_top(&k, 278u) && k.safe_y == 278u && k.safe_h == 120u, "the last row that leaves 120 rows is applied");
+        CHECK(dcc_display_top(&k, 80u) && k.safe_x == 127u && k.safe_y == 80u && k.safe_w == 546u && k.safe_h == 298u, "12.3 inch, upper edge 80: safe area 127/80/546/298, lower edge 378 stays");
+        CHECK(dcc_display_top(&k, 0u) && k.safe_y == 0u && k.safe_h == 378u, "12.3 inch, upper edge 0: up to the top, lower edge stays");
+        CHECK(dcc_display_top(&k, 160u) && k.safe_y == 160u && k.safe_h == 218u, "12.3 inch, upper edge 160");
+        CHECK(dcc_display_top(&k, 258u) && k.safe_y == 258u && k.safe_h == 120u, "the last row that leaves 120 rows is applied");
         dcc_display_for(&k, 1u, 0);
-        CHECK(!dcc_display_top(&k, 279u) && !dcc_display_top(&k, 400u) && !dcc_display_top(&k, 999u) && k.safe_y == 52u && k.safe_h == 346u, "a row that leaves fewer than 120 rows is not applied");
+        CHECK(!dcc_display_top(&k, 279u) && !dcc_display_top(&k, 400u) && !dcc_display_top(&k, 999u) && k.safe_y == 60u && k.safe_h == 318u, "a row that leaves fewer than 120 rows is not applied");
         /* with the views of the menu: the same row in every view */
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
-        CHECK(r.status == DCC_DISPLAY_OK && !r.safe && dcc_display_top(&k, 100u) && k.safe_x == 270u && k.safe_y == 100u && k.safe_w == 260u && k.safe_h == 298u && k.mm_w == 251u && k.width == 800u, "12.3 inch, centred and more map, upper edge 100: 270/100/260/298");
+        CHECK(r.status == DCC_DISPLAY_OK && !r.safe && dcc_display_top(&k, 100u) && k.safe_x == 270u && k.safe_y == 100u && k.safe_w == 260u && k.safe_h == 278u && k.mm_w == 251u && k.width == 800u, "12.3 inch, centred and more map, upper edge 100: 270/100/260/278");
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("view=2\n"), &k, &r, 1u);
-        CHECK(!r.safe && dcc_display_top(&k, 100u) && k.safe_x == 127u && k.safe_y == 100u && k.safe_h == 298u && k.width == 800u && k.height == 480u, "12.3 inch, more map: the picture keeps 800 x 480, the row means the same place");
+        CHECK(!r.safe && dcc_display_top(&k, 100u) && k.safe_x == 127u && k.safe_y == 100u && k.safe_h == 278u && k.width == 800u && k.height == 480u, "12.3 inch, more map: the picture keeps 800 x 480, the row means the same place");
         dcc_display_for(&k, 2u, 0);
         CHECK(dcc_display_top(&k, 60u) && k.safe_x == 0u && k.safe_y == 60u && k.safe_w == 1010u && k.safe_h == 240u, "10.25 inch, upper edge 60: 0/60/1010/240");
         dcc_display_for(&k, 2u, 0);
@@ -254,6 +254,20 @@ int main(void)
         CHECK(r.status == DCC_DISPLAY_OK && r.safe == 0u, "a file without safe_* keys does not");
         dcc_display_parse_for(TEXT("safe_x=1\n"), &k, &r, 1u);
         CHECK(r.status == DCC_DISPLAY_BAD_SAFE && r.safe == 0u, "a refused file does not either");
+    }
+    {   /* 0.5.1.10: the lower edge of the safe area as a choice of the menu: rows kept free at the bottom */
+        struct dcc_display b;
+        dcc_display_for(&b, 1u, 0);
+        CHECK(b.safe_y == 60u && b.safe_y + b.safe_h == 378u, "0.5.1.10: 12.3 inch, automatic: rows 60 to 378");
+        CHECK(dcc_display_bottom(&b, 120u) == 1 && b.safe_y == 60u && b.safe_h == 300u && b.safe_x == 127u && b.safe_w == 546u, "lower edge 120: the area ends at row 360, the rest stays");
+        CHECK(dcc_display_bottom(&b, 0u) == 1 && b.safe_h == 420u, "lower edge 0: down to the last row");
+        CHECK(dcc_display_bottom(&b, 301u) == 0 && b.safe_h == 420u, "lower edge that leaves fewer than 120 rows: not applied");
+        CHECK(dcc_display_bottom(&b, 300u) == 1 && b.safe_h == 120u, "lower edge that leaves exactly 120 rows: applied");
+        CHECK(dcc_display_bottom(&b, 480u) == 0 && dcc_display_bottom(&b, 999u) == 0 && b.safe_h == 120u, "lower edge of the whole picture or more: not applied");
+        dcc_display_for(&b, 2u, 0);
+        CHECK(dcc_display_bottom(&b, 100u) == 1 && b.safe_y == 38u && b.safe_h == 238u, "10.25 inch, lower edge 100: the area ends at row 276");
+        dcc_display_for(&b, 1u, 0);
+        CHECK(dcc_display_top(&b, 160u) == 1 && dcc_display_bottom(&b, 160u) == 1 && b.safe_y == 160u && b.safe_h == 160u, "both edges chosen: rows 160 to 320");
     }
     /* the paths: the same folder as mst2-eu-ts.conf, and the persistent copy in the own folder */
     {

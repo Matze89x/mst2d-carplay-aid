@@ -43,6 +43,14 @@ public final class MenuSettingsCheck {
         for(int i=tops.length-1;i>=0;i--){s.set("settings.top",tops[i]);ok(s.requestApply()&&(tops[i]+"\n").equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge "+tops[i]+": written");
             s=MenuSettings.open(null);ok(tops[i].equals(s.get("settings.top")),"upper edge "+tops[i]+": read back");}}
         s.set("settings.top","90");s.set("settings.top","1600");s.set("settings.top","");ok(!s.isDirty()&&"auto".equals(s.get("settings.top")),"upper edge: only the offered rows");
+        // 0.5.1.10: the lower edge, the same words
+        ok("auto".equals(s.get("settings.bottom"))&&get(new File(ram,"mst2-eu-feat-bottom"))==null,"lower edge: automatic unless chosen, no file");
+        {String[] rows=MenuSettings.choices("settings.bottom");ok(rows.length==10&&"auto".equals(rows[0])&&"160".equals(rows[9]),"lower edge: automatic and 0 to 160");
+        for(int i=rows.length-1;i>=0;i--){s.set("settings.bottom",rows[i]);ok(s.requestApply()&&(rows[i]+"\n").equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge "+rows[i]+": written");
+            s=MenuSettings.open(null);ok(rows[i].equals(s.get("settings.bottom")),"lower edge "+rows[i]+": read back");}}
+        s.set("settings.bottom","90");ok(!s.isDirty()&&"auto".equals(s.get("settings.bottom")),"lower edge: only the rows of the list");
+        s.set("settings.bottom","100");ok(s.requestApply()&&s.takeReconnect()&&"100\n".equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge 100: written, new connection");
+        s.set("settings.bottom","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge automatic again");s=MenuSettings.open(null);
         s.set("settings.top","120");ok(s.requestApply(),"upper edge 120 for the restart below");
         // a restart: RAM empty, restore puts the values back
         File[] old=ram.listFiles();for(int i=0;i<old.length;i++)old[i].delete();
@@ -203,7 +211,7 @@ public final class MenuSettingsCheck {
             String[] all=MenuSettings.choices((String)MenuSettings.TABLE[i][0]);
             if("settings.fps".equals(MenuSettings.TABLE[i][0]))continue;
             // the languages and the rows of the upper edge are told apart by the whole word (many share a first character), all other rows by the first letter
-            if("settings.language".equals(MenuSettings.TABLE[i][0])||"settings.top".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
+            if("settings.language".equals(MenuSettings.TABLE[i][0])||"settings.top".equals(MenuSettings.TABLE[i][0])||"settings.bottom".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
             for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(all[a].charAt(0)!=all[b].charAt(0),"choices "+MenuSettings.TABLE[i][0]);
         }
         // texts: every row has all three languages, every key is there once, every choice has a name
@@ -236,7 +244,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==115,"further languages: 24 with 115 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==117,"further languages: 24 with 117 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);

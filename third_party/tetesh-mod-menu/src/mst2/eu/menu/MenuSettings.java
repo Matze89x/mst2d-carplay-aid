@@ -29,7 +29,7 @@ public final class MenuSettings {
      * v = a larger display in millimetres (smaller writing, more map), z = both, s = a still larger one (most map), y = that with the middle part. w removes the RAM file, the installed file counts again.
      * The file names the view by its place in this list ("view=1"), never a size: the size comes from the cluster of the car (beta.38). */
     private static final String[] VIEWS = {"w", "k", "v", "z", "s", "y"};      // 0.5.1: s = most map, y = that with the middle part (the place in the list is the number in the file)
-    /* beta.49: the picture row where the area for the phone's sign and displays begins (dcc_display_top): auto = 52, or 108 with the sign, on the 12.3" cluster
+    /* beta.49: the picture row where the area for the phone's sign and displays begins (dcc_display_top): auto = 60 (0.5.1.10, was 52), or 108 with the sign, on the 12.3" cluster
      * and 38 on the 10.25" one; a number = that row. The same row in every view. Many numbers share a first character, so meaning() takes the whole word. */
     private static final String[] TOPS = {"auto", "0", "20", "40", "60", "80", "100", "120", "140", "160"};
     /* Pictures per second the phone is asked for; in the same file as the view, whose first line names both: "# view=w fps=10". Without an own choice the
@@ -86,6 +86,8 @@ public final class MenuSettings {
         {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
         {"settings.view", "display.conf", new Integer(VIEW), "w", null, "w", Boolean.FALSE},
         {"settings.top", "feat-top", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
+        /* 0.5.1.10: picture rows kept free at the lower edge (dcc_display_bottom); the same words as the upper edge */
+        {"settings.bottom", "feat-bottom", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.night", "feat-night", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.fps", "display.conf", new Integer(FPS), RATE, null, RATE, Boolean.FALSE},
         {"settings.view_key", "feat-viewkey", new Integer(CHOICE), "h", null, "h", Boolean.FALSE},
@@ -102,7 +104,7 @@ public final class MenuSettings {
 
     private static final String TURNTO = "mst2-eu-feat-turnto";
     /* The phone hears these only when it connects: Save asks the radio to end the connection and start it again. */
-    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top"};
+    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom"};
 
     static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
 
@@ -125,7 +127,7 @@ public final class MenuSettings {
 
     static String[] choices(String id) {
         return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.language".equals(id) ? LANGUAGES
-            : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) ? TOPS : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
+            : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
 
@@ -172,7 +174,7 @@ public final class MenuSettings {
         }
         if (kind(row) == CHOICE || kind(row) == VIEW) {
             String[] all = choices((String) row[0]);
-            if ("menu-language".equals(name) || "feat-top".equals(name)) {
+            if ("menu-language".equals(name) || "feat-top".equals(name) || "feat-bottom".equals(name)) {
                 for (int i = 0; i < all.length; i++) if (all[i].equals(content)) return all[i];
                 return null;
             }

@@ -284,8 +284,8 @@ static int display_load(void)
 {
     static char text[DCC_DISPLAY_MAX_BYTES + 8];
     struct dcc_display_result r;
-    uint32_t source = 0, top = 0;
-    int n, news, own_top = 0;
+    uint32_t source = 0, top = 0, bottom_rows = 0;
+    int n, news, own_top = 0, own_bottom = 0;
     ++st_disp_loads;
     {   /* beta.49: the upper edge chosen in the menu (dcc_display_top); "auto" or no file = the rule of the sign below */
         char t[8];
@@ -294,6 +294,12 @@ static int display_load(void)
             int got = (int)read(fd, t, sizeof(t));
             close(fd);
             if (got > 0) own_top = dcc_display_top_read(t, (size_t)got, &top);
+        }
+        fd = open(DCC_DISPLAY_BOTTOM_FILE, O_RDONLY);      /* 0.5.1.10: the lower edge chosen in the menu (dcc_display_bottom) */
+        if (fd >= 0) {
+            int got = (int)read(fd, t, sizeof(t));
+            close(fd);
+            if (got > 0) own_bottom = dcc_display_top_read(t, (size_t)got, &bottom_rows);
         }
     }
     st_disp_kind = dcc_aid_read();
@@ -323,6 +329,7 @@ static int display_load(void)
         }
     }
     if (own_top && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_top(&disp, top);   /* a file with its own safe_* keys decides */
+    if (own_bottom && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_bottom(&disp, bottom_rows);
     news = st_disp_loads <= 3u || st_disp_state != st_disp_last_state || st_disp_source != st_disp_last_source || display_signature() != st_disp_last_sig;
     if (news) {
         if (st_disp_state >= 100u) {

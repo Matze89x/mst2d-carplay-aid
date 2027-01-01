@@ -33,7 +33,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 
 0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer and, since 2027-01-01, confirmed in a car. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
-**`main` is ahead of the download:** it carries the work state 0.5.1.9 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
+**`main` is ahead of the download:** it carries the work state 0.5.1.10 on the way to 0.5.1 (a third size of the map view, clearer texts for the steering wheel keys; see the [changelog](CHANGELOG.md)). It is not released and has not run on a radio. The download stays 0.5.0 Public Beta until reports from cars say the next one is ready.
 
 **Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder. Contributions are taken in as pull requests (see Support).
 
@@ -368,7 +368,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 
 0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Am Rechner geprüft und seit 2027-01-01 in einem Auto bestätigt. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
 
-**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.9 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
+**`main` ist weiter als der Download:** Dort liegt der Arbeitsstand 0.5.1.10 auf dem Weg zu 0.5.1 (eine dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten; siehe [Changelog](CHANGELOG.md)). Es ist nicht veröffentlicht und auf keinem Radio gelaufen. Der Download bleibt 0.5.0 Public Beta, bis Berichte aus Autos sagen, dass die nächste Version so weit ist.
 
 **Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
 

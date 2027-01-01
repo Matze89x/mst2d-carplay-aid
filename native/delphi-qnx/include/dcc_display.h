@@ -92,7 +92,8 @@ static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
         d->safe_x = 0u; d->safe_y = 38u; d->safe_w = 1010u; d->safe_h = 262u; d->fps = 12u;   /* 12: what the factory encoder passes on (dcc_display_for) */
     } else {
         d->width = 800u; d->height = 480u; d->mm_w = 193u; d->mm_h = 116u;
-        d->safe_x = 127u; d->safe_y = 52u; d->safe_w = 546u; d->safe_h = 346u; d->fps = 12u;   /* 0.5.1.8: was 20; two cars measured that the factory encoder passes on about 10 to 12 here too */
+        d->safe_x = 127u; d->safe_y = 60u; d->safe_w = 546u; d->safe_h = 318u; d->fps = 12u;   /* 0.5.1.10: rows 60 to 378, was 52 to 398: photos of 0.5.0 from a car show the card at 52 touching the frame of the cluster's window (at 60 just clear of it) and the arrival time panel cut at the lower edge */
+          /* 0.5.1.8: was 20; two cars measured that the factory encoder passes on about 10 to 12 here too */
     }
 }
 
@@ -124,6 +125,22 @@ static inline int dcc_display_top_read(const char *text, size_t length, uint32_t
     if (n < 1u || n > 3u) return 0;
     if (n < length && text[n] != '\n' && text[n] != '\r' && text[n] != ' ' && text[n] != '\t') return 0;
     return dcc_display_number_at(text, n, row);
+}
+
+/* 0.5.1.10: the lower edge as a choice of the menu ("Lower edge of the map"), like the upper one. The RAM file DCC_DISPLAY_BOTTOM_FILE holds "auto" (or does
+ * not exist): nothing changes. Or it holds the number of picture rows to keep free at the lower edge (the menu offers 0 to 160 in steps of 20): the safe area
+ * then ends at height - rows. Read with dcc_display_top_read(). Not applied when fewer than DCC_DISPLAY_TOP_KEEP rows would be left. */
+#define DCC_DISPLAY_BOTTOM_FILE "/dev/shmem/mst2-eu-feat-bottom"
+
+/* 1 = applied */
+static inline int dcc_display_bottom(struct dcc_display *d, uint32_t rows)
+{
+    uint32_t bottom;
+    if (rows >= d->height) return 0;
+    bottom = d->height - rows;
+    if (bottom < d->safe_y + DCC_DISPLAY_TOP_KEEP) return 0;
+    d->safe_h = bottom - d->safe_y;
+    return 1;
 }
 
 /* 1 = applied */

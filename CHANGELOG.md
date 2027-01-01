@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.10 (work state, not released) | 2027-01-01 | Edges of the cards on the 12.3 inch cluster, menu row "Lower edge of the map" | below |
 | 0.5.1.9 (work state, not released) | 2027-01-01 | Steering wheel zoom named in all menu languages, update guide for 0.5.x | below |
 | 0.5.1.8 (work state, not released) | 2027-01-01 | Standard 12 pictures/s on the 12.3 inch cluster | below |
 | 0.5.1.7 (work state, not released) | 2027-01-01 | Documents tidied, old tester texts archived | below |
@@ -65,6 +66,18 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.10 – work state, NOT released – edges of the cards on the 12.3 inch cluster, new menu row "Lower edge of the map"
+
+From the first photos of 0.5.0 from a car ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)), 12.3 inch cluster, view with the two large dials:
+
+- **Upper edge:** with "Automatic" and the speed limit sign off, the area for the phone's cards now starts at picture row **60** (was 52). At 52 the instruction card touched the frame of the cluster's window; at 60 it is just clear of it.
+- **Lower edge:** the area now ends at row **378** (was 398). The arrival time panel was cut at the lower edge.
+- **New menu row "Lower edge of the map"** (Map in the cluster), like the one for the upper edge: "Automatic", or 0 to 160 picture rows kept free at the bottom. For both clusters, in all 27 menu languages (the 24 further ones not checked by native speakers). The radio connects CarPlay again after Save.
+- **The large map view of the cluster** (small dials) shows more of the picture at the sides and below, and the same at the top, as a tester reports. So edges that fit the view with the large dials fit both.
+- **Unchanged:** an own choice for the upper edge, row 108 with the speed limit sign on, the automatic edges of the 10.25 inch cluster, the sides.
+- **After an update:** who never chose an edge gets the new automatic values; an own choice stays.
+- **Not run on a radio.** Measured on photos, not on the cluster itself.
 
 ## 0.5.1.9 – work state, NOT released – steering wheel zoom named in all menu languages, update guide for the 0.5.x line
 
@@ -459,6 +472,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.10 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Ränder der Hinweise am 12,3-Zoll-Kombi, Menüzeile „Unterer Rand der Karte" | unten |
 | 0.5.1.9 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für 0.5.x | unten |
 | 0.5.1.8 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Standard 12 Bilder/s am 12,3-Zoll-Kombi | unten |
 | 0.5.1.7 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Dokumente aufgeräumt, alte Testertexte ins Archiv | unten |
@@ -514,6 +528,18 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.10 – Arbeitsstand, NICHT veröffentlicht – Ränder der Hinweise am 12,3-Zoll-Kombi, neue Menüzeile „Unterer Rand der Karte"
+
+Aus den ersten Fotos von 0.5.0 aus einem Auto ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)), 12,3-Zoll-Kombi, Ansicht mit den zwei großen Rundinstrumenten:
+
+- **Oberer Rand:** Bei „Automatisch" und ausgeschaltetem Tempolimit-Schild beginnt die Fläche für die Hinweise des Telefons jetzt bei Bildzeile **60** (bisher 52). Bei 52 lag der Hinweis direkt am Rahmen des Kombi-Fensters, bei 60 ist er knapp frei.
+- **Unterer Rand:** Die Fläche endet jetzt bei Zeile **378** (bisher 398). Das Feld der Ankunftszeit war am unteren Rand abgeschnitten.
+- **Neue Menüzeile „Unterer Rand der Karte"** (Karte im Kombi), wie die für den oberen Rand: „Automatisch" oder 0 bis 160 Bildzeilen, die unten frei bleiben. Für beide Kombis, in allen 27 Menüsprachen (die 24 weiteren nicht von Muttersprachlern geprüft). Nach dem Speichern verbindet das Radio CarPlay kurz neu.
+- **Die große Kartenansicht des Kombis** (kleine Rundinstrumente) zeigt laut einem Tester seitlich und unten mehr vom Bild und oben dasselbe. Ränder, die zur Ansicht mit den großen Rundinstrumenten passen, passen also zu beiden.
+- **Unverändert:** eine eigene Wahl für den oberen Rand, Zeile 108 bei eingeschaltetem Tempolimit-Schild, die automatischen Ränder des 10,25-Zoll-Kombis, die Seiten.
+- **Nach einem Update:** Wer nie einen Rand gewählt hat, bekommt die neuen automatischen Werte; eine eigene Wahl bleibt.
+- **Nicht auf einem Radio gelaufen.** An Fotos gemessen, nicht am Kombi selbst.
 
 ## 0.5.1.9 – Arbeitsstand, NICHT veröffentlicht – Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für die Linie 0.5.x
 

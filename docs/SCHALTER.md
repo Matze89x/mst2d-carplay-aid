@@ -28,6 +28,7 @@ Nothing here is needed to drive: without any file everything runs in its default
 | `/dev/shmem/mst2-eu-feat-cover` | first character `0`: no cover art | on |
 | `/dev/shmem/mst2-eu-feat-night` | map colours: `day`, `night`, `auto`, `car` (from beta.50: the car's day/night design read directly, file `mst2-eu-night.car`) | `auto` |
 | `/dev/shmem/mst2-eu-feat-top` | upper edge of the area for the phone's sign and displays (menu "Upper edge of the map", from beta.49): `auto`, or a picture row as a number (the menu offers `0` to `160` in steps of 20) | `auto` |
+| `/dev/shmem/mst2-eu-feat-bottom` | lower edge of the same area (menu "Lower edge of the map", from 0.5.1.10): `auto`, or the number of picture rows kept free at the bottom (the menu offers 0 to 160 in steps of 20). Without a file or with `auto`: the area ends at row 378 on the 12.3 inch cluster and at 300 on the 10.25 inch one. Not applied when fewer than 120 rows would be left. Counts from the next connection. |
 | `/dev/shmem/mst2-eu-menu.off` | the tile "CarPlay AID" is removed from the main menu | tile shown |
 | SD card folder `mst2d-carplay-aid/`: `mst2-eu-rearm` | lifts a tripped protection at the next run of the card (SD card of the tester package) | - |
 | SD card folder `mst2d-carplay-aid/`: `mst2-eu-display.conf` | own display numbers for the phone (pixels, millimetres, frame rate) | numbers follow the recognised cluster |
@@ -81,6 +82,7 @@ Zum Fahren ist nichts davon nötig: ohne jede Datei läuft alles in der Grundein
 | `/dev/shmem/mst2-eu-feat-cover` | erstes Zeichen `0`: kein Cover | an |
 | `/dev/shmem/mst2-eu-feat-night` | Kartenfarben: `day`, `night`, `auto`, `car` (ab beta.50: das Tag-/Nacht-Design des Autos direkt gelesen, Datei `mst2-eu-night.car`) | `auto` |
 | `/dev/shmem/mst2-eu-feat-top` | Oberkante des Bereichs für Schild und Anzeigen des Telefons (Menü „Oberer Rand der Karte", ab beta.49): `auto` oder eine Bildzeile als Zahl (das Menü bietet `0` bis `160` in 20er-Schritten) | `auto` |
+| `/dev/shmem/mst2-eu-feat-bottom` | Unterkante desselben Bereichs (Menü „Unterer Rand der Karte", ab 0.5.1.10): `auto` oder die Zahl der Bildzeilen, die unten frei bleiben (das Menü bietet 0 bis 160 in 20er-Schritten). Ohne Datei oder mit `auto`: am 12,3-Zoll-Kombi endet der Bereich bei Zeile 378, am 10,25-Zoll-Kombi bei 300. Wird nicht angewendet, wenn weniger als 120 Zeilen blieben. Wirkt bei der nächsten Verbindung. |
 | `/dev/shmem/mst2-eu-menu.off` | die Kachel „CarPlay AID" verschwindet aus dem Hauptmenü | Kachel sichtbar |
 | SD-Karten-Ordner `mst2d-carplay-aid/`: `mst2-eu-rearm` | hebt einen ausgelösten Schutz beim nächsten Lauf der Karte auf (SD-Karte des Tester-Pakets) | - |
 | SD-Karten-Ordner `mst2d-carplay-aid/`: `mst2-eu-display.conf` | eigene Anzeigewerte für das Telefon (Pixel, Millimeter, Bildrate) | Werte folgen dem erkannten Kombi |
