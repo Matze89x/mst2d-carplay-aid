@@ -29,15 +29,21 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
-## Where we stand (2026-12-31, 0.5.0 Public Beta)
+## Where we stand (2027-01-01, 0.5.0 Public Beta)
 
-0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer only; nothing of it has run on a radio yet. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
+0.5.0 Public Beta: the same programs as beta.51, in a package without any file of the radio and with a new installer and uninstaller (see the changelog). Checked on a computer and, since 2027-01-01, confirmed in a car. The next versions are 0.5.1, 0.5.2 and so on; 1.0.0 is kept for the release that is stable in cars. The last version of the earlier line stays available for building yourself as tag [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51).
 
 **Download:** the ready package (two SD cards, instructions) is on the [releases page](https://github.com/Matze89x/mst2d-carplay-aid/releases). **The next version comes only when reports from cars give clear findings.** Please report in the issues, with the log folder. Contributions are taken in as pull requests (see Support).
 
+**Confirmed in a car (2027-01-01):** 0.5.0 from the releases page was installed on a radio with `MST2_EU_VW_P0879D` and ran on a drive: the installation went through without a fault, the arrows and the CarPlay map appear in the cluster, no crash of our parts ([report with logs](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)). So the new way of installing works on a real radio.
+
+**Condition for a clean result:** the radio must be free of every earlier version before you install - no version up to beta.51 from here, no self-built or mixed package, no package of another project or person for the same function. Uninstall those first with their own uninstall card. On top of such remains the package can run with faults, and we do not work on such reports.
+
+**Wireless adapters (USB sticks that make cable CarPlay wireless):** with such an adapter between phone and radio the map does not come into the cluster; it works with the iPhone on the cable directly. Wireless CarPlay built into the radio itself, without any adapter, is planned (see below); it is not built yet.
+
 **Open points of 0.5.0**
 
-- The new installer and uninstaller have not run on a radio yet. On red nothing is changed; please send the folder of the card.
+- Confirmed so far in one car (see above). The uninstaller of 0.5.0 has no report from a car yet. On the first connection after installing, the map came only after one ignition cycle; the cause is not recorded. Short gaps in the picture were seen at times. On red nothing is changed; please send the folder of the card.
 - 12.3 inch cluster: the map stays dark by day, and the menu choices "Always light" / "Always dark" change nothing there. The cause is not known.
 - 12.3 inch cluster: the menu switch "Picture directly" does not work.
 - `P0883D`: no report from a car yet. Our own package on the 10.25 inch cluster: no report yet.
@@ -355,15 +361,21 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
-## Wo wir stehen (2026-12-31, 0.5.0 Public Beta)
+## Wo wir stehen (2027-01-01, 0.5.0 Public Beta)
 
-0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Nur am Rechner geprüft; auf einem Radio ist davon noch nichts gelaufen. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
+0.5.0 Public Beta: dieselben Programme wie beta.51, in einem Paket ohne jede Datei des Radios und mit neuem Installer und Deinstaller (siehe Changelog). Am Rechner geprüft und seit 2027-01-01 in einem Auto bestätigt. Die nächsten Versionen heißen 0.5.1, 0.5.2 und so weiter; 1.0.0 bleibt dem Stand vorbehalten, der in Autos stabil läuft. Die letzte Version der früheren Linie bleibt zum Selbstbauen als Marke [`v0.1.0-beta.51`](https://github.com/Matze89x/mst2d-carplay-aid/tree/v0.1.0-beta.51) erhalten.
 
 **Download:** Das fertige Paket (zwei SD-Karten, Anleitung) steht auf der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/releases). **Die nächste Version kommt erst, wenn Berichte aus Autos klare Befunde liefern.** Bitte in den Issues berichten, mit dem Protokollordner. Beiträge werden als Pull Request angenommen (siehe Unterstützung).
 
+**Im Auto bestätigt (2027-01-01):** 0.5.0 von der Release-Seite wurde auf einem Radio mit `MST2_EU_VW_P0879D` installiert und ist bei einer Fahrt gelaufen: Die Installation lief ohne Fehler durch, Pfeile und CarPlay-Karte erscheinen im Kombi, kein Absturz unserer Teile ([Bericht mit Protokollen](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)). Der neue Weg der Installation funktioniert also auf einem echten Radio.
+
+**Voraussetzung für ein sauberes Ergebnis:** Das Radio muss vor der Installation frei von jeder früheren Version sein - keine Version bis beta.51 von hier, kein Eigenbau oder gemischtes Paket, kein Paket eines anderen Projekts oder einer anderen Person für dieselbe Funktion. Diese zuerst mit der jeweils eigenen Deinstallationskarte entfernen. Auf solchen Resten kann das Paket fehlerhaft laufen, und solche Berichte bearbeiten wir nicht.
+
+**Funk-Adapter (USB-Sticks, die Kabel-CarPlay kabellos machen):** Mit so einem Adapter zwischen Telefon und Radio kommt die Karte nicht ins Kombi; mit dem iPhone direkt am Kabel geht es. CarPlay ohne Kabel direkt im Radio, ganz ohne Adapter, ist geplant (siehe unten); gebaut ist es noch nicht.
+
 **Baustellen von 0.5.0**
 
-- Der neue Installer und Deinstaller sind noch auf keinem Radio gelaufen. Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
+- Bisher in einem Auto bestätigt (siehe oben). Zum Deinstaller von 0.5.0 gibt es noch keinen Bericht aus einem Auto. Beim ersten Anstecken nach der Installation kam die Karte erst nach einem Zündwechsel; die Ursache ist nicht aufgezeichnet. Zeitweise wurden kurze Lücken im Bild gesehen. Bei Rot wird nichts geändert; bitte den Ordner der Karte schicken.
 - 12,3-Zoll-Kombi: Die Karte bleibt am Tag dunkel, und die Menüwahl „Immer hell" / „Immer dunkel" ändert dort nichts. Die Ursache ist nicht bekannt.
 - 12,3-Zoll-Kombi: Der Menüschalter „Bild direkt" funktioniert nicht.
 - `P0883D`: noch kein Bericht aus einem Auto. Unser eigenes Paket am 10,25-Zoll-Kombi: noch kein Bericht.
