@@ -25,8 +25,8 @@
  *   mm_w, mm_h        millimetres, 20 to 1000 each; left out = from the pixels at the density above (193 x 116 mm for 800 x 480)
  *   safe_x, safe_y, safe_w, safe_h    the safe area inside the display; all four or none (none = the standard one; the whole display if width or height are given)
  *   fps               1 to 20
- *   view              0 to 3 (beta.38, written by the menu): 0 = normal, 1 = middle part only for the vehicle, 2 = a larger display in millimetres (more map),
- *                     3 = both. It names no size: the numbers come from the cluster of this car (dcc_display_view), so a file written before the cluster
+ *   view              0 to 5 (beta.38, written by the menu): 0 = normal, 1 = middle part only for the vehicle, 2 = a larger display in millimetres (more map),
+ *                     3 = both; 0.5.1: 4 = a still larger display (most map), 5 = that with the middle part. Bit 0 = middle, the rest = the size. It names no size: the numbers come from the cluster of this car (dcc_display_view), so a file written before the cluster
  *                     was recognised cannot carry the size of the other one. Keys given beside it count after it.
  * The upper edge of the safe area is a choice of the menu as well (beta.49, its own RAM file, dcc_display_top()).
  * The WHOLE file is refused when any line is wrong (an unknown key, a repeated key, a value that is not a plain number or outside its range, a safe area that
@@ -72,6 +72,7 @@ static inline int dcc_display_number_at(const char *v, size_t n, uint32_t *out)
     return 1;
 }
 
+#define DCC_DISPLAY_VIEW_MAX 5u          /* 0.5.1: views 4 and 5 = the third size ("most map"), without and with the middle part */
 #define DCC_DISPLAY_AID1_SIGN_TOP 108u   /* first picture row of the 12.3" cluster that its two header lines leave free (measured on a photo, see below) */
 
 static inline void dcc_display_default(struct dcc_display *d)
@@ -146,12 +147,15 @@ static inline void dcc_display_for(struct dcc_display *d, uint32_t kind, int dir
 /* The views of the menu on the numbers of the cluster (d holds them on entry). "More" and "middle" for the 12.3" cluster are computed, not tried in a car. */
 static inline void dcc_display_view(struct dcc_display *d, uint32_t kind, uint32_t view)
 {
-    int middle = view == 1u || view == 3u, more = view == 2u || view == 3u;
+    int middle = (view & 1u) != 0u;
+    uint32_t size = view >> 1;      /* 0 = as the cluster is, 1 = 1.3 times the millimetres (more map), 2 = 1.6 times (0.5.1: most map); the pixels never change */
     if (kind == 2u) {
-        if (more) { d->mm_w = 317u; d->mm_h = 118u; }
+        if (size == 1u) { d->mm_w = 317u; d->mm_h = 118u; }
+        else if (size >= 2u) { d->mm_w = 390u; d->mm_h = 146u; }
         if (middle) { d->safe_x = 375u; d->safe_y = 38u; d->safe_w = 260u; d->safe_h = 298u; }
     } else {
-        if (more) { d->mm_w = 251u; d->mm_h = 151u; }
+        if (size == 1u) { d->mm_w = 251u; d->mm_h = 151u; }
+        else if (size >= 2u) { d->mm_w = 309u; d->mm_h = 186u; }
         if (middle) { d->safe_x = 270u; d->safe_w = 260u; }   /* upper and lower edge stay what they are: 52..398, or 108..398 with the sign (dcc_display_sign) */
     }
 }
@@ -230,7 +234,7 @@ static inline void dcc_display_parse_for(const char *text, size_t length, struct
         else if (found <= 3) { if (n < 20u || n > 1000u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
         else if (found <= 7) { if (n > 2048u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
         else if (found == 8) { if (n < 1u || n > 20u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
-        else { if (n > 3u) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
+        else { if (n > DCC_DISPLAY_VIEW_MAX) { result->status = DCC_DISPLAY_BAD_VALUE; result->error_line = line; return; } }
         value[found] = n;
         have |= 1u << found;
         ++result->keys;

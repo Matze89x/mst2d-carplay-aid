@@ -26,9 +26,9 @@ public final class MenuSettings {
     /* The zoom keys of the steering wheel: normal, the other way round, off (dcc_zoom.h). */
     private static final String[] ZOOMS = {"n", "u", "x"};
     /* What the phone is told about the display (dcc_display.h, read at the next connection): w = as installed, k = middle part only for the vehicle,
-     * v = a larger display in millimetres (smaller writing, more map), z = both. w removes the RAM file, the installed file counts again.
+     * v = a larger display in millimetres (smaller writing, more map), z = both, s = a still larger one (most map), y = that with the middle part. w removes the RAM file, the installed file counts again.
      * The file names the view by its place in this list ("view=1"), never a size: the size comes from the cluster of the car (beta.38). */
-    private static final String[] VIEWS = {"w", "k", "v", "z"};
+    private static final String[] VIEWS = {"w", "k", "v", "z", "s", "y"};      // 0.5.1: s = most map, y = that with the middle part (the place in the list is the number in the file)
     /* beta.49: the picture row where the area for the phone's sign and displays begins (dcc_display_top): auto = 52, or 108 with the sign, on the 12.3" cluster
      * and 38 on the 10.25" one; a number = that row. The same row in every view. Many numbers share a first character, so meaning() takes the whole word. */
     private static final String[] TOPS = {"auto", "0", "20", "40", "60", "80", "100", "120", "140", "160"};

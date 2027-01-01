@@ -131,6 +131,25 @@ int main(void)
         dcc_display_for(&k, 1u, 0);
         dcc_display_parse_for(TEXT("# view=z fps=auto\nview=3\n"), &k, &r, 1u);
         CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 270u && k.safe_y == 52u && k.safe_w == 260u && k.safe_h == 346u && k.fps == 20u, "the SAME file on the 12.3 inch cluster: its own numbers");
+        /* 0.5.1: the third size ("most map"): views 4 and 5 = 1.6 times the millimetres, the pixels and the rate never change; 5 adds the middle part */
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("# view=s fps=auto\nview=4\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.height == 480u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u && k.fps == 20u, "view 4 on the 12.3 inch cluster: 309 x 186 mm, everything else as it was");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("# view=y fps=auto\nview=5\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 800u && k.mm_w == 309u && k.mm_h == 186u && k.safe_x == 270u && k.safe_w == 260u && k.safe_y == 52u && k.safe_h == 346u, "view 5 on the 12.3 inch cluster: most map and the middle part");
+        dcc_display_for(&k, 2u, 0);
+        dcc_display_parse_for(TEXT("# view=s fps=auto\nview=4\n"), &k, &r, 2u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.width == 1010u && k.height == 376u && k.mm_w == 390u && k.mm_h == 146u && k.safe_x == 0u && k.safe_y == 38u && k.safe_w == 1010u && k.safe_h == 262u && k.fps == 12u, "view 4 on the 10.25 inch cluster: 390 x 146 mm");
+        dcc_display_for(&k, 2u, 0);
+        dcc_display_parse_for(TEXT("# view=y fps=auto\nview=5\n"), &k, &r, 2u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.mm_w == 390u && k.mm_h == 146u && k.safe_x == 375u && k.safe_w == 260u && k.safe_h == 298u, "view 5 on the 10.25 inch cluster");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("view=2\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_OK && k.mm_w == 251u && k.mm_h == 151u && k.safe_x == 127u, "view 2 is what it was before 0.5.1");
+        dcc_display_for(&k, 1u, 0);
+        dcc_display_parse_for(TEXT("view=6\n"), &k, &r, 1u);
+        CHECK(r.status == DCC_DISPLAY_BAD_VALUE && k.mm_w == 193u && k.mm_h == 116u, "view 6 does not exist: refused, the numbers of the cluster stay");
         /* beta.48: with the speed limit sign of the phone on, the safe area of the 12.3 inch cluster starts below its two header lines; without the sign nothing changes */
         dcc_display_for(&k, 1u, 0);
         CHECK(k.safe_x == 127u && k.safe_y == 52u && k.safe_w == 546u && k.safe_h == 346u, "12.3 inch, no sign: safe area 127/52/546/346 as before");
@@ -164,8 +183,8 @@ int main(void)
         CHECK(r.status == DCC_DISPLAY_OK && k.safe_x == 10u && k.safe_w == 100u, "keys beside the view count after it");
         {   struct dcc_display before;
             dcc_display_for(&k, 2u, 0); before = k;
-            dcc_display_parse_for(TEXT("view=4\n"), &k, &r, 2u);
-            CHECK(r.status == DCC_DISPLAY_BAD_VALUE && r.error_line == 1u && equal(&k, &before), "view 4 does not exist: refused, nothing changed");
+            dcc_display_parse_for(TEXT("view=6\n"), &k, &r, 2u);
+            CHECK(r.status == DCC_DISPLAY_BAD_VALUE && r.error_line == 1u && equal(&k, &before), "view 6 does not exist: refused, nothing changed");
             dcc_display_parse_for(TEXT("view=1\nview=2\n"), &k, &r, 2u);
             CHECK(r.status == DCC_DISPLAY_DUPLICATE && r.error_line == 2u && equal(&k, &before), "the view twice: refused");
         }

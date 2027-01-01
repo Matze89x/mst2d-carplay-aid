@@ -124,6 +124,8 @@ public final class MenuSettingsCheck {
         // the file names the view and never a size (the same texts are given to the native reader in display_host.c)
         ok("# view=w fps=auto\nview=0".equals(MenuSettings.display("w",null))&&"# view=z fps=auto\nview=3".equals(MenuSettings.display("z",null))&&"# view=k fps=10\nview=1\nfps=10".equals(MenuSettings.display("k","10"))
             &&"# view=v fps=12\nview=2\nfps=12".equals(MenuSettings.display("v","12"))&&MenuSettings.display("z","20").indexOf("width")<0&&MenuSettings.display("z","20").indexOf("safe")<0,"display file: view and rate, no size");
+        // 0.5.1: the third size, without and with the middle part (display_host.c gives the same texts to the native reader)
+        ok("# view=s fps=auto\nview=4".equals(MenuSettings.display("s",null))&&"# view=y fps=15\nview=5\nfps=15".equals(MenuSettings.display("y","15")),"display file: views 4 and 5");
         // both clusters in one package: the rate without an own choice follows the kind the video part wrote and the way of the picture
         {
             String[] real=MenuSettings.aidFiles;
@@ -232,7 +234,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==113,"further languages: 24 with 113 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==115,"further languages: 24 with 115 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);

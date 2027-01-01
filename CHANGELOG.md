@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1 (in work, not released) | – | Third size of the map view, clearer texts for the steering wheel keys | below |
 | **0.5.0 Public Beta** | 2026-12-31 | New line: package without any file of the radio; older versions must be uninstalled first; updates from here on | below |
 | **beta.51** | 2026-12-31 | Boot protection: mark left after confirmed drives fixed; debug file search; log tool names crashes; French texts | below |
 | **beta.50** | 2026-12-31 | Map colours: second way "Car directly (DSI)" to compare, and day/night in the debug record | below |
@@ -56,6 +57,14 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1 – in work, NOT released – the download is still 0.5.0 Public Beta
+
+This is the state of `main`. No package of it is offered; it becomes a release when reports from cars say it is ready. Checked on a computer only, nothing of it has run on a radio.
+
+- **Menu, "Map view": a third size.** Two new choices, "More map +" and "Centre + more +". They tell the phone a still larger display in millimetres (1.6 times instead of 1.3 times), so the phone draws smaller writing and more map. The number of pixels, the rate and the way of the picture do not change. 12.3 inch cluster: 309 x 186 mm, 10.25 inch cluster: 390 x 146 mm. The numbers are computed, not tried in a car. In all 27 languages (the new choices carry a "+").
+- **Menu, page "Steering wheel keys": clearer texts.** The row "Zoom" is now called "Map zoom of the steering wheel" and says what it does: the zoom of the map on the steering wheel zooms the map of the iPhone; "Reversed" turns the direction round, "Off" leaves the keys alone. The function is unchanged. The longer hint is in German, English and Polish; the other languages keep their short hint.
+- **Update:** from 0.5.0 with card 1 (`install.sh` of this state), new installation as before. A setting file written by this state with the new choices is refused by 0.5.0 as a whole (it then uses the numbers of the cluster); choose one of the four old views before you go back.
 
 ## 0.5.0 Public Beta – 2026-12-31 – A new line: the package holds no file of the radio
 
@@ -383,6 +392,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1 (in Arbeit, nicht veröffentlicht) | – | Dritte Größe des Kartenausschnitts, klarere Texte der Lenkradtasten | unten |
 | **0.5.0 Public Beta** | 2026-12-31 | Neue Linie: Paket ohne jede Datei des Radios; ältere Versionen erst deinstallieren; ab hier Updates | unten |
 | **beta.51** | 2026-12-31 | Boot-Schutz: Marke nach bestätigten Fahrten behoben; Suche nach der Debug-Datei; Auswertung nennt Abstürze; französische Texte | unten |
 | **beta.50** | 2026-12-31 | Kartenfarben: zweiter Weg „Auto direkt (DSI)" zum Vergleichen, und Tag/Nacht in der Debug-Aufzeichnung | unten |
@@ -429,6 +439,14 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1 – in Arbeit, NICHT veröffentlicht – der Download ist weiter 0.5.0 Public Beta
+
+Das ist der Stand von `main`. Ein Paket davon wird nicht angeboten; eine Veröffentlichung wird es erst, wenn Berichte aus Autos sagen, dass es so weit ist. Nur am Rechner geprüft, auf keinem Radio gelaufen.
+
+- **Menü, „Kartenausschnitt": eine dritte Größe.** Zwei neue Auswahlen, „Mehr Karte +" und „Mittig, mehr +". Sie nennen dem Telefon eine noch größere Anzeige in Millimetern (1,6-fach statt 1,3-fach), das Telefon zeichnet dadurch kleinere Schrift und mehr Karte. Die Zahl der Bildpunkte, die Bildrate und der Bildweg ändern sich nicht. 12,3-Zoll-Kombi: 309 x 186 mm, 10,25-Zoll-Kombi: 390 x 146 mm. Die Zahlen sind gerechnet, nicht im Auto probiert. In allen 27 Sprachen (die neuen Auswahlen tragen ein „+").
+- **Menü, Seite „Lenkradtasten": klarere Texte.** Die Zeile „Zoom" heißt jetzt „Karten-Zoom am Lenkrad" und sagt, was sie tut: Der Karten-Zoom am Lenkrad zoomt die Karte des iPhones; „Umgekehrt" dreht die Richtung, „Aus" lässt die Tasten in Ruhe. Die Funktion ist unverändert. Der längere Hinweis steht in Deutsch, Englisch und Polnisch; die anderen Sprachen behalten ihren kurzen Hinweis.
+- **Update:** von 0.5.0 mit Karte 1 (`install.sh` dieses Stands), Neuinstallation wie bisher. Eine Einstellungsdatei dieses Stands mit den neuen Auswahlen lehnt 0.5.0 als Ganzes ab (es nimmt dann die Zahlen des Kombis); vor dem Zurückgehen eine der vier alten Ansichten wählen.
 
 ## 0.5.0 Public Beta – 2026-12-31 – Eine neue Linie: Das Paket enthält keine Datei des Radios
 
