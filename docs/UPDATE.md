@@ -1,18 +1,18 @@
 # Updating and uninstalling
 
-> **0.5.0 Public Beta starts a new line.** There is no update from the older line (beta.41 to beta.51) to 0.5.0: uninstall first, then install. From 0.5.0 Public Beta on, everything below applies again, with "0.5.0 Public Beta" in the place of "beta.41". The mechanism itself is unchanged.
+> **The line 0.5.x starts with 0.5.0 Public Beta.** There is no update from the older line (up to beta.51) to 0.5.x: uninstall with card 2 first, then install.
 
 **English first – die deutsche Fassung steht weiter unten: [Deutsch](#deutsch).**
 
-From beta.42 the package can be **updated without uninstalling**, and it can **always be removed completely**, whatever version is installed. Both start at beta.41. Everything on this page is rehearsed on a computer with the real packages before every release. **No update has run on a radio yet**; the first reports are welcome in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7).
+From 0.5.0 Public Beta on the package can be **updated without uninstalling**, and it can **always be removed completely**, whatever version is installed. Everything on this page is rehearsed on a computer with the real packages before every release. **No update has run on a radio yet**; the first reports are welcome in [issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7).
 
 ## Which way is mine?
 
 | Installed on the radio | You want | What to do |
 |---|---|---|
 | nothing | install | card 1 (install) |
-| beta.41 or later | a newer version | card 1 of the **newer** package: it updates by itself |
-| beta.40 or older | a newer version | card 2 (uninstall) first, then card 1 of the newer package |
+| 0.5.0 Public Beta or later | a newer version | card 1 of the **newer** package: it updates by itself |
+| beta.51 or older | a newer version | card 2 (uninstall) first, then card 1 of the newer package |
 | any version | remove it | card 2 (uninstall) |
 | the same version as the card | – | nothing happens, the card only writes its log |
 
@@ -49,7 +49,7 @@ The parts stay switched off, so the radio runs as from the factory. Leave the ca
 
 ## Jumps between versions
 
-A package updates only from the versions it names. beta.42 names beta.41. A later package names every version from beta.41 up to the one before it, so a jump over several versions (for example beta.41 to beta.45) is one step, not a chain. Every named jump is rehearsed with the real older package: install the old one with its own installer, update, compare every file, uninstall, compare the radio bit for bit with the state before the first installation.
+A package updates only from the versions it names. 0.5.1 will name 0.5.0 and the work states 0.5.1.1, 0.5.1.2 … that lie on `main` before it (work states are no downloads, but who built one can update from it). A later package names every version from 0.5.0 up to the one before it, so a jump over several versions (for example 0.5.0 to 0.5.3) is one step, not a chain. Every named jump to a release is rehearsed with the real older package: install the old one with its own installer, update, compare every file, uninstall, compare the radio before and after.
 
 ## Uninstalling: nothing remains
 
@@ -61,7 +61,7 @@ A package updates only from the versions it names. beta.42 names beta.41. A late
 ## Limits
 
 - At its start the radio often has no program to compute checksums. Then files are compared by size, and the software train by the version line in `runHMI.sh` read as plain text.
-- Below beta.41 there is no update: uninstall with card 2, then install.
+- From the older line (up to beta.51) there is no update: uninstall with card 2, then install.
 - An update never goes to another software train and never to an older version.
 
 ---
@@ -69,17 +69,17 @@ A package updates only from the versions it names. beta.42 names beta.41. A late
 <a id="deutsch"></a>
 # Aktualisieren und Deinstallieren
 
-> **Mit 0.5.0 Public Beta beginnt eine neue Linie.** Von der älteren Linie (beta.41 bis beta.51) gibt es kein Update auf 0.5.0: erst deinstallieren, dann installieren. Ab 0.5.0 Public Beta gilt alles Folgende wieder, mit „0.5.0 Public Beta" an der Stelle von „beta.41". Der Ablauf selbst ist unverändert.
+> **Die Linie 0.5.x beginnt mit 0.5.0 Public Beta.** Von der älteren Linie (bis beta.51) gibt es kein Update auf 0.5.x: erst mit Karte 2 deinstallieren, dann installieren.
 
-Ab beta.42 lässt sich das Paket **ohne Deinstallation aktualisieren**, und es lässt sich **immer vollständig entfernen**, gleich welche Version installiert ist. Beides beginnt bei beta.41. Alles auf dieser Seite wird vor jeder Veröffentlichung am Rechner mit den echten Paketen geprobt. **Auf einem Radio ist noch kein Update gelaufen**; die ersten Berichte sind in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7) willkommen.
+Ab 0.5.0 Public Beta lässt sich das Paket **ohne Deinstallation aktualisieren**, und es lässt sich **immer vollständig entfernen**, gleich welche Version installiert ist. Alles auf dieser Seite wird vor jeder Veröffentlichung am Rechner mit den echten Paketen geprobt. **Auf einem Radio ist noch kein Update gelaufen**; die ersten Berichte sind in [Issue 7](https://github.com/Matze89x/mst2d-carplay-aid/issues/7) willkommen.
 
 ## Welcher Weg ist meiner?
 
 | Auf dem Radio installiert | Du willst | Was zu tun ist |
 |---|---|---|
 | nichts | installieren | Karte 1 (Installation) |
-| beta.41 oder neuer | eine neuere Version | Karte 1 des **neueren** Pakets: Sie aktualisiert von selbst |
-| beta.40 oder älter | eine neuere Version | erst Karte 2 (Deinstallation), dann Karte 1 des neueren Pakets |
+| 0.5.0 Public Beta oder neuer | eine neuere Version | Karte 1 des **neueren** Pakets: Sie aktualisiert von selbst |
+| beta.51 oder älter | eine neuere Version | erst Karte 2 (Deinstallation), dann Karte 1 des neueren Pakets |
 | irgendeine Version | entfernen | Karte 2 (Deinstallation) |
 | dieselbe Version wie auf der Karte | – | es passiert nichts, die Karte schreibt nur ihr Protokoll |
 
@@ -116,7 +116,7 @@ Die Teile bleiben ausgeschaltet, das Radio läuft wie ab Werk. Karte stecken las
 
 ## Sprünge zwischen Versionen
 
-Ein Paket aktualisiert nur von den Versionen, die es nennt. beta.42 nennt beta.41. Ein späteres Paket nennt jede Version von beta.41 bis zu der vor ihm; ein Sprung über mehrere Versionen (zum Beispiel beta.41 auf beta.45) ist also ein Schritt, keine Kette. Jeder genannte Sprung wird mit dem echten älteren Paket geprobt: das alte mit seinem eigenen Installer installieren, aktualisieren, jede Datei vergleichen, deinstallieren, das Radio Bit für Bit mit dem Zustand vor der ersten Installation vergleichen.
+Ein Paket aktualisiert nur von den Versionen, die es nennt. 0.5.1 wird 0.5.0 nennen und die Arbeitsstände 0.5.1.1, 0.5.1.2 …, die vor ihm auf `main` liegen (Arbeitsstände sind kein Download, aber wer einen gebaut hat, kann von ihm aktualisieren). Ein späteres Paket nennt jede Version von 0.5.0 bis zu der vor ihm; ein Sprung über mehrere Versionen (zum Beispiel 0.5.0 auf 0.5.3) ist also ein Schritt, keine Kette. Jeder genannte Sprung auf eine Veröffentlichung wird mit dem echten älteren Paket geprobt: das alte mit seinem eigenen Installer installieren, aktualisieren, jede Datei vergleichen, deinstallieren, das Radio vorher und nachher vergleichen.
 
 ## Deinstallieren: Es bleibt nichts zurück
 
@@ -128,5 +128,5 @@ Ein Paket aktualisiert nur von den Versionen, die es nennt. beta.42 nennt beta.4
 ## Grenzen
 
 - Beim Start hat das Radio oft kein Programm für Prüfsummen. Dann werden Dateien über die Größe verglichen und der Softwarestand über die Versionszeile in `runHMI.sh`, als Klartext gelesen.
-- Unter beta.41 gibt es kein Update: mit Karte 2 deinstallieren, dann installieren.
+- Von der älteren Linie (bis beta.51) gibt es kein Update: mit Karte 2 deinstallieren, dann installieren.
 - Ein Update geht nie auf einen anderen Softwarestand und nie auf eine ältere Version.

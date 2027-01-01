@@ -10,6 +10,7 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.1.9 (work state, not released) | 2027-01-01 | Steering wheel zoom named in all menu languages, update guide for 0.5.x | below |
 | 0.5.1.8 (work state, not released) | 2027-01-01 | Standard 12 pictures/s on the 12.3 inch cluster | below |
 | 0.5.1.7 (work state, not released) | 2027-01-01 | Documents tidied, old tester texts archived | below |
 | 0.5.1.6 (work state, not released) | 2027-01-01 | Debug record: brightness of the first picture of a connection | below |
@@ -64,6 +65,12 @@ Status 2026-12-31: beta.38 runs in one car with map, factory arrows, remaining d
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.1.9 – work state, NOT released – steering wheel zoom named in all menu languages, update guide for the 0.5.x line
+
+- **Menu texts:** the row for the zoom and its hint now say in all 24 further languages that the **steering wheel** zoom is meant (English, German and Polish have said so since 0.5.1.1). These translations were not checked by native speakers and their widths were not seen on a radio; corrections are welcome by pull request.
+- **Documentation:** [`docs/UPDATE.md`](docs/UPDATE.md) now explains updating with the versions of today (0.5.0 Public Beta and later) instead of beta.41/42. The procedure itself is unchanged.
+- **Unchanged:** every native program. Checked on a computer only.
 
 ## 0.5.1.8 – work state, NOT released – 12 pictures a second as the standard on the 12.3 inch cluster
 
@@ -452,6 +459,7 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.1.9 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für 0.5.x | unten |
 | 0.5.1.8 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Standard 12 Bilder/s am 12,3-Zoll-Kombi | unten |
 | 0.5.1.7 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Dokumente aufgeräumt, alte Testertexte ins Archiv | unten |
 | 0.5.1.6 (Arbeitsstand, nicht veröffentlicht) | 2027-01-01 | Debug-Aufzeichnung: Helligkeit des ersten Bildes einer Verbindung | unten |
@@ -506,6 +514,12 @@ Stand 2026-12-31: beta.38 läuft in einem Auto mit Karte, Werks-Pfeilen, Restent
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.1.9 – Arbeitsstand, NICHT veröffentlicht – Lenkrad-Zoom in allen Menüsprachen benannt, Update-Anleitung für die Linie 0.5.x
+
+- **Menütexte:** Die Zeile für den Zoom und ihr Hinweis sagen jetzt auch in den 24 weiteren Sprachen, dass der Zoom **am Lenkrad** gemeint ist (Deutsch, Englisch und Polnisch seit 0.5.1.1). Diese Übersetzungen hat kein Muttersprachler geprüft, und ihre Breite wurde auf keinem Radio gesehen; Korrekturen gern per Pull Request.
+- **Dokumentation:** [`docs/UPDATE.md`](docs/UPDATE.md) erklärt das Aktualisieren jetzt mit den heutigen Versionen (0.5.0 Public Beta und später) statt mit beta.41/42. Der Ablauf selbst ist unverändert.
+- **Unverändert:** alle nativen Programme. Nur am Rechner geprüft.
 
 ## 0.5.1.8 – Arbeitsstand, NICHT veröffentlicht – 12 Bilder pro Sekunde als Standard am 12,3-Zoll-Kombi
 
