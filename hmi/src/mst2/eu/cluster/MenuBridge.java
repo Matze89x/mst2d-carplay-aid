@@ -6,6 +6,8 @@ public final class MenuBridge {
     private MenuBridge(){}
 
     public static boolean killed(){try{return Guard.killed();}catch(Throwable error){return true;}}
+    /** true: the debug file is on the card (0.5.2.7: the menu asks before it looks at screens for its record). */
+    public static boolean debug(){try{return Debug.on();}catch(Throwable error){return false;}}
     public static void event(String text){try{Stage.event(text);}catch(Throwable ignored){}}
     public static synchronized void failure(){if(failures<Integer.MAX_VALUE)failures++;}
     public static synchronized int failures(){return failures;}

@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.7 (work state on `main`) | 2027-01-02 | Debug only: record of the radio's screens, first step of moving the menu | below |
 | 0.5.2.6 (work state on `main`) | 2027-01-02 | Menu row "Reset settings" | below |
 | 0.5.2.5 (work state on `main`) | 2027-01-02 | The menu says which map apps zoom | below |
 | 0.5.2.4 (work state on `main`) | 2027-01-02 | Menu row "Position of the displays": left, centre or right | below |
@@ -76,6 +77,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.7 – work state on `main`, towards 0.5.2 – first step of moving the menu into the App-Connect settings
+
+No download; the download is 0.5.1 Public Beta. **Nothing changes for the driver in this step.**
+
+- **The aim:** the entry of our menu is to sit where one expects CarPlay settings, in the App-Connect settings of the radio, and to look like the radio's own menus. Today it sits in the main menu.
+- **What is missing for that:** what that screen is called while it is shown and whether it is built from a list with row templates like the main menu. The firmware alone does not say it for sure, and an entry hung into the wrong place of a factory screen is a risk we do not take on a guess.
+- **This step, only with the debug file `mst2-eu-debug` on the card:** each screen of the radio that is opened is written once per start into the log of the menu: its short name and, per list, the design names and kinds of its rows (at most 40 screens, 6 lists, 8 rows each). These are names the maker gave the parts. **No text of a screen is read**, so nothing the driver sees or typed gets into the record; odd signs and long names are cut. Nothing of the radio is changed. Without the debug file this part does nothing.
+- **What testers can do:** with the debug file on the card, open the App-Connect settings (where CarPlay, Android Auto and MirrorLink are chosen) once, then save the logs as usual.
+- **Not tested in a car.** Checked on a computer with stand-ins of the radio's parts: nothing without the debug file, each screen once, also after voice control was used, names cut, the record ends after 40 screens.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.6 – work state on `main`, towards 0.5.2 – menu row "Reset settings"
 
@@ -609,6 +621,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.7 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung der Radio-Bildschirme, erster Schritt für den Menü-Umzug | unten |
 | 0.5.2.6 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Einstellungen zurücksetzen" | unten |
 | 0.5.2.5 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sagt, welche Karten-Apps zoomen | unten |
 | 0.5.2.4 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Lage der Anzeigen": links, Mitte oder rechts | unten |
@@ -675,6 +688,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.7 – Arbeitsstand auf `main`, Richtung 0.5.2 – erster Schritt für den Umzug des Menüs in die App-Connect-Einstellungen
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Für den Fahrer ändert sich in diesem Schritt nichts.**
+
+- **Das Ziel:** Der Eintrag unseres Menüs soll dort sitzen, wo man CarPlay-Einstellungen erwartet, in den App-Connect-Einstellungen des Radios, und aussehen wie die Menüs des Radios. Heute sitzt er im Hauptmenü.
+- **Was dafür fehlt:** wie dieser Bildschirm heißt, während er gezeigt wird, und ob er wie das Hauptmenü aus einer Liste mit Zeilen-Vorlagen gebaut ist. Die Firmware allein sagt das nicht sicher, und einen Eintrag auf Verdacht an die falsche Stelle eines Werks-Bildschirms zu hängen, ist ein Risiko, das wir nicht eingehen.
+- **Dieser Schritt, nur mit der Debug-Datei `mst2-eu-debug` auf der Karte:** Jeder geöffnete Bildschirm des Radios wird je Start einmal ins Protokoll des Menüs geschrieben: sein Kurzname und je Liste die Entwurfsnamen und Arten ihrer Zeilen (höchstens 40 Bildschirme, 6 Listen, je 8 Zeilen). Das sind Namen, die der Hersteller den Teilen gegeben hat. **Kein Text eines Bildschirms wird gelesen**, also gelangt nichts in die Aufzeichnung, was der Fahrer sieht oder eingegeben hat; ungewöhnliche Zeichen und lange Namen werden abgeschnitten. Am Radio wird nichts geändert. Ohne die Debug-Datei tut dieser Teil nichts.
+- **Was Tester tun können:** mit der Debug-Datei auf der Karte einmal die App-Connect-Einstellungen öffnen (dort, wo CarPlay, Android Auto und MirrorLink gewählt werden), dann wie gewohnt die Protokolle sichern.
+- **In keinem Auto getestet.** Am Rechner mit Stellvertretern der Radio-Teile geprüft: ohne Debug-Datei nichts, jeder Bildschirm einmal, auch nachdem die Sprachbedienung benutzt wurde, Namen abgeschnitten, die Aufzeichnung endet nach 40 Bildschirmen.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.6 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Einstellungen zurücksetzen"
 

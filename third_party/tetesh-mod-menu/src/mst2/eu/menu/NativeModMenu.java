@@ -171,6 +171,7 @@ final class NativeModMenu implements ViewChangedListener {
                 desktopReference = reference;
                 desktop = (DesktopManagerImpl) service;
             }
+            if (!desktop.isSkinChanging()) ViewSurvey.look(desktop);      // 0.5.2.7: only with the debug file; changes nothing
             ViewModel root = desktop.isSkinChanging() ? null : menuView(desktop);
             if (active != null) {
                 if (active.detaching || root != active.root) {
