@@ -16,7 +16,7 @@ public final class MenuSettingsCheck {
         // defaults without any file
         MenuSettings s=MenuSettings.open(null);
         ok("c".equals(s.get("settings.map_view"))&&"true".equals(s.get("settings.eta"))&&"t".equals(s.get("settings.layout"))&&"true".equals(s.get("settings.cluster"))
-            &&"true".equals(s.get("settings.arrows"))&&"true".equals(s.get("settings.nowplaying"))&&"true".equals(s.get("settings.cover"))&&"h".equals(s.get("settings.view_key"))&&"g".equals(s.get("settings.text")),"defaults");
+            &&"true".equals(s.get("settings.arrows"))&&"h".equals(s.get("settings.view_key"))&&"g".equals(s.get("settings.text")),"defaults");
         ok("auto".equals(s.get("settings.night")),"defaults: colours as the car");
         s.set("settings.layout","9");ok(!s.isDirty(),"unknown choice is ignored");
         ok(!s.isDirty()&&s.get("settings.unknown")==null&&!s.canEdit("settings.unknown")&&s.canEdit("settings.map_view"),"fresh draft");
@@ -126,8 +126,6 @@ public final class MenuSettingsCheck {
         // the file the version before left behind: its row "settings.lines" (e was its default) must not switch the new way off
         put(new File(MenuSettings.store),"settings.lines=e\nsettings.eta=false\n");lines.delete();
         ok(MenuSettings.restore()==1&&!lines.exists()&&"a".equals(MenuSettings.open(null).get("settings.long_text")),"old row for long texts is ignored");
-        File screen=new File(ram,"mst2-eu-feat-mediascreen");
-        s.set("settings.mediascreen","false");ok(s.requestApply()&&"0\n".equals(get(screen))&&"false".equals(MenuSettings.open(null).get("settings.mediascreen")),"media screen off");
         // Save tells once when the phone has to connect again
         s=MenuSettings.open(null);s.takeReconnect();s.set("settings.eta","true");ok(s.requestApply()&&!s.takeReconnect(),"no new connection for a live setting");
         String[][] slow={{"settings.view","k"},{"settings.fps","10"},{"settings.cluster","false"}};
@@ -255,7 +253,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==120,"further languages: 24 with 120 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==112,"further languages: 24 with 112 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -284,6 +282,17 @@ public final class MenuSettingsCheck {
         ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
         s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
         MenuSettings.store=oldStore;}
+        // 0.5.2.12: music is always on: no rows, no page, a switch that was kept "off" leaves the store and the RAM at the next start
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"music.conf").getPath();String[] gone={"nowplaying","cover","mediascreen"};
+        for(int g=0;g<gone.length;g++){ok(MenuSettings.open(null).get("settings."+gone[g])==null&&!MenuSettings.open(null).canEdit("settings."+gone[g]),"music: no row "+gone[g]);
+            for(int i=0;i<MenuCatalog.ITEMS.length;i++)ok(!("settings."+gone[g]).equals(MenuCatalog.ITEMS[i][3])&&!"media".equals(MenuCatalog.ITEMS[i][0])&&!"media".equals(MenuCatalog.ITEMS[i][3]),"music: not in the catalogue");
+            put(new File(ram,"mst2-eu-feat-"+gone[g]),"0\n");}
+        String sideNow=get(new File(ram,"mst2-eu-feat-side"));
+        put(new File(MenuSettings.store),"settings.nowplaying=false\nsettings.side=r\nsettings.cover=false\nsettings.mediascreen=false\n");
+        ok(MenuSettings.restore()==1,"music: only the other kept value is put back");
+        for(int g=0;g<gone.length;g++)ok(!new File(ram,"mst2-eu-feat-"+gone[g]).exists(),"music: the switch file of "+gone[g]+" is gone, so it is on");
+        ok("settings.side=r\n".equals(get(new File(MenuSettings.store))),"music: the kept switches are gone from the store");
+        s=MenuSettings.open(null);s.set("settings.side",sideNow==null?"auto":sideNow.trim());ok(s.requestApply(),"music: the state as before");MenuSettings.store=oldStore;}
         // 0.5.2.11: no language choice any more: no row, not in the catalogue, a kept choice leaves the store and the RAM at the next start, the other values stay
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"lang.conf").getPath();File langFile=new File(ram,"mst2-eu-menu-language");
         ok(MenuSettings.choices("settings.language").length==0&&MenuSettings.open(null).get("settings.language")==null,"language: no row of the menu");

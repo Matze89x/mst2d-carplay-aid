@@ -12,12 +12,11 @@ test('MenuLanguages.java is what the text files give', () => {
 test('every language has every text, and the fixed words stay', () => {
   const { codes, keys, tables } = read();
   assert.equal(codes.length, 24);
-  assert.equal(keys.length, 120);
+  assert.equal(keys.length, 112);
   const at = (key) => keys.indexOf(key);
   for (const code of codes) {
     assert.equal(tables[code].length, keys.length, code);
-    for (const key of ['setting.mediascreen', 'setting.cluster', 'short.nowplaying', 'ui.exit_hint']) assert.match(tables[code][at(key)], /CarPlay/, code + ' ' + key);
-    assert.match(tables[code][at('short.mediascreen')], /MEDIA.*iPhon/, code);
+    for (const key of ['setting.cluster', 'ui.exit_hint']) assert.match(tables[code][at(key)], /CarPlay/, code + ' ' + key);
     assert.match(tables[code][at('logs.saved')], /logs-from-menu \/$/, code);
     assert.match(tables[code][at('short.layout')], /Waze/, code);
     assert.match(tables[code][at('short.long_text')], /3/, code);

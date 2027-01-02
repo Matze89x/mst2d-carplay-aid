@@ -52,7 +52,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - 12.3 inch cluster: the menu switch "Picture directly" does not work.
 - `P0883D`: no report from a car yet. Our own package on the 10.25 inch cluster: no report yet.
 - Long drives and many ignition cycles are not confirmed.
-- Cover art is an experiment. The speed limit sign of the phone is no longer offered (0.5.2.9): the radio and the car show their own. The 24 new menu languages are not checked on a radio (text widths, fonts).
+- Title, artist and cover art in the cluster are always on (0.5.2.12, no switches any more); the cover was seen in a car. The speed limit sign of the phone is no longer offered (0.5.2.9): the radio and the car show their own. The 24 new menu languages are not checked on a radio (text widths, fonts).
 - The menu has many rows; some exist only to find faults ("Car directly (DSI)", "Picture directly", pictures per second; the colour test is already gone on `main`). They will be thinned out once reports show which are needed.
 - **Wireless CarPlay (WLAN): planned, not built.** The radios with factory navigation carry the radio module with WLAN, and the firmware knows the messages for CarPlay without cable. Open is the first step: the iPhone must agree the WLAN data with the radio over a serial Bluetooth channel, and no free one is visible in the factory state. A report from the community says the module accepts a second such channel; this is not checked on our radio. It is taken up once picture and arrows by cable are stable in cars. Plan: [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md)
 - Not built: vehicle data to the phone.
@@ -409,7 +409,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - 12,3-Zoll-Kombi: Der Menüschalter „Bild direkt" funktioniert nicht.
 - `P0883D`: noch kein Bericht aus einem Auto. Unser eigenes Paket am 10,25-Zoll-Kombi: noch kein Bericht.
 - Lange Fahrten und viele Zündwechsel sind nicht bestätigt.
-- Das Cover ist ein Versuch. Das Tempolimit-Schild des Telefons wird nicht mehr angeboten (0.5.2.9): Radio und Auto zeigen ihr eigenes. Die 24 neuen Menüsprachen sind auf keinem Radio geprüft (Textbreiten, Schriften).
+- Titel, Interpret und Cover im Kombi sind immer an (0.5.2.12, keine Schalter mehr); das Cover wurde in einem Auto gesehen. Das Tempolimit-Schild des Telefons wird nicht mehr angeboten (0.5.2.9): Radio und Auto zeigen ihr eigenes. Die 24 neuen Menüsprachen sind auf keinem Radio geprüft (Textbreiten, Schriften).
 - Das Menü hat viele Zeilen; einige gibt es nur zur Fehlersuche („Auto direkt (DSI)", „Bild direkt", Bilder pro Sekunde; der Farbtest ist auf `main` schon entfernt). Sie werden ausgedünnt, sobald Berichte zeigen, welche gebraucht werden.
 - **CarPlay ohne Kabel (WLAN): geplant, nicht gebaut.** Die Radios mit Werksnavigation tragen das Funkmodul mit WLAN, und die Firmware kennt die Nachrichten für CarPlay ohne Kabel. Offen ist der erste Schritt: Das iPhone muss die WLAN-Daten über einen seriellen Bluetooth-Kanal mit dem Radio aushandeln, und im Werkszustand ist kein freier zu sehen. Ein Bericht aus der Community sagt, dass das Modul einen zweiten solchen Kanal annimmt; auf unserem Radio ist das nicht geprüft. Es wird angegangen, sobald Bild und Pfeile per Kabel in Autos stabil laufen. Plan: [`docs/WLAN-CARPLAY.md`](docs/WLAN-CARPLAY.md)
 - Nicht gebaut: Fahrzeugdaten zum Telefon.

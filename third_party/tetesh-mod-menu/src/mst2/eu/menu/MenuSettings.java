@@ -95,9 +95,6 @@ public final class MenuSettings {
         {"settings.arrows", "feat-arrows", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {TEXT_ROW, "feat-fulltext", new Integer(TEXTS), "g", null, "g", Boolean.FALSE},
         {"settings.long_text", "feat-lines", new Integer(CHOICE), "a", null, "a", Boolean.FALSE},
-        {"settings.nowplaying", "feat-nowplaying", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.cover", "feat-cover", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.mediascreen", "feat-mediascreen", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.direct", "feat-direct", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
     };
 
@@ -242,12 +239,22 @@ public final class MenuSettings {
         write(new File(store), out.append(start).append(value).append('\n').toString());
     }
 
-    /** 0.5.2.11: the menu has no language choice any more, it always speaks the language of the radio. A choice kept by an earlier version is taken
-     *  out of the store and its RAM file is removed. Returns the text without that line; never throws. */
+    /** Rows the menu no longer has. 0.5.2.11: the language (always the one of the radio). 0.5.2.12: the three music switches (title and artist, cover,
+     *  MEDIA screen are always on). What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
+     *  was off is on again. Returns the text without those lines; never throws. */
+    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}};
+    private static boolean gone(String line) {
+        for (int i = 0; i < GONE.length; i++) if (line.startsWith(GONE[i][0] + "=")) return true;
+        return false;
+    }
     private static String forget(String text) {
         try {
-            new File(ramDir, "mst2-eu-menu-language").delete();
-            if (text.indexOf("settings.language=") < 0) return text;
+            boolean any = false;
+            for (int i = 0; i < GONE.length; i++) {
+                new File(ramDir, "mst2-eu-" + GONE[i][1]).delete();
+                if (text.indexOf(GONE[i][0] + "=") >= 0) any = true;
+            }
+            if (!any) return text;
             StringBuffer out = new StringBuffer();
             int at = 0;
             while (at < text.length()) {
@@ -255,7 +262,7 @@ public final class MenuSettings {
                 if (end < 0) end = text.length();
                 String line = text.substring(at, end);
                 at = end + 1;
-                if (line.length() > 0 && !line.trim().startsWith("settings.language=")) out.append(line).append('\n');
+                if (line.length() > 0 && !gone(line.trim())) out.append(line).append('\n');
             }
             write(new File(store), out.toString());
             return out.toString();

@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.12 (work state on `main`) | 2027-01-02 | Music in the cluster is always on; its three switches and the page "Music" are gone | below |
 | 0.5.2.11 (work state on `main`) | 2027-01-02 | The menu always speaks the language of the radio; the row "Language" is gone | below |
 | 0.5.2.10 (work state on `main`) | 2027-01-02 | Map view "Automatic": no instruction card of the phone while the radio shows its arrows (experiment) | below |
 | 0.5.2.9 (work state on `main`) | 2027-01-02 | The speed limit sign of the phone is no longer offered | below |
@@ -81,6 +82,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.12 – work state on `main`, towards 0.5.2 – music in the cluster is always on, its three switches are gone
+
+No download; the download is 0.5.1 Public Beta.
+
+- **The page "Music" is gone** with its three switches (title and artist, cover art, CarPlay on the MEDIA screen). All three are always on now, as they were by default.
+- **A switch that somebody had turned off is on again:** at the next start of the radio its line leaves the stored settings and its small file in the memory is deleted. All other settings stay as they are.
+- **What a car has shown:** title, artist and cover art in the cluster (with Spotify, 12.3 inch cluster). **Not seen in a car:** the track of the iPhone on the MEDIA screen of the radio.
+- **Not tested in a car in this state.** Checked on a computer: no rows, no page, switches kept "off" are gone after a start and the other stored values are put back.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.11 – work state on `main`, towards 0.5.2 – the menu always speaks the language of the radio
 
@@ -670,6 +681,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.12 (Arbeitsstand auf `main`) | 2027-01-02 | Musik im Kombi ist immer an; ihre drei Schalter und die Seite „Musik" sind weg | unten |
 | 0.5.2.11 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü spricht immer die Sprache des Radios; die Zeile „Sprache" ist weg | unten |
 | 0.5.2.10 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch": keine Abbiegekarte des Telefons, solange das Radio seine Pfeile zeigt (Versuch) | unten |
 | 0.5.2.9 (Arbeitsstand auf `main`) | 2027-01-02 | Das Tempolimit-Schild des Telefons wird nicht mehr angeboten | unten |
@@ -741,6 +753,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.12 – Arbeitsstand auf `main`, Richtung 0.5.2 – Musik im Kombi ist immer an, ihre drei Schalter sind weg
+
+Kein Download; der Download ist 0.5.1 Public Beta.
+
+- **Die Seite „Musik" ist weg** mit ihren drei Schaltern (Titel und Interpret, Titelbild, CarPlay im Bild MEDIA). Alle drei sind jetzt immer an, wie sie es ab Installation schon waren.
+- **Ein Schalter, den jemand ausgeschaltet hatte, ist wieder an:** Beim nächsten Start des Radios verschwindet seine Zeile aus den gespeicherten Einstellungen und seine kleine Datei im Speicher wird gelöscht. Alle anderen Einstellungen bleiben, wie sie sind.
+- **Was ein Auto gezeigt hat:** Titel, Interpret und Titelbild im Kombi (mit Spotify, 12,3-Zoll-Kombi). **In keinem Auto gesehen:** der Titel des iPhones im Bild MEDIA des Radios.
+- **In diesem Stand in keinem Auto getestet.** Am Rechner geprüft: keine Zeilen, keine Seite, „aus" gespeicherte Schalter sind nach einem Start weg und die anderen gespeicherten Werte werden zurückgelegt.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.11 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü spricht immer die Sprache des Radios
 
