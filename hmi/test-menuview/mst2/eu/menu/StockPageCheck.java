@@ -137,7 +137,7 @@ public final class StockPageCheck{
 
         // a press opens our main page in the same list
         press(0).tap();
-        check(count()==17,"main page: 11 settings, 4 headings, 2 further pages: "+count());
+        check(count()==16,"main page: 10 settings, 4 headings, 2 further pages: "+count());
         check(!device.visible()&&!apps.visible()&&head.text().equals("CarPlay Einstellungen")&&((Integer)back.mapping.get("released")).intValue()==-1&&((Integer)back.mapping.get("clicked")).intValue()==-1,"rows of the radio hidden, our title, back arrow is ours");
         render();
         check("Karte im Kombi".equals(label(0))&&Boolean.FALSE.equals(clone(0).props.get("selectable"))&&!press(0).child("ScaleImage").visible()&&!press(0).child("ArrowGlowContainer").visible(),"a heading: no frame, no arrow, not to press");
@@ -158,7 +158,7 @@ public final class StockPageCheck{
         check("Mit Anweisung".equals(value(view1))&&picture(view1)==ARROW,"a choice shows its value and the arrow");
         press(view1).tap();check(count()==3&&head.text().equals("Ansicht der Karte"),"the values of the choice");render();
         check("Mit Anweisung".equals(label(0))&&picture(0)==ON&&"Nur Karte".equals(label(1))&&picture(1)==OFF&&"Automatisch".equals(label(2)),"the chosen value is ticked");
-        press(1).tap();check(count()==17&&head.text().equals("CarPlay Einstellungen"),"after the choice: back on the page");render();
+        press(1).tap();check(count()==16&&head.text().equals("CarPlay Einstellungen"),"after the choice: back on the page");render();
         check("Nur Karte".equals(value(find("Ansicht der Karte")))&&"m".equals(MenuSettings.open(null).get("settings.map_view")),"the choice counts at once and is stored");
 
         // further pages and the information
@@ -174,7 +174,7 @@ public final class StockPageCheck{
         int version=find("Radio und Paket");
         check("0.5.2.15".equals(value(version))&&Boolean.FALSE.equals(clone(version).props.get("selectable")),"information: a value to read");
         back.tap();check(head.text().equals("System"),"back arrow: one page back");
-        back.tap();check(head.text().equals("CarPlay Einstellungen")&&count()==17,"and one more");
+        back.tap();check(head.text().equals("CarPlay Einstellungen")&&count()==16,"and one more");
         render();back.tap();
         check(count()==1&&device.visible()&&apps.visible()&&head.text().equals("Einstellungen App-Connect"),"back on the page of the radio: its rows and its title");
         check(((Integer)back.mapping.get("released")).intValue()==-1,"the press that led here must not leave the page too");

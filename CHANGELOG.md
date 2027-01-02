@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.16 (work state on `main`) | 2027-01-02 | 12.3 inch: the phone's displays follow the two views of the cluster; menu switch "Follow the cluster view (test)", on as delivered | this file |
+| 0.5.2.17 (work state on `main`) | 2027-01-02 | The menu row "Map colours" is gone: the colours go by the car; "always dark" is a setting of CarPlay on the phone | this file |
+| 0.5.2.16 | 2027-01-02 | 12.3 inch: the phone's displays follow the two views of the cluster; menu switch "Follow the cluster view (test)", on as delivered | this file |
 | 0.5.2.15 (work state on `main`) | 2027-01-02 | The menu sits in the radio's App-Connect settings and is drawn with the radio's own rows; a choice acts at once | this file |
 | 0.5.2.14 (work state on `main`) | 2027-01-02 | The menu is called "CarPlay settings" and is tidied: one main page with headings, further pages "Advanced" and "System" | this file |
 | 0.5.2.13 (work state on `main`) | 2027-01-02 | Two menu rows for the arrows of the radio: turn arrow standard / earlier / always, straight-ahead arrow always / from 5, 3, 1 km / never | below |
@@ -86,6 +87,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.17 – work state on `main`, towards 0.5.2 – the menu row "Map colours" is gone
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+
+- **Removed:** the row "Map colours" (Automatic, Car directly (DSI), Always light, Always dark) with its texts in all 27 languages. The menu has one row less on its first page.
+- **Why:** the phone has this choice itself. In the CarPlay settings of the phone (the Settings app on the CarPlay screen, "Appearance") the map can be set to always dark or to automatic. A second row in the radio for the same thing only confused.
+- **What applies now:** the colours of the map go by the car, as the factory navigation does (its day/night design: lights, light sensor, tunnel). Never a clock, a date or a place. The radio still reads the car's day/night value and passes it on to the phone; nothing of that part changed.
+- **A stored choice is cleaned out:** what an earlier version kept for this row leaves the store at the next start, and its switch file is removed. A radio that was set to "Always light" or "Always dark" follows the car again after the update.
+- **Not known:** whether the phone's own setting "always dark" also reaches the map in the cluster, or only the radio's screen. No car has shown that yet.
+- **For fault finding** the switch file `/dev/shmem/mst2-eu-feat-night` is still read by the CarPlay part when somebody puts it there by hand (see `docs/SCHALTER.md`); the menu does not write it any more and removes it at the next start.
 
 ## 0.5.2.16 – work state on `main`, towards 0.5.2 – 12.3 inch: the phone's displays follow the two views of the cluster (test, with a menu switch)
 
@@ -751,7 +763,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.16 (Arbeitsstand auf `main`) | 2027-01-02 | 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis; Menüschalter „Kombi-Ansicht folgen (Test)“, ab Werk an | diese Datei |
+| 0.5.2.17 (Arbeitsstand auf `main`) | 2027-01-02 | Die Menüzeile „Farben der Karte“ ist weg: Die Farben richten sich nach dem Auto; „immer dunkel“ ist eine Einstellung von CarPlay am Telefon | diese Datei |
+| 0.5.2.16 | 2027-01-02 | 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis; Menüschalter „Kombi-Ansicht folgen (Test)“, ab Werk an | diese Datei |
 | 0.5.2.15 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sitzt in den App-Connect-Einstellungen des Radios und wird mit den eigenen Zeilen des Radios gezeichnet; eine Wahl wirkt sofort | diese Datei |
 | 0.5.2.14 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt: eine Hauptseite mit Überschriften, dazu die Seiten „Erweitert“ und „System“ | diese Datei |
 | 0.5.2.13 (Arbeitsstand auf `main`) | 2027-01-02 | Zwei Menüzeilen für die Pfeile des Radios: Abbiegepfeil Standard / Früher / Immer, Pfeil geradeaus Immer / ab 5, 3, 1 km / Nie | unten |
@@ -827,6 +840,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.17 – Arbeitsstand auf `main`, Richtung 0.5.2 – die Menüzeile „Farben der Karte“ ist weg
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+
+- **Entfernt:** die Zeile „Farben der Karte“ (Automatisch, Auto direkt (DSI), Immer hell, Immer dunkel) mit ihren Texten in allen 27 Sprachen. Die erste Seite des Menüs hat eine Zeile weniger.
+- **Warum:** Das Telefon hat diese Wahl selbst. In den CarPlay-Einstellungen des Telefons (die App „Einstellungen“ auf dem CarPlay-Bildschirm, „Darstellung“) lässt sich die Karte auf immer dunkel oder auf automatisch stellen. Eine zweite Zeile im Radio für dasselbe hat nur verwirrt.
+- **Was jetzt gilt:** Die Farben der Karte richten sich nach dem Auto, wie beim Werksnavi (sein Tag-/Nacht-Design: Licht, Lichtsensor, Tunnel). Nie nach Uhr, Datum oder Ort. Das Radio liest den Tag-/Nacht-Wert des Autos weiter und gibt ihn an das Telefon; an diesem Teil hat sich nichts geändert.
+- **Eine gespeicherte Wahl wird gelöscht:** Was eine frühere Version für diese Zeile behalten hat, verlässt den Speicher beim nächsten Start, und ihre Schalterdatei wird entfernt. Ein Radio, das auf „Immer hell“ oder „Immer dunkel“ stand, folgt nach dem Update wieder dem Auto.
+- **Nicht bekannt:** ob die eigene Einstellung des Telefons „immer dunkel“ auch die Karte im Kombi erreicht oder nur den Bildschirm des Radios. Das hat noch kein Auto gezeigt.
+- **Zur Fehlersuche** liest der CarPlay-Teil die Schalterdatei `/dev/shmem/mst2-eu-feat-night` weiterhin, wenn jemand sie von Hand anlegt (siehe `docs/SCHALTER.md`); das Menü schreibt sie nicht mehr und entfernt sie beim nächsten Start.
 
 ## 0.5.2.16 – Arbeitsstand auf `main`, Richtung 0.5.2 – 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis (Test, mit Menüschalter)
 

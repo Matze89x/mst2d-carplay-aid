@@ -17,7 +17,6 @@ public final class MenuSettingsCheck {
         MenuSettings s=MenuSettings.open(null);
         ok("c".equals(s.get("settings.map_view"))&&"true".equals(s.get("settings.eta"))&&"t".equals(s.get("settings.layout"))&&"true".equals(s.get("settings.cluster"))
             &&"true".equals(s.get("settings.arrows"))&&"h".equals(s.get("settings.view_key"))&&"g".equals(s.get("settings.text")),"defaults");
-        ok("auto".equals(s.get("settings.night")),"defaults: colours as the car");
         s.set("settings.layout","9");ok(!s.isDirty(),"unknown choice is ignored");
         ok(!s.isDirty()&&s.get("settings.unknown")==null&&!s.canEdit("settings.unknown")&&s.canEdit("settings.map_view"),"fresh draft");
         // the copy in the own folder counts, the RAM file wins
@@ -81,13 +80,23 @@ public final class MenuSettingsCheck {
         ok("r".equals(s.get("settings.layout"))&&"false".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.direct"))&&"o".equals(s.get("settings.text")),"restored values");
         ok("120".equals(s.get("settings.top"))&&"120\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge: back after a restart");
         s.set("settings.top","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge automatic again");s=MenuSettings.open(null);
-        // the colours of the map: the first letter is what the native part reads
-        ok("auto".equals(s.get("settings.night")),"colours default");
-        {String[] all=MenuSettings.choices("settings.night");boolean test=false;for(int i=0;i<all.length;i++)test|=all[i].charAt(0)=='t';s.set("settings.night","test");
-         ok(all.length==4&&!test&&"auto".equals(s.get("settings.night")),"0.5.1.3: the colour test is no choice of the menu and cannot be set");}s.set("settings.night","day");ok(s.requestApply()&&"day\n".equals(get(new File(ram,"mst2-eu-feat-night"))),"always light");
-        s.set("settings.night","night");ok(s.requestApply()&&"night\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"night".equals(MenuSettings.open(null).get("settings.night")),"always dark");
-        s.set("settings.night","car");ok(s.requestApply()&&"car\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&"car".equals(MenuSettings.open(null).get("settings.night"))&&!s.takeReconnect(),"the car's value directly: written, read back, without a new connection");
-        s.set("settings.night","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-night")))&&!s.takeReconnect(),"by itself, without a new connection");
+        // 0.5.2.17: no row "Map colours" any more: no row, not in the catalogue, a kept choice leaves the store and the RAM at the next start, the other values stay
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"night.conf").getPath();File nightFile=new File(ram,"mst2-eu-feat-night");
+        ok(MenuSettings.choices("settings.night").length==0&&MenuSettings.open(null).get("settings.night")==null,"map colours: no row of the menu");
+        for(int i=0;i<MenuCatalog.ITEMS.length;i++)ok(!"settings.night".equals(MenuCatalog.ITEMS[i][3]),"map colours: not in the catalogue");
+        for(int i=0;i<MenuSettings.TABLE.length;i++)ok(!"feat-night".equals(MenuSettings.TABLE[i][1]),"map colours: the menu writes no colour file");
+        String sideWas=get(new File(ram,"mst2-eu-feat-side"));
+        put(new File(MenuSettings.store),"settings.side=r\nsettings.night=night\nsettings.eta=false\n");put(nightFile,"night\n");
+        ok(MenuSettings.restore()==2,"map colours: the two other kept values are put back");
+        ok(!nightFile.exists()&&"settings.side=r\nsettings.eta=false\n".equals(get(new File(MenuSettings.store))),"map colours: the kept choice is gone from the store and the RAM, so the colours go by the car");
+        // nothing else may leave with it: a store without that row stays byte for byte, a row whose name only begins alike stays, and without a store (new installation) none is made
+        put(new File(MenuSettings.store),"settings.side=r\nsettings.eta=false\n");long stamp=new File(MenuSettings.store).lastModified();
+        ok(MenuSettings.restore()==2&&"settings.side=r\nsettings.eta=false\n".equals(get(new File(MenuSettings.store)))&&new File(MenuSettings.store).lastModified()==stamp,"map colours: a store without the row is not rewritten");
+        put(new File(MenuSettings.store),"settings.nightly=1\nsettings.side=r\nsettings.night=day\n");MenuSettings.restore();
+        ok("settings.nightly=1\nsettings.side=r\n".equals(get(new File(MenuSettings.store))),"map colours: only the exact row leaves, a name that begins alike stays");
+        new File(MenuSettings.store).delete();MenuSettings.restore();
+        ok(!new File(MenuSettings.store).exists(),"map colours: without a store (new installation) nothing is looked up and none is made");
+        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"auto":sideWas.trim());s.set("settings.eta","true");ok(s.requestApply(),"map colours: the state as before");MenuSettings.store=oldStore;s=MenuSettings.open(null);}
         // switching the presence switch off removes the file
         s.set("settings.direct","false");ok(s.requestApply()&&!new File(ram,"mst2-eu-feat-direct").exists(),"presence switch off");
         // the view: a file with the view and no size, no file for the normal one, the installed file is not taken for a view
@@ -260,7 +269,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==125,"further languages: 24 with 125 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==119,"further languages: 24 with 119 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -286,18 +295,18 @@ public final class MenuSettingsCheck {
                 if(!"root".equals(item[0]))continue;
                 if("page".equals(item[2]))pages++;else main++;
                 if(!last.equals(item[5])){last=item[5];heads+=item[5]+" ";}}
-            ok(main==11&&pages==2,"main page: eleven settings and two further pages");
+            ok(main==10&&pages==2,"main page: ten settings and two further pages");
             ok("page.map page.guidance page.keys group.more ".equals(heads),"main page: four headings in this order, each once");
             ok(MenuCatalog.PAGES.length==4&&"advanced".equals(MenuCatalog.PAGES[1][0])&&"system".equals(MenuCatalog.PAGES[2][0])&&"status".equals(MenuCatalog.PAGES[3][0]),"pages: main, advanced, system, information");
             String where="";for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.reset".equals(MenuCatalog.ITEMS[i][3])||"status".equals(MenuCatalog.ITEMS[i][3]))where+=MenuCatalog.ITEMS[i][0]+" ";
             ok("system system ".equals(where),"reset and information live on the page System");}
         // 0.5.2.6: the row "Reset settings"
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"reset.conf").getPath();s=MenuSettings.open(null);
-        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");
+        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.eta","false");s.set("settings.fps","20");
         ok(s.requestApply()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"before the reset: own values are stored");
         s=MenuSettings.open(null);s.defaults();
         ok(s.isDirty()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"reset: only the draft changes, nothing is written before Save");
-        ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps"))&&"auto".equals(s.get("settings.night")),"reset: the rows show the values of the package");
+        ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps")),"reset: the rows show the values of the package");
         for(int i=0;i<MenuSettings.TABLE.length;i++){Object[] r=MenuSettings.TABLE[i];if("settings.fps".equals(r[0]))continue;ok(r[5].equals(s.get((String)r[0])),"reset: "+r[0]);}
         ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
         s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");

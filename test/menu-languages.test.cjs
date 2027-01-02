@@ -12,7 +12,7 @@ test('MenuLanguages.java is what the text files give', () => {
 test('every language has every text, and the fixed words stay', () => {
   const { codes, keys, tables } = read();
   assert.equal(codes.length, 24);
-  assert.equal(keys.length, 125);
+  assert.equal(keys.length, 119);
   const at = (key) => keys.indexOf(key);
   for (const code of codes) {
     assert.equal(tables[code].length, keys.length, code);

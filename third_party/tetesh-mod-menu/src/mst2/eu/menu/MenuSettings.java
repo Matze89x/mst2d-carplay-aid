@@ -73,10 +73,6 @@ public final class MenuSettings {
     private static final String[] VIEW_KEYS = {"h", "d", "x"};
     /* The text beside the arrow: g = the whole instruction, j = the next street, o = the current street. One row, two files (feat-fulltext, feat-turnto). */
     private static final String[] TEXT_KINDS = {"g", "j", "o"};
-    /* The colours of the phone's map in the cluster (dcc_night.h): as the car (its day/night design, as the radio tells it), always light, always dark,
-     * car = the same design read directly from the car every few seconds (beta.50, to compare the two ways). 0.5.1.3: the colour test (dcc_colour.h) is no
-     * choice of the menu any more; it was a tool to find a fault. A stored "test" of an earlier version is not applied: the colours go by the car. */
-    private static final String[] COLOURS = {"auto", "day", "night", "car"};
     /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
     static final String MAP_VIEW = "settings.map_view", TEXT_ROW = "settings.text";
     static final Object[][] TABLE = {
@@ -91,7 +87,6 @@ public final class MenuSettings {
         {"settings.bottom", "feat-bottom", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.side", "feat-side", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.mainscale", "feat-mainscale", new Integer(CHOICE), "100", null, "100", Boolean.FALSE},
-        {"settings.night", "feat-night", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.fps", "display.conf", new Integer(FPS), RATE, null, RATE, Boolean.FALSE},
         {"settings.view_key", "feat-viewkey", new Integer(CHOICE), "h", null, "h", Boolean.FALSE},
         {"settings.zoom", "feat-zoom", new Integer(CHOICE), "n", null, "n", Boolean.FALSE},
@@ -128,7 +123,7 @@ public final class MenuSettings {
     }
 
     static String[] choices(String id) {
-        return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.turn_when".equals(id) ? TURNS : "settings.follow".equals(id) ? FOLLOWS
+        return "settings.layout".equals(id) ? LAYOUTS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.turn_when".equals(id) ? TURNS : "settings.follow".equals(id) ? FOLLOWS
             : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.mainscale".equals(id) ? SCALES : "settings.side".equals(id) ? SIDES : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
@@ -246,9 +241,9 @@ public final class MenuSettings {
     }
 
     /** Rows the menu no longer has. 0.5.2.11: the language (always the one of the radio). 0.5.2.12: the three music switches (title and artist, cover,
-     *  MEDIA screen are always on). What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
+     *  MEDIA screen are always on). 0.5.2.17: the map colours (they go by the car; "always dark" is a setting of CarPlay on the phone). What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
      *  was off is on again. Returns the text without those lines; never throws. */
-    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}};
+    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}};
     private static boolean gone(String line) {
         for (int i = 0; i < GONE.length; i++) if (line.startsWith(GONE[i][0] + "=")) return true;
         return false;
