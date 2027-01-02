@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.17 (work state on `main`) | 2027-01-02 | The menu row "Map colours" is gone: the colours go by the car; "always dark" is a setting of CarPlay on the phone | this file |
+| 0.5.2.18 (work state on `main`) | 2027-01-02 | Map view "Automatic" as delivered, and for everybody once at the update | this file |
+| 0.5.2.17 | 2027-01-02 | The menu row "Map colours" is gone: the colours go by the car; "always dark" is a setting of CarPlay on the phone | this file |
 | 0.5.2.16 | 2027-01-02 | 12.3 inch: the phone's displays follow the two views of the cluster; menu switch "Follow the cluster view (test)", on as delivered | this file |
 | 0.5.2.15 (work state on `main`) | 2027-01-02 | The menu sits in the radio's App-Connect settings and is drawn with the radio's own rows; a choice acts at once | this file |
 | 0.5.2.14 (work state on `main`) | 2027-01-02 | The menu is called "CarPlay settings" and is tidied: one main page with headings, further pages "Advanced" and "System" | this file |
@@ -87,6 +88,18 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.18 – work state on `main`, towards 0.5.2 – map view "Automatic" as delivered, and for everybody once at the update
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+
+- **What "Automatic" does** (built in 0.5.2.10, until now an experiment that had to be chosen): while the radio shows its own arrows - the line above the map with distance, street and arrival time, and the arrow in the dial - the phone is asked for the map alone. Its instruction card and its arrival field would say the same a second time. Without turn data (a map app that sends none, the arrows switched off, no route) the phone shows its own cards again.
+- **New: it is the delivered value.** A new installation starts with "Automatic".
+- **New: at the update everybody is set to "Automatic" once.** A view kept by an earlier version ("With instructions" or "Map only", also from the OK key of the steering wheel) is taken out of the store at the first start. The other settings stay.
+- **An own choice afterwards counts and is kept:** who sets "With instructions" or "Map only" again in the menu, or changes the view with the OK key, keeps that over restarts and later updates.
+- **"Reset settings"** gives "Automatic".
+- **What stays in the picture in any case:** what the map app draws into the map itself - the route, small arrows on the road, street names.
+- **Honest state:** no car has shown "Automatic" yet. If the cards are missing where you want them, choose "With instructions" and tell us, with a photo if possible.
 
 ## 0.5.2.17 – work state on `main`, towards 0.5.2 – the menu row "Map colours" is gone
 
@@ -186,7 +199,7 @@ No download; the download is 0.5.1 Public Beta.
 
 ## 0.5.2.10 – work state on `main`, towards 0.5.2 – map view "Automatic": no instruction card of the phone while the radio shows its arrows
 
-No download; the download is 0.5.1 Public Beta. **An experiment to be checked in cars; the standard stays "With instructions".**
+No download; the download is 0.5.1 Public Beta. **An experiment to be checked in cars; the standard stayed "With instructions" until 0.5.2.18.**
 
 - **The thought:** when the arrows of the radio work, the cluster already shows arrow, distance and street. The instruction card of the phone then says the same a second time, in the middle of the map.
 - **New choice under "Map in the cluster → Map view": Automatic.**
@@ -763,7 +776,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.17 (Arbeitsstand auf `main`) | 2027-01-02 | Die Menüzeile „Farben der Karte“ ist weg: Die Farben richten sich nach dem Auto; „immer dunkel“ ist eine Einstellung von CarPlay am Telefon | diese Datei |
+| 0.5.2.18 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle | diese Datei |
+| 0.5.2.17 | 2027-01-02 | Die Menüzeile „Farben der Karte“ ist weg: Die Farben richten sich nach dem Auto; „immer dunkel“ ist eine Einstellung von CarPlay am Telefon | diese Datei |
 | 0.5.2.16 | 2027-01-02 | 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis; Menüschalter „Kombi-Ansicht folgen (Test)“, ab Werk an | diese Datei |
 | 0.5.2.15 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sitzt in den App-Connect-Einstellungen des Radios und wird mit den eigenen Zeilen des Radios gezeichnet; eine Wahl wirkt sofort | diese Datei |
 | 0.5.2.14 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt: eine Hauptseite mit Überschriften, dazu die Seiten „Erweitert“ und „System“ | diese Datei |
@@ -840,6 +854,18 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.18 – Arbeitsstand auf `main`, Richtung 0.5.2 – Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+
+- **Was „Automatisch“ macht** (gebaut in 0.5.2.10, bisher ein Versuch, den man wählen musste): Solange das Radio seine eigenen Pfeile zeigt – die Zeile über der Karte mit Restweg, Straße und Ankunftszeit und den Pfeil im Rundinstrument –, wird das Telefon um die Karte allein gebeten. Seine Abbiegekarte und sein Ankunftsfeld würden dasselbe ein zweites Mal sagen. Ohne Abbiegedaten (eine Karten-App, die keine schickt, Pfeile ausgeschaltet, keine Route) zeigt das Telefon wieder seine eigenen Karten.
+- **Neu: Das ist der ausgelieferte Wert.** Eine Neuinstallation beginnt mit „Automatisch“.
+- **Neu: Beim Update werden alle einmal auf „Automatisch“ gestellt.** Eine Ansicht, die eine frühere Version behalten hat („Mit Anweisung“ oder „Nur Karte“, auch von der OK-Taste am Lenkrad), verlässt beim ersten Start den Speicher. Die anderen Einstellungen bleiben.
+- **Eine eigene Wahl danach gilt und bleibt:** Wer im Menü wieder „Mit Anweisung“ oder „Nur Karte“ einstellt oder die Ansicht mit der OK-Taste wechselt, behält das über Neustarts und spätere Updates.
+- **„Einstellungen zurücksetzen“** ergibt „Automatisch“.
+- **Was in jedem Fall im Bild bleibt:** was die Karten-App selbst in die Karte zeichnet – die Route, kleine Pfeile auf der Straße, Straßennamen.
+- **Ehrlicher Stand:** „Automatisch“ hat noch kein Auto gezeigt. Fehlen die Karten dort, wo man sie haben will: „Mit Anweisung“ wählen und uns schreiben, möglichst mit Foto.
 
 ## 0.5.2.17 – Arbeitsstand auf `main`, Richtung 0.5.2 – die Menüzeile „Farben der Karte“ ist weg
 

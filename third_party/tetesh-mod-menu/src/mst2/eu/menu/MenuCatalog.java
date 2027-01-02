@@ -17,7 +17,7 @@ final class MenuCatalog {
     /** page, label, kind, target, "", heading above the first row of a group (a text key, "" for none), short text */
     static final String[][] ITEMS = {
         {"root", "setting.cluster", "toggle", "settings.cluster", "", "page.map", "short.cluster"},
-        {"root", "setting.map_view", "choice", "settings.map_view", "", "page.map", "short.map_view"},
+        {"root", "setting.map_view", "choice", "settings.mapview", "", "page.map", "short.map_view"},
         {"root", "setting.eta", "toggle", "settings.eta", "", "page.map", "short.eta"},
         {"root", "setting.layout", "choice", "settings.layout", "", "page.map", "short.layout"},
         {"root", "setting.arrows", "toggle", "settings.arrows", "", "page.guidance", "short.arrows"},

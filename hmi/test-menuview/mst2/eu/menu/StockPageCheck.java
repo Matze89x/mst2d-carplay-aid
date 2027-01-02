@@ -155,21 +155,21 @@ public final class StockPageCheck{
 
         // a choice: its own page with the values, the chosen one ticked; a press takes it and goes back
         int view1=find("Ansicht der Karte");
-        check("Mit Anweisung".equals(value(view1))&&picture(view1)==ARROW,"a choice shows its value and the arrow");
+        check("Automatisch".equals(value(view1))&&picture(view1)==ARROW,"a choice shows its value and the arrow (0.5.2.18: automatic as delivered)");
         press(view1).tap();check(count()==3&&head.text().equals("Ansicht der Karte"),"the values of the choice");render();
-        check("Mit Anweisung".equals(label(0))&&picture(0)==ON&&"Nur Karte".equals(label(1))&&picture(1)==OFF&&"Automatisch".equals(label(2)),"the chosen value is ticked");
+        check("Mit Anweisung".equals(label(0))&&picture(0)==OFF&&"Nur Karte".equals(label(1))&&picture(1)==OFF&&"Automatisch".equals(label(2))&&picture(2)==ON,"the chosen value is ticked");
         press(1).tap();check(count()==16&&head.text().equals("CarPlay Einstellungen"),"after the choice: back on the page");render();
-        check("Nur Karte".equals(value(find("Ansicht der Karte")))&&"m".equals(MenuSettings.open(null).get("settings.map_view")),"the choice counts at once and is stored");
+        check("Nur Karte".equals(value(find("Ansicht der Karte")))&&"m".equals(MenuSettings.open(null).get("settings.mapview")),"the choice counts at once and is stored");
 
         // further pages and the information
         press(find("System")).tap();check(count()==2&&head.text().equals("System"),"page System");render();
         // reset asks first: one press alone changes nothing
-        check("m".equals(MenuSettings.open(null).get("settings.map_view")),"before the reset: the chosen view");
+        check("m".equals(MenuSettings.open(null).get("settings.mapview")),"before the reset: the chosen view");
         press(find("Einstellungen zur\u00fccksetzen")).tap();check(count()==2&&head.text().equals("Einstellungen zur\u00fccksetzen"),"reset asks on its own page");render();
-        check("m".equals(MenuSettings.open(null).get("settings.map_view")),"asked only: nothing changed yet");
-        press(find("Zur\u00fcck")).tap();check(count()==2&&head.text().equals("System")&&"m".equals(MenuSettings.open(null).get("settings.map_view")),"no: nothing changed");render();
+        check("m".equals(MenuSettings.open(null).get("settings.mapview")),"asked only: nothing changed yet");
+        press(find("Zur\u00fcck")).tap();check(count()==2&&head.text().equals("System")&&"m".equals(MenuSettings.open(null).get("settings.mapview")),"no: nothing changed");render();
         press(find("Einstellungen zur\u00fccksetzen")).tap();render();press(find("Einstellungen zur\u00fccksetzen")).tap();
-        check(head.text().equals("System")&&"c".equals(MenuSettings.open(null).get("settings.map_view")),"yes: the values of the package, and back on the page");render();
+        check(head.text().equals("System")&&"auto".equals(MenuSettings.open(null).get("settings.mapview")),"yes: the values of the package (the view automatic), and back on the page");render();
         press(find("Information")).tap();render();
         int version=find("Radio und Paket");
         check("0.5.2.15".equals(value(version))&&Boolean.FALSE.equals(clone(version).props.get("selectable")),"information: a value to read");

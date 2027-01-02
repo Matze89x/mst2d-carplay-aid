@@ -74,9 +74,9 @@ public final class MenuSettings {
     /* The text beside the arrow: g = the whole instruction, j = the next street, o = the current street. One row, two files (feat-fulltext, feat-turnto). */
     private static final String[] TEXT_KINDS = {"g", "j", "o"};
     /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
-    static final String MAP_VIEW = "settings.map_view", TEXT_ROW = "settings.text";
+    static final String MAP_VIEW = "settings.mapview", TEXT_ROW = "settings.text";
     static final Object[][] TABLE = {
-        {MAP_VIEW, "cards.mode", new Integer(CHOICE), "c", null, "c", Boolean.TRUE},
+        {MAP_VIEW, "cards.mode", new Integer(CHOICE), "auto", null, "auto", Boolean.TRUE},
         {"settings.layout", "layout.mode", new Integer(CHOICE), "t", null, "t", Boolean.TRUE},
         {"settings.eta", "eta.mode", new Integer(TOGGLE), "1", "0", "true", Boolean.TRUE},
         /* 0.5.2.9: the speed limit sign of the phone is no choice any more (the radio and the car show their own); the hook always asks the phone for "no sign" */
@@ -241,9 +241,11 @@ public final class MenuSettings {
     }
 
     /** Rows the menu no longer has. 0.5.2.11: the language (always the one of the radio). 0.5.2.12: the three music switches (title and artist, cover,
-     *  MEDIA screen are always on). 0.5.2.17: the map colours (they go by the car; "always dark" is a setting of CarPlay on the phone). What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
+     *  MEDIA screen are always on). 0.5.2.17: the map colours (they go by the car; "always dark" is a setting of CarPlay on the phone).
+     *  0.5.2.18: the map view is "Automatic" for everybody once: what an earlier version kept under its old names (settings.map_view, settings.map) leaves the
+     *  store, its RAM file stays; a choice made from now on is kept under the new name. What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
      *  was off is on again. Returns the text without those lines; never throws. */
-    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}};
+    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}, {"settings.map_view", null}, {"settings.map", null}};
     private static boolean gone(String line) {
         for (int i = 0; i < GONE.length; i++) if (line.startsWith(GONE[i][0] + "=")) return true;
         return false;
@@ -252,7 +254,7 @@ public final class MenuSettings {
         try {
             boolean any = false;
             for (int i = 0; i < GONE.length; i++) {
-                new File(ramDir, "mst2-eu-" + GONE[i][1]).delete();
+                if (GONE[i][1] != null) new File(ramDir, "mst2-eu-" + GONE[i][1]).delete();
                 if (text.indexOf(GONE[i][0] + "=") >= 0) any = true;
             }
             if (!any) return text;
@@ -323,6 +325,7 @@ public final class MenuSettings {
     /** At the start of the HMI: the saved values go back into the RAM files. Returns the number of values put back; never throws. */
     public static synchronized int restore() {
         int done = 0;
+        boolean view = false;
         try {
             String text = forget(stored());
             int at = 0;
@@ -334,14 +337,15 @@ public final class MenuSettings {
                 int eq = line.indexOf('=');
                 if (eq <= 0) continue;
                 String id = line.substring(0, eq), value = line.substring(eq + 1);
-                if ("settings.map".equals(id)) { id = MAP_VIEW; value = "true".equals(value) ? "m" : "c"; }      // names of the versions before
-                else if ("settings.street_current".equals(id) && "true".equals(value)) { id = TEXT_ROW; value = "o"; }
+                if ("settings.street_current".equals(id) && "true".equals(value)) { id = TEXT_ROW; value = "o"; }
                 else if ("settings.full_text".equals(id) && "false".equals(value) && !"o".equals(effective(row(TEXT_ROW)))) { id = TEXT_ROW; value = "j"; }
                 Object[] row = row(id);
                 if (row == null || !valid(row, value)) continue;      // a row that is gone: its file is not written, the built in value counts
-                try { apply(row, value); done++; } catch (Throwable ignored) {}
+                try { apply(row, value); done++; if (MAP_VIEW.equals(id)) view = true; } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
+        // 0.5.2.18: without an own choice the map view is "Automatic". The receiver part takes "no file" as the view with cards, so the file is written here.
+        if (!view) try { apply(row(MAP_VIEW), "auto"); } catch (Throwable ignored) {}
         return done;
     }
 
