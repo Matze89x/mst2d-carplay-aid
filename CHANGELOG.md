@@ -98,7 +98,7 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **Careful by design:** while the page is open we only lend the radio's hidden row "connection type" our texts. Leaving the page puts back every single thing that was changed. If the page is not exactly as expected – the row missing, or the radio using that row itself – nothing is touched.
 - **The tile "CarPlay AID" in the main menu stays for now** and opens the older pages. It goes once a car has shown the new place working.
 - **Thanks** to xPaiiN (mst2-carplay-vc, MIT): the idea of using this very row of the settings page comes from there. The code here is written for this project.
-- **Checked on a computer:** against a stand-in of the page (71 checks: opening, switching, choosing, resetting, going back, leaving, everything put back); five deliberate faults are each caught. The page has the needed parts in all five skins of software 0879. **Not checked:** a real radio, software 0883, how the rows look.
+- **Checked on a computer:** against a stand-in of the page (71 checks: opening, switching, choosing, resetting, going back, leaving, everything put back); five deliberate faults are each caught. The page has the needed parts in all five skins of software 0879 and of software 0883 (names read from the original packages). **Not checked:** a real radio, how the rows look.
 - **What a tester can tell us:** a photo of the App-Connect settings with the new row, and of the page behind it.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
@@ -824,7 +824,7 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Vorsichtig gebaut:** Solange die Seite offen ist, leihen wir nur der versteckten Zeile „Verbindungsart“ des Radios unsere Texte. Beim Verlassen wird jede einzelne Änderung zurückgestellt. Ist die Seite nicht genau wie erwartet – fehlt die Zeile oder nutzt das Radio sie selbst –, wird nichts angefasst.
 - **Die Kachel „CarPlay AID“ im Hauptmenü bleibt vorerst** und öffnet die älteren Seiten. Sie geht, sobald ein Auto den neuen Platz bestätigt hat.
 - **Dank** an xPaiiN (mst2-carplay-vc, MIT): Die Idee, genau diese Zeile der Einstellungsseite zu nutzen, stammt von dort. Der Code hier ist für dieses Projekt geschrieben.
-- **Am Rechner geprüft:** gegen einen Nachbau der Seite (71 Prüfungen: Öffnen, Schalten, Auswählen, Zurücksetzen, Zurück, Verlassen, alles zurückgestellt); fünf absichtlich eingebaute Fehler werden je erkannt. Die Seite hat die nötigen Teile in allen fünf Skins der Software 0879. **Nicht geprüft:** ein echtes Radio, Software 0883, wie die Zeilen aussehen.
+- **Am Rechner geprüft:** gegen einen Nachbau der Seite (71 Prüfungen: Öffnen, Schalten, Auswählen, Zurücksetzen, Zurück, Verlassen, alles zurückgestellt); fünf absichtlich eingebaute Fehler werden je erkannt. Die Seite hat die nötigen Teile in allen fünf Skins der Software 0879 und der Software 0883 (Namen aus den Original-Paketen gelesen). **Nicht geprüft:** ein echtes Radio, wie die Zeilen aussehen.
 - **Was ein Tester uns sagen kann:** ein Foto der App-Connect-Einstellungen mit der neuen Zeile und der Seite dahinter.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
