@@ -126,6 +126,10 @@ public final class AutoViewCheck {
         AutoView.poll(false);ok("m\n".equals(get(file)),"automatic with arrows: m in the file");
         file.delete();AutoView.poll(false);ok(!file.exists(),"nothing new: not written again");
         put(choice,"m\n");AutoView.poll(false);ok(!file.exists()&&!AutoView.automatic(),"the choice left automatic");
+        // 0.5.3.19: the RAM folder of the radio cannot rename a file; the letter must arrive all the same
+        AutoView.canRename=false;put(choice,"auto\n");AutoView.guidance(true);AutoView.poll(false);
+        ok("m\n".equals(get(file))&&!new File(dir,"cards.auto.tmp").exists(),"no rename possible: the letter is written directly, nothing is left behind");
+        AutoView.canRename=true;put(choice,"m\n");AutoView.poll(false);ok(!file.exists(),"and the choice left automatic again");
         choice.delete();put(fixed," auto\n");ok(AutoView.automatic(),"no RAM file: the copy in the own folder counts");
         AutoView.poll(false);ok("m\n".equals(get(file)),"written again after the choice came back");
         AutoView.poll(true);ok(!file.exists(),"protection switch: the file goes");

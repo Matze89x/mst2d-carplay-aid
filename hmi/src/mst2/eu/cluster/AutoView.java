@@ -84,17 +84,24 @@ final class AutoView {
         return c=='a'||c=='A';
     }
 
-    /** Through a temporary file and a rename: the receiver part never reads half a file. */
+    /** Through a temporary file and a rename where that works, so that the receiver part never reads half a file.
+     *  0.5.3.19: where the rename does not work the file is written directly. A log of 0.5.2 from a car with "Automatic" showed neither this file nor the
+     *  note of the first write, although the round ran and the choice said auto: most likely a file in /dev/shmem cannot be renamed on the radio (our other writers there write directly or fall back to it), so nothing was ever
+     *  written and the phone kept its instruction cards beside the arrow of the cluster. The file is two bytes; the reader takes the first one. */
+    static boolean canRename=true;                       // for the tests: false = behave like the RAM folder of the radio
     private static boolean write(String path,String text){
         try{
-            File tmp=new File(path+".tmp");
-            FileOutputStream out=new FileOutputStream(tmp);
-            try{out.write(text.getBytes("US-ASCII"));}finally{out.close();}
-            File file=new File(path);
-            if(tmp.renameTo(file))return true;
-            file.delete();
-            if(tmp.renameTo(file))return true;
-            tmp.delete();return false;
+            byte[] bytes=text.getBytes("US-ASCII");
+            File file=new File(path),tmp=new File(path+".tmp");
+            try{
+                FileOutputStream out=new FileOutputStream(tmp);
+                try{out.write(bytes);}finally{out.close();}
+                if(canRename&&tmp.renameTo(file))return true;
+            }catch(Throwable noTemporaryFile){}
+            tmp.delete();
+            FileOutputStream direct=new FileOutputStream(file);
+            try{direct.write(bytes);}finally{direct.close();}
+            return true;
         }catch(Throwable ignored){return false;}
     }
 

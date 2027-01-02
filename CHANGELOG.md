@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.19 (work state on `main`) | 2027-01-02 | Map view "Automatic": the switch to "map only" never reached the phone | this file |
 | 0.5.3.18 (work state on `main`) | 2027-01-02 | Title in the cluster: repeated every three seconds while CarPlay plays | this file |
 | 0.5.3.17 (work state on `main`) | 2027-01-02 | Map colours: day and night for the cluster the way the other projects do it | this file |
 | 0.5.3.16 (work state on `main`) | 2027-01-02 | Map colours: the colour for the cluster map is given to the phone as fixed | this file |
@@ -111,6 +112,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.19 – work state on `main` – map view "Automatic": now really switches
+
+Reported from a car with 0.5.2 (issue 14, with logs): with map view "Automatic" the instruction box of the phone stayed on the map beside the arrow of the cluster for the whole drive.
+
+- **What the log shows:** the radio drew its arrow, the choice said "auto", but the small file in which our part tells the CarPlay part "map only now" was never there, and the note of its first write is missing. The CarPlay part therefore never asked the phone for the map alone (`mode_url_changes=0`).
+- **Cause, most likely:** that file was written through a temporary file and a rename, and the RAM folder of the radio cannot rename a file. On a computer the rename works, so every test was green. Our other writers in that folder write directly or fall back to it; this one did not.
+- **Now:** where the rename does not work the file is written directly. It is two bytes; the reader takes the first one.
+- **This means:** "Automatic" has probably never switched in any car since it exists (0.5.2). With this state the phone should show the map alone as soon as the cluster draws the arrow, and its instruction cards again ten seconds after the arrows stop.
+- **Not verified in a car.** Test: with the rename switched off the letter arrives and nothing is left behind. Counter-proof: without the direct write the test fails.
+- Thanks to worth1g for the drive, the photos and the exact observation.
 
 ## 0.5.3.18 – work state on `main` – title in the cluster: repeated regularly
 
@@ -1083,6 +1095,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.19 (Arbeitsstand auf `main`) | 2027-01-02 | Ansicht der Karte „Automatisch“: Der Wechsel zu „nur Karte“ kam nie beim Telefon an | diese Datei |
 | 0.5.3.18 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: alle drei Sekunden wiederholt, solange CarPlay spielt | diese Datei |
 | 0.5.3.17 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Tag und Nacht fürs Kombi so wie die anderen Projekte | diese Datei |
 | 0.5.3.16 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Die Farbe der Kombi-Karte wird dem Telefon fest vorgegeben | diese Datei |
@@ -1184,6 +1197,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.19 – Arbeitsstand auf `main` – Ansicht der Karte „Automatisch“: schaltet jetzt wirklich
+
+Gemeldet aus einem Auto mit 0.5.2 (Issue 14, mit Protokollen): Bei Ansicht der Karte „Automatisch“ blieb die Anweisungskarte des Telefons die ganze Fahrt über neben dem Pfeil des Kombis in der Karte.
+
+- **Was das Protokoll zeigt:** Das Radio zeichnete seinen Pfeil, die Wahl stand auf „auto“, aber die kleine Datei, mit der unser Teil dem CarPlay-Teil „jetzt nur Karte“ sagt, war nie da, und der Vermerk ihres ersten Schreibens fehlt. Der CarPlay-Teil hat das Telefon deshalb nie um die Karte allein gebeten (`mode_url_changes=0`).
+- **Ursache, sehr wahrscheinlich:** Diese Datei wurde über eine Zwischendatei und ein Umbenennen geschrieben, und der RAM-Ordner des Radios kann keine Datei umbenennen. Auf einem Rechner geht das Umbenennen, deshalb waren alle Tests grün. Unsere anderen Schreiber in diesem Ordner schreiben direkt oder weichen darauf aus; dieser nicht.
+- **Jetzt:** Wo das Umbenennen nicht geht, wird die Datei direkt geschrieben. Sie hat zwei Bytes; der Leser nimmt das erste.
+- **Das heißt:** „Automatisch“ hat vermutlich in keinem Auto je umgeschaltet, seit es das gibt (0.5.2). Mit diesem Stand sollte das Telefon die Karte allein zeigen, sobald das Kombi den Pfeil zeichnet, und seine Anweisungskarten wieder zehn Sekunden nach dem Ende der Pfeile.
+- **Nicht im Auto geprüft.** Test: Mit abgeschaltetem Umbenennen kommt der Buchstabe an und nichts bleibt zurück. Gegenprobe: Ohne das direkte Schreiben schlägt der Test fehl.
+- Danke an worth1g für die Fahrt, die Fotos und die genaue Beobachtung.
 
 ## 0.5.3.18 – Arbeitsstand auf `main` – Titel im Kombi: regelmäßig wiederholt
 
