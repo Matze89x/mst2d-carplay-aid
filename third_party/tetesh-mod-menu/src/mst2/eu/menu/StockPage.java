@@ -115,7 +115,7 @@ final class StockPage {
         }
     }
 
-    /** 0.5.3.24: the tile of the main menu asked for our menu (Jump): press the radio's own button "Settings", then open our first page. */
+    /** 0.5.3.24/25: the tile of the main menu asked for our menu (Jump): open our first page; on the overview press the radio's own button "Settings". */
     private static void jump(DesktopManagerImpl desktop) {
         try {
             int step = Jump.step(owner != null ? VIEW : desktop.getCurrentViewName(), owner != null && open() && menu.home() && rows.length > 0);

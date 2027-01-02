@@ -25,17 +25,6 @@ public final class MenuBridge {
     /** 0.5.3.14: a zoom row of the menu was pressed (above 0 in, below 0 out): the same way as the zoom keys of the steering wheel. */
     public static void zoom(int steps){try{int go=WheelZoom.menuSteps(steps,WheelZoom.switchHead());if(go!=0){Stage.inc(Stage.ZOOM_MENU);WheelZoom.asked(go);}}catch(Throwable error){event("zoom from the menu: not possible here: "+error);}}
 
-    /** 0.5.3.24: the tile of the main menu wants the App-Connect page of the radio. Asked for the way the radio's own parts ask for a content.
-     *  false: not asked - a phone is connected (that content is the CarPlay screen itself then), or it is not possible here. */
-    public static boolean appConnect(){
-        try{
-            if(ClusterCarPlay.connectedState()!=ClusterCarPlay.CONN_NO)return false;      // not known counts as connected
-            if(!Asl.enqueue(new Runnable(){public void run(){ScreenDoor.request(ContentGate.CARPLAY_CONTENT);}}))return false;
-            event("tile: the App-Connect page is asked for");
-            return true;
-        }catch(Throwable error){event("tile: the way to App-Connect is not possible here: "+error);return false;}
-    }
-
     /** Pairs of key and value for the status page of the menu. */
     public static String[] status(){
         String track="";

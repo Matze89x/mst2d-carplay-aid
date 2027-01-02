@@ -118,17 +118,32 @@ public final class StockPageCheck{
     private static ViewHandler handler(final W root){return (ViewHandler)Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{ViewHandler.class},
         new InvocationHandler(){public Object invoke(Object p,Method m,Object[] a){return m.getName().equals("getView")?root.proxy:null;}});}
 
-    /** 0.5.3.24: the tile of the main menu leads to our menu: the rule alone, then the whole way over the pages of the radio. */
+    /** what the tile does to the radio: the value 19673 and the events fired */
+    static final class FakeRadio implements Jump.Radio{
+        int where;String did="";
+        public int get(int id){if(id!=19673)throw new RuntimeException("id "+id);return where;}
+        public void set(int id,int value){if(id!=19673)throw new RuntimeException("id "+id);where=value;did+="set"+value+" ";}
+        public void fire(int event){did+="fire"+event+" ";}
+    }
+    /** 0.5.3.24/25: the tile of the main menu leads to our menu: the rule alone, then the whole way over the pages of the radio. */
     private static void jump(DesktopManagerImpl d,ScreenAreaDude stage,ViewHandler other){
+        FakeRadio r=new FakeRadio();
         check(!Jump.running()&&Jump.step("Sm_B005",false)==Jump.END,"nobody asked: nothing is pressed");
-        Jump.start();
-        check(Jump.step("Sgm",false)==Jump.WAIT&&Jump.step(null,false)==Jump.WAIT,"another page or none: wait");
-        check(Jump.step("Sm_B005",false)==Jump.PRESS&&Jump.step("Sm_B005",false)==Jump.WAIT,"the App-Connect page: the button once, never twice");
-        check(Jump.step("Ssm_5458",false)==Jump.WAIT&&Jump.step("Ssm_5458",true)==Jump.OPEN&&!Jump.running(),"the settings page: open when our row is ready, then the way is over");
-        Jump.start();
-        for(int i=1;i<Jump.LOOKS;i++)check(Jump.step("Sgm",false)==Jump.WAIT,"waits "+i);
-        check(Jump.step("Sgm",false)==Jump.END&&!Jump.running()&&Jump.step("Sm_B005",false)==Jump.END,"after eight seconds nothing more is done");
-        Jump.start();Jump.stop();check(!Jump.running(),"stopped");
+        check(Jump.start(r)&&r.did.equals("set2 fire1234001688 ")&&r.where==2,"the tile: the radio's own way - 2 into 19673, then the event of the App-Connect tile: "+r.did);
+        check(Jump.step("Sgm",false)==Jump.WAIT&&Jump.step(null,false)==Jump.WAIT&&r.where==2,"another page or none: wait, the value stays for the radio");
+        r.where=0;      // the radio took the way and set its value back itself
+        check(Jump.step("Ssm_5458",false)==Jump.WAIT&&Jump.step("Ssm_5458",true)==Jump.OPEN&&!Jump.running()&&r.did.equals("set2 fire1234001688 "),"the settings page: open when our row is ready, then the way is over; the value is not touched again");
+        r=new FakeRadio();Jump.start(r);
+        check(Jump.step("Sm_B005",false)==Jump.PRESS&&r.where==0&&Jump.step("Sm_B005",false)==Jump.WAIT,"the radio chose its overview: the button once, never twice, and our 2 is taken back");
+        check(Jump.step("Ssm_5458",true)==Jump.OPEN&&r.where==0,"then the settings page");
+        r=new FakeRadio();Jump.start(r);
+        for(int i=1;i<Jump.LOOKS;i++)check(Jump.step("Sgm",false)==Jump.WAIT&&r.where==2,"waits "+i);
+        check(Jump.step("Sgm",false)==Jump.END&&!Jump.running()&&r.where==0&&Jump.step("Sm_B005",false)==Jump.END,"after eight seconds nothing more is done and our 2 does not stay behind");
+        r=new FakeRadio();Jump.start(r);Jump.stop();check(!Jump.running()&&r.where==0,"stopped: the value is back");
+        r=new FakeRadio();r.where=1;
+        check(!Jump.start(r)&&r.did.equals("")&&!Jump.running(),"the radio is on a way of its own (value not 0): nothing is written, nothing is fired");
+        r=new FakeRadio();Jump.start(r);r.where=4;Jump.stop();
+        check(r.where==4,"a value the radio wrote meanwhile is never overwritten");
 
         W button=new W("Btn_Setup",ButtonModel.class).set("visible",Boolean.TRUE).set("enabled",Boolean.TRUE).set("ParentsVisible",Boolean.TRUE).add(new W("SetupLabel",AbstractTextModel.class));
         W main=new W("Sm_B005",ViewModel.class).add(new W("ControlBar",ContainerModel.class).add(new W("Button_Container",ContainerModel.class).add(button)));
@@ -136,27 +151,33 @@ public final class StockPageCheck{
         stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
         stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);
         check(button.fired==0,"the App-Connect page without the tile: the button is left alone");
+        // the way of the radio: straight to the settings page
         stage.enterView(new SmartViewHandler("Sgm",other));
-        Jump.start();StockPage.look(d,HOST);
+        r=new FakeRadio();Jump.start(r);StockPage.look(d,HOST);
         check(button.fired==0&&Jump.running(),"the tile was pressed, the page of the radio is not there yet: wait");
-        stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);StockPage.look(d,HOST);
-        check(button.fired==1,"the App-Connect page: its own button Settings reports released, once: "+button.fired);
-        build(false,true);stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
-        check(count()==17&&head.text().equals("CarPlay Einstellungen")&&!Jump.running(),"the settings page: our main page is open at once: "+count());
+        r.where=0;build(false,true);stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
+        check(count()==17&&head.text().equals("CarPlay Einstellungen")&&!Jump.running()&&button.fired==0,"the settings page: our main page is open at once, no button was needed: "+count());
         StockPage.look(d,HOST);check(count()==17,"and it stays");
         check(String.valueOf(MenuBridge.log).indexOf("tile: our menu is open in the App-Connect settings")>=0,"the way is in the record");
+        stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
+        // the radio chose its overview: the button leads on
+        r=new FakeRadio();Jump.start(r);
+        stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);StockPage.look(d,HOST);
+        check(button.fired==1&&r.where==0,"the overview: its own button Settings reports released, once: "+button.fired);
+        build(false,true);stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
+        check(count()==17&&!Jump.running(),"then our main page: "+count());
         stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
 
         // a button that is hidden or switched off is never pressed; the way ends
         button.set("enabled",Boolean.FALSE);button.fired=0;
-        Jump.start();stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);
-        check(button.fired==0&&!Jump.running(),"a button that is switched off is not pressed");
+        r=new FakeRadio();Jump.start(r);stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);
+        check(button.fired==0&&!Jump.running()&&r.where==0,"a button that is switched off is not pressed");
         button.set("enabled",Boolean.TRUE).set("visible",Boolean.FALSE);
-        Jump.start();StockPage.look(d,HOST);
-        check(button.fired==0&&!Jump.running(),"a hidden button is not pressed");
+        r=new FakeRadio();Jump.start(r);StockPage.look(d,HOST);
+        check(button.fired==0&&!Jump.running()&&r.where==0,"a hidden button is not pressed");
         W bare=new W("Sm_B005",ViewModel.class);bare.paths(null);
-        Jump.start();stage.enterView(new SmartViewHandler("Sm_B005",handler(bare)));StockPage.look(d,HOST);
-        check(!Jump.running()&&String.valueOf(MenuBridge.log).indexOf("shows no button Settings")>=0,"a page without the button: the way ends with a note");
+        r=new FakeRadio();Jump.start(r);stage.enterView(new SmartViewHandler("Sm_B005",handler(bare)));StockPage.look(d,HOST);
+        check(!Jump.running()&&r.where==0&&String.valueOf(MenuBridge.log).indexOf("shows no button Settings")>=0,"a page without the button: the way ends with a note");
         stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
     }
 

@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.25 (work state on `main`) | 2027-01-02 | The tile "CarPlay AID" opens the new menu directly, also with a phone connected: the radio's own way to its App-Connect settings | this file |
 | 0.5.3.24 (work state on `main`) | 2027-01-02 | The tile "CarPlay AID" leads on to the new menu by itself when no phone is connected | this file |
 | 0.5.3.23 (work state on `main`) | 2027-01-02 | The tile "CarPlay AID" in the main menu shows where the menu is now | this file |
 | 0.5.3.22 (work state on `main`) | 2027-01-02 | Menu: the row "Instruction position" is gone | this file |
@@ -117,6 +118,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.25 – work state on `main` – the tile "CarPlay AID" opens the new menu directly, also with a phone connected
+
+0.5.3.24 reached the menu only without a phone: it asked for the App-Connect overview and pressed its button "Settings"; with a phone connected that overview is not shown, the CarPlay picture is. Now the tile uses the way the radio itself has for this.
+
+- **The radio's own way.** The radio can open App-Connect directly on its settings page; its MirrorLink part does that for its key "Settings". It writes the value 2 into one place of the radio's own data store and fires the event of the App-Connect tile of the main menu. The App-Connect part then shows the settings page instead of the overview or the phone's picture, sets the value back itself, and after "back" goes on where it would have gone anyway: to the CarPlay picture with a phone connected, to the overview without one. The tile does exactly these two things, and our part then opens "CarPlay settings" on that page.
+- **Read, not guessed.** The way is written in the radio's table of states and transitions and in the program of its MirrorLink, phone and main menu parts. The three table files involved are the same files, byte for byte, in P0879D and P0883D.
+- **Kept safe.** Nothing is asked while the radio is on such a way itself (the value is not 0). If the settings page does not come within eight seconds, our 2 is taken back, so that a later press on App-Connect leads where it always led; a value the radio wrote meanwhile is never overwritten. If the radio shows its overview instead, its own button "Settings" is pressed once, as in 0.5.3.24.
+- The two additions of 0.5.3.24 in the cluster part (asking for the App-Connect content) are removed again; they are not needed any more.
+- **Checked on a computer:** the rule alone and the whole way over stand-ins of the radio's pages (116 checks in the page test); five checks were proven by breaking the code once each. **Not seen in a car.**
 
 ## 0.5.3.24 – work state on `main` – the tile "CarPlay AID" leads on to the new menu
 
@@ -1159,6 +1170,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.25 (Arbeitsstand auf `main`) | 2027-01-02 | Die Kachel „CarPlay AID" öffnet das neue Menü direkt, auch mit verbundenem Telefon: der eigene Weg des Radios in seine App-Connect-Einstellungen | diese Datei |
 | 0.5.3.24 (Arbeitsstand auf `main`) | 2027-01-02 | Die Kachel „CarPlay AID" führt von selbst ins neue Menü weiter, wenn kein Telefon verbunden ist | diese Datei |
 | 0.5.3.23 (Arbeitsstand auf `main`) | 2027-01-02 | Die Kachel „CarPlay AID“ im Hauptmenü zeigt, wo das Menü jetzt ist | diese Datei |
 | 0.5.3.22 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Die Zeile „Lage der Anweisung“ ist weg | diese Datei |
@@ -1266,6 +1278,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.25 – Arbeitsstand auf `main` – die Kachel „CarPlay AID" öffnet das neue Menü direkt, auch mit verbundenem Telefon
+
+0.5.3.24 kam nur ohne Telefon ins Menü: Es bat um die App-Connect-Übersicht und drückte deren Knopf „Einstellungen"; mit verbundenem Telefon erscheint diese Übersicht nicht, sondern das CarPlay-Bild. Jetzt nimmt die Kachel den Weg, den das Radio selbst dafür hat.
+
+- **Der eigene Weg des Radios.** Das Radio kann App-Connect direkt auf seiner Einstellungsseite öffnen; sein MirrorLink-Teil macht das für seine Taste „Einstellungen". Er schreibt den Wert 2 an eine Stelle des radio-eigenen Datenspeichers und löst das Ereignis der App-Connect-Kachel des Hauptmenüs aus. Der App-Connect-Teil zeigt dann die Einstellungsseite statt der Übersicht oder des Telefonbilds, setzt den Wert selbst zurück und geht nach „Zurück" dorthin, wohin er ohnehin gegangen wäre: mit verbundenem Telefon zum CarPlay-Bild, ohne zur Übersicht. Die Kachel tut genau diese zwei Dinge, und unser Teil öffnet auf der Seite dann „CarPlay Einstellungen".
+- **Gelesen, nicht geraten.** Der Weg steht in der Tabelle der Zustände und Übergänge des Radios und im Programm seiner Teile für MirrorLink, Telefon und Hauptmenü. Die drei beteiligten Tabellendateien sind in P0879D und P0883D Byte für Byte dieselben.
+- **Abgesichert.** Es wird nichts angefragt, solange das Radio selbst auf so einem Weg ist (der Wert ist nicht 0). Kommt die Einstellungsseite nicht binnen acht Sekunden, wird unsere 2 zurückgenommen, damit ein späterer Druck auf App-Connect dorthin führt, wohin er immer führte; ein Wert, den das Radio inzwischen geschrieben hat, wird nie überschrieben. Zeigt das Radio stattdessen seine Übersicht, wird deren eigener Knopf „Einstellungen" einmal gedrückt, wie in 0.5.3.24.
+- Die beiden Ergänzungen aus 0.5.3.24 im Kombi-Teil (Bitte um den App-Connect-Inhalt) sind wieder entfernt; sie werden nicht mehr gebraucht.
+- **Am Rechner geprüft:** die Regel allein und der ganze Weg über Nachbauten der Radioseiten (116 Prüfpunkte im Seitentest); fünf Prüfungen wurden durch je einmaliges Kaputtmachen des Codes belegt. **Im Auto nicht gesehen.**
 
 ## 0.5.3.24 – Arbeitsstand auf `main` – die Kachel „CarPlay AID" führt ins neue Menü weiter
 

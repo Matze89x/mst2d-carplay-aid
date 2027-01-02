@@ -766,10 +766,30 @@ final class NativeModMenu implements ViewChangedListener {
         renderPage();
         openToken = new Object();
         host.visiblePage = this;
-        // 0.5.3.24: the note is on the screen; now the radio is asked for its App-Connect page, and StockPage goes on to our menu (Jump).
-        // Not while a phone is connected (then that content is the CarPlay screen itself): the note stays.
-        if (MOVED && mst2.eu.cluster.MenuBridge.appConnect()) Jump.start();
+        // 0.5.3.24/25: the note is on the screen; now the radio is asked for App-Connect on its settings page, its own way (Jump),
+        // and StockPage goes on to our menu. With or without a phone.
+        if (MOVED) {
+            try {
+                boolean asked = Jump.start(RADIO);
+                mst2.eu.cluster.MenuBridge.event(asked ? "tile: App-Connect is asked for, on its settings page" : "tile: the radio is on a way of its own, nothing is asked");
+            } catch (RuntimeException error) {
+                Jump.stop();
+                MenuDiagnostics.failure("TILE_JUMP_FAILED", error);
+            } catch (LinkageError error) {
+                Jump.stop();
+                MenuDiagnostics.failure("TILE_JUMP_FAILED", error);
+            }
+        }
     }
+
+    /** The radio's own data store and event queue, the way its own state machines use them (StatemachineActivityBase). */
+    private static final Jump.Radio RADIO = new Jump.Radio() {
+        public int get(int id) { return de.vw.mib.hmi.internal.ServiceManagerCommon.modelDatapool.getInteger(id); }
+        public void set(int id, int value) { de.vw.mib.hmi.internal.ServiceManagerCommon.modelDatapool.setInteger(id, value); }
+        public void fire(int event) {
+            de.vw.mib.hmi.internal.ServiceManagerCommon.statemachineEventDispatcher.createAndSubmitHMIEvent((de.vw.mib.app.framework.AppDefinition) null, (de.vw.mib.app.framework.AppDefinition) null, event);
+        }
+    };
 
     private String text(String key) {
         return MenuCatalog.text(key, language);
@@ -957,7 +977,7 @@ final class NativeModMenu implements ViewChangedListener {
 
     /* 0.5.3.23 (mst2d-carplay-aid): the tile "CarPlay AID" of the main menu shows one note only: the menu lives in the App-Connect settings now
      * (StockPage). The older pages behind the tile are not offered any more; the tile itself stays during the public beta.
-     * 0.5.3.24: after the note the tile leads on to that menu by itself when no phone is connected (openMenu, Jump). */
+     * 0.5.3.24/25: after the note the tile leads on to that menu by itself, with or without a phone (openMenu, Jump). */
     static final boolean MOVED = true;
 
     private void renderRoot(ArrayList widgets, int width) {

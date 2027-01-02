@@ -2,7 +2,7 @@
 
 *Deutsch: [weiter unten](#die-einstellungen-zeile-für-zeile).*
 
-State: work state 0.5.3.24 on `main`. The list below is generated from the menu's own texts, so it says what the radio says. The value in *italics* is the one the package delivers. Rows added after 0.5.2 (for example the two zoom rows) are not in a download yet.
+State: work state 0.5.3.25 on `main`. The list below is generated from the menu's own texts, so it says what the radio says. The value in *italics* is the one the package delivers. Rows added after 0.5.2 (for example the two zoom rows) are not in a download yet.
 
 ## Where the menu is
 
@@ -89,7 +89,7 @@ Only with an empty file named `mst2-eu-debug` on card 1 in the slot. Without it 
 
 # Die Einstellungen, Zeile für Zeile
 
-Stand: Arbeitsstand 0.5.3.24 auf `main`. Die Liste unten ist aus den Texten des Menüs selbst erzeugt, sie sagt also, was das Radio sagt. Der Wert in *Schrägschrift* ist der, den das Paket ausliefert. Zeilen, die nach 0.5.2 dazukamen (zum Beispiel die zwei Zoom-Zeilen), sind noch in keinem Download.
+Stand: Arbeitsstand 0.5.3.25 auf `main`. Die Liste unten ist aus den Texten des Menüs selbst erzeugt, sie sagt also, was das Radio sagt. Der Wert in *Schrägschrift* ist der, den das Paket ausliefert. Zeilen, die nach 0.5.2 dazukamen (zum Beispiel die zwei Zoom-Zeilen), sind noch in keinem Download.
 
 ## Wo das Menü ist
 
