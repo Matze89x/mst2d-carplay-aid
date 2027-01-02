@@ -10,7 +10,62 @@ public final class AutoViewCheck {
     private static void ok(boolean value,String what){n++;if(!value)throw new RuntimeException(what);}
     private static void put(File f,String t)throws Exception{FileOutputStream o=new FileOutputStream(f);o.write(t.getBytes("US-ASCII"));o.close();}
     private static String get(File f)throws Exception{if(!f.isFile())return null;byte[] b=new byte[16];FileInputStream i=new FileInputStream(f);int k=i.read(b);i.close();return k<=0?"":new String(b,0,k,"US-ASCII");}
+    private static final class NullSink implements Snapshot.Sink {
+        public void maneuverRow(int main,int direction,String sides){}
+        public void distanceToNextManeuver(int distance,boolean barOn,int bar){}
+        public void turnToInfo(String street,String sign){}
+        public void remainingTime(long seconds){}
+        public void remainingTimeUnknown(){}
+        public void distanceToDestination(int meters){}
+        public void laneGuidance(LaneData[] lanes,boolean on){}
+        public void routeState(int value){}
+    }
+    private static String st(int active,int state,int type,int dist){return "active="+active+"\nstate="+state+"\ntype="+type+"\nangle=90\nlht=0\nroads=-90,0\ndist="+dist+"\nstep=1000\nstreet=Teststrasse\nafter=Beispielweg\nrtt=900\ndest=12000\neta=-1\nmstate=3\njunction=-1\nlanes=0\n";}
+
+    /** 0.5.3.7: the list of all situations. One row: name, the state of the phone, whether a drawn state came before, and where the statement must be:
+     *  'k' in the cluster (a symbol is written there, the phone is asked for the map alone), 'm' in the map (nothing is written, the cards of the phone stay).
+     *  Each row is checked twice: the rule of the automatic view, and what the real plan writes for the cluster - the two must agree. */
+    private static void situations()throws Exception{
+        Object[][] rows={
+            {"no route, relay silent",                       st(0,0,-1,-1),   Boolean.FALSE,"m"},
+            {"route is calculated (state 3)",                st(1,3,-1,-1),   Boolean.FALSE,"m"},
+            {"the phone locates (state 4)",                  st(1,4,-1,-1),   Boolean.FALSE,"m"},
+            {"on the way to the route (state 6)",            st(1,6,11,20),   Boolean.FALSE,"m"},
+            {"route set, type not known yet (-1)",           st(1,1,-1,300),  Boolean.FALSE,"m"},
+            {"route set, a type above the table (99)",       st(1,1,99,300),  Boolean.FALSE,"m"},
+            {"route set, right turn near",                   st(1,1,2,150),   Boolean.FALSE,"k"},
+            {"route set, right turn far (follow the road)",  st(1,1,2,9000),  Boolean.FALSE,"k"},
+            {"route set, right turn, no distance (start)",   st(1,1,2,-1),    Boolean.FALSE,"k"},
+            {"route set, roundabout",                        st(1,1,6,200),   Boolean.FALSE,"k"},
+            {"route set, follow the road",                   st(1,1,5,4000),  Boolean.FALSE,"k"},
+            {"arrived (state 2)",                            st(1,2,12,0),    Boolean.FALSE,"k"},
+            {"rerouting after a drawn turn",                 st(1,5,2,150),   Boolean.TRUE, "k"},
+            {"rerouting, nothing drawn before",              st(1,5,2,150),   Boolean.FALSE,"m"},
+            {"route ended, last frame held",                 st(1,0,2,150),   Boolean.TRUE, "k"},
+            {"route ended, nothing drawn before",            st(1,0,2,150),   Boolean.FALSE,"m"},
+            {"a route of an app the relay does not pass on", st(0,1,2,150),   Boolean.FALSE,"m"},
+        };
+        for(int i=0;i<rows.length;i++){
+            String name=(String)rows[i][0];Snapshot s=Snapshot.parse((String)rows[i][1]);boolean before=((Boolean)rows[i][2]).booleanValue();boolean cluster="k".equals(rows[i][3]);
+            ok(AutoView.symbolFor(s,before)==cluster,"situation \""+name+"\": the rule says "+(cluster?"cluster":"map"));
+            Snapshot.Plan plan=new Snapshot.Plan();long t=36000000L;
+            if(before)plan.apply(Snapshot.parse(st(1,1,2,150)),false,false,t,new NullSink());
+            plan.apply(s,false,false,t+1000,new NullSink());
+            boolean symbol=plan.last()!=null&&plan.last().main!=0;
+            ok(symbol==cluster,"situation \""+name+"\": the plan "+(cluster?"writes a symbol":"writes no symbol")+" for the cluster");
+        }
+        // the chain of calls keeps the answer of the state before, and a take-back forgets it
+        AutoView.forget();
+        ok(!AutoView.drawable(Snapshot.parse(st(1,5,2,150)),ArrowChain.WHY_NONE),"rerouting first: no symbol");
+        ok(AutoView.drawable(Snapshot.parse(st(1,1,2,150)),ArrowChain.WHY_NONE)&&AutoView.drawable(Snapshot.parse(st(1,5,2,150)),ArrowChain.WHY_NONE),"a turn, then rerouting: the held symbol counts");
+        ok(!AutoView.drawable(Snapshot.parse(st(1,1,-1,150)),ArrowChain.WHY_NONE)&&!AutoView.drawable(Snapshot.parse(st(1,5,2,150)),ArrowChain.WHY_NONE),"an unknown type ends it, also for what is held after");
+        ok(AutoView.drawable(Snapshot.parse(st(1,1,2,150)),ArrowChain.WHY_NONE),"a turn again");AutoView.forget();
+        ok(!AutoView.drawable(Snapshot.parse(st(1,0,2,150)),ArrowChain.WHY_NONE),"taken back: nothing is held any more");
+        ok(!AutoView.drawable(Snapshot.parse(st(1,1,2,150)),ArrowChain.WHY_OTHER),"a state the chain does not draw: no symbol");
+    }
+
     public static void main(String[] args)throws Exception{
+        situations();
         // 0.5.2.21: the whole circle. With "Automatic" the phone starts with its cards; while it draws cards the arrows of the radio are held back. Turn data that
         // may be drawn must still lead to the map alone - else the cards would stay for ever and the cluster would never get its arrows.
         {AutoView.Rule loop=new AutoView.Rule();char view='c';long t=0;

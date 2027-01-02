@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.3.6 (work state on `main`) | 2027-01-02 | | 0.5.3.6 (work state on `main`) | 2027-01-02 | Information page: the line "Radio and package" shows the version again | this file | | this file |
+| 0.5.3.7 (work state on `main`) | 2027-01-02 | Map view "Automatic": the phone's cards stay when the radio has no symbol to draw | this file |
+| 0.5.3.6 (work state on `main`) | 2027-01-02 | Information page: the line "Radio and package" shows the version again | this file |
 | 0.5.3.5 (work state on `main`) | 2027-01-02 | Menu: shorter names for the rows with a choice, in all 27 languages; the scaling of the radio's screen gets its own heading | this file |
 | 0.5.3.4 (work state on `main`) | 2027-01-02 | Debug only: record of where the radio puts the rows of the App-Connect page and their parts | this file |
 | 0.5.3.3 (work state on `main`) | 2027-01-02 | Menu: rows that lead to a further page no longer show the arrow of a list | this file |
@@ -100,7 +101,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 
-## 0.5.3.6 – work state on `main` – ## 0.5.3.6 – 2027-01-02 – information page: the version is readable again (work state on `main`)
+## 0.5.3.7 – work state on `main` – a statement of the phone is in the cluster or in the map, never nowhere
+
+Found by reading, not in a car. With the map view "Automatic" the phone was asked for the map alone as soon as turn data arrived. In two cases the radio then had nothing to draw, so the statement was neither in the cluster nor in the map.
+
+- **The cases:** a route whose maneuver type is not known yet or is one the radio has no symbol for; and a rerouting or an ended route when nothing had been drawn before (there is no last frame to hold).
+- **Now:** the automatic view asks whether the radio has a symbol to draw. If not, the cards of the phone stay. The cluster values themselves are unchanged.
+- **The list of all situations** is a public page now: [docs/SITUATIONEN.md](docs/SITUATIONEN.md), with the open work for arrows, distances and texts.
+- **Tests:** a table of 17 situations, each checked twice (the rule, and what the real plan writes for the cluster - the two must agree), plus the order of states. Counter-proof: with the old rule the table fails at "type not known yet".
+- **Not changed, to be decided:** with "Straight-ahead arrow: never / from 5, 3, 1 km" the cluster shows no symbol while the turn is far, by the driver's own choice, and the map shows no card either.
+
+## 0.5.3.6 – work state on `main` – information page: the version is readable again
 
 Reported from a car with 0.5.2 ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11#issuecomment-8306314989)): the line "Radio and package" of the information page showed "MST2_EU_VW_P087" and no version.
 
@@ -950,7 +961,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | | 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | Informationsseite: Die Zeile „Radio und Paket“ zeigt die Version wieder | diese Datei | | diese Datei |
+| 0.5.3.7 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Die Anweisungen des Telefons bleiben, wenn das Radio kein Symbol zu zeichnen hat | diese Datei |
+| 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | Informationsseite: Die Zeile „Radio und Paket“ zeigt die Version wieder | diese Datei |
 | 0.5.3.5 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: kürzere Namen für die Zeilen mit Auswahl, in allen 27 Sprachen; die Skalierung des Radio-Bildschirms bekommt eine eigene Überschrift | diese Datei |
 | 0.5.3.4 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung, wohin das Radio die Zeilen der App-Connect-Seite und ihre Teile setzt | diese Datei |
 | 0.5.3.3 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Zeilen zu einer Unterseite zeigen nicht mehr den Pfeil einer Auswahlliste | diese Datei |
@@ -1040,7 +1052,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 
-## 0.5.3.6 – Arbeitsstand auf `main` – ## 0.5.3.6 – 2027-01-02 – Informationsseite: die Version ist wieder lesbar (Arbeitsstand auf `main`)
+## 0.5.3.7 – Arbeitsstand auf `main` – eine Angabe des Telefons steht im Kombi oder in der Karte, nie nirgends
+
+Beim Nachlesen gefunden, nicht in einem Auto. Bei der Kartenansicht „Automatisch“ wurde das Telefon um die Karte allein gebeten, sobald Abbiegedaten ankamen. In zwei Fällen hatte das Radio dann nichts zu zeichnen, die Angabe stand also weder im Kombi noch in der Karte.
+
+- **Die Fälle:** eine Route, deren Manöverart noch nicht bekannt ist oder für die das Radio kein Symbol hat; und eine Neuberechnung oder beendete Route, wenn davor nichts gezeichnet war (es gibt kein letztes Bild zum Stehenlassen).
+- **Jetzt:** Die Automatik fragt, ob das Radio ein Symbol zu zeichnen hat. Wenn nicht, bleiben die Anweisungen des Telefons. Die Werte fürs Kombi selbst sind unverändert.
+- **Die Liste aller Situationen** ist jetzt eine öffentliche Seite: [docs/SITUATIONEN.md](docs/SITUATIONEN.md#deutsch), mit der offenen Arbeit für Pfeile, Entfernungen und Texte.
+- **Tests:** eine Tabelle mit 17 Situationen, jede zweimal geprüft (die Regel und das, was der echte Plan fürs Kombi schreibt – beide müssen übereinstimmen), dazu die Reihenfolge der Zustände. Gegenprobe: Mit der alten Regel schlägt die Tabelle bei „Art noch nicht bekannt“ fehl.
+- **Nicht geändert, zu entscheiden:** Bei „Pfeil geradeaus: Nie / ab 5, 3, 1 km“ zeigt das Kombi auf eigenen Wunsch des Fahrers kein Symbol, solange die Abbiegung weit ist, und die Karte zeigt auch keine Anweisung.
+
+## 0.5.3.6 – Arbeitsstand auf `main` – Informationsseite: die Version ist wieder lesbar
 
 Aus einem Auto mit 0.5.2 gemeldet ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11#issuecomment-8306314989)): Die Zeile „Radio und Paket“ der Informationsseite zeigte „MST2_EU_VW_P087“ und keine Version.
 

@@ -40,6 +40,22 @@ final class AutoView {
      *  exactly that reason, and a rule that waited for shown arrows would never leave the cards (the fault of 0.5.2.10 to 0.5.2.20, found by reading). */
     static boolean arrowsPossible(boolean drawable,boolean heldBack){return drawable;}
 
+    /** 0.5.3.7: does the radio have a symbol to draw for this state? The rule of the owner: a statement of the phone is either in the cluster or in the map,
+     *  never nowhere. "Turn data arrive" (publishable) is not enough for that: a route whose maneuver type the radio has no symbol for (unknown, -1, above
+     *  the table) gives an empty row, and a state that only holds the last frame (no route any more, rerouting) holds nothing when nothing was drawn before.
+     *  In those cases the cards of the phone must stay. before: the answer for the state before this one (what a held frame goes back to). */
+    static boolean symbolFor(Snapshot s,boolean before){
+        if(s==null||!s.publishable())return false;
+        if(s.state==Snapshot.ROUTE_ARRIVED)return true;                       // the destination flag
+        if(s.state==Snapshot.ROUTE_SET)return Maneuver.from(s)!=null;         // an arrow, or "follow the road" while the turn is far
+        return before;                                                       // ROUTE_NONE / ROUTE_REROUTING: the last frame is held, if there was one
+    }
+    private static boolean lastSymbol;
+    /** The chain hands a state over (why = ArrowChain.WHY_NONE when it is one that may be drawn). */
+    static boolean drawable(Snapshot s,int why){lastSymbol=why==ArrowChain.WHY_NONE&&symbolFor(s,lastSymbol);return lastSymbol;}
+    /** What was shown is taken back. */
+    static void forget(){lastSymbol=false;}
+
     /** From the arrow chain: turn data that the radio can show arrive (true) or what was shown is taken back (false). Never throws. */
     static void guidance(boolean shown){try{RULE.note(shown,System.currentTimeMillis());}catch(Throwable ignored){}}
 
