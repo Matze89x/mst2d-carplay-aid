@@ -283,6 +283,9 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
+        // 0.5.3.6: the version stands first and the whole value fits the value column (18 characters)
+        ok("0.5.2 P0879D".equals(MenuCatalog.identity("MST2_EU_VW_P0879D 0.5.2"))&&"0.5.3.6 P0883D".equals(MenuCatalog.identity(" MST2_EU_VW_P0883D 0.5.3.6\n")),"information page: version first, then the short train");
+        ok("0.5.2".equals(MenuCatalog.identity("0.5.2"))&&MenuCatalog.identity(null)==null&&MenuCatalog.identity("MST2_EU_VW_P0879D 0.5.10.22").length()<=18,"information page: a bare version stays, nothing stays nothing, the longest value fits");
         ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==120,"further languages: 24 with 120 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);

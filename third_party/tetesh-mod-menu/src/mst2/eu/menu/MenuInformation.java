@@ -50,7 +50,7 @@ final class MenuInformation {
     static Snapshot read() {
         Hashtable values = new Hashtable();
         String installed = firstLine(MARKER);
-        if (installed != null && installed.length() != 0) values.put("identity.installed", installed);
+        if (installed != null && installed.length() != 0) values.put("identity.installed", MenuCatalog.identity(installed));
         try {
             ConfigurationManager configuration = ServiceManager.configurationManager;
             if (configuration != null) {

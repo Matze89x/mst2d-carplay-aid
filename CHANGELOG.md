@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.6 (work state on `main`) | 2027-01-02 | | 0.5.3.6 (work state on `main`) | 2027-01-02 | Information page: the line "Radio and package" shows the version again | this file | | this file |
 | 0.5.3.5 (work state on `main`) | 2027-01-02 | Menu: shorter names for the rows with a choice, in all 27 languages; the scaling of the radio's screen gets its own heading | this file |
 | 0.5.3.4 (work state on `main`) | 2027-01-02 | Debug only: record of where the radio puts the rows of the App-Connect page and their parts | this file |
 | 0.5.3.3 (work state on `main`) | 2027-01-02 | Menu: rows that lead to a further page no longer show the arrow of a list | this file |
@@ -98,6 +99,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.6 – work state on `main` – ## 0.5.3.6 – 2027-01-02 – information page: the version is readable again (work state on `main`)
+
+Reported from a car with 0.5.2 ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11#issuecomment-8306314989)): the line "Radio and package" of the information page showed "MST2_EU_VW_P087" and no version.
+
+- **Cause:** the value is "MST2_EU_VW_P0879D 0.5.2". The value column of the radio's own row is narrower than the old page was, so the text ended before the version.
+- **Now:** the version stands first, then the short name of the software train, for example "0.5.2 P0879D". The longest value fits the column.
+- **Tests:** two new checks in the menu settings test (version first; a bare version stays; the longest value fits). Counter-proof: with the old text the test fails.
+- **Not seen in a car yet.** From the same report, unchanged: the dark headings (corrected in 0.5.3.2) and the two rows about the place of the phone's displays (main page "Instruction position", page Advanced "Display position") - they are two different things, their names will be made clearer.
 
 ## 0.5.3.5 – work state on `main` – menu: shorter names for the rows with a choice, in all 27 languages
 
@@ -940,6 +950,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | | 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | Informationsseite: Die Zeile „Radio und Paket“ zeigt die Version wieder | diese Datei | | diese Datei |
 | 0.5.3.5 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: kürzere Namen für die Zeilen mit Auswahl, in allen 27 Sprachen; die Skalierung des Radio-Bildschirms bekommt eine eigene Überschrift | diese Datei |
 | 0.5.3.4 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung, wohin das Radio die Zeilen der App-Connect-Seite und ihre Teile setzt | diese Datei |
 | 0.5.3.3 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Zeilen zu einer Unterseite zeigen nicht mehr den Pfeil einer Auswahlliste | diese Datei |
@@ -1028,6 +1039,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.6 – Arbeitsstand auf `main` – ## 0.5.3.6 – 2027-01-02 – Informationsseite: die Version ist wieder lesbar (Arbeitsstand auf `main`)
+
+Aus einem Auto mit 0.5.2 gemeldet ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11#issuecomment-8306314989)): Die Zeile „Radio und Paket“ der Informationsseite zeigte „MST2_EU_VW_P087“ und keine Version.
+
+- **Ursache:** Der Wert lautet „MST2_EU_VW_P0879D 0.5.2“. Die Wertspalte der radioeigenen Zeile ist schmaler als die alte Seite, der Text endete deshalb vor der Version.
+- **Jetzt:** Die Version steht vorn, dahinter der kurze Name des Software-Stands, zum Beispiel „0.5.2 P0879D“. Der längste Wert passt in die Spalte.
+- **Tests:** zwei neue Prüfungen im Test der Menü-Einstellungen (Version vorn; eine bloße Version bleibt; der längste Wert passt). Gegenprobe: Mit dem alten Text schlägt der Test fehl.
+- **Noch nicht in einem Auto gesehen.** Aus demselben Bericht, unverändert: die dunklen Überschriften (in 0.5.3.2 korrigiert) und die zwei Zeilen zur Lage der Anzeigen des Telefons (Hauptseite „Lage der Anweisung“, Seite Erweitert „Lage der Anzeigen“) – das sind zwei verschiedene Dinge, ihre Namen werden klarer gemacht.
 
 ## 0.5.3.5 – Arbeitsstand auf `main` – Menü: kürzere Namen für die Zeilen mit Auswahl, in allen 27 Sprachen
 

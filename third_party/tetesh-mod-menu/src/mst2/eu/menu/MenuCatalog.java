@@ -14,6 +14,19 @@ final class MenuCatalog {
         {"status", "page.status"},
     };
 
+    /** 0.5.3.6: the line "Radio and package" of the information page. The marker of the installation says "MST2_EU_VW_P0879D 0.5.2"; the value
+     * column of the radio's row cut that off before the version (seen in a car). Shown is the version first, then the short name of the train. */
+    static String identity(String marker) {
+        if (marker == null) return null;
+        String text = marker.trim();
+        int gap = text.lastIndexOf(' ');
+        if (gap <= 0 || gap == text.length() - 1) return text;
+        String train = text.substring(0, gap).trim(), version = text.substring(gap + 1);
+        int cut = train.lastIndexOf('_');
+        if (cut >= 0 && cut < train.length() - 1) train = train.substring(cut + 1);
+        return version + " " + train;
+    }
+
     /** page, label, kind, target, "", heading above the first row of a group (a text key, "" for none), short text */
     static final String[][] ITEMS = {
         {"root", "setting.cluster", "toggle", "settings.cluster", "", "page.map", "short.cluster"},
