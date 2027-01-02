@@ -35,7 +35,12 @@ final class AutoView {
         }
     }
 
-    /** From the arrow chain: a state was handed to the cluster as arrows (true) or what was shown is taken back (false). Never throws. */
+    /** 0.5.2.21: what counts as "the radio can show its arrows": turn data of the phone that may be drawn arrive. Whether they are held back right now
+     *  because the phone draws its own cards (heldBack) must NOT count: with "Automatic" the phone starts with its cards, the arrows are held back for
+     *  exactly that reason, and a rule that waited for shown arrows would never leave the cards (the fault of 0.5.2.10 to 0.5.2.20, found by reading). */
+    static boolean arrowsPossible(boolean drawable,boolean heldBack){return drawable;}
+
+    /** From the arrow chain: turn data that the radio can show arrive (true) or what was shown is taken back (false). Never throws. */
     static void guidance(boolean shown){try{RULE.note(shown,System.currentTimeMillis());}catch(Throwable ignored){}}
 
     /** Every 2 s from the switchboard. */

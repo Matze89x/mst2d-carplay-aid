@@ -11,6 +11,17 @@ public final class AutoViewCheck {
     private static void put(File f,String t)throws Exception{FileOutputStream o=new FileOutputStream(f);o.write(t.getBytes("US-ASCII"));o.close();}
     private static String get(File f)throws Exception{if(!f.isFile())return null;byte[] b=new byte[16];FileInputStream i=new FileInputStream(f);int k=i.read(b);i.close();return k<=0?"":new String(b,0,k,"US-ASCII");}
     public static void main(String[] args)throws Exception{
+        // 0.5.2.21: the whole circle. With "Automatic" the phone starts with its cards; while it draws cards the arrows of the radio are held back. Turn data that
+        // may be drawn must still lead to the map alone - else the cards would stay for ever and the cluster would never get its arrows.
+        {AutoView.Rule loop=new AutoView.Rule();char view='c';long t=0;
+        for(int i=0;i<10;i++,t+=2000){boolean heldBack=view=='c';loop.note(AutoView.arrowsPossible(true,heldBack),t);char w=loop.tick(true,t);if(w=='m'||w=='c')view=w;}
+        ok(view=='m',"automatic, turn data arrive while the phone draws its cards: the map alone is asked for (the arrows are not waited for)");
+        boolean heldNow=view=='c';ok(!heldNow,"and with the map alone the arrows are no longer held back");
+        for(int i=0;i<3;i++,t+=2000){loop.note(AutoView.arrowsPossible(false,false),t);char w=loop.tick(true,t);if(w=='m'||w=='c')view=w;}
+        ok(view=='m',"no turn data for a few seconds: the map alone stays");
+        for(int i=0;i<4;i++,t+=2000){loop.note(AutoView.arrowsPossible(false,false),t);char w=loop.tick(true,t);if(w=='m'||w=='c')view=w;}
+        ok(view=='c',"more than ten seconds without turn data: the cards of the phone again");
+        ok(!AutoView.arrowsPossible(false,true)&&!AutoView.arrowsPossible(false,false),"no turn data: no arrows possible");}
         AutoView.Rule r=new AutoView.Rule();
         ok(r.tick(false,0)==0,"not automatic: nothing");
         ok(r.tick(true,0)=='c'&&r.tick(true,2000)==0,"automatic, no arrows yet: the map with instructions, told once");

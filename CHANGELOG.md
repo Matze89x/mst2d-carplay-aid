@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.20 (work state on `main`) | 2027-01-02 | Menu row "Arrival time" is now called "Arrival time in the map" | this file |
+| 0.5.2.21 (work state on `main`) | 2027-01-02 | Fault fixed: map view "Automatic" never left the cards of the phone | this file |
+| 0.5.2.20 | 2027-01-02 | Menu row "Arrival time" is now called "Arrival time in the map" | this file |
 | 0.5.2.19 | 2027-01-02 | Debug: a yes/no record of what reached the cluster, with the app that guides | this file |
 | 0.5.2.18 | 2027-01-02 | Map view "Automatic" as delivered, and for everybody once at the update | this file |
 | 0.5.2.17 | 2027-01-02 | The menu row "Map colours" is gone: the colours go by the car; "always dark" is a setting of CarPlay on the phone | this file |
@@ -90,6 +91,18 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.21 – work state on `main`, towards 0.5.2 – fault fixed: map view "Automatic" never left the cards of the phone
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+
+- **The fault (in the work states 0.5.2.10 to 0.5.2.20, found by reading our own source, no car has shown it):** "Automatic" starts with the cards of the phone. While the phone draws cards, our arrow part holds its values back (so that nothing is shown twice). "Automatic" waited until the radio *showed* its arrows before it asked for the map alone - but they were held back for exactly that reason. The two rules waited for each other: the cards stayed for ever, and the cluster got neither arrows nor the values of the line above the map (remaining distance, arrival).
+- **It weighed more since 0.5.2.18,** because "Automatic" became the delivered value there.
+- **Now:** "Automatic" asks for the map alone as soon as turn data of the phone arrive *that may be drawn* - whether they are held back at that moment does not count. With the map alone nothing is held back any more: arrows, street, lanes, remaining distance and arrival go to the cluster.
+- **Unchanged:** back to the cards of the phone after ten seconds without turn data; the choices "With instructions" and "Map only" work as before.
+- **Checked on a computer:** the whole circle (cards - turn data - map alone - arrows free - no data - cards again) as a test; with the old rule put back the test fails.
+- **New test of the whole circle for every combination of the menu** (`CircleCheck`, 126 checks): the three map views x arrows of the radio on/off x turn data yes/no x factory navigation guides or not, run through the real rules together, tick by tick. It checks: never the cards of the phone and our values in the cluster at the same time; who shows the guidance; that arrow, distance, street, remaining time, remaining distance and route state are all written when the cluster is served; that nothing flips. With the old rule it fails too.
+- **Still to be seen in a car:** whether the phone redraws at once when it is told the other form during a drive.
 
 ## 0.5.2.20 – work state on `main`, towards 0.5.2 – menu row "Arrival time" is now called "Arrival time in the map"
 
@@ -803,7 +816,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.20 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“ | diese Datei |
+| 0.5.2.21 (Arbeitsstand auf `main`) | 2027-01-02 | Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie | diese Datei |
+| 0.5.2.20 | 2027-01-02 | Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“ | diese Datei |
 | 0.5.2.19 | 2027-01-02 | Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt | diese Datei |
 | 0.5.2.18 | 2027-01-02 | Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle | diese Datei |
 | 0.5.2.17 | 2027-01-02 | Die Menüzeile „Farben der Karte“ ist weg: Die Farben richten sich nach dem Auto; „immer dunkel“ ist eine Einstellung von CarPlay am Telefon | diese Datei |
@@ -883,6 +897,18 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.21 – Arbeitsstand auf `main`, Richtung 0.5.2 – Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+
+- **Der Fehler (in den Arbeitsständen 0.5.2.10 bis 0.5.2.20, beim Lesen des eigenen Quelltexts gefunden, kein Auto hat ihn gezeigt):** „Automatisch“ beginnt mit den Karten des Telefons. Solange das Telefon Karten zeichnet, hält unser Pfeil-Teil seine Werte zurück (damit nichts doppelt steht). „Automatisch“ wartete darauf, dass das Radio seine Pfeile *zeigt*, bevor es um die Karte allein bat – die wurden aber genau deshalb zurückgehalten. Die beiden Regeln warteten aufeinander: Die Karten blieben für immer, und das Kombi bekam weder Pfeile noch die Werte der Zeile über der Karte (Restweg, Ankunft).
+- **Schwerer wog es seit 0.5.2.18,** weil „Automatisch“ dort der ausgelieferte Wert wurde.
+- **Jetzt:** „Automatisch“ bittet um die Karte allein, sobald Abbiegedaten des Telefons ankommen, *die gezeichnet werden dürfen* – ob sie in dem Moment zurückgehalten werden, zählt nicht. Mit der Karte allein wird nichts mehr zurückgehalten: Pfeile, Straße, Spuren, Restweg und Ankunft gehen ans Kombi.
+- **Unverändert:** zurück zu den Karten des Telefons nach zehn Sekunden ohne Abbiegedaten; die Auswahlen „Mit Anweisung“ und „Nur Karte“ arbeiten wie bisher.
+- **Am Rechner geprüft:** der ganze Kreis (Karten – Abbiegedaten – Karte allein – Pfeile frei – keine Daten – wieder Karten) als Test; mit der alten Regel schlägt der Test fehl.
+- **Neuer Test des ganzen Kreises für jede Kombination des Menüs** (`CircleCheck`, 126 Prüfpunkte): die drei Kartenansichten x Pfeile des Radios an/aus x Abbiegedaten ja/nein x Werksnavi führt oder nicht, durch die echten Regeln gemeinsam, Takt für Takt. Geprüft wird: nie die Karten des Telefons und unsere Werte im Kombi gleichzeitig; wer die Führung zeigt; dass Pfeil, Entfernung, Straße, Restzeit, Restweg und Routenstatus alle geschrieben werden, wenn das Kombi bedient wird; dass nichts hin- und herspringt. Mit der alten Regel schlägt auch er fehl.
+- **Im Auto noch zu sehen:** ob das Telefon sofort neu zeichnet, wenn ihm während der Fahrt die andere Form gesagt wird.
 
 ## 0.5.2.20 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“
 

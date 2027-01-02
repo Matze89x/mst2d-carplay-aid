@@ -46,11 +46,13 @@ mkdir -p "$OUT"
   "$HERE/test/mst2/eu/cluster/Check.java" \
   "$HERE/test/mst2/eu/cluster/ClusterCheck.java" \
   "$HERE/test/mst2/eu/cluster/ChainCheck.java" \
-  "$HERE/test/mst2/eu/cluster/AutoViewCheck.java"
+  "$HERE/test/mst2/eu/cluster/AutoViewCheck.java" \
+  "$HERE/test/mst2/eu/cluster/CircleCheck.java"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.Check
 "$JAVA" -cp "$OUT" mst2.eu.cluster.ClusterCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.ChainCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.AutoViewCheck
+"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.CircleCheck
 "$JAVA" -cp "$OUT" mst2.eu.cluster.NowPlayingCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.DailyCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.WheelZoomCheck
