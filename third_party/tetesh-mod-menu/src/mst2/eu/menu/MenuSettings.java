@@ -96,6 +96,7 @@ public final class MenuSettings {
         {"settings.view_key", "feat-viewkey", new Integer(CHOICE), "h", null, "h", Boolean.FALSE},
         {"settings.zoom", "feat-zoom", new Integer(CHOICE), "n", null, "n", Boolean.FALSE},
         {"settings.arrows", "feat-arrows", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
+        {"settings.views", "feat-views", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},   // 0.5.2.16: the cards follow the view of the cluster (test, on as delivered)
         {TEXT_ROW, "feat-fulltext", new Integer(TEXTS), "g", null, "g", Boolean.FALSE},
         {"settings.long_text", "feat-lines", new Integer(CHOICE), "a", null, "a", Boolean.FALSE},
         {"settings.turn_when", "feat-turnwhen", new Integer(CHOICE), "std", null, "std", Boolean.FALSE},
@@ -105,7 +106,7 @@ public final class MenuSettings {
 
     private static final String TURNTO = "mst2-eu-feat-turnto";
     /* The phone hears these only when it connects: Save asks the radio to end the connection and start it again. */
-    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom", "settings.side", "settings.mainscale"};
+    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom", "settings.side", "settings.mainscale", "settings.views"};
 
     static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
 

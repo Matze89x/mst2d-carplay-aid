@@ -57,6 +57,13 @@ public final class MenuSettingsCheck {
             s=MenuSettings.open(null);ok(rows[i].equals(s.get("settings.side")),"position "+rows[i]+": read back");}}
         s.set("settings.side","m");s.set("settings.side","left");ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"position of the displays: only the four choices");
         s.set("settings.side","r");ok(s.requestApply()&&s.takeReconnect()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position right: written, new connection");
+        // 0.5.2.16: the switch "Follow the cluster view (test)": on as delivered, off writes 0, each change asks for a new connection
+        ok("true".equals(s.get("settings.views"))&&get(new File(ram,"mst2-eu-feat-views"))==null,"cluster view switch: on as delivered");
+        s.set("settings.views","false");ok(s.requestApply()&&s.takeReconnect()&&"0\n".equals(get(new File(ram,"mst2-eu-feat-views"))),"cluster view switch off: 0 written, new connection");
+        s=MenuSettings.open(null);ok("false".equals(s.get("settings.views")),"cluster view switch off: read back");
+        s.set("settings.views","true");ok(s.requestApply()&&s.takeReconnect()&&"1\n".equals(get(new File(ram,"mst2-eu-feat-views"))),"cluster view switch on again: 1 written, new connection");
+        {boolean row=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.views".equals(MenuCatalog.ITEMS[i][3]))row="advanced".equals(MenuCatalog.ITEMS[i][0])&&"toggle".equals(MenuCatalog.ITEMS[i][2])&&"group.area".equals(MenuCatalog.ITEMS[i][5]);
+         ok(row,"cluster view switch: a switch on the page Advanced under the display area");}
         s.set("settings.side","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position automatic again");s=MenuSettings.open(null);
         // 0.5.2.3: display scaling of the radio's screen
         ok("100".equals(s.get("settings.mainscale"))&&get(new File(ram,"mst2-eu-feat-mainscale"))==null,"radio screen scaling: 100 unless chosen, no file");
@@ -253,7 +260,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==123,"further languages: 24 with 123 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==125,"further languages: 24 with 125 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);

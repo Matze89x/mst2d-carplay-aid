@@ -30,7 +30,7 @@ final class ClusterGates {
     static final String NAV_OFF="/dev/shmem/mst2-eu-navproxy.off",CP_OFF="/dev/shmem/mst2-eu-cpproxy.off",REC_OFF="/dev/shmem/mst2-eu-recovery.off";
     static final String MAP_OFF="/dev/shmem/mst2-eu-mapowner.off",MAP_EVENTS="/dev/shmem/mst2-eu-mapowner.events";
     static final String CLUSTER_RAM="/dev/shmem/mst2-eu-carplay.cluster",CLUSTER_FILE="/extbin/apps/mst2-eu-carplay-maps/carplay.cluster";
-    static final String ARROWS_SWITCH="/dev/shmem/mst2-eu-feat-arrows";
+    static final String ARROWS_SWITCH="/dev/shmem/mst2-eu-feat-arrows",VIEWS_SWITCH="/dev/shmem/mst2-eu-feat-views";
     static final String HEALTH="/dev/shmem/mst2-eu-output.health";
     static final long HEALTH_POLL_MS=1000,REFRESH_MS=1000,SAMPLE_MS=500;
 
@@ -38,7 +38,7 @@ final class ClusterGates {
     private static long satSince,healthRead,lastRefresh,lastSample;
     private static final ClusterRules.GuidanceShown ARROWS=new ClusterRules.GuidanceShown();
     private static boolean arrowsOn=true;
-    private static boolean viewUsed,viewFailed;               // 0.5.1.11: the record of the cluster view (ClusterView), debug only
+    private static boolean viewUsed,viewFailed;               // 0.5.2.16: the view of the cluster (ClusterView), on every radio
     private static int notes;
     private static final ClusterRules.EarlyWindow WINDOW=new ClusterRules.EarlyWindow();
 
@@ -75,7 +75,10 @@ final class ClusterGates {
         apply(bundleKilled);
         try{ViewKey.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
         AutoView.poll(bundleKilled);   // 0.5.2.10: the choice "Automatic" of the map view; does nothing with another choice
-        if(!bundleKilled&&!viewFailed&&ViewTest.on()){       // 0.5.1.11: a record of the cluster's view; 0.5.1: only with the debug file AND the file mst2-eu-viewtest (the class is not loaded without them)
+        String views=firstText(VIEWS_SWITCH);
+        boolean viewsOn=views==null||!views.startsWith("0");   // 0.5.2.16: menu switch "Follow the cluster view (test)", on unless the file says 0
+        if(viewUsed&&(bundleKilled||!viewsOn)){viewUsed=false;try{ClusterView.stop();}catch(Throwable ignored){}}
+        if(!bundleKilled&&!viewFailed&&viewsOn){       // 0.5.2.16: the view of the cluster for the CarPlay part, on every radio; the record of it only with the debug file (ClusterView)
             try{viewUsed=true;ClusterView.poll();}catch(Throwable error){viewFailed=true;Stage.inc(Stage.GATES_ERRORS);}
         }
         try{ScreenGate.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}

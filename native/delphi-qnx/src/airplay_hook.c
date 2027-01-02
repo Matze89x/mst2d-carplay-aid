@@ -112,18 +112,6 @@ static const char *const suggest_urls[3] = { URL_BASE, URL_MAP, URL_CARD };
 static uint32_t schema_now;
 static const char *alt_url_now = URL_BASE;
 
-/* 0.5.1: 1 when the test file for the view parts is there (dcc_viewarea.h). Asked once per load of the display description. */
-static int view_test_file(void)
-{
-    static const char *const at[] = DCC_VIEWAREA_TEST_PLACES;
-    unsigned i;
-    for (i = 0; i < sizeof at / sizeof at[0]; ++i) {
-        int fd = open(at[i], O_RDONLY);
-        if (fd >= 0) { close(fd); return 1; }
-    }
-    return 0;
-}
-
 static char first_char_of(const char *path)
 {
     char c = 0;
@@ -359,9 +347,9 @@ static int display_load(void)
     if (own_bottom && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_bottom(&disp, bottom_rows);
     st_disp_side = 0;
     if (!(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe) && dcc_display_side(&disp, st_disp_kind, side)) st_disp_side = (uint32_t)side;
-    /* 0.5.1.12: a second area for the wide view of the cluster. 0.5.1: only with the debug file AND the test file (dcc_viewarea_allowed()), so a radio in daily
-     * use, and one with the debug file the package is delivered with, tells the phone what it told before */
-    disp_wide_on = dcc_viewarea_allowed(dcc_debug_on(), view_test_file()) && dcc_display_wide(&disp, st_disp_kind, &disp_wide);
+    /* 0.5.1.12: a second area for the wide view of the cluster. 0.5.2.16: on every radio, but only when the cluster has named its view (dcc_viewarea_allowed());
+     * a radio whose cluster says nothing tells the phone what it told before */
+    disp_wide_on = dcc_viewarea_allowed(first_char_of(DCC_VIEWAREA_SWITCH), first_char_of(DCC_VIEWAREA_CAR_FILE)) && dcc_display_wide(&disp, st_disp_kind, &disp_wide);
     news = st_disp_loads <= 3u || st_disp_state != st_disp_last_state || st_disp_source != st_disp_last_source || display_signature() != st_disp_last_sig;
     if (news) {
         if (st_disp_state >= 100u) {

@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.15 (work state on `main`) | 2027-01-03 | The menu sits in the radio's App-Connect settings and is drawn with the radio's own rows; a choice acts at once | this file |
+| 0.5.2.16 (work state on `main`) | 2027-01-02 | 12.3 inch: the phone's displays follow the two views of the cluster; menu switch "Follow the cluster view (test)", on as delivered | this file |
+| 0.5.2.15 (work state on `main`) | 2027-01-02 | The menu sits in the radio's App-Connect settings and is drawn with the radio's own rows; a choice acts at once | this file |
 | 0.5.2.14 (work state on `main`) | 2027-01-02 | The menu is called "CarPlay settings" and is tidied: one main page with headings, further pages "Advanced" and "System" | this file |
 | 0.5.2.13 (work state on `main`) | 2027-01-02 | Two menu rows for the arrows of the radio: turn arrow standard / earlier / always, straight-ahead arrow always / from 5, 3, 1 km / never | below |
 | 0.5.2.12 (work state on `main`) | 2027-01-02 | Music in the cluster is always on; its three switches and the page "Music" are gone | below |
@@ -85,6 +86,20 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.16 – work state on `main`, towards 0.5.2 – 12.3 inch: the phone's displays follow the two views of the cluster (test, with a menu switch)
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+
+- **What it is for:** the 12.3 inch cluster has two views - big dials with a narrow map, and small dials with a wide map. With the wide view the phone may put its turn card and arrival time further out. Picture size, resolution and rate stay the same; only the area the phone keeps free changes.
+- **New menu switch "Follow the cluster view (test)"** (Advanced, under "Display area"), in all 27 languages. **On as delivered.** Changing it connects CarPlay again.
+- **Switched off, everything is as before:** the radio does not ask the cluster for its view and the phone is told one area.
+- **Switched on, nothing changes either unless the cluster names its view:** the radio asks its cluster service once for the view. Only when the cluster has answered with "normal" or "large" is the phone told a second, wider area at the next connection, and asked to use it while the cluster shows the wide view. A cluster that says nothing leaves everything as before.
+- **Until now** this part needed the debug file and a second file `mst2-eu-viewtest` on the card. That file is no longer needed and no longer looked for. The record `mst2-eu-clusterview.log` is still written with the debug file only.
+- **10.25 inch cluster:** the phone's displays use the whole width already; the switch changes nothing there.
+- **Honest state:** no car has shown yet whether the cluster names its view, nor which number belongs to which view. It is a test; if the displays sit wrong with it, switch it off and tell us, with a photo of both views if possible.
+- **Checked on a computer:** the rule (menu off, no answer, unknown number: one area) and the menu row with its file, each with a deliberate fault that the tests catch.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.15 – work state on `main`, towards 0.5.2 – the menu moves to where it belongs: the App-Connect settings, with the radio's own rows
 
@@ -736,7 +751,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.15 (Arbeitsstand auf `main`) | 2027-01-03 | Das Menü sitzt in den App-Connect-Einstellungen des Radios und wird mit den eigenen Zeilen des Radios gezeichnet; eine Wahl wirkt sofort | diese Datei |
+| 0.5.2.16 (Arbeitsstand auf `main`) | 2027-01-02 | 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis; Menüschalter „Kombi-Ansicht folgen (Test)“, ab Werk an | diese Datei |
+| 0.5.2.15 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sitzt in den App-Connect-Einstellungen des Radios und wird mit den eigenen Zeilen des Radios gezeichnet; eine Wahl wirkt sofort | diese Datei |
 | 0.5.2.14 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt: eine Hauptseite mit Überschriften, dazu die Seiten „Erweitert“ und „System“ | diese Datei |
 | 0.5.2.13 (Arbeitsstand auf `main`) | 2027-01-02 | Zwei Menüzeilen für die Pfeile des Radios: Abbiegepfeil Standard / Früher / Immer, Pfeil geradeaus Immer / ab 5, 3, 1 km / Nie | unten |
 | 0.5.2.12 (Arbeitsstand auf `main`) | 2027-01-02 | Musik im Kombi ist immer an; ihre drei Schalter und die Seite „Musik" sind weg | unten |
@@ -811,6 +827,20 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.16 – Arbeitsstand auf `main`, Richtung 0.5.2 – 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis (Test, mit Menüschalter)
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+
+- **Wozu:** Das 12,3-Zoll-Kombi hat zwei Ansichten – große Rundinstrumente mit schmaler Karte und kleine Rundinstrumente mit breiter Karte. Bei der breiten Ansicht darf das Telefon Abbiegekarte und Ankunftszeit weiter nach außen setzen. Bildgröße, Auflösung und Bildrate bleiben gleich; es ändert sich nur der Bereich, den das Telefon freihält.
+- **Neuer Menüschalter „Kombi-Ansicht folgen (Test)“** (Erweitert, unter „Anzeigebereich“), in allen 27 Sprachen. **Ab Werk an.** Eine Änderung verbindet CarPlay kurz neu.
+- **Ausgeschaltet ist alles wie bisher:** Das Radio fragt das Kombi nicht nach seiner Ansicht, und das Telefon bekommt einen Bereich genannt.
+- **Eingeschaltet ändert sich ebenfalls nichts, solange das Kombi seine Ansicht nicht nennt:** Das Radio fragt seinen Kombi-Dienst einmal nach der Ansicht. Nur wenn das Kombi mit „normal“ oder „groß“ geantwortet hat, bekommt das Telefon bei der nächsten Verbindung einen zweiten, breiteren Bereich genannt und wird gebeten, ihn zu nutzen, solange das Kombi die breite Ansicht zeigt. Ein Kombi, das nichts sagt, lässt alles wie bisher.
+- **Bisher** brauchte dieser Teil die Debug-Datei und eine zweite Datei `mst2-eu-viewtest` auf der Karte. Diese Datei wird nicht mehr gebraucht und nicht mehr gesucht. Das Protokoll `mst2-eu-clusterview.log` wird weiter nur mit der Debug-Datei geschrieben.
+- **10,25-Zoll-Kombi:** Die Anzeigen des Telefons nutzen schon die ganze Breite; der Schalter ändert dort nichts.
+- **Ehrlicher Stand:** Noch kein Auto hat gezeigt, ob das Kombi seine Ansicht nennt und welche Zahl zu welcher Ansicht gehört. Es ist ein Test; sitzen die Anzeigen damit falsch, ausschalten und uns Bescheid geben, möglichst mit einem Foto beider Ansichten.
+- **Am Rechner geprüft:** die Regel (Menü aus, keine Antwort, unbekannte Zahl: ein Bereich) und die Menüzeile mit ihrer Datei, je mit einem absichtlich eingebauten Fehler, den die Tests erkennen.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.15 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü zieht dahin, wo es hingehört: in die App-Connect-Einstellungen, mit den eigenen Zeilen des Radios
 

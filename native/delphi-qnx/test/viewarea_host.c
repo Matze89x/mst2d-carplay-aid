@@ -62,8 +62,7 @@ int main(void)
     dcc_display_for(&d, 2u, 0);
     CHECK(!dcc_display_wide(&d, 2u, &w), "10.25 inch: the cards use the whole width already, no second area");
     dcc_display_for(&d, 0u, 0);
-    CHECK(dcc_viewarea_allowed(1, 1) && !dcc_viewarea_allowed(1, 0) && !dcc_viewarea_allowed(0, 1) && !dcc_viewarea_allowed(0, 0), "0.5.1: the view parts need the debug file AND the test file");
-    { static const char *const at[] = DCC_VIEWAREA_TEST_PLACES; CHECK(sizeof at / sizeof at[0] == 7 && at[0][5] == 's' && at[1][4] == '1' && at[3][4] == '2' && at[5][4] == '0', "0.5.1: the test file is looked for in RAM and on the three card places"); }
+    CHECK(dcc_viewarea_allowed(0, '1') && dcc_viewarea_allowed('1', '2') && !dcc_viewarea_allowed(0, '0') && !dcc_viewarea_allowed(0, 0) && !dcc_viewarea_allowed(0, '3') && !dcc_viewarea_allowed(0, 'a') && !dcc_viewarea_allowed('0', '1') && !dcc_viewarea_allowed('0', '2'), "0.5.2.16: two areas only when the cluster named a known view; no file, unknown or another number: one area as before; the menu switch off: one area");
     CHECK(!dcc_display_wide(&d, 0u, &w), "cluster not known yet: no second area");
     dcc_display_for(&d, 1u, 0); d.safe_x = 270u; d.safe_w = 260u;
     CHECK(!dcc_display_wide(&d, 1u, &w), "cards in the middle (menu) or own numbers: no second area");

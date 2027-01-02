@@ -32,16 +32,17 @@ final class MenuLanguages {
             "choice.always", "choice.5km", "choice.3km", "choice.1km",
             "choice.never", "setting.reset", "short.reset", "choice.auto",
             "choice.t", "choice.l", "choice.r", "choice.p",
-            "setting.side", "short.side", "identity.installed", "identity.hmi",
-            "identity.skin", "status.protection", "status.protection.on", "status.protection.off",
-            "status.guidance", "status.track", "status.cover", "status.cover.shown",
-            "status.cover.file", "status.cover.none", "status.failures", "service.refresh",
-            "service.logs", "logs.saving", "logs.saved", "logs.nocard",
-            "logs.failed", "status.dirty", "error.not_kept", "ui.active_aid",
-            "ui.apply_failed", "ui.back", "ui.discard", "ui.discard_exit",
-            "ui.edit_again", "ui.exit_hint", "ui.help", "ui.instructions",
-            "ui.no_data", "ui.no_help", "ui.off", "ui.on",
-            "ui.save", "ui.selected", "ui.unsaved"
+            "setting.side", "short.side", "setting.views", "short.views",
+            "identity.installed", "identity.hmi", "identity.skin", "status.protection",
+            "status.protection.on", "status.protection.off", "status.guidance", "status.track",
+            "status.cover", "status.cover.shown", "status.cover.file", "status.cover.none",
+            "status.failures", "service.refresh", "service.logs", "logs.saving",
+            "logs.saved", "logs.nocard", "logs.failed", "status.dirty",
+            "error.not_kept", "ui.active_aid", "ui.apply_failed", "ui.back",
+            "ui.discard", "ui.discard_exit", "ui.edit_again", "ui.exit_hint",
+            "ui.help", "ui.instructions", "ui.no_data", "ui.no_help",
+            "ui.off", "ui.on", "ui.save", "ui.selected",
+            "ui.unsaved"
     };
     private static final String[][] TABLES = new String[CODES.length][];
 
@@ -118,16 +119,17 @@ final class MenuLanguages {
             "\u0412\u0438\u043d\u0430\u0433\u0438", "\u041e\u0442 5 \u043a\u043c", "\u041e\u0442 3 \u043a\u043c", "\u041e\u0442 1 \u043a\u043c",
             "\u041d\u0438\u043a\u043e\u0433\u0430", "\u041d\u0443\u043b\u0438\u0440\u0430\u043d\u0435 \u043d\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\u0442\u0435", "\u0412\u0440\u044a\u0449\u0430 \u0432\u0441\u0438\u0447\u043a\u0438 \u0440\u0435\u0434\u043e\u0432\u0435 \u043a\u044a\u043c \u0441\u0442\u043e\u0439\u043d\u043e\u0441\u0442\u0438\u0442\u0435 \u043d\u0430 \u043f\u0430\u043a\u0435\u0442\u0430. \u0421\u043b\u0435\u0434 \u0442\u043e\u0432\u0430 \u043d\u0430\u0442\u0438\u0441\u043d\u0435\u0442\u0435 \u0417\u0430\u043f\u0430\u0437\u0438.", "\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u043d\u043e",
             "\u0413\u043e\u0440\u0435", "\u041b\u044f\u0432\u043e", "\u0414\u044f\u0441\u043d\u043e", "\u0426\u0435\u043d\u0442\u044a\u0440",
-            "\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043d\u0430 \u043f\u043e\u043a\u0430\u0437\u0430\u043d\u0438\u044f\u0442\u0430", "\u041a\u044a\u0434\u0435 iPhone \u043f\u043e\u0441\u0442\u0430\u0432\u044f \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u0437\u0430 \u0437\u0430\u0432\u043e\u0439, \u0447\u0430\u0441\u0430 \u043d\u0430 \u043f\u0440\u0438\u0441\u0442\u0438\u0433\u0430\u043d\u0435 \u0438 \u0437\u043d\u0430\u043a\u0430. \u0421\u043b\u0435\u0434 \u0442\u043e\u0432\u0430 CarPlay \u0441\u0435 \u0441\u0432\u044a\u0440\u0437\u0432\u0430 \u043e\u0442\u043d\u043e\u0432\u043e.", "\u0420\u0430\u0434\u0438\u043e \u0438 \u043f\u0430\u043a\u0435\u0442", "\u0412\u0435\u0440\u0441\u0438\u044f \u043d\u0430 HMI",
-            "Skin", "\u0417\u0430\u0449\u0438\u0442\u0435\u043d \u043f\u0440\u0435\u043a\u044a\u0441\u0432\u0430\u0447", "\u0417\u0430\u0434\u0435\u0439\u0441\u0442\u0432\u0430\u043d - \u0432\u0441\u0438\u0447\u043a\u043e \u0435 \u0441\u043f\u0440\u044f\u043d\u043e", "\u041d\u0435 \u0435 \u0437\u0430\u0434\u0435\u0439\u0441\u0442\u0432\u0430\u043d",
-            "\u0414\u0430\u043d\u043d\u0438\u0442\u0435 \u0437\u0430 \u0441\u0442\u0440\u0435\u043b\u043a\u0438\u0442\u0435 \u0441\u0430 \u043f\u0440\u0435\u0434\u0430\u0434\u0435\u043d\u0438", "\u041f\u0435\u0441\u0435\u043d \u043e\u0442 iPhone", "\u041e\u0431\u043b\u043e\u0436\u043a\u0430", "\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0430 \u043d\u0430 \u0442\u0430\u0431\u043b\u043e\u0442\u043e",
-            "\u0418\u043c\u0430 \u0444\u0430\u0439\u043b \u0441 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435, \u043d\u0435 \u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d", "\u041d\u044f\u043c\u0430 \u0444\u0430\u0439\u043b \u0441 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435", "\u0413\u0440\u0435\u0448\u043a\u0438 \u0432 \u043c\u0435\u043d\u044e\u0442\u043e", "\u041e\u0431\u043d\u043e\u0432\u044f\u0432\u0430\u043d\u0435",
-            "\u0417\u0430\u043f\u0438\u0441 \u043d\u0430 \u0434\u043d\u0435\u0432\u043d\u0438\u0446\u0438\u0442\u0435 \u043d\u0430 \u043a\u0430\u0440\u0442\u0430\u0442\u0430", "\u0417\u0430\u043f\u0438\u0441\u0432\u0430\u043d\u0435 \u043d\u0430 \u0434\u043d\u0435\u0432\u043d\u0438\u0446\u0438\u0442\u0435, \u043e\u0441\u0442\u0430\u0432\u0435\u0442\u0435 \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u0432\u044a\u0442\u0440\u0435.", "\u0417\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0430\u0442\u0430: logs-from-menu /", "\u041d\u044f\u043c\u0430 \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430 \u043a\u0430\u0440\u0442\u0430. \u041f\u043e\u0441\u0442\u0430\u0432\u0435\u0442\u0435 \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u0438 \u043d\u0430\u0442\u0438\u0441\u043d\u0435\u0442\u0435 \u043e\u0442\u043d\u043e\u0432\u043e.",
-            "\u041d\u0430 \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435 \u0434\u0430 \u0441\u0435 \u043f\u0438\u0448\u0435. \u041e\u0441\u0442\u0430\u0432\u0435\u0442\u0435 \u044f \u0432\u044a\u0442\u0440\u0435 \u0438 \u0440\u0435\u0441\u0442\u0430\u0440\u0442\u0438\u0440\u0430\u0439\u0442\u0435 \u0440\u0430\u0434\u0438\u043e\u0442\u043e.", "\u041f\u0440\u043e\u043c\u0435\u043d\u0435\u043d\u043e \u00b7 \u043c\u043e\u043b\u044f, \u0437\u0430\u043f\u0438\u0448\u0435\u0442\u0435", "\u0412\u0430\u0436\u0438 \u0441\u0430\u043c\u043e \u0434\u043e\u043a\u0430\u0442\u043e \u0440\u0430\u0434\u0438\u043e\u0442\u043e \u043d\u0435 \u0431\u044a\u0434\u0435 \u0438\u0437\u043a\u043b\u044e\u0447\u0435\u043d\u043e", "\u0422\u0430\u0431\u043b\u043e",
-            "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\u0442\u0435 \u043d\u0435 \u0431\u044f\u0445\u0430 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438", "\u041d\u0430\u0437\u0430\u0434", "\u041e\u0442\u043a\u0430\u0437", "\u041e\u0442\u043a\u0430\u0437 \u0438 \u0438\u0437\u0445\u043e\u0434",
-            "\u041f\u0440\u043e\u0434\u044a\u043b\u0436\u0430\u0432\u0430\u043d\u0435 \u043d\u0430 \u0440\u0435\u0434\u0430\u043a\u0446\u0438\u044f\u0442\u0430", "\u0417\u0430\u043f\u0438\u0441\u044a\u0442 \u0437\u0430 \u043c\u043e\u043c\u0435\u043d\u0442 \u0441\u0432\u044a\u0440\u0437\u0432\u0430 CarPlay \u043e\u0442\u043d\u043e\u0432\u043e, \u0430\u043a\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0433\u043e \u0438\u0437\u0438\u0441\u043a\u0432\u0430.", "\u041f\u043e\u043c\u043e\u0449", "\u041f\u043e\u043c\u043e\u0449",
-            "\u041d\u044f\u043c\u0430 \u0434\u0430\u043d\u043d\u0438", "\u041d\u044f\u043c\u0430 \u043f\u043e\u043c\u043e\u0449 \u043d\u0430 \u0442\u0430\u0437\u0438 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430", "\u0418\u0437\u043a\u043b.", "\u0412\u043a\u043b.",
-            "\u0417\u0430\u043f\u0438\u0441", "\u0422\u0435\u043a\u0443\u0449 \u0438\u0437\u0431\u043e\u0440", "\u041d\u0435\u0437\u0430\u043f\u0438\u0441\u0430\u043d\u0438 \u043f\u0440\u043e\u043c\u0435\u043d\u0438"
+            "\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043d\u0430 \u043f\u043e\u043a\u0430\u0437\u0430\u043d\u0438\u044f\u0442\u0430", "\u041a\u044a\u0434\u0435 iPhone \u043f\u043e\u0441\u0442\u0430\u0432\u044f \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u0437\u0430 \u0437\u0430\u0432\u043e\u0439, \u0447\u0430\u0441\u0430 \u043d\u0430 \u043f\u0440\u0438\u0441\u0442\u0438\u0433\u0430\u043d\u0435 \u0438 \u0437\u043d\u0430\u043a\u0430. \u0421\u043b\u0435\u0434 \u0442\u043e\u0432\u0430 CarPlay \u0441\u0435 \u0441\u0432\u044a\u0440\u0437\u0432\u0430 \u043e\u0442\u043d\u043e\u0432\u043e.", "\u0421\u043b\u0435\u0434\u0432\u0430\u043d\u0435 \u043d\u0430 \u0438\u0437\u0433\u043b\u0435\u0434\u0430 \u043d\u0430 \u0442\u0430\u0431\u043b\u043e\u0442\u043e (\u0442\u0435\u0441\u0442)", "12,3 \u0438\u043d\u0447\u0430: \u043f\u0440\u0438 \u043c\u0430\u043b\u043a\u0438 \u0446\u0438\u0444\u0435\u0440\u0431\u043b\u0430\u0442\u0438 \u0443\u043a\u0430\u0437\u0430\u043d\u0438\u044f\u0442\u0430 \u043d\u0430 iPhone \u0441\u0435 \u0438\u0437\u043c\u0435\u0441\u0442\u0432\u0430\u0442 \u043d\u0430\u0432\u044a\u043d. \u0421\u043b\u0435\u0434 \u0442\u043e\u0432\u0430 CarPlay \u0441\u0435 \u0441\u0432\u044a\u0440\u0437\u0432\u0430 \u043e\u0442\u043d\u043e\u0432\u043e.",
+            "\u0420\u0430\u0434\u0438\u043e \u0438 \u043f\u0430\u043a\u0435\u0442", "\u0412\u0435\u0440\u0441\u0438\u044f \u043d\u0430 HMI", "Skin", "\u0417\u0430\u0449\u0438\u0442\u0435\u043d \u043f\u0440\u0435\u043a\u044a\u0441\u0432\u0430\u0447",
+            "\u0417\u0430\u0434\u0435\u0439\u0441\u0442\u0432\u0430\u043d - \u0432\u0441\u0438\u0447\u043a\u043e \u0435 \u0441\u043f\u0440\u044f\u043d\u043e", "\u041d\u0435 \u0435 \u0437\u0430\u0434\u0435\u0439\u0441\u0442\u0432\u0430\u043d", "\u0414\u0430\u043d\u043d\u0438\u0442\u0435 \u0437\u0430 \u0441\u0442\u0440\u0435\u043b\u043a\u0438\u0442\u0435 \u0441\u0430 \u043f\u0440\u0435\u0434\u0430\u0434\u0435\u043d\u0438", "\u041f\u0435\u0441\u0435\u043d \u043e\u0442 iPhone",
+            "\u041e\u0431\u043b\u043e\u0436\u043a\u0430", "\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0430 \u043d\u0430 \u0442\u0430\u0431\u043b\u043e\u0442\u043e", "\u0418\u043c\u0430 \u0444\u0430\u0439\u043b \u0441 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435, \u043d\u0435 \u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d", "\u041d\u044f\u043c\u0430 \u0444\u0430\u0439\u043b \u0441 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435",
+            "\u0413\u0440\u0435\u0448\u043a\u0438 \u0432 \u043c\u0435\u043d\u044e\u0442\u043e", "\u041e\u0431\u043d\u043e\u0432\u044f\u0432\u0430\u043d\u0435", "\u0417\u0430\u043f\u0438\u0441 \u043d\u0430 \u0434\u043d\u0435\u0432\u043d\u0438\u0446\u0438\u0442\u0435 \u043d\u0430 \u043a\u0430\u0440\u0442\u0430\u0442\u0430", "\u0417\u0430\u043f\u0438\u0441\u0432\u0430\u043d\u0435 \u043d\u0430 \u0434\u043d\u0435\u0432\u043d\u0438\u0446\u0438\u0442\u0435, \u043e\u0441\u0442\u0430\u0432\u0435\u0442\u0435 \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u0432\u044a\u0442\u0440\u0435.",
+            "\u0417\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0430\u0442\u0430: logs-from-menu /", "\u041d\u044f\u043c\u0430 \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430 \u043a\u0430\u0440\u0442\u0430. \u041f\u043e\u0441\u0442\u0430\u0432\u0435\u0442\u0435 \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u0438 \u043d\u0430\u0442\u0438\u0441\u043d\u0435\u0442\u0435 \u043e\u0442\u043d\u043e\u0432\u043e.", "\u041d\u0430 \u043a\u0430\u0440\u0442\u0430\u0442\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435 \u0434\u0430 \u0441\u0435 \u043f\u0438\u0448\u0435. \u041e\u0441\u0442\u0430\u0432\u0435\u0442\u0435 \u044f \u0432\u044a\u0442\u0440\u0435 \u0438 \u0440\u0435\u0441\u0442\u0430\u0440\u0442\u0438\u0440\u0430\u0439\u0442\u0435 \u0440\u0430\u0434\u0438\u043e\u0442\u043e.", "\u041f\u0440\u043e\u043c\u0435\u043d\u0435\u043d\u043e \u00b7 \u043c\u043e\u043b\u044f, \u0437\u0430\u043f\u0438\u0448\u0435\u0442\u0435",
+            "\u0412\u0430\u0436\u0438 \u0441\u0430\u043c\u043e \u0434\u043e\u043a\u0430\u0442\u043e \u0440\u0430\u0434\u0438\u043e\u0442\u043e \u043d\u0435 \u0431\u044a\u0434\u0435 \u0438\u0437\u043a\u043b\u044e\u0447\u0435\u043d\u043e", "\u0422\u0430\u0431\u043b\u043e", "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\u0442\u0435 \u043d\u0435 \u0431\u044f\u0445\u0430 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438", "\u041d\u0430\u0437\u0430\u0434",
+            "\u041e\u0442\u043a\u0430\u0437", "\u041e\u0442\u043a\u0430\u0437 \u0438 \u0438\u0437\u0445\u043e\u0434", "\u041f\u0440\u043e\u0434\u044a\u043b\u0436\u0430\u0432\u0430\u043d\u0435 \u043d\u0430 \u0440\u0435\u0434\u0430\u043a\u0446\u0438\u044f\u0442\u0430", "\u0417\u0430\u043f\u0438\u0441\u044a\u0442 \u0437\u0430 \u043c\u043e\u043c\u0435\u043d\u0442 \u0441\u0432\u044a\u0440\u0437\u0432\u0430 CarPlay \u043e\u0442\u043d\u043e\u0432\u043e, \u0430\u043a\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0433\u043e \u0438\u0437\u0438\u0441\u043a\u0432\u0430.",
+            "\u041f\u043e\u043c\u043e\u0449", "\u041f\u043e\u043c\u043e\u0449", "\u041d\u044f\u043c\u0430 \u0434\u0430\u043d\u043d\u0438", "\u041d\u044f\u043c\u0430 \u043f\u043e\u043c\u043e\u0449 \u043d\u0430 \u0442\u0430\u0437\u0438 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430",
+            "\u0418\u0437\u043a\u043b.", "\u0412\u043a\u043b.", "\u0417\u0430\u043f\u0438\u0441", "\u0422\u0435\u043a\u0443\u0449 \u0438\u0437\u0431\u043e\u0440",
+            "\u041d\u0435\u0437\u0430\u043f\u0438\u0441\u0430\u043d\u0438 \u043f\u0440\u043e\u043c\u0435\u043d\u0438"
         };
     }
 
@@ -154,16 +156,17 @@ final class MenuLanguages {
             "V\u017edy", "Od 5 km", "Od 3 km", "Od 1 km",
             "Nikdy", "Obnovit nastaven\u00ed", "Vr\u00e1t\u00ed v\u0161echny \u0159\u00e1dky na hodnoty bal\u00ed\u010dku. Pot\u00e9 stiskn\u011bte Ulo\u017eit.", "Automaticky",
             "Naho\u0159e", "Vlevo", "Vpravo", "Uprost\u0159ed",
-            "Poloha \u00fadaj\u016f", "Kam iPhone um\u00edst\u00ed kartu odbo\u010den\u00ed, \u010das p\u0159\u00edjezdu a zna\u010dku. Pot\u00e9 se CarPlay znovu p\u0159ipoj\u00ed.", "R\u00e1dio a bal\u00ed\u010dek", "Verze HMI",
-            "Skin", "Ochrann\u00fd sp\u00edna\u010d", "Vybaven - v\u0161e je v klidu", "Nevybaven",
-            "Data \u0161ipek p\u0159ed\u00e1na", "Skladba z iPhonu", "Obal", "Nab\u00eddnut \u0161t\u00edtu",
-            "Soubor obr\u00e1zku je, nenab\u00eddnut", "\u017d\u00e1dn\u00fd soubor obr\u00e1zku", "Chyby menu", "Obnovit",
-            "Ulo\u017eit protokoly na kartu", "Ukl\u00e1d\u00e1n\u00ed protokol\u016f, nechte kartu zasunutou.", "Ulo\u017eeno na kart\u011b: logs-from-menu /", "Karta nenalezena. Vlo\u017ete kartu a stiskn\u011bte znovu.",
-            "Na kartu nelze zapisovat. Nechte ji zasunutou a restartujte r\u00e1dio.", "Zm\u011bn\u011bno \u00b7 ulo\u017ete pros\u00edm", "Plat\u00ed jen do vypnut\u00ed r\u00e1dia", "\u0160t\u00edt",
-            "Nastaven\u00ed nebylo pou\u017eito", "Zp\u011bt", "Zahodit", "Zahodit a ukon\u010dit",
-            "Pokra\u010dovat v \u00faprav\u00e1ch", "Ulo\u017een\u00ed na okam\u017eik znovu p\u0159ipoj\u00ed CarPlay, pokud to nastaven\u00ed vy\u017eaduje.", "N\u00e1pov\u011bda", "N\u00e1pov\u011bda",
-            "\u017d\u00e1dn\u00e1 data", "Na t\u00e9to str\u00e1nce nen\u00ed n\u00e1pov\u011bda", "Vypnuto", "Zapnuto",
-            "Ulo\u017eit", "Aktu\u00e1ln\u00ed v\u00fdb\u011br", "Neulo\u017een\u00e9 zm\u011bny"
+            "Poloha \u00fadaj\u016f", "Kam iPhone um\u00edst\u00ed kartu odbo\u010den\u00ed, \u010das p\u0159\u00edjezdu a zna\u010dku. Pot\u00e9 se CarPlay znovu p\u0159ipoj\u00ed.", "Sledovat zobrazen\u00ed p\u0159\u00edstroj\u016f (test)", "12,3 palce: p\u0159i mal\u00fdch bud\u00edc\u00edch se ukazatele iPhonu posunou ven. Pot\u00e9 se CarPlay znovu p\u0159ipoj\u00ed.",
+            "R\u00e1dio a bal\u00ed\u010dek", "Verze HMI", "Skin", "Ochrann\u00fd sp\u00edna\u010d",
+            "Vybaven - v\u0161e je v klidu", "Nevybaven", "Data \u0161ipek p\u0159ed\u00e1na", "Skladba z iPhonu",
+            "Obal", "Nab\u00eddnut \u0161t\u00edtu", "Soubor obr\u00e1zku je, nenab\u00eddnut", "\u017d\u00e1dn\u00fd soubor obr\u00e1zku",
+            "Chyby menu", "Obnovit", "Ulo\u017eit protokoly na kartu", "Ukl\u00e1d\u00e1n\u00ed protokol\u016f, nechte kartu zasunutou.",
+            "Ulo\u017eeno na kart\u011b: logs-from-menu /", "Karta nenalezena. Vlo\u017ete kartu a stiskn\u011bte znovu.", "Na kartu nelze zapisovat. Nechte ji zasunutou a restartujte r\u00e1dio.", "Zm\u011bn\u011bno \u00b7 ulo\u017ete pros\u00edm",
+            "Plat\u00ed jen do vypnut\u00ed r\u00e1dia", "\u0160t\u00edt", "Nastaven\u00ed nebylo pou\u017eito", "Zp\u011bt",
+            "Zahodit", "Zahodit a ukon\u010dit", "Pokra\u010dovat v \u00faprav\u00e1ch", "Ulo\u017een\u00ed na okam\u017eik znovu p\u0159ipoj\u00ed CarPlay, pokud to nastaven\u00ed vy\u017eaduje.",
+            "N\u00e1pov\u011bda", "N\u00e1pov\u011bda", "\u017d\u00e1dn\u00e1 data", "Na t\u00e9to str\u00e1nce nen\u00ed n\u00e1pov\u011bda",
+            "Vypnuto", "Zapnuto", "Ulo\u017eit", "Aktu\u00e1ln\u00ed v\u00fdb\u011br",
+            "Neulo\u017een\u00e9 zm\u011bny"
         };
     }
 
@@ -190,16 +193,17 @@ final class MenuLanguages {
             "Altid", "Fra 5 km", "Fra 3 km", "Fra 1 km",
             "Aldrig", "Nulstil indstillinger", "S\u00e6tter alle linjer tilbage til pakkens v\u00e6rdier. Tryk derefter p\u00e5 Gem.", "Automatisk",
             "\u00d8verst", "Venstre", "H\u00f8jre", "Midten",
-            "Visningernes placering", "Hvor iPhone placerer svingkortet, ankomsttiden og skiltet. Derefter forbinder CarPlay igen.", "Radio og pakke", "HMI-version",
-            "Skin", "Beskyttelsesafbryder", "Udl\u00f8st - alt hviler", "Ikke udl\u00f8st",
-            "Piledata givet videre", "Nummer fra iPhone", "Cover", "Tilbudt til panelet",
-            "Billedfil findes, ikke tilbudt", "Ingen billedfil", "Menufejl", "Opdater",
-            "Gem logfiler p\u00e5 kortet", "Gemmer logfilerne, lad kortet sidde.", "Gemt p\u00e5 kortet: logs-from-menu /", "Intet kort fundet. S\u00e6t kortet i, og tryk igen.",
-            "Kortet kan ikke skrives. Lad det sidde, og genstart radioen.", "\u00c6ndret \u00b7 gem venligst", "Virker kun, indtil radioen slukkes", "Panel",
-            "Indstillingerne blev ikke anvendt", "Tilbage", "Kass\u00e9r", "Kass\u00e9r og afslut",
-            "Rediger videre", "Gem forbinder CarPlay igen et \u00f8jeblik, hvis en indstilling kr\u00e6ver det.", "Hj\u00e6lp", "Hj\u00e6lp",
-            "Ingen data", "Ingen hj\u00e6lp p\u00e5 denne side", "Fra", "Til",
-            "Gem", "Aktuelt valg", "Ikke gemte \u00e6ndringer"
+            "Visningernes placering", "Hvor iPhone placerer svingkortet, ankomsttiden og skiltet. Derefter forbinder CarPlay igen.", "F\u00f8lg instrumentvisningen (test)", "12,3 tommer: med sm\u00e5 rundinstrumenter rykker iPhones visninger udad. Derefter forbinder CarPlay igen.",
+            "Radio og pakke", "HMI-version", "Skin", "Beskyttelsesafbryder",
+            "Udl\u00f8st - alt hviler", "Ikke udl\u00f8st", "Piledata givet videre", "Nummer fra iPhone",
+            "Cover", "Tilbudt til panelet", "Billedfil findes, ikke tilbudt", "Ingen billedfil",
+            "Menufejl", "Opdater", "Gem logfiler p\u00e5 kortet", "Gemmer logfilerne, lad kortet sidde.",
+            "Gemt p\u00e5 kortet: logs-from-menu /", "Intet kort fundet. S\u00e6t kortet i, og tryk igen.", "Kortet kan ikke skrives. Lad det sidde, og genstart radioen.", "\u00c6ndret \u00b7 gem venligst",
+            "Virker kun, indtil radioen slukkes", "Panel", "Indstillingerne blev ikke anvendt", "Tilbage",
+            "Kass\u00e9r", "Kass\u00e9r og afslut", "Rediger videre", "Gem forbinder CarPlay igen et \u00f8jeblik, hvis en indstilling kr\u00e6ver det.",
+            "Hj\u00e6lp", "Hj\u00e6lp", "Ingen data", "Ingen hj\u00e6lp p\u00e5 denne side",
+            "Fra", "Til", "Gem", "Aktuelt valg",
+            "Ikke gemte \u00e6ndringer"
         };
     }
 
@@ -226,16 +230,17 @@ final class MenuLanguages {
             "\u03a0\u03ac\u03bd\u03c4\u03b1", "\u0391\u03c0\u03cc 5 \u03c7\u03bb\u03bc.", "\u0391\u03c0\u03cc 3 \u03c7\u03bb\u03bc.", "\u0391\u03c0\u03cc 1 \u03c7\u03bb\u03bc.",
             "\u03a0\u03bf\u03c4\u03ad", "\u0395\u03c0\u03b1\u03bd\u03b1\u03c6\u03bf\u03c1\u03ac \u03c1\u03c5\u03b8\u03bc\u03af\u03c3\u03b5\u03c9\u03bd", "\u0395\u03c0\u03b1\u03bd\u03b1\u03c6\u03ad\u03c1\u03b5\u03b9 \u03cc\u03bb\u03b5\u03c2 \u03c4\u03b9\u03c2 \u03b3\u03c1\u03b1\u03bc\u03bc\u03ad\u03c2 \u03c3\u03c4\u03b9\u03c2 \u03c4\u03b9\u03bc\u03ad\u03c2 \u03c4\u03bf\u03c5 \u03c0\u03b1\u03ba\u03ad\u03c4\u03bf\u03c5. \u039c\u03b5\u03c4\u03ac \u03c0\u03b1\u03c4\u03ae\u03c3\u03c4\u03b5 \u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7.", "\u0391\u03c5\u03c4\u03cc\u03bc\u03b1\u03c4\u03b1",
             "\u0395\u03c0\u03ac\u03bd\u03c9", "\u0391\u03c1\u03b9\u03c3\u03c4\u03b5\u03c1\u03ac", "\u0394\u03b5\u03be\u03b9\u03ac", "\u039a\u03ad\u03bd\u03c4\u03c1\u03bf",
-            "\u0398\u03ad\u03c3\u03b7 \u03c4\u03c9\u03bd \u03b5\u03bd\u03b4\u03b5\u03af\u03be\u03b5\u03c9\u03bd", "\u03a0\u03bf\u03cd \u03c4\u03bf\u03c0\u03bf\u03b8\u03b5\u03c4\u03b5\u03af \u03c4\u03bf iPhone \u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1 \u03c3\u03c4\u03c1\u03bf\u03c6\u03ae\u03c2, \u03c4\u03b7\u03bd \u03ce\u03c1\u03b1 \u03ac\u03c6\u03b9\u03be\u03b7\u03c2 \u03ba\u03b1\u03b9 \u03c4\u03b7\u03bd \u03c0\u03b9\u03bd\u03b1\u03ba\u03af\u03b4\u03b1. \u039c\u03b5\u03c4\u03ac \u03c4\u03bf CarPlay \u03c3\u03c5\u03bd\u03b4\u03ad\u03b5\u03c4\u03b1\u03b9 \u03be\u03b1\u03bd\u03ac.", "\u03a1\u03b1\u03b4\u03b9\u03cc\u03c6\u03c9\u03bd\u03bf \u03ba\u03b1\u03b9 \u03c0\u03b1\u03ba\u03ad\u03c4\u03bf", "\u0388\u03ba\u03b4\u03bf\u03c3\u03b7 HMI",
-            "Skin", "\u0394\u03b9\u03b1\u03ba\u03cc\u03c0\u03c4\u03b7\u03c2 \u03c0\u03c1\u03bf\u03c3\u03c4\u03b1\u03c3\u03af\u03b1\u03c2", "\u0395\u03bd\u03b5\u03c1\u03b3\u03bf\u03c0\u03bf\u03b9\u03ae\u03b8\u03b7\u03ba\u03b5 - \u03cc\u03bb\u03b1 \u03c3\u03b5 \u03b7\u03c1\u03b5\u03bc\u03af\u03b1", "\u0394\u03b5\u03bd \u03b5\u03bd\u03b5\u03c1\u03b3\u03bf\u03c0\u03bf\u03b9\u03ae\u03b8\u03b7\u03ba\u03b5",
-            "\u0394\u03b5\u03b4\u03bf\u03bc\u03ad\u03bd\u03b1 \u03b2\u03b5\u03bb\u03ce\u03bd \u03bc\u03b5\u03c4\u03b1\u03b4\u03cc\u03b8\u03b7\u03ba\u03b1\u03bd", "\u039a\u03bf\u03bc\u03bc\u03ac\u03c4\u03b9 \u03b1\u03c0\u03cc \u03c4\u03bf iPhone", "\u0395\u03be\u03ce\u03c6\u03c5\u03bb\u03bb\u03bf", "\u03a0\u03c1\u03bf\u03c3\u03c6\u03ad\u03c1\u03b8\u03b7\u03ba\u03b5 \u03c3\u03c4\u03bf\u03bd \u03c0\u03af\u03bd\u03b1\u03ba\u03b1",
-            "\u03a5\u03c0\u03ac\u03c1\u03c7\u03b5\u03b9 \u03b1\u03c1\u03c7\u03b5\u03af\u03bf \u03b5\u03b9\u03ba\u03cc\u03bd\u03b1\u03c2, \u03b4\u03b5\u03bd \u03c0\u03c1\u03bf\u03c3\u03c6\u03ad\u03c1\u03b8\u03b7\u03ba\u03b5", "\u03a7\u03c9\u03c1\u03af\u03c2 \u03b1\u03c1\u03c7\u03b5\u03af\u03bf \u03b5\u03b9\u03ba\u03cc\u03bd\u03b1\u03c2", "\u03a3\u03c6\u03ac\u03bb\u03bc\u03b1\u03c4\u03b1 \u03bc\u03b5\u03bd\u03bf\u03cd", "\u0391\u03bd\u03b1\u03bd\u03ad\u03c9\u03c3\u03b7",
-            "\u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7 \u03b1\u03c1\u03c7\u03b5\u03af\u03c9\u03bd \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2 \u03c3\u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1", "\u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7 \u03b1\u03c1\u03c7\u03b5\u03af\u03c9\u03bd \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2, \u03b1\u03c6\u03ae\u03c3\u03c4\u03b5 \u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1 \u03bc\u03ad\u03c3\u03b1.", "\u0391\u03c0\u03bf\u03b8\u03b7\u03ba\u03b5\u03cd\u03c4\u03b7\u03ba\u03b5 \u03c3\u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1: logs-from-menu /", "\u0394\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5 \u03ba\u03ac\u03c1\u03c4\u03b1. \u03a4\u03bf\u03c0\u03bf\u03b8\u03b5\u03c4\u03ae\u03c3\u03c4\u03b5 \u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1 \u03ba\u03b1\u03b9 \u03c0\u03b1\u03c4\u03ae\u03c3\u03c4\u03b5 \u03be\u03b1\u03bd\u03ac.",
-            "\u0394\u03b5\u03bd \u03b5\u03af\u03bd\u03b1\u03b9 \u03b4\u03c5\u03bd\u03b1\u03c4\u03ae \u03b7 \u03b5\u03b3\u03b3\u03c1\u03b1\u03c6\u03ae \u03c3\u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1. \u0391\u03c6\u03ae\u03c3\u03c4\u03b5 \u03c4\u03b7 \u03bc\u03ad\u03c3\u03b1 \u03ba\u03b1\u03b9 \u03b5\u03c0\u03b1\u03bd\u03b5\u03ba\u03ba\u03b9\u03bd\u03ae\u03c3\u03c4\u03b5 \u03c4\u03bf \u03c1\u03b1\u03b4\u03b9\u03cc\u03c6\u03c9\u03bd\u03bf.", "\u0386\u03bb\u03bb\u03b1\u03be\u03b5 \u00b7 \u03b1\u03c0\u03bf\u03b8\u03b7\u03ba\u03b5\u03cd\u03c3\u03c4\u03b5", "\u0399\u03c3\u03c7\u03cd\u03b5\u03b9 \u03bc\u03cc\u03bd\u03bf \u03bc\u03ad\u03c7\u03c1\u03b9 \u03bd\u03b1 \u03c3\u03b2\u03ae\u03c3\u03b5\u03b9 \u03c4\u03bf \u03c1\u03b1\u03b4\u03b9\u03cc\u03c6\u03c9\u03bd\u03bf", "\u03a0\u03af\u03bd\u03b1\u03ba\u03b1\u03c2",
-            "\u039f\u03b9 \u03c1\u03c5\u03b8\u03bc\u03af\u03c3\u03b5\u03b9\u03c2 \u03b4\u03b5\u03bd \u03b5\u03c6\u03b1\u03c1\u03bc\u03cc\u03c3\u03c4\u03b7\u03ba\u03b1\u03bd", "\u03a0\u03af\u03c3\u03c9", "\u0391\u03c0\u03cc\u03c1\u03c1\u03b9\u03c8\u03b7", "\u0391\u03c0\u03cc\u03c1\u03c1\u03b9\u03c8\u03b7 \u03ba\u03b1\u03b9 \u03ad\u03be\u03bf\u03b4\u03bf\u03c2",
-            "\u03a3\u03c5\u03bd\u03ad\u03c7\u03b5\u03b9\u03b1 \u03b5\u03c0\u03b5\u03be\u03b5\u03c1\u03b3\u03b1\u03c3\u03af\u03b1\u03c2", "\u0397 \u03b1\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7 \u03c3\u03c5\u03bd\u03b4\u03ad\u03b5\u03b9 \u03be\u03b1\u03bd\u03ac \u03c4\u03bf CarPlay \u03b3\u03b9\u03b1 \u03bb\u03af\u03b3\u03bf \u03b1\u03bd \u03c4\u03bf \u03b1\u03c0\u03b1\u03b9\u03c4\u03b5\u03af \u03bc\u03b9\u03b1 \u03c1\u03cd\u03b8\u03bc\u03b9\u03c3\u03b7.", "\u0392\u03bf\u03ae\u03b8\u03b5\u03b9\u03b1", "\u0392\u03bf\u03ae\u03b8\u03b5\u03b9\u03b1",
-            "\u03a7\u03c9\u03c1\u03af\u03c2 \u03b4\u03b5\u03b4\u03bf\u03bc\u03ad\u03bd\u03b1", "\u0394\u03b5\u03bd \u03c5\u03c0\u03ac\u03c1\u03c7\u03b5\u03b9 \u03b2\u03bf\u03ae\u03b8\u03b5\u03b9\u03b1 \u03c3\u03b5 \u03b1\u03c5\u03c4\u03ae \u03c4\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1", "\u0391\u03bd\u03b5\u03bd\u03b5\u03c1\u03b3\u03cc", "\u0395\u03bd\u03b5\u03c1\u03b3\u03cc",
-            "\u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7", "\u03a4\u03c1\u03ad\u03c7\u03bf\u03c5\u03c3\u03b1 \u03b5\u03c0\u03b9\u03bb\u03bf\u03b3\u03ae", "\u039c\u03b7 \u03b1\u03c0\u03bf\u03b8\u03b7\u03ba\u03b5\u03c5\u03bc\u03ad\u03bd\u03b5\u03c2 \u03b1\u03bb\u03bb\u03b1\u03b3\u03ad\u03c2"
+            "\u0398\u03ad\u03c3\u03b7 \u03c4\u03c9\u03bd \u03b5\u03bd\u03b4\u03b5\u03af\u03be\u03b5\u03c9\u03bd", "\u03a0\u03bf\u03cd \u03c4\u03bf\u03c0\u03bf\u03b8\u03b5\u03c4\u03b5\u03af \u03c4\u03bf iPhone \u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1 \u03c3\u03c4\u03c1\u03bf\u03c6\u03ae\u03c2, \u03c4\u03b7\u03bd \u03ce\u03c1\u03b1 \u03ac\u03c6\u03b9\u03be\u03b7\u03c2 \u03ba\u03b1\u03b9 \u03c4\u03b7\u03bd \u03c0\u03b9\u03bd\u03b1\u03ba\u03af\u03b4\u03b1. \u039c\u03b5\u03c4\u03ac \u03c4\u03bf CarPlay \u03c3\u03c5\u03bd\u03b4\u03ad\u03b5\u03c4\u03b1\u03b9 \u03be\u03b1\u03bd\u03ac.", "\u03a0\u03b1\u03c1\u03b1\u03ba\u03bf\u03bb\u03bf\u03cd\u03b8\u03b7\u03c3\u03b7 \u03c0\u03c1\u03bf\u03b2\u03bf\u03bb\u03ae\u03c2 \u03c0\u03af\u03bd\u03b1\u03ba\u03b1 (\u03b4\u03bf\u03ba\u03b9\u03bc\u03ae)", "12,3 \u03af\u03bd\u03c4\u03c3\u03b5\u03c2: \u03bc\u03b5 \u03bc\u03b9\u03ba\u03c1\u03ac \u03cc\u03c1\u03b3\u03b1\u03bd\u03b1 \u03bf\u03b9 \u03b5\u03bd\u03b4\u03b5\u03af\u03be\u03b5\u03b9\u03c2 \u03c4\u03bf\u03c5 iPhone \u03bc\u03b5\u03c4\u03b1\u03ba\u03b9\u03bd\u03bf\u03cd\u03bd\u03c4\u03b1\u03b9 \u03c0\u03c1\u03bf\u03c2 \u03c4\u03b1 \u03ad\u03be\u03c9. \u039c\u03b5\u03c4\u03ac \u03c4\u03bf CarPlay \u03c3\u03c5\u03bd\u03b4\u03ad\u03b5\u03c4\u03b1\u03b9 \u03be\u03b1\u03bd\u03ac.",
+            "\u03a1\u03b1\u03b4\u03b9\u03cc\u03c6\u03c9\u03bd\u03bf \u03ba\u03b1\u03b9 \u03c0\u03b1\u03ba\u03ad\u03c4\u03bf", "\u0388\u03ba\u03b4\u03bf\u03c3\u03b7 HMI", "Skin", "\u0394\u03b9\u03b1\u03ba\u03cc\u03c0\u03c4\u03b7\u03c2 \u03c0\u03c1\u03bf\u03c3\u03c4\u03b1\u03c3\u03af\u03b1\u03c2",
+            "\u0395\u03bd\u03b5\u03c1\u03b3\u03bf\u03c0\u03bf\u03b9\u03ae\u03b8\u03b7\u03ba\u03b5 - \u03cc\u03bb\u03b1 \u03c3\u03b5 \u03b7\u03c1\u03b5\u03bc\u03af\u03b1", "\u0394\u03b5\u03bd \u03b5\u03bd\u03b5\u03c1\u03b3\u03bf\u03c0\u03bf\u03b9\u03ae\u03b8\u03b7\u03ba\u03b5", "\u0394\u03b5\u03b4\u03bf\u03bc\u03ad\u03bd\u03b1 \u03b2\u03b5\u03bb\u03ce\u03bd \u03bc\u03b5\u03c4\u03b1\u03b4\u03cc\u03b8\u03b7\u03ba\u03b1\u03bd", "\u039a\u03bf\u03bc\u03bc\u03ac\u03c4\u03b9 \u03b1\u03c0\u03cc \u03c4\u03bf iPhone",
+            "\u0395\u03be\u03ce\u03c6\u03c5\u03bb\u03bb\u03bf", "\u03a0\u03c1\u03bf\u03c3\u03c6\u03ad\u03c1\u03b8\u03b7\u03ba\u03b5 \u03c3\u03c4\u03bf\u03bd \u03c0\u03af\u03bd\u03b1\u03ba\u03b1", "\u03a5\u03c0\u03ac\u03c1\u03c7\u03b5\u03b9 \u03b1\u03c1\u03c7\u03b5\u03af\u03bf \u03b5\u03b9\u03ba\u03cc\u03bd\u03b1\u03c2, \u03b4\u03b5\u03bd \u03c0\u03c1\u03bf\u03c3\u03c6\u03ad\u03c1\u03b8\u03b7\u03ba\u03b5", "\u03a7\u03c9\u03c1\u03af\u03c2 \u03b1\u03c1\u03c7\u03b5\u03af\u03bf \u03b5\u03b9\u03ba\u03cc\u03bd\u03b1\u03c2",
+            "\u03a3\u03c6\u03ac\u03bb\u03bc\u03b1\u03c4\u03b1 \u03bc\u03b5\u03bd\u03bf\u03cd", "\u0391\u03bd\u03b1\u03bd\u03ad\u03c9\u03c3\u03b7", "\u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7 \u03b1\u03c1\u03c7\u03b5\u03af\u03c9\u03bd \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2 \u03c3\u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1", "\u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7 \u03b1\u03c1\u03c7\u03b5\u03af\u03c9\u03bd \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2, \u03b1\u03c6\u03ae\u03c3\u03c4\u03b5 \u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1 \u03bc\u03ad\u03c3\u03b1.",
+            "\u0391\u03c0\u03bf\u03b8\u03b7\u03ba\u03b5\u03cd\u03c4\u03b7\u03ba\u03b5 \u03c3\u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1: logs-from-menu /", "\u0394\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5 \u03ba\u03ac\u03c1\u03c4\u03b1. \u03a4\u03bf\u03c0\u03bf\u03b8\u03b5\u03c4\u03ae\u03c3\u03c4\u03b5 \u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1 \u03ba\u03b1\u03b9 \u03c0\u03b1\u03c4\u03ae\u03c3\u03c4\u03b5 \u03be\u03b1\u03bd\u03ac.", "\u0394\u03b5\u03bd \u03b5\u03af\u03bd\u03b1\u03b9 \u03b4\u03c5\u03bd\u03b1\u03c4\u03ae \u03b7 \u03b5\u03b3\u03b3\u03c1\u03b1\u03c6\u03ae \u03c3\u03c4\u03b7\u03bd \u03ba\u03ac\u03c1\u03c4\u03b1. \u0391\u03c6\u03ae\u03c3\u03c4\u03b5 \u03c4\u03b7 \u03bc\u03ad\u03c3\u03b1 \u03ba\u03b1\u03b9 \u03b5\u03c0\u03b1\u03bd\u03b5\u03ba\u03ba\u03b9\u03bd\u03ae\u03c3\u03c4\u03b5 \u03c4\u03bf \u03c1\u03b1\u03b4\u03b9\u03cc\u03c6\u03c9\u03bd\u03bf.", "\u0386\u03bb\u03bb\u03b1\u03be\u03b5 \u00b7 \u03b1\u03c0\u03bf\u03b8\u03b7\u03ba\u03b5\u03cd\u03c3\u03c4\u03b5",
+            "\u0399\u03c3\u03c7\u03cd\u03b5\u03b9 \u03bc\u03cc\u03bd\u03bf \u03bc\u03ad\u03c7\u03c1\u03b9 \u03bd\u03b1 \u03c3\u03b2\u03ae\u03c3\u03b5\u03b9 \u03c4\u03bf \u03c1\u03b1\u03b4\u03b9\u03cc\u03c6\u03c9\u03bd\u03bf", "\u03a0\u03af\u03bd\u03b1\u03ba\u03b1\u03c2", "\u039f\u03b9 \u03c1\u03c5\u03b8\u03bc\u03af\u03c3\u03b5\u03b9\u03c2 \u03b4\u03b5\u03bd \u03b5\u03c6\u03b1\u03c1\u03bc\u03cc\u03c3\u03c4\u03b7\u03ba\u03b1\u03bd", "\u03a0\u03af\u03c3\u03c9",
+            "\u0391\u03c0\u03cc\u03c1\u03c1\u03b9\u03c8\u03b7", "\u0391\u03c0\u03cc\u03c1\u03c1\u03b9\u03c8\u03b7 \u03ba\u03b1\u03b9 \u03ad\u03be\u03bf\u03b4\u03bf\u03c2", "\u03a3\u03c5\u03bd\u03ad\u03c7\u03b5\u03b9\u03b1 \u03b5\u03c0\u03b5\u03be\u03b5\u03c1\u03b3\u03b1\u03c3\u03af\u03b1\u03c2", "\u0397 \u03b1\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7 \u03c3\u03c5\u03bd\u03b4\u03ad\u03b5\u03b9 \u03be\u03b1\u03bd\u03ac \u03c4\u03bf CarPlay \u03b3\u03b9\u03b1 \u03bb\u03af\u03b3\u03bf \u03b1\u03bd \u03c4\u03bf \u03b1\u03c0\u03b1\u03b9\u03c4\u03b5\u03af \u03bc\u03b9\u03b1 \u03c1\u03cd\u03b8\u03bc\u03b9\u03c3\u03b7.",
+            "\u0392\u03bf\u03ae\u03b8\u03b5\u03b9\u03b1", "\u0392\u03bf\u03ae\u03b8\u03b5\u03b9\u03b1", "\u03a7\u03c9\u03c1\u03af\u03c2 \u03b4\u03b5\u03b4\u03bf\u03bc\u03ad\u03bd\u03b1", "\u0394\u03b5\u03bd \u03c5\u03c0\u03ac\u03c1\u03c7\u03b5\u03b9 \u03b2\u03bf\u03ae\u03b8\u03b5\u03b9\u03b1 \u03c3\u03b5 \u03b1\u03c5\u03c4\u03ae \u03c4\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1",
+            "\u0391\u03bd\u03b5\u03bd\u03b5\u03c1\u03b3\u03cc", "\u0395\u03bd\u03b5\u03c1\u03b3\u03cc", "\u0391\u03c0\u03bf\u03b8\u03ae\u03ba\u03b5\u03c5\u03c3\u03b7", "\u03a4\u03c1\u03ad\u03c7\u03bf\u03c5\u03c3\u03b1 \u03b5\u03c0\u03b9\u03bb\u03bf\u03b3\u03ae",
+            "\u039c\u03b7 \u03b1\u03c0\u03bf\u03b8\u03b7\u03ba\u03b5\u03c5\u03bc\u03ad\u03bd\u03b5\u03c2 \u03b1\u03bb\u03bb\u03b1\u03b3\u03ad\u03c2"
         };
     }
 
@@ -262,16 +267,17 @@ final class MenuLanguages {
             "Siempre", "Desde 5 km", "Desde 3 km", "Desde 1 km",
             "Nunca", "Restablecer ajustes", "Devuelve todas las l\u00edneas a los valores del paquete. Despu\u00e9s pulse Guardar.", "Autom\u00e1tico",
             "Arriba", "Izquierda", "Derecha", "Centro",
-            "Posici\u00f3n de las indicaciones", "D\u00f3nde coloca el iPhone la tarjeta de giro, la hora de llegada y la se\u00f1al. Despu\u00e9s CarPlay se vuelve a conectar.", "Radio y paquete", "Versi\u00f3n HMI",
-            "Skin", "Interruptor de protecci\u00f3n", "Disparado - todo en reposo", "No disparado",
-            "Datos de flecha transmitidos", "Pista del iPhone", "Car\u00e1tula", "Ofrecida al cuadro",
-            "Archivo de imagen presente, no ofrecido", "Sin archivo de imagen", "Fallos del men\u00fa", "Actualizar",
-            "Guardar registros en la tarjeta", "Guardando los registros, deje la tarjeta puesta.", "Guardado en la tarjeta: logs-from-menu /", "No se encontr\u00f3 tarjeta. Ins\u00e9rtela y pulse de nuevo.",
-            "No se puede escribir en la tarjeta. D\u00e9jela puesta y reinicie la radio.", "Modificado \u00b7 guarde, por favor", "Solo vale hasta que se apague la radio", "Cuadro",
-            "Los ajustes no se aplicaron", "Atr\u00e1s", "Descartar", "Descartar y salir",
-            "Seguir editando", "Guardar vuelve a conectar CarPlay un momento si un ajuste lo requiere.", "Ayuda", "Ayuda",
-            "Sin datos", "No hay ayuda en esta p\u00e1gina", "Apagado", "Encendido",
-            "Guardar", "Selecci\u00f3n actual", "Cambios sin guardar"
+            "Posici\u00f3n de las indicaciones", "D\u00f3nde coloca el iPhone la tarjeta de giro, la hora de llegada y la se\u00f1al. Despu\u00e9s CarPlay se vuelve a conectar.", "Seguir la vista del cuadro (prueba)", "12,3 pulgadas: con relojes peque\u00f1os las indicaciones del iPhone se desplazan hacia fuera. Despu\u00e9s CarPlay se vuelve a conectar.",
+            "Radio y paquete", "Versi\u00f3n HMI", "Skin", "Interruptor de protecci\u00f3n",
+            "Disparado - todo en reposo", "No disparado", "Datos de flecha transmitidos", "Pista del iPhone",
+            "Car\u00e1tula", "Ofrecida al cuadro", "Archivo de imagen presente, no ofrecido", "Sin archivo de imagen",
+            "Fallos del men\u00fa", "Actualizar", "Guardar registros en la tarjeta", "Guardando los registros, deje la tarjeta puesta.",
+            "Guardado en la tarjeta: logs-from-menu /", "No se encontr\u00f3 tarjeta. Ins\u00e9rtela y pulse de nuevo.", "No se puede escribir en la tarjeta. D\u00e9jela puesta y reinicie la radio.", "Modificado \u00b7 guarde, por favor",
+            "Solo vale hasta que se apague la radio", "Cuadro", "Los ajustes no se aplicaron", "Atr\u00e1s",
+            "Descartar", "Descartar y salir", "Seguir editando", "Guardar vuelve a conectar CarPlay un momento si un ajuste lo requiere.",
+            "Ayuda", "Ayuda", "Sin datos", "No hay ayuda en esta p\u00e1gina",
+            "Apagado", "Encendido", "Guardar", "Selecci\u00f3n actual",
+            "Cambios sin guardar"
         };
     }
 
@@ -298,16 +304,17 @@ final class MenuLanguages {
             "Alati", "Alates 5 km", "Alates 3 km", "Alates 1 km",
             "Mitte kunagi", "L\u00e4htesta seaded", "Taastab k\u00f5ik read paketi v\u00e4\u00e4rtustele. Seej\u00e4rel vajutage Salvesta.", "Automaatne",
             "\u00dcleval", "Vasakul", "Paremal", "Keskel",
-            "N\u00e4itude asukoht", "Kuhu iPhone paneb p\u00f6\u00f6rdekaardi, saabumisaja ja m\u00e4rgi. Seej\u00e4rel \u00fchendub CarPlay uuesti.", "Raadio ja pakett", "HMI versioon",
-            "Skin", "Kaitsel\u00fcliti", "Rakendunud - k\u00f5ik puhkab", "Pole rakendunud",
-            "Nooleandmed edastatud", "Lugu iPhone'ist", "Kaanepilt", "Pakutud n\u00e4idikuplokile",
-            "Pildifail on olemas, pole pakutud", "Pildifaili pole", "Men\u00fc\u00fc vead", "V\u00e4rskenda",
-            "Salvesta logid kaardile", "Logide salvestamine, j\u00e4tke kaart sisse.", "Salvestatud kaardile: logs-from-menu /", "Kaarti ei leitud. Sisestage kaart ja vajutage uuesti.",
-            "Kaardile ei saa kirjutada. J\u00e4tke see sisse ja taask\u00e4ivitage raadio.", "Muudetud \u00b7 palun salvestage", "Kehtib ainult raadio v\u00e4ljal\u00fclitamiseni", "N\u00e4idikuplokk",
-            "Seadeid ei rakendatud", "Tagasi", "Loobu", "Loobu ja v\u00e4lju",
-            "J\u00e4tka muutmist", "Salvestamine \u00fchendab CarPlay hetkeks uuesti, kui seade seda n\u00f5uab.", "Abi", "Abi",
-            "Andmed puuduvad", "Sellel lehel abi pole", "V\u00e4ljas", "Sees",
-            "Salvesta", "Praegune valik", "Salvestamata muudatused"
+            "N\u00e4itude asukoht", "Kuhu iPhone paneb p\u00f6\u00f6rdekaardi, saabumisaja ja m\u00e4rgi. Seej\u00e4rel \u00fchendub CarPlay uuesti.", "J\u00e4rgi n\u00e4idikuploki vaadet (test)", "12,3 tolli: v\u00e4ikeste n\u00e4idikute korral nihkuvad iPhone\u2019i n\u00e4idud v\u00e4ljapoole. Seej\u00e4rel \u00fchendub CarPlay uuesti.",
+            "Raadio ja pakett", "HMI versioon", "Skin", "Kaitsel\u00fcliti",
+            "Rakendunud - k\u00f5ik puhkab", "Pole rakendunud", "Nooleandmed edastatud", "Lugu iPhone'ist",
+            "Kaanepilt", "Pakutud n\u00e4idikuplokile", "Pildifail on olemas, pole pakutud", "Pildifaili pole",
+            "Men\u00fc\u00fc vead", "V\u00e4rskenda", "Salvesta logid kaardile", "Logide salvestamine, j\u00e4tke kaart sisse.",
+            "Salvestatud kaardile: logs-from-menu /", "Kaarti ei leitud. Sisestage kaart ja vajutage uuesti.", "Kaardile ei saa kirjutada. J\u00e4tke see sisse ja taask\u00e4ivitage raadio.", "Muudetud \u00b7 palun salvestage",
+            "Kehtib ainult raadio v\u00e4ljal\u00fclitamiseni", "N\u00e4idikuplokk", "Seadeid ei rakendatud", "Tagasi",
+            "Loobu", "Loobu ja v\u00e4lju", "J\u00e4tka muutmist", "Salvestamine \u00fchendab CarPlay hetkeks uuesti, kui seade seda n\u00f5uab.",
+            "Abi", "Abi", "Andmed puuduvad", "Sellel lehel abi pole",
+            "V\u00e4ljas", "Sees", "Salvesta", "Praegune valik",
+            "Salvestamata muudatused"
         };
     }
 
@@ -334,16 +341,17 @@ final class MenuLanguages {
             "Aina", "5 km alkaen", "3 km alkaen", "1 km alkaen",
             "Ei koskaan", "Palauta asetukset", "Palauttaa kaikki rivit paketin arvoihin. Paina sitten Tallenna.", "Automaattinen",
             "Ylh\u00e4\u00e4ll\u00e4", "Vasemmalla", "Oikealla", "Keskell\u00e4",
-            "N\u00e4ytt\u00f6jen sijainti", "Mihin iPhone sijoittaa k\u00e4\u00e4nn\u00f6skortin, saapumisajan ja merkin. Sen j\u00e4lkeen CarPlay yhdist\u00e4\u00e4 uudelleen.", "Radio ja paketti", "HMI-versio",
-            "Skin", "Suojakytkin", "Lauennut - kaikki lep\u00e4\u00e4", "Ei lauennut",
-            "Nuolitiedot v\u00e4litetty", "Kappale iPhonesta", "Kansikuva", "Tarjottu mittaristolle",
-            "Kuvatiedosto on, ei tarjottu", "Ei kuvatiedostoa", "Valikon virheet", "P\u00e4ivit\u00e4",
-            "Tallenna lokit kortille", "Lokeja tallennetaan, j\u00e4t\u00e4 kortti paikalleen.", "Tallennettu kortille: logs-from-menu /", "Korttia ei l\u00f6ytynyt. Aseta kortti ja paina uudelleen.",
-            "Kortille ei voi kirjoittaa. J\u00e4t\u00e4 se paikalleen ja k\u00e4ynnist\u00e4 radio uudelleen.", "Muutettu \u00b7 tallenna", "Toimii vain, kunnes radio sammutetaan", "Mittaristo",
-            "Asetuksia ei otettu k\u00e4ytt\u00f6\u00f6n", "Takaisin", "Hylk\u00e4\u00e4", "Hylk\u00e4\u00e4 ja poistu",
-            "Jatka muokkausta", "Tallennus yhdist\u00e4\u00e4 CarPlayn hetkeksi uudelleen, jos asetus sit\u00e4 vaatii.", "Ohje", "Ohje",
-            "Ei tietoja", "T\u00e4ll\u00e4 sivulla ei ole ohjetta", "Pois", "P\u00e4\u00e4ll\u00e4",
-            "Tallenna", "Nykyinen valinta", "Tallentamattomia muutoksia"
+            "N\u00e4ytt\u00f6jen sijainti", "Mihin iPhone sijoittaa k\u00e4\u00e4nn\u00f6skortin, saapumisajan ja merkin. Sen j\u00e4lkeen CarPlay yhdist\u00e4\u00e4 uudelleen.", "Seuraa mittariston n\u00e4kym\u00e4\u00e4 (testi)", "12,3 tuumaa: pienill\u00e4 mittareilla iPhonen n\u00e4yt\u00f6t siirtyv\u00e4t ulommas. Sen j\u00e4lkeen CarPlay yhdist\u00e4\u00e4 uudelleen.",
+            "Radio ja paketti", "HMI-versio", "Skin", "Suojakytkin",
+            "Lauennut - kaikki lep\u00e4\u00e4", "Ei lauennut", "Nuolitiedot v\u00e4litetty", "Kappale iPhonesta",
+            "Kansikuva", "Tarjottu mittaristolle", "Kuvatiedosto on, ei tarjottu", "Ei kuvatiedostoa",
+            "Valikon virheet", "P\u00e4ivit\u00e4", "Tallenna lokit kortille", "Lokeja tallennetaan, j\u00e4t\u00e4 kortti paikalleen.",
+            "Tallennettu kortille: logs-from-menu /", "Korttia ei l\u00f6ytynyt. Aseta kortti ja paina uudelleen.", "Kortille ei voi kirjoittaa. J\u00e4t\u00e4 se paikalleen ja k\u00e4ynnist\u00e4 radio uudelleen.", "Muutettu \u00b7 tallenna",
+            "Toimii vain, kunnes radio sammutetaan", "Mittaristo", "Asetuksia ei otettu k\u00e4ytt\u00f6\u00f6n", "Takaisin",
+            "Hylk\u00e4\u00e4", "Hylk\u00e4\u00e4 ja poistu", "Jatka muokkausta", "Tallennus yhdist\u00e4\u00e4 CarPlayn hetkeksi uudelleen, jos asetus sit\u00e4 vaatii.",
+            "Ohje", "Ohje", "Ei tietoja", "T\u00e4ll\u00e4 sivulla ei ole ohjetta",
+            "Pois", "P\u00e4\u00e4ll\u00e4", "Tallenna", "Nykyinen valinta",
+            "Tallentamattomia muutoksia"
         };
     }
 
@@ -370,16 +378,17 @@ final class MenuLanguages {
             "Toujours", "D\u00e8s 5 km", "D\u00e8s 3 km", "D\u00e8s 1 km",
             "Jamais", "R\u00e9initialiser les r\u00e9glages", "Remet toutes les lignes aux valeurs du paquet. Appuyez ensuite sur Enregistrer.", "Automatique",
             "En haut", "\u00c0 gauche", "\u00c0 droite", "Au centre",
-            "Position des indications", "O\u00f9 l'iPhone place la carte de direction, l'heure d'arriv\u00e9e et le panneau. CarPlay se reconnecte ensuite.", "Autoradio et paquet", "Version HMI",
-            "Skin", "S\u00e9curit\u00e9 anti-plantage", "D\u00e9clench\u00e9e - module mis en veille", "Non d\u00e9clench\u00e9e",
-            "Donn\u00e9es de guidage transmises", "Titre de l'iPhone", "Pochette", "Envoy\u00e9e au combin\u00e9",
-            "Image pr\u00e9sente, non envoy\u00e9e", "Pas de fichier image", "Erreurs du menu", "Actualiser",
-            "Exporter les journaux sur la carte SD", "Enregistrement des journaux, laissez la carte en place.", "Enregistr\u00e9 sur la carte : logs-from-menu /", "Aucune carte trouv\u00e9e. Ins\u00e9rez la carte et appuyez \u00e0 nouveau.",
-            "Impossible d'\u00e9crire sur la carte. Laissez-la en place et red\u00e9marrez l'autoradio.", "Modifi\u00e9 \u00b7 veuillez enregistrer", "Valable uniquement jusqu'\u00e0 l'arr\u00eat de l'autoradio", "Combin\u00e9",
-            "Les r\u00e9glages n'ont pas \u00e9t\u00e9 appliqu\u00e9s", "Retour", "Annuler", "Annuler et quitter",
-            "Continuer \u00e0 modifier", "L'enregistrement reconnecte bri\u00e8vement CarPlay si n\u00e9cessaire.", "Aide", "Aide",
-            "Pas de donn\u00e9es", "Pas d'aide sur cette page", "Arr\u00eat", "Marche",
-            "Enregistrer", "S\u00e9lection actuelle", "Modifications non enregistr\u00e9es"
+            "Position des indications", "O\u00f9 l'iPhone place la carte de direction, l'heure d'arriv\u00e9e et le panneau. CarPlay se reconnecte ensuite.", "Suivre la vue du combin\u00e9 (test)", "12,3 pouces : avec les petits cadrans, les indications de l'iPhone se d\u00e9placent vers l'ext\u00e9rieur. CarPlay se reconnecte ensuite.",
+            "Autoradio et paquet", "Version HMI", "Skin", "S\u00e9curit\u00e9 anti-plantage",
+            "D\u00e9clench\u00e9e - module mis en veille", "Non d\u00e9clench\u00e9e", "Donn\u00e9es de guidage transmises", "Titre de l'iPhone",
+            "Pochette", "Envoy\u00e9e au combin\u00e9", "Image pr\u00e9sente, non envoy\u00e9e", "Pas de fichier image",
+            "Erreurs du menu", "Actualiser", "Exporter les journaux sur la carte SD", "Enregistrement des journaux, laissez la carte en place.",
+            "Enregistr\u00e9 sur la carte : logs-from-menu /", "Aucune carte trouv\u00e9e. Ins\u00e9rez la carte et appuyez \u00e0 nouveau.", "Impossible d'\u00e9crire sur la carte. Laissez-la en place et red\u00e9marrez l'autoradio.", "Modifi\u00e9 \u00b7 veuillez enregistrer",
+            "Valable uniquement jusqu'\u00e0 l'arr\u00eat de l'autoradio", "Combin\u00e9", "Les r\u00e9glages n'ont pas \u00e9t\u00e9 appliqu\u00e9s", "Retour",
+            "Annuler", "Annuler et quitter", "Continuer \u00e0 modifier", "L'enregistrement reconnecte bri\u00e8vement CarPlay si n\u00e9cessaire.",
+            "Aide", "Aide", "Pas de donn\u00e9es", "Pas d'aide sur cette page",
+            "Arr\u00eat", "Marche", "Enregistrer", "S\u00e9lection actuelle",
+            "Modifications non enregistr\u00e9es"
         };
     }
 
@@ -406,16 +415,17 @@ final class MenuLanguages {
             "Uvijek", "Od 5 km", "Od 3 km", "Od 1 km",
             "Nikad", "Vrati postavke", "Vra\u0107a sve retke na vrijednosti paketa. Zatim pritisnite Spremi.", "Automatski",
             "Gore", "Lijevo", "Desno", "Sredina",
-            "Polo\u017eaj prikaza", "Gdje iPhone stavlja karticu skretanja, vrijeme dolaska i znak. Nakon toga se CarPlay ponovno povezuje.", "Radio i paket", "Verzija HMI",
-            "Skin", "Za\u0161titna sklopka", "Aktivirana - sve miruje", "Nije aktivirana",
-            "Podaci strelica proslije\u0111eni", "Pjesma s iPhonea", "Omot", "Ponu\u0111en plo\u010di",
-            "Datoteka slike postoji, nije ponu\u0111ena", "Nema datoteke slike", "Pogre\u0161ke izbornika", "Osvje\u017ei",
-            "Spremi zapise na karticu", "Spremanje zapisa, ostavite karticu unutra.", "Spremljeno na karticu: logs-from-menu /", "Kartica nije prona\u0111ena. Umetnite karticu i pritisnite ponovno.",
-            "Na karticu se ne mo\u017ee pisati. Ostavite je unutra i ponovno pokrenite radio.", "Promijenjeno \u00b7 spremite", "Vrijedi samo dok se radio ne isklju\u010di", "Plo\u010da",
-            "Postavke nisu primijenjene", "Natrag", "Odbaci", "Odbaci i iza\u0111i",
-            "Nastavi ure\u0111ivati", "Spremanje nakratko ponovno spaja CarPlay ako postavka to tra\u017ei.", "Pomo\u0107", "Pomo\u0107",
-            "Nema podataka", "Nema pomo\u0107i na ovoj stranici", "Isklju\u010deno", "Uklju\u010deno",
-            "Spremi", "Trenutni odabir", "Nespremljene promjene"
+            "Polo\u017eaj prikaza", "Gdje iPhone stavlja karticu skretanja, vrijeme dolaska i znak. Nakon toga se CarPlay ponovno povezuje.", "Prati prikaz instrumenata (test)", "12,3 in\u010da: s malim instrumentima prikazi iPhonea pomi\u010du se prema van. Zatim se CarPlay ponovno spaja.",
+            "Radio i paket", "Verzija HMI", "Skin", "Za\u0161titna sklopka",
+            "Aktivirana - sve miruje", "Nije aktivirana", "Podaci strelica proslije\u0111eni", "Pjesma s iPhonea",
+            "Omot", "Ponu\u0111en plo\u010di", "Datoteka slike postoji, nije ponu\u0111ena", "Nema datoteke slike",
+            "Pogre\u0161ke izbornika", "Osvje\u017ei", "Spremi zapise na karticu", "Spremanje zapisa, ostavite karticu unutra.",
+            "Spremljeno na karticu: logs-from-menu /", "Kartica nije prona\u0111ena. Umetnite karticu i pritisnite ponovno.", "Na karticu se ne mo\u017ee pisati. Ostavite je unutra i ponovno pokrenite radio.", "Promijenjeno \u00b7 spremite",
+            "Vrijedi samo dok se radio ne isklju\u010di", "Plo\u010da", "Postavke nisu primijenjene", "Natrag",
+            "Odbaci", "Odbaci i iza\u0111i", "Nastavi ure\u0111ivati", "Spremanje nakratko ponovno spaja CarPlay ako postavka to tra\u017ei.",
+            "Pomo\u0107", "Pomo\u0107", "Nema podataka", "Nema pomo\u0107i na ovoj stranici",
+            "Isklju\u010deno", "Uklju\u010deno", "Spremi", "Trenutni odabir",
+            "Nespremljene promjene"
         };
     }
 
@@ -442,16 +452,17 @@ final class MenuLanguages {
             "Mindig", "5 km-t\u0151l", "3 km-t\u0151l", "1 km-t\u0151l",
             "Soha", "Be\u00e1ll\u00edt\u00e1sok vissza\u00e1ll\u00edt\u00e1sa", "Minden sort a csomag \u00e9rt\u00e9keire \u00e1ll\u00edt vissza. Ut\u00e1na nyomja meg a Ment\u00e9s gombot.", "Automatikus",
             "Fel\u00fcl", "Balra", "Jobbra", "K\u00f6z\u00e9pen",
-            "A kijelz\u00e9sek helye", "Hov\u00e1 teszi az iPhone a kanyarod\u00e1si k\u00e1rty\u00e1t, az \u00e9rkez\u00e9si id\u0151t \u00e9s a t\u00e1bl\u00e1t. Ut\u00e1na a CarPlay \u00fajra csatlakozik.", "R\u00e1di\u00f3 \u00e9s csomag", "HMI-verzi\u00f3",
-            "Skin", "V\u00e9d\u0151kapcsol\u00f3", "Kioldott - minden pihen", "Nem oldott ki",
-            "Ny\u00edladatok tov\u00e1bb\u00edtva", "Sz\u00e1m az iPhone-r\u00f3l", "Bor\u00edt\u00f3", "Felk\u00edn\u00e1lva a m\u0171szerfalnak",
-            "K\u00e9pf\u00e1jl megvan, nincs felk\u00edn\u00e1lva", "Nincs k\u00e9pf\u00e1jl", "Men\u00fchib\u00e1k", "Friss\u00edt\u00e9s",
-            "Napl\u00f3k ment\u00e9se a k\u00e1rty\u00e1ra", "Napl\u00f3k ment\u00e9se, hagyja bent a k\u00e1rty\u00e1t.", "Mentve a k\u00e1rty\u00e1ra: logs-from-menu /", "Nem tal\u00e1lhat\u00f3 k\u00e1rtya. Helyezze be a k\u00e1rty\u00e1t, \u00e9s nyomja meg \u00fajra.",
-            "A k\u00e1rtya nem \u00edrhat\u00f3. Hagyja bent, \u00e9s ind\u00edtsa \u00fajra a r\u00e1di\u00f3t.", "M\u00f3dos\u00edtva \u00b7 k\u00e9rj\u00fck, mentse", "Csak a r\u00e1di\u00f3 kikapcsol\u00e1s\u00e1ig \u00e9rv\u00e9nyes", "M\u0171szerfal",
-            "A be\u00e1ll\u00edt\u00e1sok nem l\u00e9ptek \u00e9rv\u00e9nybe", "Vissza", "Elvet\u00e9s", "Elvet\u00e9s \u00e9s kil\u00e9p\u00e9s",
-            "Szerkeszt\u00e9s folytat\u00e1sa", "A ment\u00e9s egy pillanatra \u00fajra csatlakoztatja a CarPlayt, ha egy be\u00e1ll\u00edt\u00e1s ig\u00e9nyli.", "S\u00fag\u00f3", "S\u00fag\u00f3",
-            "Nincs adat", "Ezen az oldalon nincs s\u00fag\u00f3", "Ki", "Be",
-            "Ment\u00e9s", "Jelenlegi v\u00e1laszt\u00e1s", "Nem mentett m\u00f3dos\u00edt\u00e1sok"
+            "A kijelz\u00e9sek helye", "Hov\u00e1 teszi az iPhone a kanyarod\u00e1si k\u00e1rty\u00e1t, az \u00e9rkez\u00e9si id\u0151t \u00e9s a t\u00e1bl\u00e1t. Ut\u00e1na a CarPlay \u00fajra csatlakozik.", "M\u0171szerfal n\u00e9zet\u00e9nek k\u00f6vet\u00e9se (teszt)", "12,3 h\u00fcvelyk: kis m\u0171szerekn\u00e9l az iPhone kijelz\u00e9sei kijjebb ker\u00fclnek. Ut\u00e1na a CarPlay \u00fajracsatlakozik.",
+            "R\u00e1di\u00f3 \u00e9s csomag", "HMI-verzi\u00f3", "Skin", "V\u00e9d\u0151kapcsol\u00f3",
+            "Kioldott - minden pihen", "Nem oldott ki", "Ny\u00edladatok tov\u00e1bb\u00edtva", "Sz\u00e1m az iPhone-r\u00f3l",
+            "Bor\u00edt\u00f3", "Felk\u00edn\u00e1lva a m\u0171szerfalnak", "K\u00e9pf\u00e1jl megvan, nincs felk\u00edn\u00e1lva", "Nincs k\u00e9pf\u00e1jl",
+            "Men\u00fchib\u00e1k", "Friss\u00edt\u00e9s", "Napl\u00f3k ment\u00e9se a k\u00e1rty\u00e1ra", "Napl\u00f3k ment\u00e9se, hagyja bent a k\u00e1rty\u00e1t.",
+            "Mentve a k\u00e1rty\u00e1ra: logs-from-menu /", "Nem tal\u00e1lhat\u00f3 k\u00e1rtya. Helyezze be a k\u00e1rty\u00e1t, \u00e9s nyomja meg \u00fajra.", "A k\u00e1rtya nem \u00edrhat\u00f3. Hagyja bent, \u00e9s ind\u00edtsa \u00fajra a r\u00e1di\u00f3t.", "M\u00f3dos\u00edtva \u00b7 k\u00e9rj\u00fck, mentse",
+            "Csak a r\u00e1di\u00f3 kikapcsol\u00e1s\u00e1ig \u00e9rv\u00e9nyes", "M\u0171szerfal", "A be\u00e1ll\u00edt\u00e1sok nem l\u00e9ptek \u00e9rv\u00e9nybe", "Vissza",
+            "Elvet\u00e9s", "Elvet\u00e9s \u00e9s kil\u00e9p\u00e9s", "Szerkeszt\u00e9s folytat\u00e1sa", "A ment\u00e9s egy pillanatra \u00fajra csatlakoztatja a CarPlayt, ha egy be\u00e1ll\u00edt\u00e1s ig\u00e9nyli.",
+            "S\u00fag\u00f3", "S\u00fag\u00f3", "Nincs adat", "Ezen az oldalon nincs s\u00fag\u00f3",
+            "Ki", "Be", "Ment\u00e9s", "Jelenlegi v\u00e1laszt\u00e1s",
+            "Nem mentett m\u00f3dos\u00edt\u00e1sok"
         };
     }
 
@@ -478,16 +489,17 @@ final class MenuLanguages {
             "Sempre", "Da 5 km", "Da 3 km", "Da 1 km",
             "Mai", "Ripristina impostazioni", "Riporta tutte le righe ai valori del pacchetto. Poi premere Salva.", "Automatico",
             "In alto", "A sinistra", "A destra", "Centro",
-            "Posizione delle indicazioni", "Dove l'iPhone mette la scheda di svolta, l'ora di arrivo e il segnale. Poi CarPlay si ricollega.", "Radio e pacchetto", "Versione HMI",
-            "Skin", "Interruttore di protezione", "Scattato - tutto fermo", "Non scattato",
-            "Dati delle frecce trasmessi", "Brano dall'iPhone", "Copertina", "Offerta al quadro",
-            "File immagine presente, non offerto", "Nessun file immagine", "Errori del menu", "Aggiorna",
-            "Salva i log sulla scheda", "Salvataggio dei log, lasciare la scheda inserita.", "Salvato sulla scheda: logs-from-menu /", "Nessuna scheda trovata. Inserire la scheda e premere di nuovo.",
-            "Impossibile scrivere sulla scheda. Lasciarla inserita e riavviare la radio.", "Modificato \u00b7 salvare", "Vale solo finch\u00e9 la radio non viene spenta", "Quadro",
-            "Le impostazioni non sono state applicate", "Indietro", "Annulla", "Annulla ed esci",
-            "Continua a modificare", "Salva ricollega CarPlay per un momento se un'impostazione lo richiede.", "Aiuto", "Aiuto",
-            "Nessun dato", "Nessun aiuto in questa pagina", "Spento", "Acceso",
-            "Salva", "Selezione attuale", "Modifiche non salvate"
+            "Posizione delle indicazioni", "Dove l'iPhone mette la scheda di svolta, l'ora di arrivo e il segnale. Poi CarPlay si ricollega.", "Segui la vista del quadro (test)", "12,3 pollici: con strumenti piccoli le indicazioni dell'iPhone si spostano verso l'esterno. Poi CarPlay si ricollega.",
+            "Radio e pacchetto", "Versione HMI", "Skin", "Interruttore di protezione",
+            "Scattato - tutto fermo", "Non scattato", "Dati delle frecce trasmessi", "Brano dall'iPhone",
+            "Copertina", "Offerta al quadro", "File immagine presente, non offerto", "Nessun file immagine",
+            "Errori del menu", "Aggiorna", "Salva i log sulla scheda", "Salvataggio dei log, lasciare la scheda inserita.",
+            "Salvato sulla scheda: logs-from-menu /", "Nessuna scheda trovata. Inserire la scheda e premere di nuovo.", "Impossibile scrivere sulla scheda. Lasciarla inserita e riavviare la radio.", "Modificato \u00b7 salvare",
+            "Vale solo finch\u00e9 la radio non viene spenta", "Quadro", "Le impostazioni non sono state applicate", "Indietro",
+            "Annulla", "Annulla ed esci", "Continua a modificare", "Salva ricollega CarPlay per un momento se un'impostazione lo richiede.",
+            "Aiuto", "Aiuto", "Nessun dato", "Nessun aiuto in questa pagina",
+            "Spento", "Acceso", "Salva", "Selezione attuale",
+            "Modifiche non salvate"
         };
     }
 
@@ -514,16 +526,17 @@ final class MenuLanguages {
             "Visada", "Nuo 5 km", "Nuo 3 km", "Nuo 1 km",
             "Niekada", "Atkurti nustatymus", "Gr\u0105\u017eina visas eilutes \u012f paketo reik\u0161mes. Tada paspauskite I\u0161saugoti.", "Automati\u0161kai",
             "Vir\u0161uje", "Kair\u0117je", "De\u0161in\u0117je", "Viduryje",
-            "Rodmen\u0173 vieta", "Kur iPhone deda pos\u016bkio kortel\u0119, atvykimo laik\u0105 ir \u017eenkl\u0105. Po to CarPlay prisijungia i\u0161 naujo.", "Radijas ir paketas", "HMI versija",
-            "Skin", "Apsauginis jungiklis", "Suveik\u0117 - viskas sustabdyta", "Nesuveik\u0117",
-            "Rodykli\u0173 duomenys perduoti", "K\u016brinys i\u0161 iPhone", "Vir\u0161elis", "Pasi\u016blytas skydeliui",
-            "Vaizdo failas yra, nepasi\u016blytas", "N\u0117ra vaizdo failo", "Meniu klaidos", "Atnaujinti",
-            "I\u0161saugoti \u017eurnalus kortel\u0117je", "\u017durnalai saugomi, palikite kortel\u0119 \u012fd\u0117t\u0105.", "I\u0161saugota kortel\u0117je: logs-from-menu /", "Kortel\u0117 nerasta. \u012ed\u0117kite kortel\u0119 ir paspauskite dar kart\u0105.",
-            "\u012e kortel\u0119 ra\u0161yti negalima. Palikite j\u0105 \u012fd\u0117t\u0105 ir paleiskite radij\u0105 i\u0161 naujo.", "Pakeista \u00b7 i\u0161saugokite", "Veikia tik iki radijo i\u0161jungimo", "Skydelis",
-            "Nustatymai nebuvo pritaikyti", "Atgal", "Atmesti", "Atmesti ir i\u0161eiti",
-            "T\u0119sti redagavim\u0105", "I\u0161saugojimas trumpam v\u0117l prijungia CarPlay, jei to reikia nustatymui.", "\u017dinynas", "\u017dinynas",
-            "N\u0117ra duomen\u0173", "\u0160iame puslapyje \u017einyno n\u0117ra", "I\u0161jungta", "\u012ejungta",
-            "I\u0161saugoti", "Dabartinis pasirinkimas", "Nei\u0161saugoti pakeitimai"
+            "Rodmen\u0173 vieta", "Kur iPhone deda pos\u016bkio kortel\u0119, atvykimo laik\u0105 ir \u017eenkl\u0105. Po to CarPlay prisijungia i\u0161 naujo.", "Sekti prietais\u0173 skydelio vaizd\u0105 (testas)", "12,3 colio: esant ma\u017eiems prietaisams iPhone rodmenys pasislenka \u012f i\u0161or\u0119. Tada CarPlay prisijungia i\u0161 naujo.",
+            "Radijas ir paketas", "HMI versija", "Skin", "Apsauginis jungiklis",
+            "Suveik\u0117 - viskas sustabdyta", "Nesuveik\u0117", "Rodykli\u0173 duomenys perduoti", "K\u016brinys i\u0161 iPhone",
+            "Vir\u0161elis", "Pasi\u016blytas skydeliui", "Vaizdo failas yra, nepasi\u016blytas", "N\u0117ra vaizdo failo",
+            "Meniu klaidos", "Atnaujinti", "I\u0161saugoti \u017eurnalus kortel\u0117je", "\u017durnalai saugomi, palikite kortel\u0119 \u012fd\u0117t\u0105.",
+            "I\u0161saugota kortel\u0117je: logs-from-menu /", "Kortel\u0117 nerasta. \u012ed\u0117kite kortel\u0119 ir paspauskite dar kart\u0105.", "\u012e kortel\u0119 ra\u0161yti negalima. Palikite j\u0105 \u012fd\u0117t\u0105 ir paleiskite radij\u0105 i\u0161 naujo.", "Pakeista \u00b7 i\u0161saugokite",
+            "Veikia tik iki radijo i\u0161jungimo", "Skydelis", "Nustatymai nebuvo pritaikyti", "Atgal",
+            "Atmesti", "Atmesti ir i\u0161eiti", "T\u0119sti redagavim\u0105", "I\u0161saugojimas trumpam v\u0117l prijungia CarPlay, jei to reikia nustatymui.",
+            "\u017dinynas", "\u017dinynas", "N\u0117ra duomen\u0173", "\u0160iame puslapyje \u017einyno n\u0117ra",
+            "I\u0161jungta", "\u012ejungta", "I\u0161saugoti", "Dabartinis pasirinkimas",
+            "Nei\u0161saugoti pakeitimai"
         };
     }
 
@@ -550,16 +563,17 @@ final class MenuLanguages {
             "Vienm\u0113r", "No 5 km", "No 3 km", "No 1 km",
             "Nekad", "Atiestat\u012bt iestat\u012bjumus", "Atjauno visas rindas uz pakotnes v\u0113rt\u012bb\u0101m. P\u0113c tam nospiediet Saglab\u0101t.", "Autom\u0101tiski",
             "Aug\u0161\u0101", "Pa kreisi", "Pa labi", "Vid\u016b",
-            "R\u0101d\u012bjumu novietojums", "Kur iPhone novieto pagrieziena kart\u012bti, iera\u0161an\u0101s laiku un z\u012bmi. P\u0113c tam CarPlay savienojas no jauna.", "Radio un pakotne", "HMI versija",
-            "Skin", "Aizsargsl\u0113dzis", "Nostr\u0101d\u0101jis - viss aptur\u0113ts", "Nav nostr\u0101d\u0101jis",
-            "Bultu dati nodoti", "Dziesma no iPhone", "V\u0101ci\u0146\u0161", "Pied\u0101v\u0101ts panelim",
-            "Att\u0113la fails ir, nav pied\u0101v\u0101ts", "Nav att\u0113la faila", "Izv\u0113lnes k\u013c\u016bdas", "Atsvaidzin\u0101t",
-            "Saglab\u0101t \u017eurn\u0101lus kart\u0113", "Saglab\u0101 \u017eurn\u0101lus, atst\u0101jiet karti ievietotu.", "Saglab\u0101ts kart\u0113: logs-from-menu /", "Karte nav atrasta. Ievietojiet karti un nospiediet v\u0113lreiz.",
-            "Kart\u0113 nevar ierakst\u012bt. Atst\u0101jiet to ievietotu un restart\u0113jiet radio.", "Main\u012bts \u00b7 l\u016bdzu, saglab\u0101jiet", "Darbojas tikai l\u012bdz radio izsl\u0113g\u0161anai", "Panelis",
-            "Iestat\u012bjumi netika lietoti", "Atpaka\u013c", "Atmest", "Atmest un iziet",
-            "Turpin\u0101t redi\u0123\u0113t", "Saglab\u0101\u0161ana uz br\u012bdi atkal pievieno CarPlay, ja iestat\u012bjums to prasa.", "Pal\u012bdz\u012bba", "Pal\u012bdz\u012bba",
-            "Nav datu", "\u0160aj\u0101 lap\u0101 nav pal\u012bdz\u012bbas", "Izsl\u0113gts", "Iesl\u0113gts",
-            "Saglab\u0101t", "Pa\u0161reiz\u0113j\u0101 izv\u0113le", "Nesaglab\u0101tas izmai\u0146as"
+            "R\u0101d\u012bjumu novietojums", "Kur iPhone novieto pagrieziena kart\u012bti, iera\u0161an\u0101s laiku un z\u012bmi. P\u0113c tam CarPlay savienojas no jauna.", "Sekot instrumentu pane\u013ca skatam (tests)", "12,3 collas: ar maziem m\u0113rinstrumentiem iPhone r\u0101d\u012bjumi p\u0101rvietojas uz \u0101ru. P\u0113c tam CarPlay savienojas no jauna.",
+            "Radio un pakotne", "HMI versija", "Skin", "Aizsargsl\u0113dzis",
+            "Nostr\u0101d\u0101jis - viss aptur\u0113ts", "Nav nostr\u0101d\u0101jis", "Bultu dati nodoti", "Dziesma no iPhone",
+            "V\u0101ci\u0146\u0161", "Pied\u0101v\u0101ts panelim", "Att\u0113la fails ir, nav pied\u0101v\u0101ts", "Nav att\u0113la faila",
+            "Izv\u0113lnes k\u013c\u016bdas", "Atsvaidzin\u0101t", "Saglab\u0101t \u017eurn\u0101lus kart\u0113", "Saglab\u0101 \u017eurn\u0101lus, atst\u0101jiet karti ievietotu.",
+            "Saglab\u0101ts kart\u0113: logs-from-menu /", "Karte nav atrasta. Ievietojiet karti un nospiediet v\u0113lreiz.", "Kart\u0113 nevar ierakst\u012bt. Atst\u0101jiet to ievietotu un restart\u0113jiet radio.", "Main\u012bts \u00b7 l\u016bdzu, saglab\u0101jiet",
+            "Darbojas tikai l\u012bdz radio izsl\u0113g\u0161anai", "Panelis", "Iestat\u012bjumi netika lietoti", "Atpaka\u013c",
+            "Atmest", "Atmest un iziet", "Turpin\u0101t redi\u0123\u0113t", "Saglab\u0101\u0161ana uz br\u012bdi atkal pievieno CarPlay, ja iestat\u012bjums to prasa.",
+            "Pal\u012bdz\u012bba", "Pal\u012bdz\u012bba", "Nav datu", "\u0160aj\u0101 lap\u0101 nav pal\u012bdz\u012bbas",
+            "Izsl\u0113gts", "Iesl\u0113gts", "Saglab\u0101t", "Pa\u0161reiz\u0113j\u0101 izv\u0113le",
+            "Nesaglab\u0101tas izmai\u0146as"
         };
     }
 
@@ -586,16 +600,17 @@ final class MenuLanguages {
             "Altijd", "Vanaf 5 km", "Vanaf 3 km", "Vanaf 1 km",
             "Nooit", "Instellingen herstellen", "Zet alle regels terug op de waarden van het pakket. Druk daarna op Opslaan.", "Automatisch",
             "Boven", "Links", "Rechts", "Midden",
-            "Positie van de aanwijzingen", "Waar de iPhone de afslagkaart, de aankomsttijd en het bord plaatst. Daarna verbindt CarPlay opnieuw.", "Radio en pakket", "HMI-versie",
-            "Skin", "Beveiligingsschakelaar", "Geactiveerd - alles rust", "Niet geactiveerd",
-            "Pijlgegevens doorgegeven", "Nummer van de iPhone", "Hoes", "Aangeboden aan het paneel",
-            "Beeldbestand aanwezig, niet aangeboden", "Geen beeldbestand", "Menufouten", "Vernieuwen",
-            "Logs op kaart opslaan", "Logs worden opgeslagen, laat de kaart zitten.", "Opgeslagen op de kaart: logs-from-menu /", "Geen kaart gevonden. Plaats de kaart en druk opnieuw.",
-            "De kaart kan niet worden beschreven. Laat hem zitten en herstart de radio.", "Gewijzigd \u00b7 graag opslaan", "Werkt alleen tot de radio wordt uitgeschakeld", "Paneel",
-            "Instellingen zijn niet toegepast", "Terug", "Verwerpen", "Verwerpen en afsluiten",
-            "Verder bewerken", "Opslaan verbindt CarPlay even opnieuw als een instelling dat vereist.", "Help", "Help",
-            "Geen gegevens", "Geen hulp op deze pagina", "Uit", "Aan",
-            "Opslaan", "Huidige keuze", "Niet-opgeslagen wijzigingen"
+            "Positie van de aanwijzingen", "Waar de iPhone de afslagkaart, de aankomsttijd en het bord plaatst. Daarna verbindt CarPlay opnieuw.", "Weergave van het instrumentenpaneel volgen (test)", "12,3 inch: bij kleine klokken schuiven de aanwijzingen van de iPhone naar buiten. Daarna verbindt CarPlay opnieuw.",
+            "Radio en pakket", "HMI-versie", "Skin", "Beveiligingsschakelaar",
+            "Geactiveerd - alles rust", "Niet geactiveerd", "Pijlgegevens doorgegeven", "Nummer van de iPhone",
+            "Hoes", "Aangeboden aan het paneel", "Beeldbestand aanwezig, niet aangeboden", "Geen beeldbestand",
+            "Menufouten", "Vernieuwen", "Logs op kaart opslaan", "Logs worden opgeslagen, laat de kaart zitten.",
+            "Opgeslagen op de kaart: logs-from-menu /", "Geen kaart gevonden. Plaats de kaart en druk opnieuw.", "De kaart kan niet worden beschreven. Laat hem zitten en herstart de radio.", "Gewijzigd \u00b7 graag opslaan",
+            "Werkt alleen tot de radio wordt uitgeschakeld", "Paneel", "Instellingen zijn niet toegepast", "Terug",
+            "Verwerpen", "Verwerpen en afsluiten", "Verder bewerken", "Opslaan verbindt CarPlay even opnieuw als een instelling dat vereist.",
+            "Help", "Help", "Geen gegevens", "Geen hulp op deze pagina",
+            "Uit", "Aan", "Opslaan", "Huidige keuze",
+            "Niet-opgeslagen wijzigingen"
         };
     }
 
@@ -622,16 +637,17 @@ final class MenuLanguages {
             "Alltid", "Fra 5 km", "Fra 3 km", "Fra 1 km",
             "Aldri", "Tilbakestill innstillinger", "Setter alle linjer tilbake til pakkens verdier. Trykk deretter p\u00e5 Lagre.", "Automatisk",
             "\u00d8verst", "Venstre", "H\u00f8yre", "Midten",
-            "Visningenes plassering", "Hvor iPhone plasserer svingkortet, ankomsttiden og skiltet. Deretter kobler CarPlay til p\u00e5 nytt.", "Radio og pakke", "HMI-versjon",
-            "Skin", "Vernebryter", "Utl\u00f8st - alt hviler", "Ikke utl\u00f8st",
-            "Pildata sendt videre", "Spor fra iPhone", "Omslag", "Tilbudt til panelet",
-            "Bildefil finnes, ikke tilbudt", "Ingen bildefil", "Menyfeil", "Oppdater",
-            "Lagre logger p\u00e5 kortet", "Lagrer loggene, la kortet st\u00e5 i.", "Lagret p\u00e5 kortet: logs-from-menu /", "Fant ikke noe kort. Sett inn kortet og trykk igjen.",
-            "Kortet kan ikke skrives. La det st\u00e5 i og start radioen p\u00e5 nytt.", "Endret \u00b7 lagre", "Virker bare til radioen sl\u00e5s av", "Panel",
-            "Innstillingene ble ikke tatt i bruk", "Tilbake", "Forkast", "Forkast og avslutt",
-            "Rediger videre", "Lagre kobler til CarPlay igjen et \u00f8yeblikk hvis en innstilling krever det.", "Hjelp", "Hjelp",
-            "Ingen data", "Ingen hjelp p\u00e5 denne siden", "Av", "P\u00e5",
-            "Lagre", "Gjeldende valg", "Ulagrede endringer"
+            "Visningenes plassering", "Hvor iPhone plasserer svingkortet, ankomsttiden og skiltet. Deretter kobler CarPlay til p\u00e5 nytt.", "F\u00f8lg instrumentvisningen (test)", "12,3 tommer: med sm\u00e5 rundinstrumenter flyttes iPhones visninger utover. Deretter kobler CarPlay til p\u00e5 nytt.",
+            "Radio og pakke", "HMI-versjon", "Skin", "Vernebryter",
+            "Utl\u00f8st - alt hviler", "Ikke utl\u00f8st", "Pildata sendt videre", "Spor fra iPhone",
+            "Omslag", "Tilbudt til panelet", "Bildefil finnes, ikke tilbudt", "Ingen bildefil",
+            "Menyfeil", "Oppdater", "Lagre logger p\u00e5 kortet", "Lagrer loggene, la kortet st\u00e5 i.",
+            "Lagret p\u00e5 kortet: logs-from-menu /", "Fant ikke noe kort. Sett inn kortet og trykk igjen.", "Kortet kan ikke skrives. La det st\u00e5 i og start radioen p\u00e5 nytt.", "Endret \u00b7 lagre",
+            "Virker bare til radioen sl\u00e5s av", "Panel", "Innstillingene ble ikke tatt i bruk", "Tilbake",
+            "Forkast", "Forkast og avslutt", "Rediger videre", "Lagre kobler til CarPlay igjen et \u00f8yeblikk hvis en innstilling krever det.",
+            "Hjelp", "Hjelp", "Ingen data", "Ingen hjelp p\u00e5 denne siden",
+            "Av", "P\u00e5", "Lagre", "Gjeldende valg",
+            "Ulagrede endringer"
         };
     }
 
@@ -658,16 +674,17 @@ final class MenuLanguages {
             "Sempre", "A partir de 5 km", "A partir de 3 km", "A partir de 1 km",
             "Nunca", "Repor defini\u00e7\u00f5es", "Rep\u00f5e todas as linhas nos valores do pacote. Depois prima Guardar.", "Autom\u00e1tico",
             "Em cima", "Esquerda", "Direita", "Centro",
-            "Posi\u00e7\u00e3o das indica\u00e7\u00f5es", "Onde o iPhone coloca o cart\u00e3o de viragem, a hora de chegada e o sinal. Depois o CarPlay volta a ligar.", "R\u00e1dio e pacote", "Vers\u00e3o HMI",
-            "Skin", "Interruptor de prote\u00e7\u00e3o", "Disparado - tudo em repouso", "N\u00e3o disparado",
-            "Dados das setas transmitidos", "Faixa do iPhone", "Capa", "Oferecida ao painel",
-            "Ficheiro de imagem presente, n\u00e3o oferecido", "Sem ficheiro de imagem", "Falhas do menu", "Atualizar",
-            "Guardar registos no cart\u00e3o", "A guardar os registos, deixe o cart\u00e3o inserido.", "Guardado no cart\u00e3o: logs-from-menu /", "Nenhum cart\u00e3o encontrado. Insira o cart\u00e3o e prima de novo.",
-            "N\u00e3o \u00e9 poss\u00edvel escrever no cart\u00e3o. Deixe-o inserido e reinicie o r\u00e1dio.", "Alterado \u00b7 guarde, por favor", "S\u00f3 vale at\u00e9 o r\u00e1dio ser desligado", "Painel",
-            "As defini\u00e7\u00f5es n\u00e3o foram aplicadas", "Voltar", "Rejeitar", "Rejeitar e sair",
-            "Continuar a editar", "Guardar volta a ligar o CarPlay por um momento se uma defini\u00e7\u00e3o o exigir.", "Ajuda", "Ajuda",
-            "Sem dados", "Sem ajuda nesta p\u00e1gina", "Desligado", "Ligado",
-            "Guardar", "Sele\u00e7\u00e3o atual", "Altera\u00e7\u00f5es n\u00e3o guardadas"
+            "Posi\u00e7\u00e3o das indica\u00e7\u00f5es", "Onde o iPhone coloca o cart\u00e3o de viragem, a hora de chegada e o sinal. Depois o CarPlay volta a ligar.", "Seguir a vista do painel (teste)", "12,3 polegadas: com mostradores pequenos, as indica\u00e7\u00f5es do iPhone deslocam-se para fora. Depois o CarPlay volta a ligar.",
+            "R\u00e1dio e pacote", "Vers\u00e3o HMI", "Skin", "Interruptor de prote\u00e7\u00e3o",
+            "Disparado - tudo em repouso", "N\u00e3o disparado", "Dados das setas transmitidos", "Faixa do iPhone",
+            "Capa", "Oferecida ao painel", "Ficheiro de imagem presente, n\u00e3o oferecido", "Sem ficheiro de imagem",
+            "Falhas do menu", "Atualizar", "Guardar registos no cart\u00e3o", "A guardar os registos, deixe o cart\u00e3o inserido.",
+            "Guardado no cart\u00e3o: logs-from-menu /", "Nenhum cart\u00e3o encontrado. Insira o cart\u00e3o e prima de novo.", "N\u00e3o \u00e9 poss\u00edvel escrever no cart\u00e3o. Deixe-o inserido e reinicie o r\u00e1dio.", "Alterado \u00b7 guarde, por favor",
+            "S\u00f3 vale at\u00e9 o r\u00e1dio ser desligado", "Painel", "As defini\u00e7\u00f5es n\u00e3o foram aplicadas", "Voltar",
+            "Rejeitar", "Rejeitar e sair", "Continuar a editar", "Guardar volta a ligar o CarPlay por um momento se uma defini\u00e7\u00e3o o exigir.",
+            "Ajuda", "Ajuda", "Sem dados", "Sem ajuda nesta p\u00e1gina",
+            "Desligado", "Ligado", "Guardar", "Sele\u00e7\u00e3o atual",
+            "Altera\u00e7\u00f5es n\u00e3o guardadas"
         };
     }
 
@@ -694,16 +711,17 @@ final class MenuLanguages {
             "Mereu", "De la 5 km", "De la 3 km", "De la 1 km",
             "Niciodat\u0103", "Resetare set\u0103ri", "Readuce toate r\u00e2ndurile la valorile pachetului. Apoi ap\u0103sa\u021bi Salvare.", "Automat",
             "Sus", "St\u00e2nga", "Dreapta", "Centru",
-            "Pozi\u021bia indica\u021biilor", "Unde pune iPhone-ul cardul de viraj, ora sosirii \u0219i indicatorul. Apoi CarPlay se reconecteaz\u0103.", "Radio \u0219i pachet", "Versiune HMI",
-            "Skin", "Comutator de protec\u021bie", "Declan\u0219at - totul \u00een repaus", "Nedeclan\u0219at",
-            "Date s\u0103ge\u021bi transmise", "Pies\u0103 de pe iPhone", "Copert\u0103", "Oferit\u0103 bordului",
-            "Fi\u0219ier imagine prezent, neoferit", "F\u0103r\u0103 fi\u0219ier imagine", "Erori de meniu", "Re\u00eemprosp\u0103teaz\u0103",
-            "Salveaz\u0103 jurnalele pe card", "Se salveaz\u0103 jurnalele, l\u0103sa\u021bi cardul introdus.", "Salvat pe card: logs-from-menu /", "Niciun card g\u0103sit. Introduce\u021bi cardul \u0219i ap\u0103sa\u021bi din nou.",
-            "Cardul nu poate fi scris. L\u0103sa\u021bi-l introdus \u0219i reporni\u021bi radioul.", "Modificat \u00b7 salva\u021bi", "Valabil doar p\u00e2n\u0103 la oprirea radioului", "Bord",
-            "Set\u0103rile nu au fost aplicate", "\u00cenapoi", "Renun\u021b\u0103", "Renun\u021b\u0103 \u0219i ie\u0219i",
-            "Continu\u0103 editarea", "Salvarea reconecteaz\u0103 CarPlay pentru o clip\u0103 dac\u0103 o setare o cere.", "Ajutor", "Ajutor",
-            "F\u0103r\u0103 date", "F\u0103r\u0103 ajutor pe aceast\u0103 pagin\u0103", "Oprit", "Pornit",
-            "Salveaz\u0103", "Selec\u021bia curent\u0103", "Modific\u0103ri nesalvate"
+            "Pozi\u021bia indica\u021biilor", "Unde pune iPhone-ul cardul de viraj, ora sosirii \u0219i indicatorul. Apoi CarPlay se reconecteaz\u0103.", "Urmeaz\u0103 afi\u0219ajul bordului (test)", "12,3 inci: cu cadrane mici, indica\u021biile iPhone-ului se mut\u0103 spre exterior. Apoi CarPlay se reconecteaz\u0103.",
+            "Radio \u0219i pachet", "Versiune HMI", "Skin", "Comutator de protec\u021bie",
+            "Declan\u0219at - totul \u00een repaus", "Nedeclan\u0219at", "Date s\u0103ge\u021bi transmise", "Pies\u0103 de pe iPhone",
+            "Copert\u0103", "Oferit\u0103 bordului", "Fi\u0219ier imagine prezent, neoferit", "F\u0103r\u0103 fi\u0219ier imagine",
+            "Erori de meniu", "Re\u00eemprosp\u0103teaz\u0103", "Salveaz\u0103 jurnalele pe card", "Se salveaz\u0103 jurnalele, l\u0103sa\u021bi cardul introdus.",
+            "Salvat pe card: logs-from-menu /", "Niciun card g\u0103sit. Introduce\u021bi cardul \u0219i ap\u0103sa\u021bi din nou.", "Cardul nu poate fi scris. L\u0103sa\u021bi-l introdus \u0219i reporni\u021bi radioul.", "Modificat \u00b7 salva\u021bi",
+            "Valabil doar p\u00e2n\u0103 la oprirea radioului", "Bord", "Set\u0103rile nu au fost aplicate", "\u00cenapoi",
+            "Renun\u021b\u0103", "Renun\u021b\u0103 \u0219i ie\u0219i", "Continu\u0103 editarea", "Salvarea reconecteaz\u0103 CarPlay pentru o clip\u0103 dac\u0103 o setare o cere.",
+            "Ajutor", "Ajutor", "F\u0103r\u0103 date", "F\u0103r\u0103 ajutor pe aceast\u0103 pagin\u0103",
+            "Oprit", "Pornit", "Salveaz\u0103", "Selec\u021bia curent\u0103",
+            "Modific\u0103ri nesalvate"
         };
     }
 
@@ -730,16 +748,17 @@ final class MenuLanguages {
             "\u0412\u0441\u0435\u0433\u0434\u0430", "\u0421 5 \u043a\u043c", "\u0421 3 \u043a\u043c", "\u0421 1 \u043a\u043c",
             "\u041d\u0438\u043a\u043e\u0433\u0434\u0430", "\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438", "\u0412\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u0432\u0441\u0435 \u0441\u0442\u0440\u043e\u043a\u0438 \u043a \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f\u043c \u043f\u0430\u043a\u0435\u0442\u0430. \u0417\u0430\u0442\u0435\u043c \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c.", "\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438",
             "\u0421\u0432\u0435\u0440\u0445\u0443", "\u0421\u043b\u0435\u0432\u0430", "\u0421\u043f\u0440\u0430\u0432\u0430", "\u041f\u043e \u0446\u0435\u043d\u0442\u0440\u0443",
-            "\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0443\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u0435\u0439", "\u0413\u0434\u0435 iPhone \u0440\u0430\u0437\u043c\u0435\u0449\u0430\u0435\u0442 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u0430, \u0432\u0440\u0435\u043c\u044f \u043f\u0440\u0438\u0431\u044b\u0442\u0438\u044f \u0438 \u0437\u043d\u0430\u043a. \u041f\u043e\u0441\u043b\u0435 \u044d\u0442\u043e\u0433\u043e CarPlay \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u043e\u0432\u043e.", "\u041c\u0430\u0433\u043d\u0438\u0442\u043e\u043b\u0430 \u0438 \u043f\u0430\u043a\u0435\u0442", "\u0412\u0435\u0440\u0441\u0438\u044f HMI",
-            "Skin", "\u0417\u0430\u0449\u0438\u0442\u043d\u044b\u0439 \u0432\u044b\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c", "\u0421\u0440\u0430\u0431\u043e\u0442\u0430\u043b - \u0432\u0441\u0451 \u043e\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e", "\u041d\u0435 \u0441\u0440\u0430\u0431\u043e\u0442\u0430\u043b",
-            "\u0414\u0430\u043d\u043d\u044b\u0435 \u0441\u0442\u0440\u0435\u043b\u043e\u043a \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u044b", "\u0422\u0440\u0435\u043a \u0441 iPhone", "\u041e\u0431\u043b\u043e\u0436\u043a\u0430", "\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0430 \u043f\u0440\u0438\u0431\u043e\u0440\u0430\u043c",
-            "\u0424\u0430\u0439\u043b \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f \u0435\u0441\u0442\u044c, \u043d\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d", "\u041d\u0435\u0442 \u0444\u0430\u0439\u043b\u0430 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f", "\u041e\u0448\u0438\u0431\u043a\u0438 \u043c\u0435\u043d\u044e", "\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c",
-            "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0436\u0443\u0440\u043d\u0430\u043b\u044b \u043d\u0430 \u043a\u0430\u0440\u0442\u0443", "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0436\u0443\u0440\u043d\u0430\u043b\u043e\u0432, \u043d\u0435 \u0432\u044b\u043d\u0438\u043c\u0430\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u0443.", "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0435: logs-from-menu /", "\u041a\u0430\u0440\u0442\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430. \u0412\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u043a\u0430\u0440\u0442\u0443 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.",
-            "\u041d\u0430 \u043a\u0430\u0440\u0442\u0443 \u043d\u0435\u043b\u044c\u0437\u044f \u0437\u0430\u043f\u0438\u0441\u0430\u0442\u044c. \u041e\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0435\u0451 \u0438 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u043c\u0430\u0433\u043d\u0438\u0442\u043e\u043b\u0443.", "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u043e \u00b7 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435", "\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043e \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043c\u0430\u0433\u043d\u0438\u0442\u043e\u043b\u044b", "\u041f\u0440\u0438\u0431\u043e\u0440\u044b",
-            "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0435 \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u044b", "\u041d\u0430\u0437\u0430\u0434", "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c", "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438 \u0432\u044b\u0439\u0442\u0438",
-            "\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c \u043f\u0440\u0430\u0432\u043a\u0443", "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u043d\u0430 \u043c\u0433\u043d\u043e\u0432\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0430\u0435\u0442 CarPlay, \u0435\u0441\u043b\u0438 \u044d\u0442\u043e\u0433\u043e \u0442\u0440\u0435\u0431\u0443\u0435\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430.", "\u0421\u043f\u0440\u0430\u0432\u043a\u0430", "\u0421\u043f\u0440\u0430\u0432\u043a\u0430",
-            "\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445", "\u041d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u043d\u0435\u0442 \u0441\u043f\u0440\u0430\u0432\u043a\u0438", "\u0412\u044b\u043a\u043b.", "\u0412\u043a\u043b.",
-            "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c", "\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0432\u044b\u0431\u043e\u0440", "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f"
+            "\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0443\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u0435\u0439", "\u0413\u0434\u0435 iPhone \u0440\u0430\u0437\u043c\u0435\u0449\u0430\u0435\u0442 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u0430, \u0432\u0440\u0435\u043c\u044f \u043f\u0440\u0438\u0431\u044b\u0442\u0438\u044f \u0438 \u0437\u043d\u0430\u043a. \u041f\u043e\u0441\u043b\u0435 \u044d\u0442\u043e\u0433\u043e CarPlay \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u043e\u0432\u043e.", "\u0421\u043b\u0435\u0434\u043e\u0432\u0430\u0442\u044c \u0432\u0438\u0434\u0443 \u043f\u0440\u0438\u0431\u043e\u0440\u043d\u043e\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 (\u0442\u0435\u0441\u0442)", "12,3 \u0434\u044e\u0439\u043c\u0430: \u043f\u0440\u0438 \u043c\u0430\u043b\u044b\u0445 \u0446\u0438\u0444\u0435\u0440\u0431\u043b\u0430\u0442\u0430\u0445 \u0443\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u0438 iPhone \u0441\u043c\u0435\u0449\u0430\u044e\u0442\u0441\u044f \u043d\u0430\u0440\u0443\u0436\u0443. \u041f\u043e\u0441\u043b\u0435 \u044d\u0442\u043e\u0433\u043e CarPlay \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u043e\u0432\u043e.",
+            "\u041c\u0430\u0433\u043d\u0438\u0442\u043e\u043b\u0430 \u0438 \u043f\u0430\u043a\u0435\u0442", "\u0412\u0435\u0440\u0441\u0438\u044f HMI", "Skin", "\u0417\u0430\u0449\u0438\u0442\u043d\u044b\u0439 \u0432\u044b\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c",
+            "\u0421\u0440\u0430\u0431\u043e\u0442\u0430\u043b - \u0432\u0441\u0451 \u043e\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e", "\u041d\u0435 \u0441\u0440\u0430\u0431\u043e\u0442\u0430\u043b", "\u0414\u0430\u043d\u043d\u044b\u0435 \u0441\u0442\u0440\u0435\u043b\u043e\u043a \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u044b", "\u0422\u0440\u0435\u043a \u0441 iPhone",
+            "\u041e\u0431\u043b\u043e\u0436\u043a\u0430", "\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0430 \u043f\u0440\u0438\u0431\u043e\u0440\u0430\u043c", "\u0424\u0430\u0439\u043b \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f \u0435\u0441\u0442\u044c, \u043d\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d", "\u041d\u0435\u0442 \u0444\u0430\u0439\u043b\u0430 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f",
+            "\u041e\u0448\u0438\u0431\u043a\u0438 \u043c\u0435\u043d\u044e", "\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c", "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0436\u0443\u0440\u043d\u0430\u043b\u044b \u043d\u0430 \u043a\u0430\u0440\u0442\u0443", "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0436\u0443\u0440\u043d\u0430\u043b\u043e\u0432, \u043d\u0435 \u0432\u044b\u043d\u0438\u043c\u0430\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u0443.",
+            "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0435: logs-from-menu /", "\u041a\u0430\u0440\u0442\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430. \u0412\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u043a\u0430\u0440\u0442\u0443 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.", "\u041d\u0430 \u043a\u0430\u0440\u0442\u0443 \u043d\u0435\u043b\u044c\u0437\u044f \u0437\u0430\u043f\u0438\u0441\u0430\u0442\u044c. \u041e\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0435\u0451 \u0438 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u043c\u0430\u0433\u043d\u0438\u0442\u043e\u043b\u0443.", "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u043e \u00b7 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435",
+            "\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043e \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043c\u0430\u0433\u043d\u0438\u0442\u043e\u043b\u044b", "\u041f\u0440\u0438\u0431\u043e\u0440\u044b", "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0435 \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u044b", "\u041d\u0430\u0437\u0430\u0434",
+            "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c", "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0438 \u0432\u044b\u0439\u0442\u0438", "\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c \u043f\u0440\u0430\u0432\u043a\u0443", "\u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u043d\u0430 \u043c\u0433\u043d\u043e\u0432\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0430\u0435\u0442 CarPlay, \u0435\u0441\u043b\u0438 \u044d\u0442\u043e\u0433\u043e \u0442\u0440\u0435\u0431\u0443\u0435\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430.",
+            "\u0421\u043f\u0440\u0430\u0432\u043a\u0430", "\u0421\u043f\u0440\u0430\u0432\u043a\u0430", "\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445", "\u041d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u043d\u0435\u0442 \u0441\u043f\u0440\u0430\u0432\u043a\u0438",
+            "\u0412\u044b\u043a\u043b.", "\u0412\u043a\u043b.", "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c", "\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0432\u044b\u0431\u043e\u0440",
+            "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f"
         };
     }
 
@@ -766,16 +785,17 @@ final class MenuLanguages {
             "V\u017edy", "Od 5 km", "Od 3 km", "Od 1 km",
             "Nikdy", "Obnovi\u0165 nastavenia", "Vr\u00e1ti v\u0161etky riadky na hodnoty bal\u00edka. Potom stla\u010dte Ulo\u017ei\u0165.", "Automaticky",
             "Hore", "V\u013eavo", "Vpravo", "V strede",
-            "Poloha \u00fadajov", "Kam iPhone umiestni kartu odbo\u010denia, \u010das pr\u00edchodu a zna\u010dku. Potom sa CarPlay znova pripoj\u00ed.", "R\u00e1dio a bal\u00edk", "Verzia HMI",
-            "Skin", "Ochrann\u00fd sp\u00edna\u010d", "Vypol - v\u0161etko je v pokoji", "Nevypol",
-            "D\u00e1ta \u0161\u00edpok odovzdan\u00e9", "Skladba z iPhonu", "Obal", "Pon\u00faknut\u00fd \u0161t\u00edtu",
-            "S\u00fabor obr\u00e1zka je, nepon\u00faknut\u00fd", "\u017diadny s\u00fabor obr\u00e1zka", "Chyby menu", "Obnovi\u0165",
-            "Ulo\u017ei\u0165 protokoly na kartu", "Ukladanie protokolov, nechajte kartu zasunut\u00fa.", "Ulo\u017een\u00e9 na karte: logs-from-menu /", "Karta sa nena\u0161la. Vlo\u017ete kartu a stla\u010dte znova.",
-            "Na kartu sa ned\u00e1 zapisova\u0165. Nechajte ju zasunut\u00fa a re\u0161tartujte r\u00e1dio.", "Zmenen\u00e9 \u00b7 ulo\u017ete, pros\u00edm", "Plat\u00ed len do vypnutia r\u00e1dia", "\u0160t\u00edt",
-            "Nastavenia neboli pou\u017eit\u00e9", "Sp\u00e4\u0165", "Zahodi\u0165", "Zahodi\u0165 a ukon\u010di\u0165",
-            "Pokra\u010dova\u0165 v \u00faprav\u00e1ch", "Ulo\u017eenie na chv\u00ed\u013eu znova pripoj\u00ed CarPlay, ak to nastavenie vy\u017eaduje.", "Pomocn\u00edk", "Pomocn\u00edk",
-            "\u017diadne d\u00e1ta", "Na tejto str\u00e1nke nie je pomocn\u00edk", "Vypnut\u00e9", "Zapnut\u00e9",
-            "Ulo\u017ei\u0165", "Aktu\u00e1lny v\u00fdber", "Neulo\u017een\u00e9 zmeny"
+            "Poloha \u00fadajov", "Kam iPhone umiestni kartu odbo\u010denia, \u010das pr\u00edchodu a zna\u010dku. Potom sa CarPlay znova pripoj\u00ed.", "Sledova\u0165 zobrazenie pr\u00edstrojov (test)", "12,3 palca: pri mal\u00fdch bud\u00edkoch sa ukazovatele iPhonu posun\u00fa von. Potom sa CarPlay znova pripoj\u00ed.",
+            "R\u00e1dio a bal\u00edk", "Verzia HMI", "Skin", "Ochrann\u00fd sp\u00edna\u010d",
+            "Vypol - v\u0161etko je v pokoji", "Nevypol", "D\u00e1ta \u0161\u00edpok odovzdan\u00e9", "Skladba z iPhonu",
+            "Obal", "Pon\u00faknut\u00fd \u0161t\u00edtu", "S\u00fabor obr\u00e1zka je, nepon\u00faknut\u00fd", "\u017diadny s\u00fabor obr\u00e1zka",
+            "Chyby menu", "Obnovi\u0165", "Ulo\u017ei\u0165 protokoly na kartu", "Ukladanie protokolov, nechajte kartu zasunut\u00fa.",
+            "Ulo\u017een\u00e9 na karte: logs-from-menu /", "Karta sa nena\u0161la. Vlo\u017ete kartu a stla\u010dte znova.", "Na kartu sa ned\u00e1 zapisova\u0165. Nechajte ju zasunut\u00fa a re\u0161tartujte r\u00e1dio.", "Zmenen\u00e9 \u00b7 ulo\u017ete, pros\u00edm",
+            "Plat\u00ed len do vypnutia r\u00e1dia", "\u0160t\u00edt", "Nastavenia neboli pou\u017eit\u00e9", "Sp\u00e4\u0165",
+            "Zahodi\u0165", "Zahodi\u0165 a ukon\u010di\u0165", "Pokra\u010dova\u0165 v \u00faprav\u00e1ch", "Ulo\u017eenie na chv\u00ed\u013eu znova pripoj\u00ed CarPlay, ak to nastavenie vy\u017eaduje.",
+            "Pomocn\u00edk", "Pomocn\u00edk", "\u017diadne d\u00e1ta", "Na tejto str\u00e1nke nie je pomocn\u00edk",
+            "Vypnut\u00e9", "Zapnut\u00e9", "Ulo\u017ei\u0165", "Aktu\u00e1lny v\u00fdber",
+            "Neulo\u017een\u00e9 zmeny"
         };
     }
 
@@ -802,16 +822,17 @@ final class MenuLanguages {
             "Vedno", "Od 5 km", "Od 3 km", "Od 1 km",
             "Nikoli", "Ponastavi nastavitve", "Vrne vse vrstice na vrednosti paketa. Nato pritisnite Shrani.", "Samodejno",
             "Zgoraj", "Levo", "Desno", "Sredina",
-            "Polo\u017eaj prikazov", "Kam iPhone postavi kartico zavoja, \u010das prihoda in znak. Nato se CarPlay znova pove\u017ee.", "Radio in paket", "Razli\u010dica HMI",
-            "Skin", "Za\u0161\u010ditno stikalo", "Spro\u017eeno - vse miruje", "Ni spro\u017eeno",
-            "Podatki pu\u0161\u010dic posredovani", "Skladba z iPhona", "Ovitek", "Ponujen plo\u0161\u010di",
-            "Slikovna datoteka obstaja, ni ponujena", "Ni slikovne datoteke", "Napake menija", "Osve\u017ei",
-            "Shrani dnevnike na kartico", "Shranjevanje dnevnikov, pustite kartico vstavljeno.", "Shranjeno na kartici: logs-from-menu /", "Kartice ni mogo\u010de najti. Vstavite kartico in pritisnite znova.",
-            "Na kartico ni mogo\u010de pisati. Pustite jo vstavljeno in znova za\u017eenite radio.", "Spremenjeno \u00b7 shranite", "Velja samo do izklopa radia", "Plo\u0161\u010da",
-            "Nastavitve niso bile uporabljene", "Nazaj", "Zavrzi", "Zavrzi in zapri",
-            "Nadaljuj urejanje", "Shranjevanje za trenutek znova pove\u017ee CarPlay, \u010de nastavitev to zahteva.", "Pomo\u010d", "Pomo\u010d",
-            "Ni podatkov", "Na tej strani ni pomo\u010di", "Izklopljeno", "Vklopljeno",
-            "Shrani", "Trenutna izbira", "Neshranjene spremembe"
+            "Polo\u017eaj prikazov", "Kam iPhone postavi kartico zavoja, \u010das prihoda in znak. Nato se CarPlay znova pove\u017ee.", "Sledi prikazu instrumentov (test)", "12,3 palca: pri majhnih instrumentih se prikazi iPhona premaknejo navzven. Nato se CarPlay znova pove\u017ee.",
+            "Radio in paket", "Razli\u010dica HMI", "Skin", "Za\u0161\u010ditno stikalo",
+            "Spro\u017eeno - vse miruje", "Ni spro\u017eeno", "Podatki pu\u0161\u010dic posredovani", "Skladba z iPhona",
+            "Ovitek", "Ponujen plo\u0161\u010di", "Slikovna datoteka obstaja, ni ponujena", "Ni slikovne datoteke",
+            "Napake menija", "Osve\u017ei", "Shrani dnevnike na kartico", "Shranjevanje dnevnikov, pustite kartico vstavljeno.",
+            "Shranjeno na kartici: logs-from-menu /", "Kartice ni mogo\u010de najti. Vstavite kartico in pritisnite znova.", "Na kartico ni mogo\u010de pisati. Pustite jo vstavljeno in znova za\u017eenite radio.", "Spremenjeno \u00b7 shranite",
+            "Velja samo do izklopa radia", "Plo\u0161\u010da", "Nastavitve niso bile uporabljene", "Nazaj",
+            "Zavrzi", "Zavrzi in zapri", "Nadaljuj urejanje", "Shranjevanje za trenutek znova pove\u017ee CarPlay, \u010de nastavitev to zahteva.",
+            "Pomo\u010d", "Pomo\u010d", "Ni podatkov", "Na tej strani ni pomo\u010di",
+            "Izklopljeno", "Vklopljeno", "Shrani", "Trenutna izbira",
+            "Neshranjene spremembe"
         };
     }
 
@@ -838,16 +859,17 @@ final class MenuLanguages {
             "Uvek", "Od 5 km", "Od 3 km", "Od 1 km",
             "Nikad", "Vrati pode\u0161avanja", "Vra\u0107a sve redove na vrednosti paketa. Zatim pritisnite Sa\u010duvaj.", "Automatski",
             "Gore", "Levo", "Desno", "Sredina",
-            "Polo\u017eaj prikaza", "Gde iPhone stavlja karticu skretanja, vreme dolaska i znak. Posle toga se CarPlay ponovo povezuje.", "Radio i paket", "Verzija HMI",
-            "Skin", "Za\u0161titni prekida\u010d", "Aktiviran - sve miruje", "Nije aktiviran",
-            "Podaci strelica prosle\u0111eni", "Pesma sa iPhone-a", "Omot", "Ponu\u0111en tabli",
-            "Datoteka slike postoji, nije ponu\u0111ena", "Nema datoteke slike", "Gre\u0161ke menija", "Osve\u017ei",
-            "Sa\u010duvaj zapise na karticu", "\u010cuvanje zapisa, ostavite karticu unutra.", "Sa\u010duvano na kartici: logs-from-menu /", "Kartica nije prona\u0111ena. Ubacite karticu i pritisnite ponovo.",
-            "Na karticu se ne mo\u017ee pisati. Ostavite je unutra i ponovo pokrenite radio.", "Promenjeno \u00b7 sa\u010duvajte", "Va\u017ei samo dok se radio ne isklju\u010di", "Tabla",
-            "Pode\u0161avanja nisu primenjena", "Nazad", "Odbaci", "Odbaci i iza\u0111i",
-            "Nastavi ure\u0111ivanje", "\u010cuvanje nakratko ponovo povezuje CarPlay ako pode\u0161avanje to tra\u017ei.", "Pomo\u0107", "Pomo\u0107",
-            "Nema podataka", "Nema pomo\u0107i na ovoj stranici", "Isklju\u010deno", "Uklju\u010deno",
-            "Sa\u010duvaj", "Trenutni izbor", "Nesa\u010duvane promene"
+            "Polo\u017eaj prikaza", "Gde iPhone stavlja karticu skretanja, vreme dolaska i znak. Posle toga se CarPlay ponovo povezuje.", "Prati prikaz instrumenata (test)", "12,3 in\u010da: sa malim instrumentima prikazi iPhone-a pomeraju se ka spolja. Zatim se CarPlay ponovo povezuje.",
+            "Radio i paket", "Verzija HMI", "Skin", "Za\u0161titni prekida\u010d",
+            "Aktiviran - sve miruje", "Nije aktiviran", "Podaci strelica prosle\u0111eni", "Pesma sa iPhone-a",
+            "Omot", "Ponu\u0111en tabli", "Datoteka slike postoji, nije ponu\u0111ena", "Nema datoteke slike",
+            "Gre\u0161ke menija", "Osve\u017ei", "Sa\u010duvaj zapise na karticu", "\u010cuvanje zapisa, ostavite karticu unutra.",
+            "Sa\u010duvano na kartici: logs-from-menu /", "Kartica nije prona\u0111ena. Ubacite karticu i pritisnite ponovo.", "Na karticu se ne mo\u017ee pisati. Ostavite je unutra i ponovo pokrenite radio.", "Promenjeno \u00b7 sa\u010duvajte",
+            "Va\u017ei samo dok se radio ne isklju\u010di", "Tabla", "Pode\u0161avanja nisu primenjena", "Nazad",
+            "Odbaci", "Odbaci i iza\u0111i", "Nastavi ure\u0111ivanje", "\u010cuvanje nakratko ponovo povezuje CarPlay ako pode\u0161avanje to tra\u017ei.",
+            "Pomo\u0107", "Pomo\u0107", "Nema podataka", "Nema pomo\u0107i na ovoj stranici",
+            "Isklju\u010deno", "Uklju\u010deno", "Sa\u010duvaj", "Trenutni izbor",
+            "Nesa\u010duvane promene"
         };
     }
 
@@ -874,16 +896,17 @@ final class MenuLanguages {
             "Alltid", "Fr\u00e5n 5 km", "Fr\u00e5n 3 km", "Fr\u00e5n 1 km",
             "Aldrig", "\u00c5terst\u00e4ll inst\u00e4llningar", "\u00c5terst\u00e4ller alla rader till paketets v\u00e4rden. Tryck sedan p\u00e5 Spara.", "Automatiskt",
             "\u00d6verst", "V\u00e4nster", "H\u00f6ger", "Mitten",
-            "Visningarnas placering", "Var iPhone placerar sv\u00e4ngkortet, ankomsttiden och skylten. D\u00e4refter ansluter CarPlay igen.", "Radio och paket", "HMI-version",
-            "Skin", "Skyddsbrytare", "Utl\u00f6st - allt vilar", "Inte utl\u00f6st",
-            "Pildata vidarebefordrade", "Sp\u00e5r fr\u00e5n iPhone", "Omslag", "Erbjudet till panelen",
-            "Bildfil finns, inte erbjuden", "Ingen bildfil", "Menyfel", "Uppdatera",
-            "Spara loggar p\u00e5 kortet", "Sparar loggarna, l\u00e5t kortet sitta kvar.", "Sparat p\u00e5 kortet: logs-from-menu /", "Inget kort hittades. S\u00e4tt i kortet och tryck igen.",
-            "Kortet kan inte skrivas. L\u00e5t det sitta kvar och starta om radion.", "\u00c4ndrat \u00b7 spara", "G\u00e4ller bara tills radion st\u00e4ngs av", "Panel",
-            "Inst\u00e4llningarna till\u00e4mpades inte", "Tillbaka", "F\u00f6rkasta", "F\u00f6rkasta och avsluta",
-            "Forts\u00e4tt redigera", "Spara ansluter CarPlay igen en kort stund om en inst\u00e4llning kr\u00e4ver det.", "Hj\u00e4lp", "Hj\u00e4lp",
-            "Inga data", "Ingen hj\u00e4lp p\u00e5 den h\u00e4r sidan", "Av", "P\u00e5",
-            "Spara", "Aktuellt val", "Osparade \u00e4ndringar"
+            "Visningarnas placering", "Var iPhone placerar sv\u00e4ngkortet, ankomsttiden och skylten. D\u00e4refter ansluter CarPlay igen.", "F\u00f6lj instrumentvyn (test)", "12,3 tum: med sm\u00e5 rundinstrument flyttas iPhones visningar ut\u00e5t. D\u00e4refter ansluter CarPlay igen.",
+            "Radio och paket", "HMI-version", "Skin", "Skyddsbrytare",
+            "Utl\u00f6st - allt vilar", "Inte utl\u00f6st", "Pildata vidarebefordrade", "Sp\u00e5r fr\u00e5n iPhone",
+            "Omslag", "Erbjudet till panelen", "Bildfil finns, inte erbjuden", "Ingen bildfil",
+            "Menyfel", "Uppdatera", "Spara loggar p\u00e5 kortet", "Sparar loggarna, l\u00e5t kortet sitta kvar.",
+            "Sparat p\u00e5 kortet: logs-from-menu /", "Inget kort hittades. S\u00e4tt i kortet och tryck igen.", "Kortet kan inte skrivas. L\u00e5t det sitta kvar och starta om radion.", "\u00c4ndrat \u00b7 spara",
+            "G\u00e4ller bara tills radion st\u00e4ngs av", "Panel", "Inst\u00e4llningarna till\u00e4mpades inte", "Tillbaka",
+            "F\u00f6rkasta", "F\u00f6rkasta och avsluta", "Forts\u00e4tt redigera", "Spara ansluter CarPlay igen en kort stund om en inst\u00e4llning kr\u00e4ver det.",
+            "Hj\u00e4lp", "Hj\u00e4lp", "Inga data", "Ingen hj\u00e4lp p\u00e5 den h\u00e4r sidan",
+            "Av", "P\u00e5", "Spara", "Aktuellt val",
+            "Osparade \u00e4ndringar"
         };
     }
 
@@ -910,16 +933,17 @@ final class MenuLanguages {
             "Her zaman", "5 km itibaren", "3 km itibaren", "1 km itibaren",
             "Hi\u00e7", "Ayarlar\u0131 s\u0131f\u0131rla", "T\u00fcm sat\u0131rlar\u0131 paketin de\u011ferlerine d\u00f6nd\u00fcr\u00fcr. Ard\u0131ndan Kaydet d\u00fc\u011fmesine bas\u0131n.", "Otomatik",
             "\u00dcst", "Sol", "Sa\u011f", "Ortada",
-            "G\u00f6stergelerin konumu", "iPhone d\u00f6n\u00fc\u015f kart\u0131n\u0131, var\u0131\u015f saatini ve levhay\u0131 nereye koyar. Ard\u0131ndan CarPlay yeniden ba\u011flan\u0131r.", "Radyo ve paket", "HMI s\u00fcr\u00fcm\u00fc",
-            "Skin", "Koruma \u015falteri", "Att\u0131 - her \u015fey bekliyor", "Atmad\u0131",
-            "Ok verileri iletildi", "iPhone'dan par\u00e7a", "Kapak resmi", "Panele sunuldu",
-            "Resim dosyas\u0131 var, sunulmad\u0131", "Resim dosyas\u0131 yok", "Men\u00fc hatalar\u0131", "Yenile",
-            "G\u00fcnl\u00fckleri karta kaydet", "G\u00fcnl\u00fckler kaydediliyor, kart\u0131 \u00e7\u0131karmay\u0131n.", "Karta kaydedildi: logs-from-menu /", "Kart bulunamad\u0131. Kart\u0131 tak\u0131n ve yeniden bas\u0131n.",
-            "Karta yaz\u0131lam\u0131yor. Kart\u0131 b\u0131rak\u0131n ve radyoyu yeniden ba\u015flat\u0131n.", "De\u011fi\u015fti \u00b7 l\u00fctfen kaydedin", "Yaln\u0131zca radyo kapat\u0131lana kadar ge\u00e7erlidir", "Panel",
-            "Ayarlar uygulanmad\u0131", "Geri", "Vazge\u00e7", "Vazge\u00e7 ve \u00e7\u0131k",
-            "D\u00fczenlemeye devam et", "Bir ayar gerektirirse kaydetme, CarPlay'i k\u0131sa s\u00fcreli\u011fine yeniden ba\u011flar.", "Yard\u0131m", "Yard\u0131m",
-            "Veri yok", "Bu sayfada yard\u0131m yok", "Kapal\u0131", "A\u00e7\u0131k",
-            "Kaydet", "Ge\u00e7erli se\u00e7im", "Kaydedilmemi\u015f de\u011fi\u015fiklikler"
+            "G\u00f6stergelerin konumu", "iPhone d\u00f6n\u00fc\u015f kart\u0131n\u0131, var\u0131\u015f saatini ve levhay\u0131 nereye koyar. Ard\u0131ndan CarPlay yeniden ba\u011flan\u0131r.", "G\u00f6sterge g\u00f6r\u00fcn\u00fcm\u00fcn\u00fc izle (test)", "12,3 in\u00e7: k\u00fc\u00e7\u00fck kadranlarda iPhone g\u00f6stergeleri d\u0131\u015fa kayar. Ard\u0131ndan CarPlay yeniden ba\u011flan\u0131r.",
+            "Radyo ve paket", "HMI s\u00fcr\u00fcm\u00fc", "Skin", "Koruma \u015falteri",
+            "Att\u0131 - her \u015fey bekliyor", "Atmad\u0131", "Ok verileri iletildi", "iPhone'dan par\u00e7a",
+            "Kapak resmi", "Panele sunuldu", "Resim dosyas\u0131 var, sunulmad\u0131", "Resim dosyas\u0131 yok",
+            "Men\u00fc hatalar\u0131", "Yenile", "G\u00fcnl\u00fckleri karta kaydet", "G\u00fcnl\u00fckler kaydediliyor, kart\u0131 \u00e7\u0131karmay\u0131n.",
+            "Karta kaydedildi: logs-from-menu /", "Kart bulunamad\u0131. Kart\u0131 tak\u0131n ve yeniden bas\u0131n.", "Karta yaz\u0131lam\u0131yor. Kart\u0131 b\u0131rak\u0131n ve radyoyu yeniden ba\u015flat\u0131n.", "De\u011fi\u015fti \u00b7 l\u00fctfen kaydedin",
+            "Yaln\u0131zca radyo kapat\u0131lana kadar ge\u00e7erlidir", "Panel", "Ayarlar uygulanmad\u0131", "Geri",
+            "Vazge\u00e7", "Vazge\u00e7 ve \u00e7\u0131k", "D\u00fczenlemeye devam et", "Bir ayar gerektirirse kaydetme, CarPlay'i k\u0131sa s\u00fcreli\u011fine yeniden ba\u011flar.",
+            "Yard\u0131m", "Yard\u0131m", "Veri yok", "Bu sayfada yard\u0131m yok",
+            "Kapal\u0131", "A\u00e7\u0131k", "Kaydet", "Ge\u00e7erli se\u00e7im",
+            "Kaydedilmemi\u015f de\u011fi\u015fiklikler"
         };
     }
 
@@ -946,16 +970,17 @@ final class MenuLanguages {
             "\u0417\u0430\u0432\u0436\u0434\u0438", "\u0417 5 \u043a\u043c", "\u0417 3 \u043a\u043c", "\u0417 1 \u043a\u043c",
             "\u041d\u0456\u043a\u043e\u043b\u0438", "\u0421\u043a\u0438\u043d\u0443\u0442\u0438 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f", "\u041f\u043e\u0432\u0435\u0440\u0442\u0430\u0454 \u0432\u0441\u0456 \u0440\u044f\u0434\u043a\u0438 \u0434\u043e \u0437\u043d\u0430\u0447\u0435\u043d\u044c \u043f\u0430\u043a\u0435\u0442\u0430. \u041f\u043e\u0442\u0456\u043c \u043d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c \u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438.", "\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u043d\u043e",
             "\u0423\u0433\u043e\u0440\u0456", "\u041b\u0456\u0432\u043e\u0440\u0443\u0447", "\u041f\u0440\u0430\u0432\u043e\u0440\u0443\u0447", "\u041f\u043e \u0446\u0435\u043d\u0442\u0440\u0443",
-            "\u0420\u043e\u0437\u0442\u0430\u0448\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u043a\u0430\u0436\u0447\u0438\u043a\u0456\u0432", "\u0414\u0435 iPhone \u0440\u043e\u0437\u043c\u0456\u0449\u0443\u0454 \u043a\u0430\u0440\u0442\u043a\u0443 \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u0443, \u0447\u0430\u0441 \u043f\u0440\u0438\u0431\u0443\u0442\u0442\u044f \u0456 \u0437\u043d\u0430\u043a. \u041f\u0456\u0441\u043b\u044f \u0446\u044c\u043e\u0433\u043e CarPlay \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0454\u0442\u044c\u0441\u044f \u0437\u043d\u043e\u0432\u0443.", "\u041c\u0430\u0433\u043d\u0456\u0442\u043e\u043b\u0430 \u0439 \u043f\u0430\u043a\u0435\u0442", "\u0412\u0435\u0440\u0441\u0456\u044f HMI",
-            "Skin", "\u0417\u0430\u0445\u0438\u0441\u043d\u0438\u0439 \u0432\u0438\u043c\u0438\u043a\u0430\u0447", "\u0421\u043f\u0440\u0430\u0446\u044e\u0432\u0430\u0432 - \u0443\u0441\u0435 \u0437\u0443\u043f\u0438\u043d\u0435\u043d\u043e", "\u041d\u0435 \u0441\u043f\u0440\u0430\u0446\u044e\u0432\u0430\u0432",
-            "\u0414\u0430\u043d\u0456 \u0441\u0442\u0440\u0456\u043b\u043e\u043a \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e", "\u0422\u0440\u0435\u043a \u0437 iPhone", "\u041e\u0431\u043a\u043b\u0430\u0434\u0438\u043d\u043a\u0430", "\u0417\u0430\u043f\u0440\u043e\u043f\u043e\u043d\u043e\u0432\u0430\u043d\u043e \u043f\u0440\u0438\u043b\u0430\u0434\u0430\u043c",
-            "\u0424\u0430\u0439\u043b \u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u043d\u044f \u0454, \u043d\u0435 \u0437\u0430\u043f\u0440\u043e\u043f\u043e\u043d\u043e\u0432\u0430\u043d\u043e", "\u041d\u0435\u043c\u0430\u0454 \u0444\u0430\u0439\u043b\u0430 \u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u043d\u044f", "\u041f\u043e\u043c\u0438\u043b\u043a\u0438 \u043c\u0435\u043d\u044e", "\u041e\u043d\u043e\u0432\u0438\u0442\u0438",
-            "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u0436\u0443\u0440\u043d\u0430\u043b\u0438 \u043d\u0430 \u043a\u0430\u0440\u0442\u043a\u0443", "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f \u0436\u0443\u0440\u043d\u0430\u043b\u0456\u0432, \u043d\u0435 \u0432\u0438\u0439\u043c\u0430\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u043a\u0443.", "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0446\u0456: logs-from-menu /", "\u041a\u0430\u0440\u0442\u043a\u0443 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e. \u0412\u0441\u0442\u0430\u0432\u0442\u0435 \u043a\u0430\u0440\u0442\u043a\u0443 \u0439 \u043d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c \u0449\u0435 \u0440\u0430\u0437.",
-            "\u041d\u0430 \u043a\u0430\u0440\u0442\u043a\u0443 \u043d\u0435 \u043c\u043e\u0436\u043d\u0430 \u0437\u0430\u043f\u0438\u0441\u0430\u0442\u0438. \u0417\u0430\u043b\u0438\u0448\u0442\u0435 \u0457\u0457 \u0442\u0430 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0456\u0442\u044c \u043c\u0430\u0433\u043d\u0456\u0442\u043e\u043b\u0443.", "\u0417\u043c\u0456\u043d\u0435\u043d\u043e \u00b7 \u0437\u0431\u0435\u0440\u0435\u0436\u0456\u0442\u044c", "\u0414\u0456\u0454 \u043b\u0438\u0448\u0435 \u0434\u043e \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043d\u044f \u043c\u0430\u0433\u043d\u0456\u0442\u043e\u043b\u0438", "\u041f\u0440\u0438\u043b\u0430\u0434\u0438",
-            "\u041d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u043d\u0435 \u0437\u0430\u0441\u0442\u043e\u0441\u043e\u0432\u0430\u043d\u043e", "\u041d\u0430\u0437\u0430\u0434", "\u0421\u043a\u0430\u0441\u0443\u0432\u0430\u0442\u0438", "\u0421\u043a\u0430\u0441\u0443\u0432\u0430\u0442\u0438 \u0439 \u0432\u0438\u0439\u0442\u0438",
-            "\u041f\u0440\u043e\u0434\u043e\u0432\u0436\u0438\u0442\u0438 \u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043d\u043d\u044f", "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f \u043d\u0430 \u043c\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0454 CarPlay, \u044f\u043a\u0449\u043e \u0446\u044c\u043e\u0433\u043e \u0432\u0438\u043c\u0430\u0433\u0430\u0454 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f.", "\u0414\u043e\u0432\u0456\u0434\u043a\u0430", "\u0414\u043e\u0432\u0456\u0434\u043a\u0430",
-            "\u041d\u0435\u043c\u0430\u0454 \u0434\u0430\u043d\u0438\u0445", "\u041d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456 \u043d\u0435\u043c\u0430\u0454 \u0434\u043e\u0432\u0456\u0434\u043a\u0438", "\u0412\u0438\u043c\u043a.", "\u0423\u0432\u0456\u043c\u043a.",
-            "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438", "\u041f\u043e\u0442\u043e\u0447\u043d\u0438\u0439 \u0432\u0438\u0431\u0456\u0440", "\u041d\u0435\u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u0456 \u0437\u043c\u0456\u043d\u0438"
+            "\u0420\u043e\u0437\u0442\u0430\u0448\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u043a\u0430\u0436\u0447\u0438\u043a\u0456\u0432", "\u0414\u0435 iPhone \u0440\u043e\u0437\u043c\u0456\u0449\u0443\u0454 \u043a\u0430\u0440\u0442\u043a\u0443 \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u0443, \u0447\u0430\u0441 \u043f\u0440\u0438\u0431\u0443\u0442\u0442\u044f \u0456 \u0437\u043d\u0430\u043a. \u041f\u0456\u0441\u043b\u044f \u0446\u044c\u043e\u0433\u043e CarPlay \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0454\u0442\u044c\u0441\u044f \u0437\u043d\u043e\u0432\u0443.", "\u0421\u043b\u0456\u0434\u0443\u0432\u0430\u0442\u0438 \u0432\u0438\u0433\u043b\u044f\u0434\u0443 \u043f\u0430\u043d\u0435\u043b\u0456 \u043f\u0440\u0438\u043b\u0430\u0434\u0456\u0432 (\u0442\u0435\u0441\u0442)", "12,3 \u0434\u044e\u0439\u043c\u0430: \u0437\u0430 \u043c\u0430\u043b\u0438\u0445 \u0446\u0438\u0444\u0435\u0440\u0431\u043b\u0430\u0442\u0456\u0432 \u043f\u043e\u043a\u0430\u0436\u0447\u0438\u043a\u0438 iPhone \u0437\u043c\u0456\u0449\u0443\u044e\u0442\u044c\u0441\u044f \u043d\u0430\u0437\u043e\u0432\u043d\u0456. \u041f\u0456\u0441\u043b\u044f \u0446\u044c\u043e\u0433\u043e CarPlay \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0454\u0442\u044c\u0441\u044f \u0437\u043d\u043e\u0432\u0443.",
+            "\u041c\u0430\u0433\u043d\u0456\u0442\u043e\u043b\u0430 \u0439 \u043f\u0430\u043a\u0435\u0442", "\u0412\u0435\u0440\u0441\u0456\u044f HMI", "Skin", "\u0417\u0430\u0445\u0438\u0441\u043d\u0438\u0439 \u0432\u0438\u043c\u0438\u043a\u0430\u0447",
+            "\u0421\u043f\u0440\u0430\u0446\u044e\u0432\u0430\u0432 - \u0443\u0441\u0435 \u0437\u0443\u043f\u0438\u043d\u0435\u043d\u043e", "\u041d\u0435 \u0441\u043f\u0440\u0430\u0446\u044e\u0432\u0430\u0432", "\u0414\u0430\u043d\u0456 \u0441\u0442\u0440\u0456\u043b\u043e\u043a \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e", "\u0422\u0440\u0435\u043a \u0437 iPhone",
+            "\u041e\u0431\u043a\u043b\u0430\u0434\u0438\u043d\u043a\u0430", "\u0417\u0430\u043f\u0440\u043e\u043f\u043e\u043d\u043e\u0432\u0430\u043d\u043e \u043f\u0440\u0438\u043b\u0430\u0434\u0430\u043c", "\u0424\u0430\u0439\u043b \u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u043d\u044f \u0454, \u043d\u0435 \u0437\u0430\u043f\u0440\u043e\u043f\u043e\u043d\u043e\u0432\u0430\u043d\u043e", "\u041d\u0435\u043c\u0430\u0454 \u0444\u0430\u0439\u043b\u0430 \u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u043d\u044f",
+            "\u041f\u043e\u043c\u0438\u043b\u043a\u0438 \u043c\u0435\u043d\u044e", "\u041e\u043d\u043e\u0432\u0438\u0442\u0438", "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u0436\u0443\u0440\u043d\u0430\u043b\u0438 \u043d\u0430 \u043a\u0430\u0440\u0442\u043a\u0443", "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f \u0436\u0443\u0440\u043d\u0430\u043b\u0456\u0432, \u043d\u0435 \u0432\u0438\u0439\u043c\u0430\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u043a\u0443.",
+            "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0446\u0456: logs-from-menu /", "\u041a\u0430\u0440\u0442\u043a\u0443 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e. \u0412\u0441\u0442\u0430\u0432\u0442\u0435 \u043a\u0430\u0440\u0442\u043a\u0443 \u0439 \u043d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c \u0449\u0435 \u0440\u0430\u0437.", "\u041d\u0430 \u043a\u0430\u0440\u0442\u043a\u0443 \u043d\u0435 \u043c\u043e\u0436\u043d\u0430 \u0437\u0430\u043f\u0438\u0441\u0430\u0442\u0438. \u0417\u0430\u043b\u0438\u0448\u0442\u0435 \u0457\u0457 \u0442\u0430 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0456\u0442\u044c \u043c\u0430\u0433\u043d\u0456\u0442\u043e\u043b\u0443.", "\u0417\u043c\u0456\u043d\u0435\u043d\u043e \u00b7 \u0437\u0431\u0435\u0440\u0435\u0436\u0456\u0442\u044c",
+            "\u0414\u0456\u0454 \u043b\u0438\u0448\u0435 \u0434\u043e \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043d\u044f \u043c\u0430\u0433\u043d\u0456\u0442\u043e\u043b\u0438", "\u041f\u0440\u0438\u043b\u0430\u0434\u0438", "\u041d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u043d\u0435 \u0437\u0430\u0441\u0442\u043e\u0441\u043e\u0432\u0430\u043d\u043e", "\u041d\u0430\u0437\u0430\u0434",
+            "\u0421\u043a\u0430\u0441\u0443\u0432\u0430\u0442\u0438", "\u0421\u043a\u0430\u0441\u0443\u0432\u0430\u0442\u0438 \u0439 \u0432\u0438\u0439\u0442\u0438", "\u041f\u0440\u043e\u0434\u043e\u0432\u0436\u0438\u0442\u0438 \u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043d\u043d\u044f", "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f \u043d\u0430 \u043c\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0454 CarPlay, \u044f\u043a\u0449\u043e \u0446\u044c\u043e\u0433\u043e \u0432\u0438\u043c\u0430\u0433\u0430\u0454 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f.",
+            "\u0414\u043e\u0432\u0456\u0434\u043a\u0430", "\u0414\u043e\u0432\u0456\u0434\u043a\u0430", "\u041d\u0435\u043c\u0430\u0454 \u0434\u0430\u043d\u0438\u0445", "\u041d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456 \u043d\u0435\u043c\u0430\u0454 \u0434\u043e\u0432\u0456\u0434\u043a\u0438",
+            "\u0412\u0438\u043c\u043a.", "\u0423\u0432\u0456\u043c\u043a.", "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438", "\u041f\u043e\u0442\u043e\u0447\u043d\u0438\u0439 \u0432\u0438\u0431\u0456\u0440",
+            "\u041d\u0435\u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u0456 \u0437\u043c\u0456\u043d\u0438"
         };
     }
 }

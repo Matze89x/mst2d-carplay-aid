@@ -1,4 +1,4 @@
-/* 0.5.1.12: the area for the phone's cards follows the view of the instrument cluster (no menu row; first step: only with the debug file).
+/* 0.5.1.12: the area for the phone's cards follows the view of the instrument cluster (no menu row; from 0.5.2.16 on every radio).
  *
  * The 12.3 inch cluster has two views: big dials with a narrow map between them, and small dials with a wide map. Upper and lower edge are the same in
  * both; at the sides the wide view shows more. The phone is told two view areas at the connection (same picture, same size; they differ in the safe area
@@ -22,11 +22,10 @@
 #define DCC_VIEWAREA_RETRY_MS 2000u
 #define DCC_VIEWAREA_MAX_TRIES 3u
 
-/* 0.5.1: this part has not run on a radio yet, and the package is delivered with the debug file on card 1. So the debug file alone does not switch it on:
- * a second, empty file mst2-eu-viewtest (or .txt) in the top folder of the SD card, or DCC_VIEWAREA_TEST_RAM, is needed as well (the HMI part: ViewTest.java). */
-#define DCC_VIEWAREA_TEST_RAM "/dev/shmem/mst2-eu-viewtest"
-#define DCC_VIEWAREA_TEST_PLACES { DCC_VIEWAREA_TEST_RAM, "/sdc1/mst2-eu-viewtest", "/sdc1/mst2-eu-viewtest.txt", "/sdc2/mst2-eu-viewtest", "/sdc2/mst2-eu-viewtest.txt", "/sdc0/mst2-eu-viewtest", "/sdc0/mst2-eu-viewtest.txt" }
-static inline int dcc_viewarea_allowed(int debug_on, int test_file) { return debug_on && test_file; }
+/* 0.5.2.16: on every radio, no marker file. The phone is told the second area only when the cluster has named a view this part knows (car file '1' or
+ * '2') by the time the display description is loaded. A cluster that says nothing, or another number, leaves everything as it was: one area. */
+#define DCC_VIEWAREA_SWITCH "/dev/shmem/mst2-eu-feat-views"   /* menu switch: first character '0' = off; no file or anything else = on */
+static inline int dcc_viewarea_allowed(char menu, char car) { return menu != '0' && (car == '1' || car == '2'); }
 
 struct dcc_viewarea {
     uint32_t want;         /* the area the cluster's view asks for: 0 narrow, 1 wide */
