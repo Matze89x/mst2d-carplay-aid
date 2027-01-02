@@ -4,12 +4,13 @@
 
 Newest version first. **0.5.0 Public Beta starts a new line**: the package no longer holds any file of the radio and can be offered as a download. The earlier line (0.1.0, beta.1 to beta.51) is complete in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2027-01-03: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13, 14). **0.5.2 Public Beta is the newest download; 0.5.1 Public Beta stays available.** **First report from a car (2027-01-03, 12.3 inch cluster, photos from a tester):** 0.5.2 is installed and runs - the row "CarPlay settings" stands in the App-Connect settings and its pages open, the map is in the cluster, the line above the map shows remaining distance, street and arrival, the dial shows arrow and street, title, artist and cover are shown. Seen there and to be corrected: several row names are cut off, the headings are hard to read, and after the installation the radio's own green picture stayed instead of ours. Drives, the update path and the second software train have no report yet. **0.5.1 runs in a car: the update from 0.5.0 with card 1 was done on a radio with `P0879D` and the 12.3 inch cluster** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); map, arrows, title and cover checked with the car standing, drive report to follow). A new installation of 0.5.1 and its uninstaller have no report from a car yet; they were rehearsed on a computer with the real packages.
+Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13, 14). **0.5.2 Public Beta is the newest download; 0.5.1 Public Beta stays available.** **First report from a car (2027-01-02, 12.3 inch cluster, photos from a tester):** 0.5.2 is installed and runs - the row "CarPlay settings" stands in the App-Connect settings and its pages open, the map is in the cluster, the line above the map shows remaining distance, street and arrival, the dial shows arrow and street, title, artist and cover are shown. Seen there and to be corrected: several row names are cut off, the headings are hard to read, and after the installation the radio's own green picture stayed instead of ours. Drives, the update path and the second software train have no report yet. **0.5.1 runs in a car: the update from 0.5.0 with card 1 was done on a radio with `P0879D` and the 12.3 inch cluster** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); map, arrows, title and cover checked with the car standing, drive report to follow). A new installation of 0.5.1 and its uninstaller have no report from a car yet; they were rehearsed on a computer with the real packages.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.1 (work state on `main`) | 2027-01-02 | Menu: names of switches, further pages and headings are no longer cut off, and no line parts such a row | this file |
 | **0.5.2 Public Beta** | 2027-01-02 | The menu in the App-Connect settings, map view "Automatic" as delivered, the cluster always gets its values; updates 0.5.0 and 0.5.1 in place | this file |
 | 0.5.2.22 (work state, part of 0.5.2) | 2027-01-02 | The cluster gets its values also in the map view "With instructions" | this file |
 | 0.5.2.21 | 2027-01-02 | Fault fixed: map view "Automatic" never left the cards of the phone | this file |
@@ -93,6 +94,16 @@ Status 2027-01-03: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.1 – work state on `main` – menu: the name of a row with nothing on its right uses the whole row
+
+Work state on `main`; no download. First correction from the first photos of 0.5.2 in a car. **Checked on a computer only.**
+
+- **What the photos showed:** a row of the radio has two halves, the name on the left and a value on the right, with a thin line between them. Our rows used the left half for the name also where nothing stands on the right. Longer names were cut off ("Arrival time in", "Picture directly,", "Reset"), and the thin line stood in the middle of switches, of rows that lead to a further page and of headings.
+- **Now:** a row with nothing on its right - a switch, a row to a further page, a heading, the row "Reset settings" - gives its whole width to the name, up to the place where the value of the radio's row ends, and the thin line is hidden there.
+- **Unchanged:** rows with a choice keep the look of the radio: name, line, value, arrow. Their names are still too long in places; that is the next step.
+- **As before:** everything changed is put back when the page is left.
+- **Checked on a computer:** the page test has three more checks (heading, switch, choice); with the new rule switched off it fails.
 
 ## 0.5.2 Public Beta – 2027-01-02 – the menu where it belongs, map view "Automatic", the cluster always gets its values
 
@@ -880,12 +891,13 @@ Corrections to the picture decoder after comparing with another project on the s
 
 Neueste Version zuerst. **Mit 0.5.0 Public Beta beginnt eine neue Linie**: Das Paket enthält keine Datei des Radios mehr und kann zum Download angeboten werden. Die frühere Linie (0.1.0, beta.1 bis beta.51) steht vollständig in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2027-01-03: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13, 14). **0.5.2 Public Beta ist der neueste Download; 0.5.1 Public Beta bleibt erhalten.** **Erster Bericht aus einem Auto (2027-01-03, 12,3-Zoll-Kombi, Fotos eines Testers):** 0.5.2 ist installiert und läuft – die Zeile „CarPlay Einstellungen“ steht in den App-Connect-Einstellungen und ihre Seiten öffnen sich, die Karte ist im Kombi, die Zeile über der Karte zeigt Restweg, Straße und Ankunft, das Rundinstrument zeigt Pfeil und Straße, Titel, Interpret und Cover werden gezeigt. Dort gesehen und zu korrigieren: Mehrere Zeilennamen sind abgeschnitten, die Überschriften sind schlecht lesbar, und nach der Installation blieb das grüne Bild des Radios statt unseres stehen. Zu Fahrten, zum Update-Weg und zum zweiten Software-Stand gibt es noch keinen Bericht. **0.5.1 läuft in einem Auto: Das Update von 0.5.0 mit Karte 1 wurde auf einem Radio mit `P0879D` und 12,3-Zoll-Kombi gemacht** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); Karte, Pfeile, Titel und Cover im Stand geprüft, Fahrbericht folgt). Zu einer Neuinstallation von 0.5.1 und zu seinem Deinstaller gibt es noch keinen Bericht aus einem Auto; sie wurden am Rechner mit den echten Paketen geprobt.
+Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13, 14). **0.5.2 Public Beta ist der neueste Download; 0.5.1 Public Beta bleibt erhalten.** **Erster Bericht aus einem Auto (2027-01-02, 12,3-Zoll-Kombi, Fotos eines Testers):** 0.5.2 ist installiert und läuft – die Zeile „CarPlay Einstellungen“ steht in den App-Connect-Einstellungen und ihre Seiten öffnen sich, die Karte ist im Kombi, die Zeile über der Karte zeigt Restweg, Straße und Ankunft, das Rundinstrument zeigt Pfeil und Straße, Titel, Interpret und Cover werden gezeigt. Dort gesehen und zu korrigieren: Mehrere Zeilennamen sind abgeschnitten, die Überschriften sind schlecht lesbar, und nach der Installation blieb das grüne Bild des Radios statt unseres stehen. Zu Fahrten, zum Update-Weg und zum zweiten Software-Stand gibt es noch keinen Bericht. **0.5.1 läuft in einem Auto: Das Update von 0.5.0 mit Karte 1 wurde auf einem Radio mit `P0879D` und 12,3-Zoll-Kombi gemacht** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); Karte, Pfeile, Titel und Cover im Stand geprüft, Fahrbericht folgt). Zu einer Neuinstallation von 0.5.1 und zu seinem Deinstaller gibt es noch keinen Bericht aus einem Auto; sie wurden am Rechner mit den echten Paketen geprobt.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.1 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Namen von Schaltern, Unterseiten und Überschriften werden nicht mehr abgeschnitten, und kein Strich teilt eine solche Zeile | diese Datei |
 | **0.5.2 Public Beta** | 2027-01-02 | Das Menü in den App-Connect-Einstellungen, Kartenansicht „Automatisch“ als Auslieferung, das Kombi bekommt seine Werte immer; aktualisiert 0.5.0 und 0.5.1 an Ort und Stelle | diese Datei |
 | 0.5.2.22 (Arbeitsstand, Teil von 0.5.2) | 2027-01-02 | Das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“ | diese Datei |
 | 0.5.2.21 | 2027-01-02 | Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie | diese Datei |
@@ -969,6 +981,16 @@ Stand 2027-01-03: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.1 – Arbeitsstand auf `main` – Menü: der Name einer Zeile ohne Wert rechts nutzt die ganze Zeile
+
+Arbeitsstand auf `main`; kein Download. Erste Korrektur nach den ersten Fotos von 0.5.2 aus einem Auto. **Nur am Rechner geprüft.**
+
+- **Was die Fotos zeigten:** Eine Zeile des Radios hat zwei Hälften, links den Namen und rechts einen Wert, dazwischen einen dünnen Strich. Unsere Zeilen nutzten die linke Hälfte für den Namen auch dort, wo rechts nichts steht. Längere Namen wurden abgeschnitten („Ankunftszeit im“, „Bild direkt, ohne“, „Einstellungen“), und der dünne Strich stand mitten in Schaltern, in Zeilen zu einer Unterseite und in Überschriften.
+- **Jetzt:** Eine Zeile ohne Wert rechts – ein Schalter, eine Zeile zu einer Unterseite, eine Überschrift, die Zeile „Einstellungen zurücksetzen“ – gibt ihre ganze Breite dem Namen, bis dorthin, wo der Wert der Radio-Zeile endet, und der dünne Strich ist dort ausgeblendet.
+- **Unverändert:** Zeilen mit einer Auswahl behalten das Aussehen des Radios: Name, Strich, Wert, Pfeil. Ihre Namen sind stellenweise noch zu lang; das ist der nächste Schritt.
+- **Wie bisher:** Alles Geänderte wird beim Verlassen der Seite zurückgestellt.
+- **Am Rechner geprüft:** Der Seitentest hat drei Prüfungen mehr (Überschrift, Schalter, Auswahl); mit abgeschalteter neuer Regel schlägt er fehl.
 
 ## 0.5.2 Public Beta – 2027-01-02 – das Menü dort, wo es hingehört, Kartenansicht „Automatisch“, das Kombi bekommt seine Werte immer
 

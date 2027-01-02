@@ -53,7 +53,7 @@ final class StockPage {
     private static final String LIST = ".Container.WidgetList", ROW = LIST + ".ConnectionType";
     private static final String[] LABELS = {".DropDownButton.TextLabel", ".DropDownButton.RowLabel", ".RowLabel", ".TextLabel"};
     private static final String VALUE = ".CurrentConnectiontype", SLOT = ".ArrowGlowContainer", ARROW = ".ArrowGlowContainer.Arrow";
-    private static final String BOX = ".ScaleImage", BACK = ".ButtonClose 2";
+    private static final String BOX = ".ScaleImage", BACK = ".ButtonClose 2", LINE = ".Separator";
     private static final String[] PRESS = {"buttonReleased", "released", "clicked"};
     private static final long PAIR_MS = 85L;
     private static final int INDENT = 18;
@@ -345,6 +345,9 @@ final class StockPage {
         String right = !ticked ? row.value : tick != null ? "" : unit.text(row.style == StockMenu.PICK ? (row.on ? "ui.selected" : "") : row.on ? "ui.on" : "ui.off");
         write(value, right);
         show(value, right.length() > 0);
+        // 0.5.3.1: nothing stands on the right (a switch, a further page, a heading): the name may use that room too, and no line parts the row
+        boolean wide = right.length() == 0;
+        show(find(item, LINE), !wide);
         show(find(item, BOX), row.style >= StockMenu.GO);
         picture(press, arrow, tick);
         show(find(item, SLOT), tick != null || row.style == StockMenu.GO || row.style == StockMenu.CHOICE);
@@ -379,9 +382,31 @@ final class StockPage {
                 });
             }
             int shift = heads && row.style != StockMenu.HEAD && at[1] > 4 * INDENT ? INDENT : 0;
+            int more = wide ? room(item, label, at, value) : 0;
             if (label.get_x() != at[0] + shift) label.set_x(at[0] + shift);
-            if (label.get_width() != at[1] - shift) label.set_width(at[1] - shift);
+            if (label.get_width() != at[1] - shift + more) label.set_width(at[1] - shift + more);
         }
+    }
+
+    /** How far the name may reach to the right: up to the right edge of the value of the radio's row. 0 when the places cannot be compared. */
+    private static int room(WidgetModel item, WidgetModel label, int[] stock, WidgetModel value) {
+        if (value == null) return 0;
+        int left = origin(item, label), right = origin(item, value);
+        if (left == Integer.MIN_VALUE || right == Integer.MIN_VALUE) return 0;
+        int more = (right + value.get_x() + value.get_width()) - (left + stock[0] + stock[1]);
+        return more > 0 ? more : 0;
+    }
+
+    /** Where the box a part stands in begins, measured from the row. */
+    private static int origin(WidgetModel item, WidgetModel part) {
+        int x = 0;
+        WidgetModel up = part.getParent();
+        for (int i = 0; i < 8 && up != null; i++) {
+            if (up == item) return x;
+            x += up.get_x();
+            up = up.getParent();
+        }
+        return Integer.MIN_VALUE;
     }
 
     private static void colour(final AbstractTextModel text, boolean locked) {

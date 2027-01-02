@@ -23,9 +23,9 @@ public final class StockPageCheck{
     /** a widget: a name, children, and every property the page code reads or writes */
     static final class W implements InvocationHandler{
         final String name;String path;final List children=new ArrayList();final Map props=new HashMap();final List listeners=new ArrayList();final Map mapping=new HashMap();
-        final List clones=new ArrayList();final Object proxy;Object controller;
+        final List clones=new ArrayList();final Object proxy;Object controller;W parent;
         W(String name,Class kind){this.name=name;this.proxy=Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{kind},this);}
-        W add(W child){children.add(child);return this;}
+        W add(W child){children.add(child);child.parent=this;return this;}
         W set(String key,Object value){props.put(key,value);return this;}
         void paths(String parent){path=parent==null?name:parent+"."+name;for(int i=0;i<children.size();i++)((W)children.get(i)).paths(path);}
         W child(String which){for(int i=0;i<children.size();i++)if(((W)children.get(i)).name.equals(which))return (W)children.get(i);throw new RuntimeException("no "+which+" in "+path);}
@@ -36,6 +36,7 @@ public final class StockPageCheck{
             if(w.equals("toString"))return "stand-in "+path;
             if(w.equals("getQualifiedName"))return path;
             if(w.equals("get_name"))return name;
+            if(w.equals("getParent"))return parent==null?null:parent.proxy;
             if(w.equals("getChildren")&&(a==null||a.length==0)){WidgetModel[] c=new WidgetModel[children.size()];for(int i=0;i<c.length;i++)c[i]=(WidgetModel)((W)children.get(i)).proxy;return c;}
             if(w.equals("getItemClones")){List c=new ArrayList();for(int i=0;i<clones.size();i++)c.add(((W)clones.get(i)).proxy);return c;}
             if(w.equals("getController")){if(controller==null)controller=Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{WidgetController.class},new InvocationHandler(){
@@ -62,9 +63,10 @@ public final class StockPageCheck{
     private static final Image OFF=new Image(),ON=new Image(),ARROW=new Image(),FRAME=new Image();
     private static final Image[] STATES={FRAME,FRAME};
     private static W row(String name,boolean visible){
-        W press=new W("DropDownButton",DropDownButtonModel.class).set("visible",Boolean.TRUE).set("enabled",Boolean.TRUE).set("openDropDown",Boolean.TRUE).set("imagesState",STATES)
+        W press=new W("DropDownButton",DropDownButtonModel.class).set("x",new Integer(6)).set("visible",Boolean.TRUE).set("enabled",Boolean.TRUE).set("openDropDown",Boolean.TRUE).set("imagesState",STATES)
             .add(new W("TextLabel",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","Verbindungsart:").set("x",new Integer(20)).set("width",new Integer(400)))
-            .add(new W("CurrentConnectiontype",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","USB"))
+            .add(new W("CurrentConnectiontype",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","USB").set("x",new Integer(440)).set("width",new Integer(300)))
+            .add(new W("Separator",StaticImageModel.class).set("visible",Boolean.TRUE))
             .add(new W("ScaleImage",StaticImageModel.class).set("visible",Boolean.TRUE))
             .add(new W("ArrowGlowContainer",ContainerModel.class).set("visible",Boolean.TRUE).add(new W("Arrow",StaticImageModel.class).set("visible",Boolean.TRUE).set("image",ARROW)));
         return new W(name,ListItemModel.class).set("visible",visible?Boolean.TRUE:Boolean.FALSE).set("selectable",Boolean.TRUE).set("limitation",new Integer(1)).add(press);
@@ -141,7 +143,11 @@ public final class StockPageCheck{
         check(!device.visible()&&!apps.visible()&&head.text().equals("CarPlay Einstellungen")&&((Integer)back.mapping.get("released")).intValue()==-1&&((Integer)back.mapping.get("clicked")).intValue()==-1,"rows of the radio hidden, our title, back arrow is ours");
         render();
         check("Karte im Kombi".equals(label(0))&&Boolean.FALSE.equals(clone(0).props.get("selectable"))&&!press(0).child("ScaleImage").visible()&&!press(0).child("ArrowGlowContainer").visible(),"a heading: no frame, no arrow, not to press");
-        check(((Integer)press(0).child("TextLabel").props.get("x")).intValue()==20&&((Integer)press(1).child("TextLabel").props.get("x")).intValue()==38&&((Integer)press(1).child("TextLabel").props.get("width")).intValue()==382,"rows stand right of their heading");
+        check(((Integer)press(0).child("TextLabel").props.get("x")).intValue()==20&&((Integer)press(1).child("TextLabel").props.get("x")).intValue()==38&&((Integer)press(1).child("TextLabel").props.get("width")).intValue()==702,"rows stand right of their heading");
+        // 0.5.3.1: a name with nothing on its right uses the room of the value too (up to 440+300), and no line parts the row; a choice keeps the two columns
+        check(((Integer)press(0).child("TextLabel").props.get("width")).intValue()==720&&!press(0).child("Separator").visible(),"a heading: the whole width, no line");
+        check(!press(1).child("Separator").visible()&&!press(1).child("CurrentConnectiontype").visible(),"a switch: the whole width for its name, no line, no value");
+        {W c=press(find("Ansicht der Karte"));check(((Integer)c.child("TextLabel").props.get("x")).intValue()==38&&((Integer)c.child("TextLabel").props.get("width")).intValue()==382&&c.child("Separator").visible(),"a choice: name left, line, value right - as the radio has it");}
         int map=find("CarPlay im Kombi anbieten");
         check(picture(map)==ON&&"".equals(value(map))&&((Image[])press(map).props.get("imagesState"))[0]==ON,"a switch that is on: the tick picture of the radio");
         press(map).tap();render();
@@ -190,7 +196,7 @@ public final class StockPageCheck{
         for(int i=0;i<master.clones.size();i++){W p=press(i);
             check(p.listeners.isEmpty()&&clone(i).listeners.isEmpty()&&Boolean.TRUE.equals(p.props.get("openDropDown"))&&p.props.get("imagesState")==STATES&&Boolean.TRUE.equals(p.props.get("enabled")),"left: copy "+i+" button as before");
             check("Verbindungsart:".equals(p.child("TextLabel").text())&&"USB".equals(p.child("CurrentConnectiontype").text())&&p.child("CurrentConnectiontype").visible()&&p.child("ScaleImage").visible()
-                &&p.child("ArrowGlowContainer").visible()&&p.child("ArrowGlowContainer").child("Arrow").props.get("image")==ARROW&&Boolean.TRUE.equals(clone(i).props.get("selectable"))
+                &&p.child("ArrowGlowContainer").visible()&&p.child("Separator").visible()&&p.child("ArrowGlowContainer").child("Arrow").props.get("image")==ARROW&&Boolean.TRUE.equals(clone(i).props.get("selectable"))
                 &&((Integer)p.child("TextLabel").props.get("x")).intValue()==20&&((Integer)p.child("TextLabel").props.get("width")).intValue()==400,"left: copy "+i+" texts, pictures and places as before");}
         // coming back starts on the page of the radio again
         stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
