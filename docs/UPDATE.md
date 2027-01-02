@@ -58,6 +58,7 @@ A package updates only from the versions it names. 0.5.1 names 0.5.0 and the wor
 - Removed are: our whole folder, the backup folder, and in the persistence storage **every file whose name starts with `mst2-eu-`** – also files that only a later version creates. So an older card 2 also removes a newer version completely.
 - At the end it checks: the four files are the originals, nothing of this project is left. Green only if all of that is true.
 - **Card 2 fits every version from 0.5.0 on, in both directions.** Card 2 of 0.5.1 removes an installed 0.5.0 (also one that was never updated), card 2 of 0.5.0 removes an installed 0.5.1. This is a fixed rule for all later versions: every card 2 from 0.5.0 on must remove every version from 0.5.0 on, and a version is released only when that was rehearsed with the real packages (radio afterwards bit for bit as before). So one card 2 is enough; you do not have to keep the card 2 that belongs to your version.
+- **Going back to an older version** (for example from 0.5.2 to 0.5.1): uninstall with card 2, then install the older version with its card 1 like a new installation. Card 1 of an older version on a radio with a newer one is refused and changes nothing; a package only updates upwards. Rehearsed on a computer with the real packages.
 
 ## Limits
 
@@ -126,6 +127,7 @@ Ein Paket aktualisiert nur von den Versionen, die es nennt. 0.5.1 nennt 0.5.0 un
 - Entfernt werden: unser ganzer Ordner, der Sicherungsordner und im Persistenz-Speicher **jede Datei, deren Name mit `mst2-eu-` beginnt** – auch solche, die erst eine spätere Version anlegt. So entfernt auch eine ältere Karte 2 eine neuere Version vollständig.
 - Am Ende wird geprüft: Die vier Dateien sind die Originale, von diesem Projekt ist nichts mehr da. Grün gibt es nur, wenn das alles stimmt.
 - **Karte 2 passt zu jeder Version ab 0.5.0, in beide Richtungen.** Karte 2 von 0.5.1 entfernt ein installiertes 0.5.0 (auch eines, das nie aktualisiert wurde), Karte 2 von 0.5.0 entfernt ein installiertes 0.5.1. Das ist eine feste Regel für alle späteren Versionen: Jede Karte 2 ab 0.5.0 muss jede Version ab 0.5.0 entfernen, und eine Version wird nur veröffentlicht, wenn das mit den echten Paketen geprobt wurde (Radio danach Bit für Bit wie vorher). Eine Karte 2 genügt also; man muss nicht die Karte 2 aufheben, die zur eigenen Version gehört.
+- **Zurück auf eine ältere Version** (zum Beispiel von 0.5.2 auf 0.5.1): mit Karte 2 deinstallieren, dann die ältere Version mit deren Karte 1 wie eine Neuinstallation aufspielen. Karte 1 einer älteren Version wird auf einem Radio mit einer neueren abgelehnt und ändert nichts; ein Paket aktualisiert nur nach oben. Am Rechner mit den echten Paketen geprobt.
 
 ## Grenzen
 

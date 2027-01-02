@@ -4,13 +4,14 @@
 
 Newest version first. **0.5.0 Public Beta starts a new line**: the package no longer holds any file of the radio and can be offered as a download. The earlier line (0.1.0, beta.1 to beta.51) is complete in the table. The full entries of beta.32 and later follow below; those of beta.1 to beta.31 are in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md) (English and German as well).
 
-Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13, 14). **0.5.1 Public Beta is the download.** **0.5.1 runs in a car: the update from 0.5.0 with card 1 was done on a radio with `P0879D` and the 12.3 inch cluster** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); map, arrows, title and cover checked with the car standing, drive report to follow). A new installation of 0.5.1 and its uninstaller have no report from a car yet; they were rehearsed on a computer with the real packages.
+Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 11, 13, 14). **0.5.2 Public Beta is the newest download; nothing of it has run on a radio yet, and 0.5.1 Public Beta stays available.** **0.5.1 runs in a car: the update from 0.5.0 with card 1 was done on a radio with `P0879D` and the 12.3 inch cluster** ([report](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); map, arrows, title and cover checked with the car standing, drive report to follow). A new installation of 0.5.1 and its uninstaller have no report from a car yet; they were rehearsed on a computer with the real packages.
 
 ## All versions at a glance
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.22 (work state on `main`) | 2027-01-02 | The cluster gets its values also in the map view "With instructions" | this file |
+| **0.5.2 Public Beta** | 2027-01-02 | The menu in the App-Connect settings, map view "Automatic" as delivered, the cluster always gets its values; updates 0.5.0 and 0.5.1 in place | this file |
+| 0.5.2.22 (work state, part of 0.5.2) | 2027-01-02 | The cluster gets its values also in the map view "With instructions" | this file |
 | 0.5.2.21 | 2027-01-02 | Fault fixed: map view "Automatic" never left the cards of the phone | this file |
 | 0.5.2.20 | 2027-01-02 | Menu row "Arrival time" is now called "Arrival time in the map" | this file |
 | 0.5.2.19 | 2027-01-02 | Debug: a yes/no record of what reached the cluster, with the app that guides | this file |
@@ -93,9 +94,67 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 
-## 0.5.2.22 – work state on `main`, towards 0.5.2 – the cluster gets its values also in the map view "With instructions"
+## 0.5.2 Public Beta – 2027-01-02 – the menu where it belongs, map view "Automatic", the cluster always gets its values
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+**Thank you** to everybody who sent drives, photos, settings and log folders, here in the issues and in the Telegram group. Most of this version answers what you reported or asked for.
+
+**Honest note:** nothing of 0.5.2 has run on a radio yet. It is a big step (22 work states). It was rehearsed on a computer with the real packages for both software trains: new installation, update from the released 0.5.0 and 0.5.1, the same card again, uninstall, card 2 across the versions, and the way back to 0.5.1. **0.5.1 Public Beta stays available** as the version that runs in cars.
+
+**How to get it**
+
+- **New installation:** with card 1 (radio free of every earlier version up to beta.51 and of other packages).
+- **Update from 0.5.0 or 0.5.1 Public Beta:** card 1 of 0.5.2 updates in place. Nothing is uninstalled, the menu settings stay (except the removed rows; the map view is set to "Automatic" once), the backup of the original files is not touched, the four system files are the same and are left alone.
+- **Uninstall:** card 2. Nothing remains. Card 2 of 0.5.2 also fits 0.5.0 and 0.5.1, and their cards 2 fit 0.5.2.
+- Work states built from `main` (0.5.2.1 to 0.5.2.22) are updated in the same way.
+
+**Back to 0.5.1, if something does not work**
+
+0.5.2 is a big step. If something does not run cleanly in your car, go back like this - and please tell us what happened:
+
+1. Uninstall 0.5.2 with **card 2** (steps below). The radio is then on its original files; nothing of 0.5.2 remains. Your menu settings are gone with it.
+2. Install [0.5.1 Public Beta](https://github.com/Matze89x/mst2d-carplay-aid/releases/tag/v0.5.1) with its card 1, like a new installation.
+
+Do not put card 1 of 0.5.1 onto a radio that still carries 0.5.2: a package only updates upwards and refuses (RED, nothing changed). This way back was rehearsed on a computer with the real packages.
+
+**What is new** (every single step: the sections 0.5.2.1 to 0.5.2.22 below)
+
+**The menu moved to where it belongs**
+
+- **New place:** Menu > App-Connect > Settings, as one more row **"CarPlay settings"** on the radio's own page. It is drawn with the radio's own rows (frame, font, arrow, tick), so it looks like the other settings of the car. Name and rows in all 27 languages.
+- **A choice acts at once.** No "Save", no "Discard".
+- **Tidied:** one main page with the headings "Map in the cluster", "Arrows and texts", "Steering wheel keys", and the pages "Advanced" and "System". "Reset settings" asks before it resets.
+- **The old tile "CarPlay AID" in the main menu stays for now** as the way back, until cars confirm the new place. Please tell us whether the new row appears and send a photo of it.
+- The idea of putting own rows onto the radio's page comes from [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT) - thank you. The code is our own; the package still holds no file of the radio.
+
+**New choices**
+
+- **Map view "Automatic" - now the delivered setting, also after an update:** as soon as the phone sends turn data, it is asked for the map alone; arrow, street, lanes, remaining distance and arrival then stand in the dials and in the line above the map, and nothing stands twice. Without turn data (for example Waze) the phone shows its own cards in the map. Who chooses another view by hand keeps it; "Reset settings" gives Automatic.
+- **The cluster gets its values on every drive with turn data**, whatever the map shows - also in the view "With instructions" (arrow and street then stand twice there, by your own choice).
+- **The row "Arrival time" is now called "Arrival time in the map":** it only switches the field the phone draws inside the map picture. The arrival time in the line above the map comes from the cluster.
+- **For fault finding (only with the debug file):** a small record says with Y/N marks which values reached the cluster, and which app guided (`hook_mst2-eu-hmi.flags`). No street names in it.
+- **Turn arrow:** standard / earlier / always. **Straight-ahead arrow:** always / from 5, 3 or 1 km / never.
+- **Position of the displays:** automatic / left / centre / right.
+- **Follow the cluster view (test), 12.3 inch:** with small dials and the wide map the phone may put its displays further out. On as delivered; it acts only when the cluster names its view, otherwise everything is as before. If the displays sit wrong, switch it off and tell us.
+- **Display scaling of the radio's own screen** (100 to 125 %): the phone draws smaller, more fits on the screen. **Works only from iOS 26 on**; older versions ignore it. Idea: xPaiiN/mst2-carplay-vc.
+
+**Gone**
+
+- **The speed limit sign of the phone** is no longer offered; the radio and the car show the limit themselves. With it went the rule that pushed the displays down on the 12.3 inch cluster.
+- **The row "Language":** the menu always speaks the language of the radio.
+- **The three music switches:** title, artist and cover in the cluster are always on.
+- **The row "Map colours":** the colours of the map go by the car, as the factory navigation does. Who wants the map always dark sets that on the phone, in the CarPlay settings ("Appearance").
+- Stored values of the removed rows are cleaned out at the update.
+
+**Cards**
+
+- Card 1 left in: the system log is no longer on the card many times.
+- A start that only writes logs shows its own picture "LOGS ONLY" instead of green.
+
+**Good to know:** the zoom keys of the steering wheel work in Apple Maps and Google Maps, not in Waze (the phone takes the command, Waze does not act on it).
+
+## 0.5.2.22 – work state, part of 0.5.2 Public Beta – the cluster gets its values also in the map view "With instructions"
+
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.**
 
 - **Until now:** while the phone drew its own instruction cards in the map (view "With instructions"), our arrow part held everything back - no arrow, no street, and also no remaining distance and arrival in the line above the map.
 - **Now:** the values for the cluster are written whatever the map shows: arrow, distance, street, lanes, remaining time, remaining distance, route state. The line above the map and the dials are filled on every drive with turn data.
@@ -103,9 +162,9 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **Unchanged:** nothing is written while the factory navigation guides, with the switch "Arrows of the radio" off, or without turn data from the app.
 - **Checked on a computer:** the test of the whole circle (all 24 combinations of the menu) now expects the values in the cluster for all three views; with the hold-back put back it fails.
 
-## 0.5.2.21 – work state on `main`, towards 0.5.2 – fault fixed: map view "Automatic" never left the cards of the phone
+## 0.5.2.21 – work state, part of 0.5.2 Public Beta – fault fixed: map view "Automatic" never left the cards of the phone
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.**
 
 - **The fault (in the work states 0.5.2.10 to 0.5.2.20, found by reading our own source, no car has shown it):** "Automatic" starts with the cards of the phone. While the phone draws cards, our arrow part holds its values back (so that nothing is shown twice). "Automatic" waited until the radio *showed* its arrows before it asked for the map alone - but they were held back for exactly that reason. The two rules waited for each other: the cards stayed for ever, and the cluster got neither arrows nor the values of the line above the map (remaining distance, arrival).
 - **It weighed more since 0.5.2.18,** because "Automatic" became the delivered value there.
@@ -115,17 +174,17 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **New test of the whole circle for every combination of the menu** (`CircleCheck`, 126 checks): the three map views x arrows of the radio on/off x turn data yes/no x factory navigation guides or not, run through the real rules together, tick by tick. It checks: never the cards of the phone and our values in the cluster at the same time; who shows the guidance; that arrow, distance, street, remaining time, remaining distance and route state are all written when the cluster is served; that nothing flips. With the old rule it fails too.
 - **Still to be seen in a car:** whether the phone redraws at once when it is told the other form during a drive.
 
-## 0.5.2.20 – work state on `main`, towards 0.5.2 – menu row "Arrival time" is now called "Arrival time in the map"
+## 0.5.2.20 – work state, part of 0.5.2 Public Beta – menu row "Arrival time" is now called "Arrival time in the map"
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.** Only a name changes.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.** Only a name changes.
 
 - **Why:** the row was misread as the switch for the arrival time in the line above the map. It is not: it only switches the small arrival field the phone draws **inside the map picture** (in the view with instructions).
 - **The arrival time in the line above the map** comes from the cluster itself, fed by our arrow part (switch "Arrows of the radio"). This row does not touch it.
 - **Renamed in all 27 languages.** The setting, its stored value and what it does are unchanged.
 
-## 0.5.2.19 – work state on `main`, towards 0.5.2 – debug: a yes/no record of what reached the cluster, with the app that guides
+## 0.5.2.19 – work state, part of 0.5.2 Public Beta – debug: a yes/no record of what reached the cluster, with the app that guides
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.** Nothing changes in what is shown.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.** Nothing changes in what is shown.
 
 - **Why:** when a tester writes "no arrows" or "the line above the map is empty", we had to guess which app was used and whether a route was running at all.
 - **New, only with the debug file `mst2-eu-debug` on the card:** a small record `hook_mst2-eu-hmi.flags` beside the number trace. One line per change (at most one a second) and one every 60 seconds, never more than 8 KiB:
@@ -140,9 +199,9 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.** Nothing
 - **Without the debug file nothing is written.** Card 2 removes the file like every other RAM file of ours.
 - **Not in the record:** whether the factory navigation knows the current street (the middle of the line above the map). Asking that service from the reader thread is a risk we do not take without a car.
 
-## 0.5.2.18 – work state on `main`, towards 0.5.2 – map view "Automatic" as delivered, and for everybody once at the update
+## 0.5.2.18 – work state, part of 0.5.2 Public Beta – map view "Automatic" as delivered, and for everybody once at the update
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.**
 
 - **What "Automatic" does** (built in 0.5.2.10, until now an experiment that had to be chosen): while the radio shows its own arrows - the line above the map with distance, street and arrival time, and the arrow in the dial - the phone is asked for the map alone. Its instruction card and its arrival field would say the same a second time. Without turn data (a map app that sends none, the arrows switched off, no route) the phone shows its own cards again.
 - **New: it is the delivered value.** A new installation starts with "Automatic".
@@ -152,9 +211,9 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **What stays in the picture in any case:** what the map app draws into the map itself - the route, small arrows on the road, street names.
 - **Honest state:** no car has shown "Automatic" yet. If the cards are missing where you want them, choose "With instructions" and tell us, with a photo if possible.
 
-## 0.5.2.17 – work state on `main`, towards 0.5.2 – the menu row "Map colours" is gone
+## 0.5.2.17 – work state, part of 0.5.2 Public Beta – the menu row "Map colours" is gone
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.**
 
 - **Removed:** the row "Map colours" (Automatic, Car directly (DSI), Always light, Always dark) with its texts in all 27 languages. The menu has one row less on its first page.
 - **Why:** the phone has this choice itself. In the CarPlay settings of the phone (the Settings app on the CarPlay screen, "Appearance") the map can be set to always dark or to automatic. A second row in the radio for the same thing only confused.
@@ -163,9 +222,9 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **Not known:** whether the phone's own setting "always dark" also reaches the map in the cluster, or only the radio's screen. No car has shown that yet.
 - **For fault finding** the switch file `/dev/shmem/mst2-eu-feat-night` is still read by the CarPlay part when somebody puts it there by hand (see `docs/SCHALTER.md`); the menu does not write it any more and removes it at the next start.
 
-## 0.5.2.16 – work state on `main`, towards 0.5.2 – 12.3 inch: the phone's displays follow the two views of the cluster (test, with a menu switch)
+## 0.5.2.16 – work state, part of 0.5.2 Public Beta – 12.3 inch: the phone's displays follow the two views of the cluster (test, with a menu switch)
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.**
 
 - **What it is for:** the 12.3 inch cluster has two views - big dials with a narrow map, and small dials with a wide map. With the wide view the phone may put its turn card and arrival time further out. Picture size, resolution and rate stay the same; only the area the phone keeps free changes.
 - **New menu switch "Follow the cluster view (test)"** (Advanced, under "Display area"), in all 27 languages. **On as delivered.** Changing it connects CarPlay again.
@@ -177,9 +236,9 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **Checked on a computer:** the rule (menu off, no answer, unknown number: one area) and the menu row with its file, each with a deliberate fault that the tests catch.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.15 – work state on `main`, towards 0.5.2 – the menu moves to where it belongs: the App-Connect settings, with the radio's own rows
+## 0.5.2.15 – work state, part of 0.5.2 Public Beta – the menu moves to where it belongs: the App-Connect settings, with the radio's own rows
 
-No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Not tested in a car.**
 
 - **Where:** Menu → App-Connect → settings (the page where the radio lists the phone and its own switches). There is one more row there: **"CarPlay settings"**.
 - **How it looks:** every row of our pages is a copy of a row of that very page. Frame, font, arrow, tick box, grey for a locked row, scrolling and the rotary knob are the radio's own; nothing is painted by this project. The title of the page shows the name of our page, and the back arrow of the page goes one page back.
@@ -193,9 +252,9 @@ No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
 - **What a tester can tell us:** a photo of the App-Connect settings with the new row, and of the page behind it.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.14 – work state on `main`, towards 0.5.2 – the menu is called "CarPlay settings" and is tidied
+## 0.5.2.14 – work state, part of 0.5.2 Public Beta – the menu is called "CarPlay settings" and is tidied
 
-No download; the download is 0.5.1 Public Beta. **No setting changes its meaning or its value; only the places of the rows change.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **No setting changes its meaning or its value; only the places of the rows change.**
 
 - **Name:** the page is called "CarPlay settings" (German "CarPlay Einstellungen"), in all 27 languages of the menu. The tile in the main menu still says "CarPlay AID" until the entry moves into the App-Connect settings.
 - **One main page** with everything that is used often, under headings:
@@ -210,9 +269,9 @@ No download; the download is 0.5.1 Public Beta. **No setting changes its meaning
 - **Not tested in a car.** Checked on a computer: every setting has exactly one row, every page can be reached, the name in the languages.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.13 – work state on `main`, towards 0.5.2 – two rows for the arrows of the radio: when the turn arrow appears, and the straight-ahead arrow
+## 0.5.2.13 – work state, part of 0.5.2 Public Beta – two rows for the arrows of the radio: when the turn arrow appears, and the straight-ahead arrow
 
-No download; the download is 0.5.1 Public Beta. **Nothing changes unless you choose something.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Nothing changes unless you choose something.**
 
 - **How it was, and still is by default:** far from the maneuver the cluster shows the symbol "follow the road" with the distance; the turn arrow appears 200 m before (town), 400 m (slow traffic) or 500 m (fast roads, motorway exits).
 - **New row "Turn arrow"** (Arrows and texts):
@@ -229,9 +288,9 @@ No download; the download is 0.5.1 Public Beta. **Nothing changes unless you cho
 - Texts in all 27 languages of the menu.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.12 – work state on `main`, towards 0.5.2 – music in the cluster is always on, its three switches are gone
+## 0.5.2.12 – work state, part of 0.5.2 Public Beta – music in the cluster is always on, its three switches are gone
 
-No download; the download is 0.5.1 Public Beta.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta.
 
 - **The page "Music" is gone** with its three switches (title and artist, cover art, CarPlay on the MEDIA screen). All three are always on now, as they were by default.
 - **A switch that somebody had turned off is on again:** at the next start of the radio its line leaves the stored settings and its small file in the memory is deleted. All other settings stay as they are.
@@ -239,18 +298,18 @@ No download; the download is 0.5.1 Public Beta.
 - **Not tested in a car in this state.** Checked on a computer: no rows, no page, switches kept "off" are gone after a start and the other stored values are put back.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.11 – work state on `main`, towards 0.5.2 – the menu always speaks the language of the radio
+## 0.5.2.11 – work state, part of 0.5.2 Public Beta – the menu always speaks the language of the radio
 
-No download; the download is 0.5.1 Public Beta.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta.
 
 - **The row "Language" is gone.** The menu takes the language that is set in the radio, as every menu of the radio does. Where we have no texts for a language, it is English.
 - **A language chosen in an earlier version is removed:** at the next start of the radio its line leaves the stored settings and its small file in the memory is deleted. All other settings stay as they are.
 - **Not tested in a car.** Checked on a computer: no row, a stored choice is gone after a start and the other stored values are put back, the language follows the radio.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.10 – work state on `main`, towards 0.5.2 – map view "Automatic": no instruction card of the phone while the radio shows its arrows
+## 0.5.2.10 – work state, part of 0.5.2 Public Beta – map view "Automatic": no instruction card of the phone while the radio shows its arrows
 
-No download; the download is 0.5.1 Public Beta. **An experiment to be checked in cars; the standard stayed "With instructions" until 0.5.2.18.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **An experiment to be checked in cars; the standard stayed "With instructions" until 0.5.2.18.**
 
 - **The thought:** when the arrows of the radio work, the cluster already shows arrow, distance and street. The instruction card of the phone then says the same a second time, in the middle of the map.
 - **New choice under "Map in the cluster → Map view": Automatic.**
@@ -263,9 +322,9 @@ No download; the download is 0.5.1 Public Beta. **An experiment to be checked in
 - **Not tested in a car.** Checked on a computer: the rule (at once to the map, ten seconds back), nothing is written with another choice, the receiver part takes the view from the choice and, with Automatic, from the file of the HMI part.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.9 – work state on `main`, towards 0.5.2 – the speed limit sign of the phone is no longer offered
+## 0.5.2.9 – work state, part of 0.5.2 Public Beta – the speed limit sign of the phone is no longer offered
 
-No download; the download is 0.5.1 Public Beta.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta.
 
 - **The menu row "Speed limit sign" is gone**, and the phone is always asked for "no sign". The radio and the car show the speed limit themselves; the sign of the phone sat in the way of the other displays and needed its own edge (see 0.5.2.8).
 - **Who had it switched on:** after the update the sign is off. The stored choice of an earlier version is not read any more; nothing has to be changed by hand.
@@ -273,9 +332,9 @@ No download; the download is 0.5.1 Public Beta.
 - **Not tested in a car.** Checked on a computer: the row is not in the menu, a stored "on" switches nothing on, and the receiver part asks the phone for `showSpeedLimit=no` even with an old switch that says "on".
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.8 – work state on `main`, towards 0.5.2 – the speed limit sign no longer pushes the displays down (12.3 inch)
+## 0.5.2.8 – work state, part of 0.5.2 Public Beta – the speed limit sign no longer pushes the displays down (12.3 inch)
 
-No download; the download is 0.5.1 Public Beta.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta.
 
 - **What was wrong:** on the 12.3 inch cluster, "Upper edge of the map: Automatic" kept 60 picture rows free, but **108 as soon as the speed limit sign was switched on** (rule since beta.48, so that the sign stays clear of the second header line the cluster shows during route guidance). Photos from cars show the price: the turn card sits far down in the map.
 - **Now:** the switch of the sign moves no edge. "Automatic" is 60 rows on the 12.3 inch cluster, with or without the sign. The 10.25 inch cluster was never touched by the rule and stays as it is.
@@ -284,9 +343,9 @@ No download; the download is 0.5.1 Public Beta.
 - **Not tested in a car.** Checked on a computer, also in the receiver part itself with the sign switched on: the safe area stays 127/60/546/318.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.7 – work state on `main`, towards 0.5.2 – first step of moving the menu into the App-Connect settings
+## 0.5.2.7 – work state, part of 0.5.2 Public Beta – first step of moving the menu into the App-Connect settings
 
-No download; the download is 0.5.1 Public Beta. **Nothing changes for the driver in this step.**
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **Nothing changes for the driver in this step.**
 
 - **The aim:** the entry of our menu is to sit where one expects CarPlay settings, in the App-Connect settings of the radio, and to look like the radio's own menus. Today it sits in the main menu.
 - **What is missing for that:** what that screen is called while it is shown and whether it is built from a list with row templates like the main menu. The firmware alone does not say it for sure, and an entry hung into the wrong place of a factory screen is a risk we do not take on a guess.
@@ -295,25 +354,25 @@ No download; the download is 0.5.1 Public Beta. **Nothing changes for the driver
 - **Not tested in a car.** Checked on a computer with stand-ins of the radio's parts: nothing without the debug file, each screen once, also after voice control was used, names cut, the record ends after 40 screens.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.6 – work state on `main`, towards 0.5.2 – menu row "Reset settings"
+## 0.5.2.6 – work state, part of 0.5.2 Public Beta – menu row "Reset settings"
 
-No download; the download is 0.5.1 Public Beta.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta.
 
 - **New row "Reset settings"** on the first page of the menu. It sets every row back to the value this package starts with (map with instructions, colours by the car, 12 pictures a second, edges automatic, scaling 100 and so on). **Nothing is written until you press Save**; Discard takes it back. The language of the menu stays as chosen. In all 27 menu languages.
 - **Why:** with more and more rows it is the quick way back when a combination of settings gave a worse picture, and a clear starting point for a report.
 - **Not tested in a car.** Checked on a computer: every row goes back to its starting value, nothing is written before Save, after Save the files hold the starting values, the language stays.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.5 – work state on `main`, towards 0.5.2 – the menu says which map apps zoom
+## 0.5.2.5 – work state, part of 0.5.2 Public Beta – the menu says which map apps zoom
 
-No download; the download is 0.5.1 Public Beta. Only a text of the menu changed.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. Only a text of the menu changed.
 
 - **The hint under "Map zoom of the steering wheel" now says: works with Apple Maps and Google Maps, not with Waze.** The logs of a tester ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)) show the whole way working: four steps of the keys, four commands sent, four accepted by the phone. What the phone does with the command is up to the map app: Apple Maps and Google Maps zoom, Waze does not react. Through a wireless adapter the command does not reach the phone. In all 27 menu languages.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.4 – work state on `main`, towards 0.5.2 – menu row "Position of the displays": left, centre or right
+## 0.5.2.4 – work state, part of 0.5.2 Public Beta – menu row "Position of the displays": left, centre or right
 
-No download; the download is 0.5.1 Public Beta. The numbers behind it follow the inset table of [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod/blob/main/docs/en/PROJECT-projection-settings.md#map-insets): thank you.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. The numbers behind it follow the inset table of [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod/blob/main/docs/en/PROJECT-projection-settings.md#map-insets): thank you.
 
 - **New menu row "Position of the displays"** on the page of the map: **Automatic** (as before, nothing changes), **Left**, **Centre**, **Right**. It tells the iPhone in which part of the picture it should put its turn card, the arrival time and the speed limit sign: the left half, the middle or the right half of the band between the dials. The picture, its size and the rows chosen with "Upper edge" and "Lower edge" stay. Save connects CarPlay again. In all 27 menu languages.
 - **The numbers:** on the 12.3 inch cluster the band is columns 127 to 673 (left 127–400, centre 263–536, right 400–673); on the 10.25 inch cluster columns 154 to 858 (left 154–506, centre 330–682, right 506–858).
@@ -323,9 +382,9 @@ No download; the download is 0.5.1 Public Beta. The numbers behind it follow the
 - **In the logs** (only with the debug file): `display_side` (0 = automatic, 108 = left, 112 = centre, 114 = right).
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place; the setting starts at Automatic. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.3 – work state on `main`, towards 0.5.2 – display scaling of the radio's own screen (iOS 26 and later)
+## 0.5.2.3 – work state, part of 0.5.2 Public Beta – display scaling of the radio's own screen (iOS 26 and later)
 
-No download; the download is 0.5.1 Public Beta. **The idea and the numbers come from [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT), wiki page [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling), where it runs in cars on MST2 units. Thank you very much, xPaiiN.** No code was taken over; our package holds no file of the radio, so the same two numbers are changed at another place.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. **The idea and the numbers come from [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT), wiki page [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling), where it runs in cars on MST2 units. Thank you very much, xPaiiN.** No code was taken over; our package holds no file of the radio, so the same two numbers are changed at another place.
 
 - **New menu row "Radio screen: scaling (%, iOS 26+)"** on the page "Picture and speed": 100 (as from the factory, nothing is touched), 110, 115, 120 or 125. The radio tells the iPhone a larger screen size **in millimetres**; the pixels stay 800 × 480, so the video, the touch positions and the load of the radio do not change. iOS 26 and later then draw smaller, and more fits on the radio's screen (more icons per page, more map). **iOS 18 and earlier ignore the value.** It applies from the next connection on; Save connects CarPlay again. In all 27 menu languages.
 - **How:** our CarPlay part rewrites the description of the displays for the phone anyway (for the cluster picture). With a choice other than 100 it now also replaces the size in millimetres of the first display, the radio's own screen: `(mm × per cent + 50) / 100`. A size that is not plausible is left alone, and any value other than the four steps counts as 100. It also works with the cluster picture switched off.
@@ -333,17 +392,17 @@ No download; the download is 0.5.1 Public Beta. **The idea and the numbers come 
 - **Not tested in a car with our package.** Checked on a computer: the rule (host test, 10 checks), the change inside the real CarPlay part with a stand-in for the phone (6 checks: only a copy of the first display changes, the radio's own data and the other displays stay), the menu row (all steps written, read back, kept over a restart, other values refused), the texts of all languages. What iOS 26 shows at each step is described with photos in the wiki named above.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place; the setting starts at 100. Card 2 removes every version from 0.5.0 on, as always.
 
-## 0.5.2.2 – work state on `main`, towards 0.5.2 – card 1: a picture of its own on a logs-only start
+## 0.5.2.2 – work state, part of 0.5.2 Public Beta – card 1: a picture of its own on a logs-only start
 
-No download; the download is 0.5.1 Public Beta. A wish from a tester's report ([issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). The programs on the radio are those of 0.5.1; only the script of card 1 and one picture on the card are new.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. A wish from a tester's report ([issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). The programs on the radio are those of 0.5.1; only the script of card 1 and one picture on the card are new.
 
 - **New: a picture of its own on a logs-only start.** With card 1 left in, every start showed the radio's green picture for about ten seconds, which looked like another installation. Now our own picture says **"LOGS ONLY – Nothing was installed or changed"** and takes itself away after a few seconds. If anything needed for it is missing, everything stays as before. **This picture has not been seen on a radio yet.**
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 - **Not checked yet:** the check for it (the picture is shown and removed again, the radio is unchanged by such a start) is written into the card rehearsal, but the rehearsal with freshly built card folders has not run on this state yet; it runs before the next release.
 
-## 0.5.2.1 – work state on `main`, towards 0.5.2 – card 1: the system log is no longer on the card many times
+## 0.5.2.1 – work state, part of 0.5.2 Public Beta – card 1: the system log is no longer on the card many times
 
-No download; the download is 0.5.1 Public Beta. Found by a tester ([issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). **The programs on the radio are those of 0.5.1** (the native parts byte for byte, the HMI bundle with the same content, built again); only the script of card 1 changed.
+Work state; it was never a download of its own and is part of 0.5.2 Public Beta. Found by a tester ([issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). **The programs on the radio are those of 0.5.1** (the native parts byte for byte, the HMI bundle with the same content, built again); only the script of card 1 changed.
 
 - **Fixed: `sloginfo_aktuell.txt` was on the card many times.** The logger of card 1 wrote the system log into a helper file and renamed it onto `sloginfo_aktuell.txt`, once per round. On the radio's FAT file system the old entry stayed every time, so a run with 205 rounds left 205 entries of the same name (all of one run identical). Harmless for the radio, but it cost card space and made the folder awkward to copy. The file is now written directly, like the other files of the logger, which never had this. Cards written by 0.5.0 or 0.5.1 keep their old repeats; they can be deleted or skipped when copying.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state of 0.5.1 in place. Card 2 removes every version from 0.5.0 on, as always.
@@ -821,13 +880,14 @@ Corrections to the picture decoder after comparing with another project on the s
 
 Neueste Version zuerst. **Mit 0.5.0 Public Beta beginnt eine neue Linie**: Das Paket enthält keine Datei des Radios mehr und kann zum Download angeboten werden. Die frühere Linie (0.1.0, beta.1 bis beta.51) steht vollständig in der Tabelle. Die vollständigen Einträge ab beta.32 folgen darunter; die von beta.1 bis beta.31 stehen in [`docs/archive/CHANGELOG-beta1-31.md`](docs/archive/CHANGELOG-beta1-31.md#deutsch) (ebenfalls Englisch und Deutsch).
 
-Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13, 14). **0.5.1 Public Beta ist der Download.** **0.5.1 läuft in einem Auto: Das Update von 0.5.0 mit Karte 1 wurde auf einem Radio mit `P0879D` und 12,3-Zoll-Kombi gemacht** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); Karte, Pfeile, Titel und Cover im Stand geprüft, Fahrbericht folgt). Zu einer Neuinstallation von 0.5.1 und zu seinem Deinstaller gibt es noch keinen Bericht aus einem Auto; sie wurden am Rechner mit den echten Paketen geprobt.
+Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Issues 7, 11, 13, 14). **0.5.2 Public Beta ist der neueste Download; davon ist noch nichts auf einem Radio gelaufen, und 0.5.1 Public Beta bleibt erhalten.** **0.5.1 läuft in einem Auto: Das Update von 0.5.0 mit Karte 1 wurde auf einem Radio mit `P0879D` und 12,3-Zoll-Kombi gemacht** ([Bericht](https://github.com/Matze89x/mst2d-carplay-aid/issues/14#issuecomment-8293602258); Karte, Pfeile, Titel und Cover im Stand geprüft, Fahrbericht folgt). Zu einer Neuinstallation von 0.5.1 und zu seinem Deinstaller gibt es noch keinen Bericht aus einem Auto; sie wurden am Rechner mit den echten Paketen geprobt.
 
 ## Alle Versionen auf einen Blick
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.22 (Arbeitsstand auf `main`) | 2027-01-02 | Das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“ | diese Datei |
+| **0.5.2 Public Beta** | 2027-01-02 | Das Menü in den App-Connect-Einstellungen, Kartenansicht „Automatisch“ als Auslieferung, das Kombi bekommt seine Werte immer; aktualisiert 0.5.0 und 0.5.1 an Ort und Stelle | diese Datei |
+| 0.5.2.22 (Arbeitsstand, Teil von 0.5.2) | 2027-01-02 | Das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“ | diese Datei |
 | 0.5.2.21 | 2027-01-02 | Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie | diese Datei |
 | 0.5.2.20 | 2027-01-02 | Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“ | diese Datei |
 | 0.5.2.19 | 2027-01-02 | Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt | diese Datei |
@@ -910,9 +970,67 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 
-## 0.5.2.22 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“
+## 0.5.2 Public Beta – 2027-01-02 – das Menü dort, wo es hingehört, Kartenansicht „Automatisch“, das Kombi bekommt seine Werte immer
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+**Danke** an alle, die Fahrten, Fotos, Einstellungen und Protokollordner geschickt haben, hier in den Issues und in der Telegram-Gruppe. Das meiste in dieser Version antwortet auf das, was ihr berichtet oder gewünscht habt.
+
+**Ehrlicher Hinweis:** Von 0.5.2 ist noch nichts auf einem Radio gelaufen. Es ist ein großer Schritt (22 Arbeitsstände). Geprobt ist es am Rechner mit den echten Paketen für beide Software-Stände: Neuinstallation, Update vom veröffentlichten 0.5.0 und 0.5.1, dieselbe Karte noch einmal, Deinstallation, Karte 2 über die Versionen hinweg und der Rückweg auf 0.5.1. **0.5.1 Public Beta bleibt erhalten** als die Version, die in Autos läuft.
+
+**So bekommst du es**
+
+- **Neuinstallation:** mit Karte 1 (Radio frei von jeder früheren Version bis beta.51 und von anderen Paketen).
+- **Update von 0.5.0 oder 0.5.1 Public Beta:** Karte 1 von 0.5.2 aktualisiert an Ort und Stelle. Es wird nichts deinstalliert, die Menü-Einstellungen bleiben (außer den entfernten Zeilen; die Kartenansicht wird einmal auf „Automatisch“ gestellt), die Sicherung der Originaldateien wird nicht angefasst, die vier Systemdateien sind dieselben und bleiben unberührt.
+- **Deinstallation:** Karte 2. Es bleibt nichts zurück. Karte 2 von 0.5.2 passt auch zu 0.5.0 und 0.5.1, und deren Karten 2 passen zu 0.5.2.
+- Arbeitsstände, die aus `main` gebaut wurden (0.5.2.1 bis 0.5.2.22), werden genauso aktualisiert.
+
+**Zurück auf 0.5.1, falls etwas nicht geht**
+
+0.5.2 ist ein großer Schritt. Läuft bei dir etwas nicht sauber, geht es so zurück – und sag uns bitte, was passiert ist:
+
+1. 0.5.2 mit **Karte 2** deinstallieren (Schritte unten). Das Radio ist dann auf seinen Originaldateien; von 0.5.2 bleibt nichts zurück. Die Menü-Einstellungen sind damit weg.
+2. [0.5.1 Public Beta](https://github.com/Matze89x/mst2d-carplay-aid/releases/tag/v0.5.1) mit dessen Karte 1 installieren, wie eine Neuinstallation.
+
+Karte 1 von 0.5.1 nicht in ein Radio stecken, das noch 0.5.2 trägt: Ein Paket aktualisiert nur nach oben und lehnt ab (ROT, nichts geändert). Dieser Rückweg ist am Rechner mit den echten Paketen geprobt.
+
+**Was neu ist** (jeder einzelne Schritt: die Abschnitte 0.5.2.1 bis 0.5.2.22 unten)
+
+**Das Menü ist dorthin umgezogen, wo es hingehört**
+
+- **Neuer Platz:** Menü > App-Connect > Einstellungen, als eine Zeile mehr **„CarPlay Einstellungen"** auf der Seite des Radios. Gezeichnet wird mit den eigenen Zeilen des Radios (Rahmen, Schrift, Pfeil, Haken); es sieht also aus wie die anderen Einstellungen des Autos. Name und Zeilen in allen 27 Sprachen.
+- **Eine Wahl wirkt sofort.** Kein „Speichern", kein „Verwerfen".
+- **Aufgeräumt:** eine Hauptseite mit den Überschriften „Karte im Kombi", „Pfeile und Texte", „Tasten am Lenkrad" und die Seiten „Erweitert" und „System". „Einstellungen zurücksetzen" fragt erst nach.
+- **Die alte Kachel „CarPlay AID" im Hauptmenü bleibt vorerst** als Rückweg, bis Autos den neuen Platz bestätigen. Bitte sagt uns, ob die neue Zeile erscheint, und schickt ein Foto davon.
+- Die Idee, eigene Zeilen auf die Seite des Radios zu setzen, stammt von [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT) - danke. Der Code ist unser eigener; das Paket enthält weiter keine Datei des Radios.
+
+**Neue Auswahl**
+
+- **Ansicht der Karte „Automatisch" – jetzt die ausgelieferte Einstellung, auch nach einem Update:** Sobald das Telefon Abbiegedaten schickt, wird es um die Karte allein gebeten; Pfeil, Straße, Spuren, Restweg und Ankunft stehen dann in den Rundinstrumenten und in der Zeile über der Karte, und nichts steht doppelt. Ohne Abbiegedaten (zum Beispiel Waze) zeigt das Telefon seine eigenen Karten im Kartenbild. Wer von Hand eine andere Ansicht wählt, behält sie; „Einstellungen zurücksetzen" ergibt Automatisch.
+- **Das Kombi bekommt seine Werte bei jeder Fahrt mit Abbiegedaten**, egal was die Karte zeigt – auch in der Ansicht „Mit Anweisung" (Pfeil und Straße stehen dort dann zweimal, nach eigener Wahl).
+- **Die Zeile „Ankunftszeit" heißt jetzt „Ankunftszeit im Kartenbild":** Sie schaltet nur das Feld, das das Telefon ins Kartenbild zeichnet. Die Ankunftszeit in der Zeile über der Karte kommt vom Kombi.
+- **Für die Fehlersuche (nur mit der Debug-Datei):** Eine kleine Aufzeichnung sagt mit Y/N-Marken, welche Werte im Kombi ankamen und welche App geführt hat (`hook_mst2-eu-hmi.flags`). Keine Straßennamen darin.
+- **Abbiegepfeil:** Standard / Früher / Immer. **Pfeil geradeaus:** Immer / Ab 5, 3 oder 1 km / Nie.
+- **Lage der Anzeigen:** Automatisch / Links / Mitte / Rechts.
+- **Kombi-Ansicht folgen (Test), 12,3 Zoll:** Bei kleinen Rundinstrumenten und breiter Karte darf das Telefon seine Anzeigen weiter nach außen setzen. Ab Werk an; es wirkt nur, wenn das Kombi seine Ansicht nennt, sonst ist alles wie bisher. Sitzen die Anzeigen falsch: ausschalten und uns Bescheid geben.
+- **Skalierung des Radio-Bildschirms** (100 bis 125 %): Das Telefon zeichnet kleiner, es passt mehr auf den Bildschirm. **Wirkt erst ab iOS 26**; ältere Versionen beachten es nicht. Idee: xPaiiN/mst2-carplay-vc.
+
+**Entfernt**
+
+- **Das Tempolimit-Schild des Telefons** wird nicht mehr angeboten; Radio und Auto zeigen das Limit selbst. Damit entfällt auch die Regel, die am 12,3-Zoll-Kombi die Anzeigen nach unten schob.
+- **Die Zeile „Sprache":** Das Menü spricht immer die Sprache des Radios.
+- **Die drei Musik-Schalter:** Titel, Interpret und Titelbild im Kombi sind immer an.
+- **Die Zeile „Farben der Karte“:** Die Farben der Karte richten sich nach dem Auto, wie beim Werksnavi. Wer die Karte immer dunkel will, stellt das am Telefon ein, in den CarPlay-Einstellungen („Darstellung“).
+- Gespeicherte Werte der entfernten Zeilen werden beim Update gelöscht.
+
+**Karten**
+
+- Karte 1 bleibt stecken: Das Systemprotokoll liegt nicht mehr vielfach auf der Karte.
+- Ein Start, der nur Protokolle schreibt, zeigt ein eigenes Bild „LOGS ONLY" statt Grün.
+
+**Gut zu wissen:** Die Zoomtasten am Lenkrad wirken in Apple Karten und Google Maps, nicht in Waze (das Telefon nimmt den Befehl an, Waze setzt ihn nicht um).
+
+## 0.5.2.22 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“
+
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.**
 
 - **Bisher:** Solange das Telefon eigene Anweisungskarten in die Karte zeichnete (Ansicht „Mit Anweisung“), hielt unser Pfeil-Teil alles zurück – kein Pfeil, keine Straße, und auch kein Restweg und keine Ankunft in der Zeile über der Karte.
 - **Jetzt:** Die Werte fürs Kombi werden geschrieben, egal was die Karte zeigt: Pfeil, Entfernung, Straße, Spuren, Restzeit, Restweg, Routenstatus. Die Zeile über der Karte und die Rundinstrumente sind bei jeder Fahrt mit Abbiegedaten gefüllt.
@@ -920,9 +1038,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Unverändert:** Nichts wird geschrieben, solange das Werksnavi führt, bei ausgeschaltetem Schalter „Pfeile des Radios“ oder ohne Abbiegedaten der App.
 - **Am Rechner geprüft:** Der Test des ganzen Kreises (alle 24 Kombinationen des Menüs) erwartet die Werte im Kombi jetzt für alle drei Ansichten; mit dem wieder eingebauten Zurückhalten schlägt er fehl.
 
-## 0.5.2.21 – Arbeitsstand auf `main`, Richtung 0.5.2 – Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie
+## 0.5.2.21 – Arbeitsstand, Teil von 0.5.2 Public Beta – Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.**
 
 - **Der Fehler (in den Arbeitsständen 0.5.2.10 bis 0.5.2.20, beim Lesen des eigenen Quelltexts gefunden, kein Auto hat ihn gezeigt):** „Automatisch“ beginnt mit den Karten des Telefons. Solange das Telefon Karten zeichnet, hält unser Pfeil-Teil seine Werte zurück (damit nichts doppelt steht). „Automatisch“ wartete darauf, dass das Radio seine Pfeile *zeigt*, bevor es um die Karte allein bat – die wurden aber genau deshalb zurückgehalten. Die beiden Regeln warteten aufeinander: Die Karten blieben für immer, und das Kombi bekam weder Pfeile noch die Werte der Zeile über der Karte (Restweg, Ankunft).
 - **Schwerer wog es seit 0.5.2.18,** weil „Automatisch“ dort der ausgelieferte Wert wurde.
@@ -932,17 +1050,17 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Neuer Test des ganzen Kreises für jede Kombination des Menüs** (`CircleCheck`, 126 Prüfpunkte): die drei Kartenansichten x Pfeile des Radios an/aus x Abbiegedaten ja/nein x Werksnavi führt oder nicht, durch die echten Regeln gemeinsam, Takt für Takt. Geprüft wird: nie die Karten des Telefons und unsere Werte im Kombi gleichzeitig; wer die Führung zeigt; dass Pfeil, Entfernung, Straße, Restzeit, Restweg und Routenstatus alle geschrieben werden, wenn das Kombi bedient wird; dass nichts hin- und herspringt. Mit der alten Regel schlägt auch er fehl.
 - **Im Auto noch zu sehen:** ob das Telefon sofort neu zeichnet, wenn ihm während der Fahrt die andere Form gesagt wird.
 
-## 0.5.2.20 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“
+## 0.5.2.20 – Arbeitsstand, Teil von 0.5.2 Public Beta – Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.** Es ändert sich nur ein Name.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.** Es ändert sich nur ein Name.
 
 - **Warum:** Die Zeile wurde als Schalter für die Ankunftszeit in der Zeile über der Karte verstanden. Das ist sie nicht: Sie schaltet nur das kleine Ankunftsfeld, das das Telefon **in das Kartenbild** zeichnet (in der Ansicht mit Anweisung).
 - **Die Ankunftszeit in der Zeile über der Karte** kommt vom Kombi selbst, gefüttert von unserem Pfeil-Teil (Schalter „Pfeile des Radios“). Diese Zeile berührt sie nicht.
 - **In allen 27 Sprachen umbenannt.** Die Einstellung, ihr gespeicherter Wert und ihre Wirkung sind unverändert.
 
-## 0.5.2.19 – Arbeitsstand auf `main`, Richtung 0.5.2 – Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt
+## 0.5.2.19 – Arbeitsstand, Teil von 0.5.2 Public Beta – Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.** An der Anzeige ändert sich nichts.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.** An der Anzeige ändert sich nichts.
 
 - **Warum:** Schreibt ein Tester „keine Pfeile“ oder „die Zeile über der Karte ist leer“, mussten wir raten, welche App lief und ob überhaupt eine Route aktiv war.
 - **Neu, nur mit der Debug-Datei `mst2-eu-debug` auf der Karte:** ein kleines Protokoll `hook_mst2-eu-hmi.flags` neben der Zahlenspur. Eine Zeile je Änderung (höchstens eine pro Sekunde) und eine alle 60 Sekunden, nie mehr als 8 KiB:
@@ -957,9 +1075,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.** A
 - **Ohne die Debug-Datei wird nichts geschrieben.** Karte 2 entfernt die Datei wie jede andere RAM-Datei von uns.
 - **Nicht im Protokoll:** ob das Werksnavi die aktuelle Straße kennt (die Mitte der Zeile über der Karte). Diesen Dienst aus dem Leseteil heraus zu fragen ist ein Risiko, das wir ohne Auto nicht eingehen.
 
-## 0.5.2.18 – Arbeitsstand auf `main`, Richtung 0.5.2 – Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle
+## 0.5.2.18 – Arbeitsstand, Teil von 0.5.2 Public Beta – Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.**
 
 - **Was „Automatisch“ macht** (gebaut in 0.5.2.10, bisher ein Versuch, den man wählen musste): Solange das Radio seine eigenen Pfeile zeigt – die Zeile über der Karte mit Restweg, Straße und Ankunftszeit und den Pfeil im Rundinstrument –, wird das Telefon um die Karte allein gebeten. Seine Abbiegekarte und sein Ankunftsfeld würden dasselbe ein zweites Mal sagen. Ohne Abbiegedaten (eine Karten-App, die keine schickt, Pfeile ausgeschaltet, keine Route) zeigt das Telefon wieder seine eigenen Karten.
 - **Neu: Das ist der ausgelieferte Wert.** Eine Neuinstallation beginnt mit „Automatisch“.
@@ -969,9 +1087,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Was in jedem Fall im Bild bleibt:** was die Karten-App selbst in die Karte zeichnet – die Route, kleine Pfeile auf der Straße, Straßennamen.
 - **Ehrlicher Stand:** „Automatisch“ hat noch kein Auto gezeigt. Fehlen die Karten dort, wo man sie haben will: „Mit Anweisung“ wählen und uns schreiben, möglichst mit Foto.
 
-## 0.5.2.17 – Arbeitsstand auf `main`, Richtung 0.5.2 – die Menüzeile „Farben der Karte“ ist weg
+## 0.5.2.17 – Arbeitsstand, Teil von 0.5.2 Public Beta – die Menüzeile „Farben der Karte“ ist weg
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.**
 
 - **Entfernt:** die Zeile „Farben der Karte“ (Automatisch, Auto direkt (DSI), Immer hell, Immer dunkel) mit ihren Texten in allen 27 Sprachen. Die erste Seite des Menüs hat eine Zeile weniger.
 - **Warum:** Das Telefon hat diese Wahl selbst. In den CarPlay-Einstellungen des Telefons (die App „Einstellungen“ auf dem CarPlay-Bildschirm, „Darstellung“) lässt sich die Karte auf immer dunkel oder auf automatisch stellen. Eine zweite Zeile im Radio für dasselbe hat nur verwirrt.
@@ -980,9 +1098,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Nicht bekannt:** ob die eigene Einstellung des Telefons „immer dunkel“ auch die Karte im Kombi erreicht oder nur den Bildschirm des Radios. Das hat noch kein Auto gezeigt.
 - **Zur Fehlersuche** liest der CarPlay-Teil die Schalterdatei `/dev/shmem/mst2-eu-feat-night` weiterhin, wenn jemand sie von Hand anlegt (siehe `docs/SCHALTER.md`); das Menü schreibt sie nicht mehr und entfernt sie beim nächsten Start.
 
-## 0.5.2.16 – Arbeitsstand auf `main`, Richtung 0.5.2 – 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis (Test, mit Menüschalter)
+## 0.5.2.16 – Arbeitsstand, Teil von 0.5.2 Public Beta – 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis (Test, mit Menüschalter)
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.**
 
 - **Wozu:** Das 12,3-Zoll-Kombi hat zwei Ansichten – große Rundinstrumente mit schmaler Karte und kleine Rundinstrumente mit breiter Karte. Bei der breiten Ansicht darf das Telefon Abbiegekarte und Ankunftszeit weiter nach außen setzen. Bildgröße, Auflösung und Bildrate bleiben gleich; es ändert sich nur der Bereich, den das Telefon freihält.
 - **Neuer Menüschalter „Kombi-Ansicht folgen (Test)“** (Erweitert, unter „Anzeigebereich“), in allen 27 Sprachen. **Ab Werk an.** Eine Änderung verbindet CarPlay kurz neu.
@@ -994,9 +1112,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Am Rechner geprüft:** die Regel (Menü aus, keine Antwort, unbekannte Zahl: ein Bereich) und die Menüzeile mit ihrer Datei, je mit einem absichtlich eingebauten Fehler, den die Tests erkennen.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.15 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü zieht dahin, wo es hingehört: in die App-Connect-Einstellungen, mit den eigenen Zeilen des Radios
+## 0.5.2.15 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Menü zieht dahin, wo es hingehört: in die App-Connect-Einstellungen, mit den eigenen Zeilen des Radios
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Nicht im Auto getestet.**
 
 - **Wo:** Menü → App-Connect → Einstellungen (die Seite, auf der das Radio das Telefon und seine eigenen Schalter zeigt). Dort steht eine Zeile mehr: **„CarPlay Einstellungen“**.
 - **Wie es aussieht:** Jede Zeile unserer Seiten ist eine Kopie einer Zeile genau dieser Seite. Rahmen, Schrift, Pfeil, Haken, Grau bei gesperrten Zeilen, Blättern und der Drehknopf sind die des Radios; dieses Projekt malt nichts selbst. Der Titel der Seite zeigt den Namen unserer Seite, der Zurück-Pfeil der Seite geht eine Seite zurück.
@@ -1010,9 +1128,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
 - **Was ein Tester uns sagen kann:** ein Foto der App-Connect-Einstellungen mit der neuen Zeile und der Seite dahinter.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.14 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt
+## 0.5.2.14 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Keine Einstellung ändert ihre Bedeutung oder ihren Wert; nur die Plätze der Zeilen ändern sich.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Keine Einstellung ändert ihre Bedeutung oder ihren Wert; nur die Plätze der Zeilen ändern sich.**
 
 - **Name:** Die Seite heißt „CarPlay Einstellungen“, in allen 27 Sprachen des Menüs. Die Kachel im Hauptmenü heißt weiter „CarPlay AID“, bis der Einstieg in die App-Connect-Einstellungen umzieht.
 - **Eine Hauptseite** mit allem, was man oft braucht, unter Überschriften:
@@ -1027,9 +1145,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Keine Einstellung ändert i
 - **Nicht im Auto getestet.** Am Rechner geprüft: Jede Einstellung hat genau eine Zeile, jede Seite ist erreichbar, der Name in den Sprachen.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.13 – Arbeitsstand auf `main`, Richtung 0.5.2 – zwei Zeilen für die Pfeile des Radios: ab wann der Abbiegepfeil kommt, und der Pfeil geradeaus
+## 0.5.2.13 – Arbeitsstand, Teil von 0.5.2 Public Beta – zwei Zeilen für die Pfeile des Radios: ab wann der Abbiegepfeil kommt, und der Pfeil geradeaus
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Ohne eigene Wahl ändert sich nichts.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Ohne eigene Wahl ändert sich nichts.**
 
 - **Wie es war und als Standard bleibt:** Weit vor dem Manöver zeigt das Kombi das Zeichen „der Straße folgen" mit der Entfernung; der Abbiegepfeil erscheint 200 m davor (Ort), 400 m (zäher Verkehr) oder 500 m (schnelle Straßen, Autobahn-Ausfahrten).
 - **Neue Zeile „Abbiegepfeil"** (Pfeile und Texte):
@@ -1046,9 +1164,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Ohne eigene Wahl ändert si
 - Texte in allen 27 Sprachen des Menüs.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.12 – Arbeitsstand auf `main`, Richtung 0.5.2 – Musik im Kombi ist immer an, ihre drei Schalter sind weg
+## 0.5.2.12 – Arbeitsstand, Teil von 0.5.2 Public Beta – Musik im Kombi ist immer an, ihre drei Schalter sind weg
 
-Kein Download; der Download ist 0.5.1 Public Beta.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta.
 
 - **Die Seite „Musik" ist weg** mit ihren drei Schaltern (Titel und Interpret, Titelbild, CarPlay im Bild MEDIA). Alle drei sind jetzt immer an, wie sie es ab Installation schon waren.
 - **Ein Schalter, den jemand ausgeschaltet hatte, ist wieder an:** Beim nächsten Start des Radios verschwindet seine Zeile aus den gespeicherten Einstellungen und seine kleine Datei im Speicher wird gelöscht. Alle anderen Einstellungen bleiben, wie sie sind.
@@ -1056,18 +1174,18 @@ Kein Download; der Download ist 0.5.1 Public Beta.
 - **In diesem Stand in keinem Auto getestet.** Am Rechner geprüft: keine Zeilen, keine Seite, „aus" gespeicherte Schalter sind nach einem Start weg und die anderen gespeicherten Werte werden zurückgelegt.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.11 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü spricht immer die Sprache des Radios
+## 0.5.2.11 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Menü spricht immer die Sprache des Radios
 
-Kein Download; der Download ist 0.5.1 Public Beta.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta.
 
 - **Die Zeile „Sprache" ist weg.** Das Menü nimmt die Sprache, die im Radio eingestellt ist, wie jedes Menü des Radios. Wo wir für eine Sprache keine Texte haben, ist es Englisch.
 - **Eine in einer früheren Version gewählte Sprache wird entfernt:** Beim nächsten Start des Radios verschwindet ihre Zeile aus den gespeicherten Einstellungen und ihre kleine Datei im Speicher wird gelöscht. Alle anderen Einstellungen bleiben, wie sie sind.
 - **In keinem Auto getestet.** Am Rechner geprüft: keine Zeile, eine gespeicherte Wahl ist nach einem Start weg und die anderen gespeicherten Werte werden zurückgelegt, die Sprache folgt dem Radio.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.10 – Arbeitsstand auf `main`, Richtung 0.5.2 – Kartenansicht „Automatisch": keine Abbiegekarte des Telefons, solange das Radio seine Pfeile zeigt
+## 0.5.2.10 – Arbeitsstand, Teil von 0.5.2 Public Beta – Kartenansicht „Automatisch": keine Abbiegekarte des Telefons, solange das Radio seine Pfeile zeigt
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Ein Versuch, der in Autos geprüft werden muss; der Standard bleibt „Mit Anweisung".**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Ein Versuch, der in Autos geprüft werden muss; der Standard bleibt „Mit Anweisung".**
 
 - **Der Gedanke:** Wenn die Pfeile des Radios laufen, zeigt das Kombi Pfeil, Entfernung und Straße schon selbst. Die Abbiegekarte des Telefons sagt dann dasselbe ein zweites Mal, mitten in der Karte.
 - **Neue Wahl unter „Karte im Kombi → Ansicht der Karte": Automatisch.**
@@ -1080,9 +1198,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Ein Versuch, der in Autos g
 - **In keinem Auto getestet.** Am Rechner geprüft: die Regel (sofort zur Karte, zehn Sekunden zurück), mit einer anderen Wahl wird nichts geschrieben, der Empfängerteil nimmt die Ansicht aus der Wahl und bei Automatisch aus der Datei des HMI-Teils.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.9 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Tempolimit-Schild des Telefons wird nicht mehr angeboten
+## 0.5.2.9 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Tempolimit-Schild des Telefons wird nicht mehr angeboten
 
-Kein Download; der Download ist 0.5.1 Public Beta.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta.
 
 - **Die Menüzeile „Tempolimit-Schild" ist weg**, und das Telefon wird immer um „kein Schild" gebeten. Radio und Auto zeigen das Tempolimit selbst; das Schild des Telefons saß den anderen Anzeigen im Weg und brauchte einen eigenen Rand (siehe 0.5.2.8).
 - **Wer es eingeschaltet hatte:** Nach dem Update ist das Schild aus. Die gespeicherte Wahl einer früheren Version wird nicht mehr gelesen; von Hand ist nichts zu ändern.
@@ -1090,9 +1208,9 @@ Kein Download; der Download ist 0.5.1 Public Beta.
 - **In keinem Auto getestet.** Am Rechner geprüft: Die Zeile ist nicht im Menü, ein gespeichertes „an" schaltet nichts ein, und der Empfängerteil bittet das Telefon um `showSpeedLimit=no`, auch mit einem alten Schalter, der „an" sagt.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.8 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll)
+## 0.5.2.8 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll)
 
-Kein Download; der Download ist 0.5.1 Public Beta.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta.
 
 - **Was falsch war:** Am 12,3-Zoll-Kombi hielt „Oberer Rand der Karte: Automatisch" 60 Bildzeilen frei, aber **108, sobald das Tempolimit-Schild eingeschaltet war** (Regel seit beta.48, damit das Schild nicht unter der zweiten Kopfzeile liegt, die das Kombi bei Zielführung zeigt). Fotos aus Autos zeigen den Preis: Die Abbiegekarte sitzt weit unten in der Karte.
 - **Jetzt:** Der Schalter des Schilds verschiebt keinen Rand mehr. „Automatisch" sind am 12,3-Zoll-Kombi 60 Zeilen, mit oder ohne Schild. Das 10,25-Zoll-Kombi war von der Regel nie betroffen und bleibt, wie es ist.
@@ -1101,9 +1219,9 @@ Kein Download; der Download ist 0.5.1 Public Beta.
 - **In keinem Auto getestet.** Am Rechner geprüft, auch im Empfängerteil selbst mit eingeschaltetem Schild: Der sichere Bereich bleibt 127/60/546/318.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.7 – Arbeitsstand auf `main`, Richtung 0.5.2 – erster Schritt für den Umzug des Menüs in die App-Connect-Einstellungen
+## 0.5.2.7 – Arbeitsstand, Teil von 0.5.2 Public Beta – erster Schritt für den Umzug des Menüs in die App-Connect-Einstellungen
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Für den Fahrer ändert sich in diesem Schritt nichts.**
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Für den Fahrer ändert sich in diesem Schritt nichts.**
 
 - **Das Ziel:** Der Eintrag unseres Menüs soll dort sitzen, wo man CarPlay-Einstellungen erwartet, in den App-Connect-Einstellungen des Radios, und aussehen wie die Menüs des Radios. Heute sitzt er im Hauptmenü.
 - **Was dafür fehlt:** wie dieser Bildschirm heißt, während er gezeigt wird, und ob er wie das Hauptmenü aus einer Liste mit Zeilen-Vorlagen gebaut ist. Die Firmware allein sagt das nicht sicher, und einen Eintrag auf Verdacht an die falsche Stelle eines Werks-Bildschirms zu hängen, ist ein Risiko, das wir nicht eingehen.
@@ -1112,25 +1230,25 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Für den Fahrer ändert sic
 - **In keinem Auto getestet.** Am Rechner mit Stellvertretern der Radio-Teile geprüft: ohne Debug-Datei nichts, jeder Bildschirm einmal, auch nachdem die Sprachbedienung benutzt wurde, Namen abgeschnitten, die Aufzeichnung endet nach 40 Bildschirmen.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.6 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Einstellungen zurücksetzen"
+## 0.5.2.6 – Arbeitsstand, Teil von 0.5.2 Public Beta – Menüzeile „Einstellungen zurücksetzen"
 
-Kein Download; der Download ist 0.5.1 Public Beta.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta.
 
 - **Neue Zeile „Einstellungen zurücksetzen"** auf der ersten Seite des Menüs. Sie setzt jede Zeile auf den Wert zurück, mit dem dieses Paket beginnt (Karte mit Anweisung, Farben nach dem Auto, 12 Bilder je Sekunde, Ränder automatisch, Skalierung 100 und so weiter). **Geschrieben wird erst mit Speichern**; Verwerfen nimmt es zurück. Die Sprache des Menüs bleibt wie gewählt. In allen 27 Menüsprachen.
 - **Warum:** Mit immer mehr Zeilen ist das der schnelle Weg zurück, wenn eine Kombination das Bild schlechter gemacht hat, und ein klarer Ausgangspunkt für einen Bericht.
 - **In keinem Auto getestet.** Am Rechner geprüft: jede Zeile geht auf ihren Anfangswert, vor dem Speichern wird nichts geschrieben, nach dem Speichern stehen die Anfangswerte in den Dateien, die Sprache bleibt.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.5 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü sagt, welche Karten-Apps zoomen
+## 0.5.2.5 – Arbeitsstand, Teil von 0.5.2 Public Beta – das Menü sagt, welche Karten-Apps zoomen
 
-Kein Download; der Download ist 0.5.1 Public Beta. Geändert ist nur ein Text des Menüs.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. Geändert ist nur ein Text des Menüs.
 
 - **Der Hinweis unter „Karten-Zoom am Lenkrad" sagt jetzt: geht mit Apple Karten und Google Maps, nicht mit Waze.** Die Protokolle eines Testers ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)) zeigen, dass der ganze Weg arbeitet: vier Schritte der Tasten, vier Befehle gesendet, vier vom Telefon angenommen. Was das Telefon mit dem Befehl macht, entscheidet die Karten-App: Apple Karten und Google Maps zoomen, Waze reagiert nicht. Über einen Funk-Adapter kommt der Befehl nicht beim Telefon an. In allen 27 Menüsprachen.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.4 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Lage der Anzeigen": links, Mitte oder rechts
+## 0.5.2.4 – Arbeitsstand, Teil von 0.5.2 Public Beta – Menüzeile „Lage der Anzeigen": links, Mitte oder rechts
 
-Kein Download; der Download ist 0.5.1 Public Beta. Die Zahlen dahinter folgen der Rand-Tabelle von [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod/blob/main/docs/en/PROJECT-projection-settings.md#map-insets): danke.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. Die Zahlen dahinter folgen der Rand-Tabelle von [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod/blob/main/docs/en/PROJECT-projection-settings.md#map-insets): danke.
 
 - **Neue Menüzeile „Lage der Anzeigen"** auf der Seite der Karte: **Automatisch** (wie bisher, nichts ändert sich), **Links**, **Mitte**, **Rechts**. Sie sagt dem iPhone, in welchen Teil des Bildes es Abbiegekarte, Ankunftszeit und Tempolimit-Schild setzen soll: die linke Hälfte, die Mitte oder die rechte Hälfte des Streifens zwischen den Rundinstrumenten. Das Bild, seine Größe und die mit „Oberer Rand" und „Unterer Rand" gewählten Zeilen bleiben. Speichern verbindet CarPlay neu. In allen 27 Menüsprachen.
 - **Die Zahlen:** Am 12,3-Zoll-Kombi ist der Streifen Spalte 127 bis 673 (links 127–400, Mitte 263–536, rechts 400–673); am 10,25-Zoll-Kombi Spalte 154 bis 858 (links 154–506, Mitte 330–682, rechts 506–858).
@@ -1140,9 +1258,9 @@ Kein Download; der Download ist 0.5.1 Public Beta. Die Zahlen dahinter folgen de
 - **In den Protokollen** (nur mit der Debug-Datei): `display_side` (0 = automatisch, 108 = links, 112 = Mitte, 114 = rechts).
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle; die Einstellung beginnt bei Automatisch. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.3 – Arbeitsstand auf `main`, Richtung 0.5.2 – Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26)
+## 0.5.2.3 – Arbeitsstand, Teil von 0.5.2 Public Beta – Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26)
 
-Kein Download; der Download ist 0.5.1 Public Beta. **Die Idee und die Zahlen stammen von [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT), Wiki-Seite [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling), wo es in Autos auf MST2-Geräten läuft. Herzlichen Dank, xPaiiN.** Code wurde nicht übernommen; unser Paket enthält keine Datei des Radios, deshalb werden dieselben zwei Zahlen an anderer Stelle geändert.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. **Die Idee und die Zahlen stammen von [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT), Wiki-Seite [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling), wo es in Autos auf MST2-Geräten läuft. Herzlichen Dank, xPaiiN.** Code wurde nicht übernommen; unser Paket enthält keine Datei des Radios, deshalb werden dieselben zwei Zahlen an anderer Stelle geändert.
 
 - **Neue Menüzeile „Radio-Bildschirm: Skalierung (%, iOS 26+)"** auf der Seite „Bild und Tempo": 100 (wie ab Werk, nichts wird angefasst), 110, 115, 120 oder 125. Das Radio nennt dem iPhone eine größere Bildschirmgröße **in Millimetern**; die Pixel bleiben 800 × 480, also ändern sich Video, Touch-Positionen und die Last des Radios nicht. iOS 26 und neuer zeichnen dann kleiner, und es passt mehr auf den Bildschirm des Radios (mehr Symbole je Seite, mehr Karte). **iOS 18 und älter ignorieren den Wert.** Es gilt ab der nächsten Verbindung; Speichern verbindet CarPlay neu. In allen 27 Menüsprachen.
 - **Wie:** Unser CarPlay-Teil schreibt die Beschreibung der Anzeigen für das Telefon ohnehin um (für das Kombi-Bild). Bei einer anderen Wahl als 100 ersetzt er jetzt auch die Größe in Millimetern der ersten Anzeige, des Radio-Bildschirms: `(mm × Prozent + 50) / 100`. Eine unplausible Größe bleibt unberührt, und jeder andere Wert als die vier Stufen zählt als 100. Es wirkt auch bei abgeschaltetem Kombi-Bild.
@@ -1150,17 +1268,17 @@ Kein Download; der Download ist 0.5.1 Public Beta. **Die Idee und die Zahlen sta
 - **Mit unserem Paket in keinem Auto getestet.** Am Rechner geprüft: die Regel (Host-Test, 10 Prüfungen), die Änderung im echten CarPlay-Teil mit einem Stellvertreter für das Telefon (6 Prüfungen: nur eine Kopie der ersten Anzeige ändert sich, die Daten des Radios und die anderen Anzeigen bleiben), die Menüzeile (alle Stufen geschrieben, zurückgelesen, über einen Neustart behalten, andere Werte abgelehnt), die Texte aller Sprachen. Was iOS 26 bei jeder Stufe zeigt, steht mit Fotos im genannten Wiki.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle; die Einstellung beginnt bei 100. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
-## 0.5.2.2 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: eigenes Bild beim reinen Protokoll-Start
+## 0.5.2.2 – Arbeitsstand, Teil von 0.5.2 Public Beta – Karte 1: eigenes Bild beim reinen Protokoll-Start
 
-Kein Download; der Download ist 0.5.1 Public Beta. Ein Wunsch aus dem Bericht eines Testers ([Issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). Die Programme im Radio sind die von 0.5.1; neu sind nur das Skript von Karte 1 und ein Bild auf der Karte.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. Ein Wunsch aus dem Bericht eines Testers ([Issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). Die Programme im Radio sind die von 0.5.1; neu sind nur das Skript von Karte 1 und ein Bild auf der Karte.
 
 - **Neu: ein eigenes Bild beim reinen Protokoll-Start.** Blieb Karte 1 stecken, zeigte jeder Start etwa zehn Sekunden lang das grüne Bild des Radios; das sah nach einer weiteren Installation aus. Jetzt sagt ein eigenes Bild **„LOGS ONLY – Nothing was installed or changed"** und nimmt sich nach wenigen Sekunden selbst wieder weg. Fehlt etwas dafür, bleibt alles wie bisher. **Dieses Bild wurde noch auf keinem Radio gesehen.**
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 - **Noch nicht geprüft:** Die Prüfung dafür (das Bild wird gezeigt und wieder entfernt, das Radio bleibt durch einen solchen Start unverändert) steht in der Kartenprobe, aber die Probe mit frisch gebauten Kartenordnern ist auf diesem Stand noch nicht gelaufen; sie läuft vor dem nächsten Release.
 
-## 0.5.2.1 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte
+## 0.5.2.1 – Arbeitsstand, Teil von 0.5.2 Public Beta – Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte
 
-Kein Download; der Download ist 0.5.1 Public Beta. Gefunden von einem Tester ([Issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). **Die Programme im Radio sind die von 0.5.1** (die nativen Teile Byte für Byte, das HMI-Paket mit gleichem Inhalt, neu gebaut); geändert ist nur das Skript von Karte 1.
+Arbeitsstand; er war nie ein eigener Download und ist Teil von 0.5.2 Public Beta. Gefunden von einem Tester ([Issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). **Die Programme im Radio sind die von 0.5.1** (die nativen Teile Byte für Byte, das HMI-Paket mit gleichem Inhalt, neu gebaut); geändert ist nur das Skript von Karte 1.
 
 - **Behoben: `sloginfo_aktuell.txt` lag vielfach auf der Karte.** Der Protokollschreiber von Karte 1 schrieb das Systemprotokoll in eine Hilfsdatei und benannte sie in `sloginfo_aktuell.txt` um, einmal je Runde. Auf dem FAT-Dateisystem des Radios blieb dabei jedes Mal der alte Eintrag stehen; ein Lauf mit 205 Runden hinterließ 205 Einträge gleichen Namens (innerhalb eines Laufs alle gleich). Für das Radio harmlos, aber es kostete Platz auf der Karte und machte das Kopieren des Ordners umständlich. Die Datei wird jetzt direkt geschrieben, wie die anderen Dateien des Protokollschreibers, die das nie hatten. Karten, die 0.5.0 oder 0.5.1 beschrieben hat, behalten ihre alten Doppelten; man kann sie löschen oder beim Kopieren überspringen.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand von 0.5.1 an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
