@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.16 (work state on `main`) | 2027-01-02 | Map colours: the colour for the cluster map is given to the phone as fixed | this file |
 | 0.5.3.15 (work state on `main`) | 2027-01-02 | Map colours: the low beam of the car counts too | this file |
 | 0.5.3.14 (work state on `main`) | 2027-01-02 | Menu: two rows that zoom the cluster map, for steering wheels without a zoom key | this file |
 | 0.5.3.13 (work state on `main`) | 2027-01-02 | Title in the cluster: sent once more after the cover part changes the source | this file |
@@ -108,6 +109,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.16 – work state on `main` – map colours: fixed for the cluster map
+
+Reports from two cars: map on the radio light by day, map in the cluster dark, although our part sent "day" and the phone accepted it.
+
+- **Before:** the colour of the cluster map went to the phone marked "the user's" (value 1). A phone may then prefer its own CarPlay appearance; with "Always Dark" it kept the cluster map dark while the radio's map followed the lights.
+- **Now:** it goes out marked "always" (value 2), so the cluster map shall show what the car says: the day/night value and, since 0.5.3.15, the low beam. In the event log the value reads 4 (light) or 5 (dark) instead of 2 or 3.
+- **Honest:** the meaning of the numbers is our reading of Apple's description; that "always" wins against the phone's own choice has not been seen in a car. Someone who set "Always Dark" on purpose gets a light cluster map by day with this state.
+- Tests: the value sent in both cases. Counter-proof: with the old value the test fails.
 
 ## 0.5.3.15 – work state on `main` – map colours: low beam on = dark map
 
@@ -1050,6 +1060,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.16 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Die Farbe der Kombi-Karte wird dem Telefon fest vorgegeben | diese Datei |
 | 0.5.3.15 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Das Abblendlicht des Autos zählt mit | diese Datei |
 | 0.5.3.14 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: zwei Zeilen, die die Kombi-Karte zoomen, für Lenkräder ohne Zoom-Taste | diese Datei |
 | 0.5.3.13 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: wird nach einem Quellenwechsel des Cover-Teils noch einmal geschickt | diese Datei |
@@ -1148,6 +1159,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.16 – Arbeitsstand auf `main` – Kartenfarben: fest für die Kombi-Karte
+
+Berichte aus zwei Autos: Karte im Radio am Tag hell, Karte im Kombi dunkel, obwohl unser Teil „Tag“ gesendet und das Telefon es angenommen hat.
+
+- **Vorher:** Die Farbe der Kombi-Karte ging mit dem Zusatz „Wahl des Nutzers“ (Wert 1) ans Telefon. Das Telefon darf dann seine eigene CarPlay-Darstellung vorziehen; mit „Immer dunkel“ blieb die Kombi-Karte dunkel, während die Radio-Karte dem Licht folgte.
+- **Jetzt:** Sie geht mit dem Zusatz „immer“ (Wert 2) hinaus, damit die Kombi-Karte zeigt, was das Auto sagt: den Tag/Nacht-Wert und seit 0.5.3.15 das Abblendlicht. Im Ereignisprotokoll steht der Wert jetzt als 4 (hell) oder 5 (dunkel) statt 2 oder 3.
+- **Ehrlich:** Die Bedeutung der Nummern ist unsere Lesart von Apples Beschreibung; dass „immer“ gegen die eigene Wahl des Telefons gewinnt, wurde in keinem Auto gesehen. Wer „Immer dunkel“ absichtlich eingestellt hat, bekommt mit diesem Stand am Tag eine helle Kombi-Karte.
+- Tests: der gesendete Wert in beiden Fällen. Gegenprobe: Mit dem alten Wert schlägt der Test fehl.
 
 ## 0.5.3.15 – Arbeitsstand auf `main` – Kartenfarben: Abblendlicht an = dunkle Karte
 

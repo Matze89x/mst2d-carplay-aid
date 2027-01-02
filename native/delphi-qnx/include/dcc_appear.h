@@ -28,6 +28,10 @@ struct dcc_appear {
 };
 
 static inline uint32_t dcc_appear_setting(uint32_t by_menu) { return by_menu ? 2u : 1u; }
+/* 0.5.3.16: what is sent for the map of the cluster. Always "always" (2), also when the car decides: with 1 ("the user's") a phone whose own CarPlay appearance is
+ * "Always Dark" kept the map of the cluster dark by day while the map on the main screen was light (a report with a log, and a photo of a second car). The owner's
+ * rule: the cluster shows what the radio shows, and that follows the lights of the car. That 2 wins against the phone's own choice is not seen in a car yet. */
+static inline uint32_t dcc_appear_marking(uint32_t by_menu) { (void)by_menu; return 2u; }
 static inline uint32_t dcc_appear_value(uint32_t dark, uint32_t setting) { return (dark ? 1u : 0u) | (setting << 1); }
 static inline uint32_t dcc_appear_mode(uint32_t value) { return value & 1u; }
 static inline uint32_t dcc_appear_set(uint32_t value) { return value >> 1; }

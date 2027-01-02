@@ -1088,7 +1088,7 @@ static void night_decide(void)
     st_night_told = by * 2u + value;
 }
 
-static uint32_t appear_value(void) { return dcc_appear_value(night.value, dcc_appear_setting(st_night_by == DCC_NIGHT_BY_MENU)); }
+static uint32_t appear_value(void) { return dcc_appear_value(night.value, dcc_appear_marking(st_night_by == DCC_NIGHT_BY_MENU)); }
 
 /* AID2 build: the second display says itself whether it is night (a real boolean; a phone reads nothing else). It is the last one of the list, a dictionary of ours. */
 static void night_display(CFMutableDictionaryRef info)
