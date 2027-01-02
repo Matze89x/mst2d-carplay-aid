@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.9 (work state on `main`) | 2027-01-02 | The speed limit sign of the phone is no longer offered | below |
 | 0.5.2.8 (work state on `main`) | 2027-01-02 | The speed limit sign no longer pushes the displays down (12.3 inch) | below |
 | 0.5.2.7 (work state on `main`) | 2027-01-02 | Debug only: record of the radio's screens, first step of moving the menu | below |
 | 0.5.2.6 (work state on `main`) | 2027-01-02 | Menu row "Reset settings" | below |
@@ -78,6 +79,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.9 – work state on `main`, towards 0.5.2 – the speed limit sign of the phone is no longer offered
+
+No download; the download is 0.5.1 Public Beta.
+
+- **The menu row "Speed limit sign" is gone**, and the phone is always asked for "no sign". The radio and the car show the speed limit themselves; the sign of the phone sat in the way of the other displays and needed its own edge (see 0.5.2.8).
+- **Who had it switched on:** after the update the sign is off. The stored choice of an earlier version is not read any more; nothing has to be changed by hand.
+- **What stays:** arrival time, position of the instruction, upper and lower edge, position of the displays.
+- **Not tested in a car.** Checked on a computer: the row is not in the menu, a stored "on" switches nothing on, and the receiver part asks the phone for `showSpeedLimit=no` even with an old switch that says "on".
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.8 – work state on `main`, towards 0.5.2 – the speed limit sign no longer pushes the displays down (12.3 inch)
 
@@ -633,6 +644,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.9 (Arbeitsstand auf `main`) | 2027-01-02 | Das Tempolimit-Schild des Telefons wird nicht mehr angeboten | unten |
 | 0.5.2.8 (Arbeitsstand auf `main`) | 2027-01-02 | Das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll) | unten |
 | 0.5.2.7 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung der Radio-Bildschirme, erster Schritt für den Menü-Umzug | unten |
 | 0.5.2.6 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Einstellungen zurücksetzen" | unten |
@@ -701,6 +713,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.9 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Tempolimit-Schild des Telefons wird nicht mehr angeboten
+
+Kein Download; der Download ist 0.5.1 Public Beta.
+
+- **Die Menüzeile „Tempolimit-Schild" ist weg**, und das Telefon wird immer um „kein Schild" gebeten. Radio und Auto zeigen das Tempolimit selbst; das Schild des Telefons saß den anderen Anzeigen im Weg und brauchte einen eigenen Rand (siehe 0.5.2.8).
+- **Wer es eingeschaltet hatte:** Nach dem Update ist das Schild aus. Die gespeicherte Wahl einer früheren Version wird nicht mehr gelesen; von Hand ist nichts zu ändern.
+- **Was bleibt:** Ankunftszeit, Lage der Anweisung, oberer und unterer Rand, Lage der Anzeigen.
+- **In keinem Auto getestet.** Am Rechner geprüft: Die Zeile ist nicht im Menü, ein gespeichertes „an" schaltet nichts ein, und der Empfängerteil bittet das Telefon um `showSpeedLimit=no`, auch mit einem alten Schalter, der „an" sagt.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.8 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll)
 

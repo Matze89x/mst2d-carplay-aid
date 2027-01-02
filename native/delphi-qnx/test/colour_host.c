@@ -259,7 +259,7 @@ static void main_scaling(void)
     scale_text_set("");
 }
 
-/* 0.5.2.8: the speed limit sign switched on moves no edge of the safe area (was: upper edge 108 on the 12.3 inch cluster) */
+/* 0.5.2.9: a speed limit switch left "on" by an earlier version is not read: no sign is asked for and no edge of the safe area moves (0.5.2.8) */
 static void sign_keeps_edge(void)
 {
     struct dcc_mapmode m;
@@ -267,7 +267,10 @@ static void sign_keeps_edge(void)
     CHECK(disp.safe_x == 127u && disp.safe_y == 60u && disp.safe_w == 546u && disp.safe_h == 318u, "sign off: safe area 127/60/546/318");
     sign_text[0] = '1'; sign_text[1] = '\n'; sign_text[2] = 0;
     read_modes(&m);
-    CHECK(m.speed == 1u, "the fake switch of the sign is read as on");
+    CHECK(m.speed == 0u, "an old switch of the sign that says on is not read");
+    { char url[160]; const char *want = "showSpeedLimit=no"; unsigned k = dcc_mapurl_build(&m, url, sizeof(url)), j, w; int no = 0;
+      for (j = 0; j < k; ++j) { for (w = 0; want[w] && j + w < k && url[j + w] == want[w]; ++w) { } if (!want[w]) no = 1; }
+      CHECK(k > 0 && no, "the URL for the phone says showSpeedLimit=no"); }
     (void)display_load();
     CHECK(disp.safe_x == 127u && disp.safe_y == 60u && disp.safe_w == 546u && disp.safe_h == 318u, "sign on: the same safe area, upper edge 60 and not 108");
     sign_text[0] = 0;

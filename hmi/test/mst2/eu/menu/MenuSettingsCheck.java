@@ -17,7 +17,7 @@ public final class MenuSettingsCheck {
         MenuSettings s=MenuSettings.open(null);
         ok("c".equals(s.get("settings.map_view"))&&"true".equals(s.get("settings.eta"))&&"t".equals(s.get("settings.layout"))&&"true".equals(s.get("settings.cluster"))
             &&"true".equals(s.get("settings.arrows"))&&"true".equals(s.get("settings.nowplaying"))&&"true".equals(s.get("settings.cover"))&&"h".equals(s.get("settings.view_key"))&&"g".equals(s.get("settings.text")),"defaults");
-        ok("false".equals(s.get("settings.speedsign"))&&"auto".equals(s.get("settings.night")),"defaults: no speed limit sign, colours as the car");
+        ok("auto".equals(s.get("settings.night")),"defaults: colours as the car");
         s.set("settings.layout","9");ok(!s.isDirty(),"unknown choice is ignored");
         ok(!s.isDirty()&&s.get("settings.unknown")==null&&!s.canEdit("settings.unknown")&&s.canEdit("settings.map_view"),"fresh draft");
         // the copy in the own folder counts, the RAM file wins
@@ -33,10 +33,9 @@ public final class MenuSettingsCheck {
         ok("r\n".equals(get(new File(ram,"mst2-eu-layout.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-feat-arrows")))
             &&"c\n".equals(get(new File(ram,"mst2-eu-feat-turnto")))&&get(new File(ram,"mst2-eu-cards.mode"))==null&&new File(ram,"mst2-eu-feat-direct").exists(),"RAM files written, only the changed ones");
         ok("m\n".equals(get(new File(fixed,"cards.mode"))),"the own folder is never written");
-        // beta.46: the speed limit sign is a choice of its own, written like the arrival time
-        s.set("settings.speedsign","true");ok(s.isDirty()&&s.requestApply()&&"1\n".equals(get(new File(ram,"mst2-eu-speedlimit.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode"))),"speed limit sign on: its file, nothing else");
-        s=MenuSettings.open(null);ok("true".equals(s.get("settings.speedsign")),"speed limit sign: read back");
-        s.set("settings.speedsign","false");ok(s.requestApply()&&"0\n".equals(get(new File(ram,"mst2-eu-speedlimit.mode"))),"speed limit sign off again");
+        // 0.5.2.9: the speed limit sign is no choice of the menu any more; a stored choice of an earlier version is ignored and writes no file
+        ok(!s.canEdit("settings.speedsign")&&s.get("settings.speedsign")==null,"speed limit sign: no row of the menu");
+        {boolean row=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)row|=MenuCatalog.ITEMS[i][3].indexOf("speed")>=0;ok(!row,"speed limit sign: not in the catalogue");}
         // beta.49: the upper edge of the map: a row as a whole number in its own file, read back by the whole word (100, 120, 140 and 160 share a first character)
         ok("auto".equals(s.get("settings.top"))&&get(new File(ram,"mst2-eu-feat-top"))==null,"upper edge: automatic unless chosen, no file");
         {String[] tops=MenuSettings.choices("settings.top");ok(tops.length==10&&"auto".equals(tops[0])&&"0".equals(tops[1])&&"160".equals(tops[9]),"upper edge: automatic and nine rows");
@@ -261,7 +260,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==124,"further languages: 24 with 124 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==122,"further languages: 24 with 122 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -282,16 +281,21 @@ public final class MenuSettingsCheck {
             &&"Save".equals(MenuCatalog.text("ui.save","xx"))&&"ui.nothing".equals(MenuCatalog.text("ui.nothing","fr"))&&MenuLanguages.text("xx","ui.save")==null&&MenuLanguages.text("fr","ui.nothing")==null,"texts of the further languages");
         // 0.5.2.6: the row "Reset settings"
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"reset.conf").getPath();s=MenuSettings.open(null);String was=s.get("settings.language");
-        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.speedsign","true");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");s.set("settings.language","de");
+        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");s.set("settings.language","de");
         ok(s.requestApply()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"before the reset: own values are stored");
         s=MenuSettings.open(null);s.defaults();
         ok(s.isDirty()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"reset: only the draft changes, nothing is written before Save");
-        ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"false".equals(s.get("settings.speedsign"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps"))&&"auto".equals(s.get("settings.night")),"reset: the rows show the values of the package");
+        ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps"))&&"auto".equals(s.get("settings.night")),"reset: the rows show the values of the package");
         ok("de".equals(s.get("settings.language")),"reset: the language of the menu stays");
         for(int i=0;i<MenuSettings.TABLE.length;i++){Object[] r=MenuSettings.TABLE[i];if("settings.language".equals(r[0])||"settings.fps".equals(r[0]))continue;ok(r[5].equals(s.get((String)r[0])),"reset: "+r[0]);}
         ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
         s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
         s.set("settings.language",was);ok(s.requestApply(),"the language as it was");MenuSettings.store=oldStore;}
+        // 0.5.2.9: a stored "on" of the speed limit sign from an earlier version switches nothing on
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"sign.conf").getPath();new File(ram,"mst2-eu-speedlimit.mode").delete();
+        put(new File(MenuSettings.store),"settings.speedsign=true\nsettings.eta=false\n");
+        ok(MenuSettings.restore()==1&&!new File(ram,"mst2-eu-speedlimit.mode").exists()&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode"))),"speed limit sign: a stored 'on' of an earlier version switches nothing on, the row beside it is applied");
+        MenuSettings.store=oldStore;}
         System.out.println("MENU SETTINGS TESTS PASSED");
     }
 }

@@ -86,8 +86,7 @@ public final class MenuSettings {
         {MAP_VIEW, "cards.mode", new Integer(CHOICE), "c", null, "c", Boolean.TRUE},
         {"settings.layout", "layout.mode", new Integer(CHOICE), "t", null, "t", Boolean.TRUE},
         {"settings.eta", "eta.mode", new Integer(TOGGLE), "1", "0", "true", Boolean.TRUE},
-        /* beta.46: the speed limit sign the phone can draw into its picture; off unless chosen (cars with sign recognition show their own). The id is new on purpose: a settings file of an old version can hold settings.speedlimit=true and must not switch it on. */
-        {"settings.speedsign", "speedlimit.mode", new Integer(TOGGLE), "1", "0", "false", Boolean.TRUE},
+        /* 0.5.2.9: the speed limit sign of the phone is no choice any more (the radio and the car show their own); the hook always asks the phone for "no sign" */
         {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
         {"settings.view", "display.conf", new Integer(VIEW), "w", null, "w", Boolean.FALSE},
         {"settings.top", "feat-top", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
