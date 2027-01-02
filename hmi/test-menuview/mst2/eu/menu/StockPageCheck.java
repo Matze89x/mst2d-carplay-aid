@@ -209,6 +209,10 @@ public final class StockPageCheck{
         // the radio says itself that the page is left
         {Object[] all=view.listeners.toArray();for(int i=0;i<all.length;i++)((OutEventListener)all[i]).outHMIEventFired("ViewLeft");}
         check(count()==-1&&!master.visible(),"the page says it is left: everything back at once");
+        // 0.5.3.4: the debug record of the places, once for the page of the radio and once for a page of ours, with the names of the radio and numbers
+        {String log=String.valueOf(MenuBridge.log);int home=log.indexOf("STOCK_PAGE_PLACES home list "),page=log.indexOf("STOCK_PAGE_PLACES page list ");
+            check(home>=0&&log.indexOf("STOCK_PAGE_PLACES home",home+1)<0&&page>home&&log.indexOf("STOCK_PAGE_PLACES page",page+1)<0,"the places are recorded once each");
+            check(log.indexOf("| ExternalApps shown ",home)>home&&log.indexOf("| copy 0 ",home)>home&&log.indexOf("1:TextLabel 20,0,",home)>home&&log.indexOf("1:CurrentConnectiontype hidden 440,0,300,0",home)>home,"with rows, parts and numbers: "+log);}
         StockPage.retire();
         check(MenuBridge.failures==0,"no failure: "+MenuBridge.log);
         System.out.println("STOCK PAGE TESTS PASSED ("+n+" checks)");

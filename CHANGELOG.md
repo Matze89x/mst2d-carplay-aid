@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.4 (work state on `main`) | 2027-01-02 | Debug only: record of where the radio puts the rows of the App-Connect page and their parts | this file |
 | 0.5.3.3 (work state on `main`) | 2027-01-02 | Menu: rows that lead to a further page no longer show the arrow of a list | this file |
 | 0.5.3.2 (work state on `main`) | 2027-01-02 | Menu: headings are written in the colour of the page title | this file |
 | 0.5.3.1 (work state on `main`) | 2027-01-02 | Menu: names of switches, further pages and headings are no longer cut off, and no line parts such a row | this file |
@@ -96,6 +97,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.4 – work state on `main` – debug only: where the radio puts the rows and their parts
+
+Work state on `main`; no download. Only with the debug file `mst2-eu-debug` on the card; without it nothing is written. **Checked on a computer only.**
+
+- **Why:** on the first photos of 0.5.2 from a car our row "CarPlay settings" sits too high on the App-Connect page, close to the title. The photos do not tell why, and the logs so far hold names only, no places. We do not correct this on a guess.
+- **What is written:** once per start of the radio for the App-Connect page and once for the first page of ours: the place and size of the list, of each of its rows (shown or hidden), and of the parts of our first two rows - the names the maker of the radio gave them, and numbers. No texts, nothing of the car, the phone or the drive.
+- **What we need:** one log folder of card 1 with the debug file, after the App-Connect settings and "CarPlay settings" were opened once.
+- **Checked on a computer:** two more checks in the page test; without the record it fails.
 
 ## 0.5.3.3 – work state on `main` – menu: a row to a further page is a plain button
 
@@ -918,6 +928,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.4 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung, wohin das Radio die Zeilen der App-Connect-Seite und ihre Teile setzt | diese Datei |
 | 0.5.3.3 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Zeilen zu einer Unterseite zeigen nicht mehr den Pfeil einer Auswahlliste | diese Datei |
 | 0.5.3.2 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Überschriften stehen in der Farbe des Seitentitels | diese Datei |
 | 0.5.3.1 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Namen von Schaltern, Unterseiten und Überschriften werden nicht mehr abgeschnitten, und kein Strich teilt eine solche Zeile | diese Datei |
@@ -1004,6 +1015,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.4 – Arbeitsstand auf `main` – nur Debug: wohin das Radio die Zeilen und ihre Teile setzt
+
+Arbeitsstand auf `main`; kein Download. Nur mit der Debug-Datei `mst2-eu-debug` auf der Karte; ohne sie wird nichts geschrieben. **Nur am Rechner geprüft.**
+
+- **Warum:** Auf den ersten Fotos von 0.5.2 aus einem Auto sitzt unsere Zeile „CarPlay Einstellungen“ auf der App-Connect-Seite zu hoch, dicht am Titel. Die Fotos sagen nicht, warum, und die Protokolle enthalten bisher nur Namen, keine Lagen. Auf Verdacht korrigieren wir das nicht.
+- **Was geschrieben wird:** einmal je Start des Radios für die App-Connect-Seite und einmal für die erste Seite von uns: Lage und Größe der Liste, jeder ihrer Zeilen (gezeigt oder versteckt) und der Teile unserer ersten zwei Zeilen – die Namen, die der Hersteller des Radios ihnen gab, und Zahlen. Keine Texte, nichts vom Auto, vom Telefon oder von der Fahrt.
+- **Was wir brauchen:** einen Protokollordner von Karte 1 mit der Debug-Datei, nachdem die App-Connect-Einstellungen und „CarPlay Einstellungen“ einmal geöffnet wurden.
+- **Am Rechner geprüft:** zwei Prüfungen mehr im Seitentest; ohne die Aufzeichnung schlägt er fehl.
 
 ## 0.5.3.3 – Arbeitsstand auf `main` – Menü: eine Zeile zu einer Unterseite ist eine schlichte Taste
 

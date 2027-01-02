@@ -86,6 +86,7 @@ final class StockPage {
     private static Events rootEvents;
     private static WidgetController backController, rootController;
     private static boolean backTaken, giveBack, busy, lookSoon, heads;
+    private static boolean placesHome, placesPage;      // 0.5.3.4: each record once per start of the radio
     private static String shownPage;
 
     private StockPage() {}
@@ -310,7 +311,15 @@ final class StockPage {
             public void run() {
                 lookSoon = false;
                 try {
-                    if (owner == mine && open()) align();
+                    if (owner == mine && open()) {
+                        align();
+                        boolean home = menu.home();
+                        if (home ? !placesHome : !placesPage) {
+                            if (home) placesHome = true;
+                            else placesPage = true;
+                            places(home ? "home" : "page");
+                        }
+                    }
                 } catch (RuntimeException error) {
                     failed("STOCK_PAGE_ALIGN_FAILED", error);
                 } catch (LinkageError error) {
@@ -318,6 +327,40 @@ final class StockPage {
                 }
             }
         });
+    }
+
+    /** 0.5.3.4, debug record: where the radio put the rows of the page and the parts of our first rows. Names of the radio and numbers only (x,y,width,height). */
+    private static void places(String which) {
+        StringBuffer t = new StringBuffer(which);
+        box(t.append(" list "), list);
+        WidgetModel[] stock = list.getChildren();
+        for (int i = 0; stock != null && i < stock.length && i < 12; i++) {
+            if (stock[i] == null) continue;
+            t.append(" | ").append(ViewSurvey.safe(stock[i].get_name())).append(stock[i].is_visible() ? " shown " : " hidden ");
+            box(t, stock[i]);
+        }
+        List clones = master.getItemClones();
+        for (int i = 0; clones != null && i < clones.size() && i < 2; i++) {
+            if (!(clones.get(i) instanceof WidgetModel)) continue;
+            WidgetModel item = (WidgetModel) clones.get(i);
+            box(t.append(" | copy ").append(i).append(' '), item);
+            parts(t, item, 0);
+        }
+        MenuDiagnostics.log("STOCK_PAGE_PLACES", t.toString());
+    }
+
+    private static void box(StringBuffer t, WidgetModel w) {
+        t.append(w.get_x()).append(',').append(w.get_y()).append(',').append(w.get_width()).append(',').append(w.get_height());
+    }
+
+    private static void parts(StringBuffer t, WidgetModel w, int depth) {
+        WidgetModel[] children = w instanceof ContainerModel && depth < 4 ? ((ContainerModel) w).getChildren() : null;
+        for (int i = 0; children != null && i < children.length && i < 10; i++) {
+            if (children[i] == null) continue;
+            t.append(" ; ").append(depth).append(':').append(ViewSurvey.safe(children[i].get_name())).append(children[i].is_visible() ? " " : " hidden ");
+            box(t, children[i]);
+            parts(t, children[i], depth + 1);
+        }
     }
 
     private static void draw(ListItemModel item, int index) {
