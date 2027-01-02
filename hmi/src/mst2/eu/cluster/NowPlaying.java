@@ -27,6 +27,10 @@ final class NowPlaying {
     boolean usable(){return title.length()>0&&playback!=STOPPED;}
 
     /** The position does not count: it changes all the time. */
+    /** 0.5.3.13: true = the title has to go out to the cluster once more. The cover part changed the source it tells the cluster (CarPlay to USB or back); the
+     *  title went out BEFORE that change, and a cluster that empties its title line when the source changes would stay empty. Only while our text is used at all. */
+    static boolean titleAgain(boolean sourceSwitched,boolean enabled,boolean carplayAudio){return sourceSwitched&&enabled&&carplayAudio;}
+
     boolean same(NowPlaying other){
         return other!=null&&duration==other.duration&&playback==other.playback&&artId==other.artId&&artSize==other.artSize&&title.equals(other.title)&&artist.equals(other.artist)&&album.equals(other.album);
     }

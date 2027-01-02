@@ -299,6 +299,7 @@ final class TrackText implements Runnable {
             if(send&&ready((CurrentStationInfo)function))function.process(-1);
             // the cover: source and handle follow the text; before the first use the source is sent once, so the radio's own source type is known.
             // A new track needs no new source or handle: CoverBridge tells the stock use case that the picture changed.
+            boolean switched=false;
             if(wanted()!=projecting||(stockSource<0&&enabled&&carplayAudio&&coverFile!=null)){
                 resend();
                 boolean now=wanted();
@@ -306,8 +307,11 @@ final class TrackText implements Runnable {
                     projecting=now;
                     Stage.event(now?"cover: source and handle say USB, picture offered":"cover: source and handle as the radio made them");
                     resend();
+                    switched=true;
                 }
             }
+            // 0.5.3.13: the title went out before the source changed; it is asked to go out once more (the stock function sends it, or notes it for its own pause timer)
+            if(NowPlaying.titleAgain(switched,enabled,carplayAudio)&&ready((CurrentStationInfo)function)){function.process(-1);Stage.inc(Stage.TRACK_RESENT);}
             CoverBridge.update(projecting?coverFile:null);
         }catch(Throwable error){error("refresh",error);}
     }

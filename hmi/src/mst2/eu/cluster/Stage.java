@@ -87,7 +87,9 @@ final class Stage {
         /* appended: the zoom keys of the steering wheel for the phone's map (WheelZoom) */
         ZOOM_CALLS=121,ZOOM_LAST=122,ZOOM_IN=123,ZOOM_OUT=124,ZOOM_ERRORS=125,
         /* appended (0.5.3.10): title of the phone for the cluster (TrackText): changes the reader saw, titles handed to the cluster function, errors */
-        TRACK_CHANGES=126,TRACK_HANDED=127,TRACK_ERRORS=128;
+        TRACK_CHANGES=126,TRACK_HANDED=127,TRACK_ERRORS=128,
+        /* appended (0.5.3.13): the title asked to go out once more after the cover part changed the source it tells the cluster */
+        TRACK_RESENT=129;
     static final String[] NAMES={"bundle_started","reader_rounds","state_reads_ok","state_reads_failed","state_changes","state_published","state_stale_resets",
         "publish_ok","publish_errors","video_header_ok","video_header_bad","video_sequence_changes","video_active_now","video_stale_resets","map_hide_sent",
         "map_show_sent","map_dispatch_errors","kill_switch_seen","boot_confirmed","map_switch_sent","map_switch_override","map_switch_state","map_switch_errors",
@@ -110,7 +112,7 @@ final class Stage {
         "switch_off_active","turnto_mode","clears_state0","clears_silence","clears_switch","clears_instructions","clears_disconnect","clears_other",
         "guidance_errors","guidance_selfoff","arrows_sent","values_clamped","hmi_trace_lines","hmi_trace_resets","hmi_trace_errors","end_held",
         "zoom_calls","zoom_last_steps","zoom_in_count","zoom_out_count","zoom_errors",
-        "track_changes","track_handed","track_errors"};
+        "track_changes","track_handed","track_errors","track_resent"};
     private static final int[] VALUES=new int[NAMES.length];
     private static final long START=System.currentTimeMillis();
 

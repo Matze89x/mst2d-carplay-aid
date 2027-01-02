@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.13 (work state on `main`) | 2027-01-02 | Title in the cluster: sent once more after the cover part changes the source | this file |
 | 0.5.3.12 (work state on `main`) | 2027-01-02 | Debug only: all settings of the menu in one file of the log folder | this file |
 | 0.5.3.11 (work state on `main`) | 2027-01-02 | Debug only: the low beam of the car is recorded next to the day/night value | this file |
 | 0.5.3.10 (work state on `main`) | 2027-01-02 | Debug only: counters for the title of the phone in the cluster | this file |
@@ -105,6 +106,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.13 – work state on `main` – the title goes out again after a source change
+
+A tester reported that the title in the cluster does not follow the music. His log shows the first title and eight covers handed over without an error - and at every new track this order: first the new title goes to the cluster, then our cover part tells the cluster the source anew ("CarPlay", a moment later "USB" again, so that the cluster asks for the cover).
+
+- **The suspicion:** a cluster that empties its title line when the source changes stays empty, because the title went out before the change. We cannot see the cluster, so this is not proven.
+- **Now:** after every such change of the source the radio's own title function is asked to send once more. It sends at once or notes it for its own short pause, as with every title.
+- **New debug counter** `track_resent`: how often that happened. With `track_changes` and `track_handed` (0.5.3.10) the next log shows whether the titles reach the cluster function.
+- **Nothing else changed:** picture, arrows and the cover itself are as before. Radio, USB, Bluetooth and Android Auto are untouched, as before.
+- **Not verified in a car.** Test: the rule (only after a source change, only while our text is used and CarPlay plays), and the list of counters.
 
 ## 0.5.3.12 – work state on `main` – debug: every setting in one file
 
@@ -1014,6 +1025,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.13 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: wird nach einem Quellenwechsel des Cover-Teils noch einmal geschickt | diese Datei |
 | 0.5.3.12 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Alle Einstellungen des Menüs in einer Datei des Protokollordners | diese Datei |
 | 0.5.3.11 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Das Abblendlicht des Autos wird neben dem Tag/Nacht-Wert aufgezeichnet | diese Datei |
 | 0.5.3.10 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Zähler für den Titel des Telefons im Kombi | diese Datei |
@@ -1109,6 +1121,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.13 – Arbeitsstand auf `main` – der Titel geht nach einem Quellenwechsel noch einmal hinaus
+
+Ein Tester meldete, dass der Titel im Kombi der Musik nicht folgt. Sein Protokoll zeigt den ersten Titel und acht Cover ohne Fehler übergeben – und bei jedem neuen Lied diese Reihenfolge: Erst geht der neue Titel ans Kombi, dann meldet unser Cover-Teil dem Kombi die Quelle neu („CarPlay“, einen Moment später wieder „USB“, damit das Kombi nach dem Cover fragt).
+
+- **Der Verdacht:** Ein Kombi, das bei einem Quellenwechsel seine Titelzeile leert, bleibt leer, weil der Titel vor dem Wechsel hinausging. Wir können das Kombi nicht sehen, belegt ist es also nicht.
+- **Jetzt:** Nach jedem solchen Quellenwechsel wird die eigene Titel-Funktion des Radios gebeten, noch einmal zu senden. Sie sendet sofort oder merkt es für ihre eigene kurze Pause vor, wie bei jedem Titel.
+- **Neuer Debug-Zähler** `track_resent`: wie oft das geschah. Mit `track_changes` und `track_handed` (0.5.3.10) zeigt das nächste Protokoll, ob die Titel die Kombi-Funktion erreichen.
+- **Sonst nichts geändert:** Bild, Pfeile und das Cover selbst sind wie zuvor. Radio, USB, Bluetooth und Android Auto bleiben unberührt, wie bisher.
+- **Nicht im Auto geprüft.** Test: die Regel (nur nach einem Quellenwechsel, nur solange unser Text genutzt wird und CarPlay spielt) und die Liste der Zähler.
 
 ## 0.5.3.12 – Arbeitsstand auf `main` – Debug: jede Einstellung in einer Datei
 

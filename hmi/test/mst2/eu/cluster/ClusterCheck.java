@@ -663,7 +663,7 @@ public final class ClusterCheck {
     }
 
     private static void stageNames(){
-        ok(Stage.NAMES.length==Stage.TRACK_ERRORS+1&&Stage.END_HELD>Stage.PARADE_ERRORS&&Stage.PARADE_ERRORS>Stage.PROTECTION_TRIPPED_SEEN,"stage counter list ends at the last constant");
+        ok(Stage.NAMES.length==Stage.TRACK_RESENT+1&&Stage.END_HELD>Stage.PARADE_ERRORS&&Stage.PARADE_ERRORS>Stage.PROTECTION_TRIPPED_SEEN,"stage counter list ends at the last constant");
         ok("map_switch_available".equals(Stage.NAMES[Stage.SWITCH_AVAILABLE])&&"carrier_file_ok".equals(Stage.NAMES[Stage.CARRIER_READ_OK]),"stage names at the old/new border");
         ok("carrier_mode_now".equals(Stage.NAMES[Stage.CARRIER_MODE_NOW])&&"carrier_alive_now".equals(Stage.NAMES[Stage.CARRIER_ALIVE_NOW]),"carrier names");
         ok("video_lease_extended".equals(Stage.NAMES[Stage.VIDEO_LEASE_EXTENDED])&&"video_released_disconnected".equals(Stage.NAMES[Stage.VIDEO_RELEASED_DISCONNECTED]),"lease names");
