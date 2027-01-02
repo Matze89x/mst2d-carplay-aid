@@ -56,6 +56,7 @@ final class ClusterGates {
         apply(true);
         try{ViewKey.stop();}catch(Throwable ignored){}
         if(viewUsed){viewUsed=false;try{ClusterView.stop();}catch(Throwable ignored){}}
+        try{CarLight.stop();}catch(Throwable ignored){}
         try{ScreenGate.stop();}catch(Throwable ignored){}
         haveOwns=false;lastOwns=false;lastEarly=false;lastNav=false;lastWindow=false;
         WINDOW.reset();ARROWS.reset();
@@ -81,6 +82,8 @@ final class ClusterGates {
         if(!bundleKilled&&!viewFailed&&viewsOn){       // 0.5.2.16: the view of the cluster for the CarPlay part, on every radio; the record of it only with the debug file (ClusterView)
             try{viewUsed=true;ClusterView.poll();}catch(Throwable error){viewFailed=true;Stage.inc(Stage.GATES_ERRORS);}
         }
+        try{SettingsRecord.poll();}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}   // 0.5.3.12: all settings, a record only
+        if(!bundleKilled&&Debug.on()){try{CarLight.poll();}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}}   // 0.5.3.11: the low beam, a record only
         try{ScreenGate.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
         try{
             if(navOn)ClusterNavigation.retry();   // the stock services are created by the stock code, maybe later than the first try; later they are looked at

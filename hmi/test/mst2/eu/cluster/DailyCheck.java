@@ -171,6 +171,21 @@ public final class DailyCheck {
             ok(CarNight.take(2)&&"2\n".equals(get(file)),"car night: the first value is written");
             ok(file.delete()&&!CarNight.take(2)&&!file.exists(),"car night: the same value again writes nothing");
             ok(CarNight.take(1)&&"1\n".equals(get(file))&&CarNight.take(-1)&&"0\n".equals(get(file))&&CarNight.take(2)&&"2\n".equals(get(file)),"car night: every change is written");
+            // 0.5.3.12: the record of all settings is written on a change only
+            File set=new File(dir,"settings.txt");SettingsRecord.forget();
+            ok(SettingsRecord.take("a=1\n",set.getPath())&&"a=1\n".equals(get(set))&&set.delete()&&!SettingsRecord.take("a=1\n",set.getPath())&&!set.exists(),"settings record: written once");
+            ok(SettingsRecord.take("a=2\n",set.getPath())&&"a=2\n".equals(get(set))&&!SettingsRecord.take(null,set.getPath()),"settings record: a change is written, nothing is none");
+            ok(!SettingsRecord.take("a=3\n",new File(new File(dir,"missing"),"x").getPath())&&SettingsRecord.take("a=3\n",set.getPath()),"settings record: a write that fails is tried again");
+            // 0.5.3.11: the low beam, a record next to the day/night value
+            File light=new File(dir,"light.car");String lightBefore=CarNight.lightFile;CarNight.lightFile=light.getPath();
+            ok("1 0".equals(CarNight.lightContent(true,0))&&"0 2".equals(CarNight.lightContent(false,2)),"car light: content");
+            ok(CarNight.light(true,0)&&"1 0\n".equals(get(light)),"car light: the first value is written");
+            ok(light.delete()&&!CarNight.light(true,0)&&!light.exists(),"car light: the same value again writes nothing");
+            ok(CarNight.light(false,0)&&"0 0\n".equals(get(light))&&CarNight.light(false,1)&&"0 1\n".equals(get(light)),"car light: every change is written, also of the validity");
+            ok("2\n".equals(get(file)),"car light: the day/night file is untouched by it");
+            CarNight.lightFile=new File(new File(dir,"missing"),"x").getPath();
+            ok(!CarNight.light(true,0),"car light: a write that fails is no change");
+            CarNight.lightFile=lightBefore;
             CarNight.file=new File(new File(dir,"missing"),"x").getPath();
             ok(!CarNight.take(1),"car night: a write that fails is no change");
             CarNight.file=file.getPath();

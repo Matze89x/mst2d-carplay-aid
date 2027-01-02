@@ -75,7 +75,13 @@ public final class MenuSettingsCheck {
         s.set("settings.top","120");ok(s.requestApply(),"upper edge 120 for the restart below");
         // a restart: RAM empty, restore puts the values back
         File[] old=ram.listFiles();for(int i=0;i<old.length;i++)old[i].delete();
+        // 0.5.3.12: the debug record of all settings: every row once, the value that counts, also rows nobody changed
+        {String all=MenuSettings.summary();int n=0;for(int i=0;i<all.length();i++)if(all.charAt(i)=='\n')n++;
+        ok(n==MenuSettings.TABLE.length+1&&all.endsWith("aid="+MenuSettings.aid()+"\n"),"summary: one line per row and the cluster");
+        for(int i=0;i<MenuSettings.TABLE.length;i++){String id=(String)MenuSettings.TABLE[i][0];int at=all.indexOf(id+"=");ok((at==0||all.charAt(at-1)=='\n')&&all.indexOf("\n"+id+"=",at+1)<0,"summary: "+id+" once");}
+        ok(all.indexOf("\nsettings.follow=always\n")>0&&all.indexOf("\nsettings.turn_when=std\n")>0&&all.indexOf("\nsettings.direct=false\n")>0,"summary: rows nobody changed carry their built in value");}
         ok(MenuSettings.restore()==MenuSettings.TABLE.length-1&&"m\n".equals(get(new File(ram,"mst2-eu-cards.mode")))&&get(new File(MenuSettings.store)).indexOf("settings.fps=")<0,"restore count: every row but the rate nobody chose");
+        ok(MenuSettings.summary().indexOf("\nsettings.top=120\n")>0&&MenuSettings.summary().startsWith("settings.mapview=m\n"),"summary: after a restart the saved values");
         s=MenuSettings.open(null);
         ok("r".equals(s.get("settings.layout"))&&"false".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.direct"))&&"o".equals(s.get("settings.text")),"restored values");
         ok("120".equals(s.get("settings.top"))&&"120\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge: back after a restart");

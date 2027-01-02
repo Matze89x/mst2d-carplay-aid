@@ -26,5 +26,27 @@ final class CarNight {
         return true;
     }
 
-    static synchronized void forget(){last=NEVER;told=0;}      // for the tests
+    /* 0.5.3.11, a record only and only with the debug file (CarLight asks): the low beam as the radio knows it (DSI attribute DIMMEDHEADLIGHT). Nothing uses it
+     * for the map colours; it is written next to the day/night design so that a log from a car shows whether the two agree. */
+    static String lightFile="/dev/shmem/mst2-eu-light.car";
+    private static String lastLight;
+    private static int toldLight;
+
+    /** "1 V" low beam on, "0 V" off; V = the validity number the radio gave with it. */
+    static String lightContent(boolean on,int validity){return (on?"1":"0")+" "+validity;}
+
+    /** true = the value is new and was written. A write that fails is tried again at the next message. */
+    static synchronized boolean light(boolean on,int validity){
+        String content=lightContent(on,validity);
+        if(content.equals(lastLight))return false;
+        try{
+            FileOutputStream out=new FileOutputStream(lightFile);
+            try{out.write((content+"\n").getBytes("ISO-8859-1"));}finally{out.close();}
+        }catch(Throwable problem){return false;}
+        lastLight=content;
+        if(toldLight<24){toldLight++;Stage.event("car light: the low beam says "+content+" (1 = on, then the radio's validity number) while the day/night service says "+(last==NEVER?-1:last));}
+        return true;
+    }
+
+    static synchronized void forget(){last=NEVER;told=0;lastLight=null;toldLight=0;}      // for the tests
 }

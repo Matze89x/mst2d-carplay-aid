@@ -34,6 +34,7 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/LogSaver.java" \
   "$HERE/src/mst2/eu/cluster/DriveLog.java" \
   "$HERE/src/mst2/eu/cluster/CarNight.java" \
+  "$HERE/src/mst2/eu/cluster/SettingsRecord.java" \
   "$HERE/src/mst2/eu/cluster/Debug.java" \
   "$HERE/src/mst2/eu/cluster/AutoView.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuSettings.java" \

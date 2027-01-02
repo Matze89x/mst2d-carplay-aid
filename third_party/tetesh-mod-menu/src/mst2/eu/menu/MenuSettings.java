@@ -291,6 +291,20 @@ public final class MenuSettings {
         }
     }
 
+    /** 0.5.3.12, for the debug record only (mst2.eu.cluster.SettingsRecord): every row of the menu with the value that counts right now, also the rows nobody
+     *  changed, one "id=value" per line, then the cluster this radio recognised. Fixed words and numbers only. Never throws. */
+    public static synchronized String summary() {
+        StringBuffer out = new StringBuffer();
+        for (int i = 0; i < TABLE.length; i++) {
+            String value;
+            try { value = effective(TABLE[i]); } catch (Throwable problem) { value = "?"; }
+            out.append(TABLE[i][0]).append('=').append(value).append('\n');
+        }
+        int aid;
+        try { aid = aid(); } catch (Throwable problem) { aid = -1; }
+        return out.append("aid=").append(aid).append('\n').toString();
+    }
+
     /** Puts one value into its RAM file. */
     static synchronized void apply(Object[] row, String value) throws Exception {
         File file = ram(row);

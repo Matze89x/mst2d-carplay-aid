@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.11 (work state on `main`) | 2027-01-02 | Debug only: the low beam of the car is recorded next to the day/night value | this file |
 | 0.5.3.10 (work state on `main`) | 2027-01-02 | Debug only: counters for the title of the phone in the cluster | this file |
 | 0.5.3.9 (work state on `main`) | 2027-01-02 | Debug only: the record of what reached the cluster survives an idle radio | this file |
 | 0.5.3.8 (work state on `main`) | 2027-01-02 | Map view "Automatic": with "Straight-ahead arrow: never / from 5, 3, 1 km" the phone's card is in the map while the turn is far | this file |
@@ -103,6 +104,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.11 – work state on `main` – debug: the low beam next to the day/night value
+
+A tester reported a light map in the cluster at night. The logs of his drives show the car's day/night value as "day" while the map was on, so our part sent "day" - correctly for that value. Open question: is this value the right one in every car?
+
+- **What the map colours follow (unchanged):** the radio's own day/night value, the same one the factory map in the cluster uses.
+- **New, a record only:** the radio also knows the low beam as a value of its own. The factory software of this radio does not ask for it, so nobody knows yet whether a car delivers it. With the debug file our part now asks for it once and writes every change to `mst2-eu-light.car` and to the event log, together with the day/night value of that moment.
+- **Nothing is switched by it.** A log from a car will show whether the two values agree. Only then is it decided whether the map colours should follow the low beam.
+- **Without the debug file** nothing is asked and nothing is written.
+- **Tests:** content, written once, every change written, the day/night file untouched, a failed write is tried again. Counter-proof: without the "same value" rule the second test fails.
 
 ## 0.5.3.10 – work state on `main` – debug: how many titles were handed to the cluster
 
@@ -992,6 +1003,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.11 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Das Abblendlicht des Autos wird neben dem Tag/Nacht-Wert aufgezeichnet | diese Datei |
 | 0.5.3.10 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Zähler für den Titel des Telefons im Kombi | diese Datei |
 | 0.5.3.9 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Die Aufzeichnung, was im Kombi ankam, übersteht ein Radio im Leerlauf | diese Datei |
 | 0.5.3.8 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Bei „Pfeil geradeaus: Nie / ab 5, 3, 1 km“ steht die Anweisung des Telefons in der Karte, solange die Abbiegung weit ist | diese Datei |
@@ -1085,6 +1097,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.11 – Arbeitsstand auf `main` – Debug: das Abblendlicht neben dem Tag/Nacht-Wert
+
+Ein Tester meldete nachts eine helle Karte im Kombi. Die Protokolle seiner Fahrten zeigen den Tag/Nacht-Wert des Autos als „Tag“, während die Karte lief; unser Teil hat also „Tag“ gesendet – für diesen Wert richtig. Offene Frage: Ist dieser Wert in jedem Auto der richtige?
+
+- **Wonach sich die Kartenfarben richten (unverändert):** nach dem eigenen Tag/Nacht-Wert des Radios, demselben, den die Werks-Karte im Kombi nutzt.
+- **Neu, nur eine Aufzeichnung:** Das Radio kennt auch das Abblendlicht als eigenen Wert. Die Werks-Software dieses Radios fragt ihn nicht ab, deshalb weiß noch niemand, ob ein Auto ihn liefert. Mit der Debug-Datei fragt unser Teil ihn jetzt einmal an und schreibt jede Änderung nach `mst2-eu-light.car` und ins Ereignisprotokoll, zusammen mit dem Tag/Nacht-Wert dieses Augenblicks.
+- **Geschaltet wird damit nichts.** Ein Protokoll aus einem Auto zeigt, ob beide Werte übereinstimmen. Erst dann wird entschieden, ob die Kartenfarben dem Abblendlicht folgen sollen.
+- **Ohne die Debug-Datei** wird nichts angefragt und nichts geschrieben.
+- **Tests:** Inhalt, einmal geschrieben, jede Änderung geschrieben, die Tag/Nacht-Datei bleibt unberührt, ein fehlgeschlagenes Schreiben wird wiederholt. Gegenprobe: Ohne die Regel „gleicher Wert“ schlägt der zweite Test fehl.
 
 ## 0.5.3.10 – Arbeitsstand auf `main` – Debug: wie viele Titel ans Kombi übergeben wurden
 
