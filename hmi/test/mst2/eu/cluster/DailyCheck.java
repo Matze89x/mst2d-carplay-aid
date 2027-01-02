@@ -171,6 +171,15 @@ public final class DailyCheck {
             ok(CarNight.take(2)&&"2\n".equals(get(file)),"car night: the first value is written");
             ok(file.delete()&&!CarNight.take(2)&&!file.exists(),"car night: the same value again writes nothing");
             ok(CarNight.take(1)&&"1\n".equals(get(file))&&CarNight.take(-1)&&"0\n".equals(get(file))&&CarNight.take(2)&&"2\n".equals(get(file)),"car night: every change is written");
+            // 0.5.3.15: the low beam counts too: on = night design, whatever the service says; off or not known = the service alone
+            ok("2".equals(CarNight.combined(1,1))&&"2".equals(CarNight.combined(2,1))&&"2".equals(CarNight.combined(-1,1))&&"1".equals(CarNight.combined(1,0))&&"2".equals(CarNight.combined(2,0))&&"1".equals(CarNight.combined(1,-1))&&"0".equals(CarNight.combined(-1,0)),"low beam: the rule");
+            CarNight.take(1);ok("1\n".equals(get(file))&&CarNight.lowBeam(1)&&"2\n".equals(get(file)),"low beam on by day: the file says night design");
+            ok(!CarNight.lowBeam(1)&&CarNight.take(2)&&"2\n".equals(get(file))&&!CarNight.lowBeam(0)&&"2\n".equals(get(file)),"low beam off while the service says night: still night design");
+            ok(CarNight.take(1)&&"1\n".equals(get(file))&&CarNight.lowBeam(1)&&CarNight.lowBeam(-1)&&"1\n".equals(get(file)),"low beam not known any more: the service alone counts again");
+            CarNight.forget();file.delete();ok(!CarNight.lowBeam(0)&&!file.exists()&&CarNight.lowBeam(1)&&"2\n".equals(get(file))&&CarNight.take(1)&&"2\n".equals(get(file)),"low beam before the service answered: only on is written, and it stays over a day answer");
+            {String keep=CarNight.file;CarNight.forget();CarNight.take(1);CarNight.file=new File(new File(dir,"missing"),"x").getPath();
+            ok(!CarNight.lowBeam(1),"low beam: a write that fails is no change");CarNight.file=keep;ok(!CarNight.take(1)&&"2\n".equals(get(file)),"low beam: the failed write is made up for at the next look of the service");}
+            CarNight.forget();CarNight.take(2);
             // 0.5.3.12: the record of all settings is written on a change only
             File set=new File(dir,"settings.txt");SettingsRecord.forget();
             ok(SettingsRecord.take("a=1\n",set.getPath())&&"a=1\n".equals(get(set))&&set.delete()&&!SettingsRecord.take("a=1\n",set.getPath())&&!set.exists(),"settings record: written once");

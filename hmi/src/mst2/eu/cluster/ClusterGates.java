@@ -83,7 +83,9 @@ final class ClusterGates {
             try{viewUsed=true;ClusterView.poll();}catch(Throwable error){viewFailed=true;Stage.inc(Stage.GATES_ERRORS);}
         }
         try{SettingsRecord.poll();}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}   // 0.5.3.12: all settings, a record only
-        if(!bundleKilled&&Debug.on()){try{CarLight.poll();}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}}   // 0.5.3.11: the low beam, a record only
+        // 0.5.3.15: the low beam counts for the map colours, on every radio (0.5.3.11: a record only, with the debug file)
+        if(bundleKilled){try{CarLight.stop();}catch(Throwable ignored){}}
+        else{try{CarLight.poll();}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}}
         try{ScreenGate.poll(bundleKilled);}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);}
         try{
             if(navOn)ClusterNavigation.retry();   // the stock services are created by the stock code, maybe later than the first try; later they are looked at

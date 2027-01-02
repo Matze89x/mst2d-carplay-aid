@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.15 (work state on `main`) | 2027-01-02 | Map colours: the low beam of the car counts too | this file |
 | 0.5.3.14 (work state on `main`) | 2027-01-02 | Menu: two rows that zoom the cluster map, for steering wheels without a zoom key | this file |
 | 0.5.3.13 (work state on `main`) | 2027-01-02 | Title in the cluster: sent once more after the cover part changes the source | this file |
 | 0.5.3.12 (work state on `main`) | 2027-01-02 | Debug only: all settings of the menu in one file of the log folder | this file |
@@ -107,6 +108,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.15 – work state on `main` – map colours: low beam on = dark map
+
+Owner's rule: the lights of the car decide the colours of the map. Until now our part followed the radio's day/night value alone (the value the factory map in the cluster uses). A tester reported a light map at night; in his logs that value said "day" while the map was on.
+
+- **New rule:** the map gets the night design when the day/night value says night **or the low beam is on**. It gets the day design when the value says day and the low beam is off.
+- **A car that does not deliver the low beam changes nothing:** then the day/night value alone counts, as before. The factory software of this radio does not ask for the low beam, so no car has shown yet whether it arrives.
+- **Good to know:** with the low beam on by day the map is dark by day as well. Daytime running lights are not the low beam.
+- **No menu row.** CarPlay's own appearance setting on the phone ("Always Dark") still wins, as before.
+- **With the debug file** every change of both values is written to the event log, and the low beam with the radio's validity number to `mst2-eu-light.car`.
+- **Not verified in a car.** Tests: the rule for every pair of values; on by day; off while the value says night; not known any more; before the service answered; a failed write is made up for. Counter-proof: without the low beam in the rule the first test fails.
 
 ## 0.5.3.14 – work state on `main` – menu rows "Zoom cluster map in / out"
 
@@ -1038,6 +1050,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.15 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Das Abblendlicht des Autos zählt mit | diese Datei |
 | 0.5.3.14 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: zwei Zeilen, die die Kombi-Karte zoomen, für Lenkräder ohne Zoom-Taste | diese Datei |
 | 0.5.3.13 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: wird nach einem Quellenwechsel des Cover-Teils noch einmal geschickt | diese Datei |
 | 0.5.3.12 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Alle Einstellungen des Menüs in einer Datei des Protokollordners | diese Datei |
@@ -1135,6 +1148,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.15 – Arbeitsstand auf `main` – Kartenfarben: Abblendlicht an = dunkle Karte
+
+Regel des Eigners: Das Licht des Autos bestimmt die Farben der Karte. Bisher folgte unser Teil allein dem Tag/Nacht-Wert des Radios (dem Wert, den die Werks-Karte im Kombi nutzt). Ein Tester meldete nachts eine helle Karte; in seinen Protokollen sagte dieser Wert „Tag“, während die Karte lief.
+
+- **Neue Regel:** Die Karte bekommt das Nacht-Design, wenn der Tag/Nacht-Wert Nacht sagt **oder das Abblendlicht an ist**. Sie bekommt das Tag-Design, wenn der Wert Tag sagt und das Abblendlicht aus ist.
+- **Ein Auto, das das Abblendlicht nicht liefert, ändert nichts:** Dann zählt allein der Tag/Nacht-Wert, wie bisher. Die Werks-Software dieses Radios fragt das Abblendlicht nicht ab; noch kein Auto hat gezeigt, ob es ankommt.
+- **Gut zu wissen:** Mit Abblendlicht am Tag ist die Karte auch am Tag dunkel. Tagfahrlicht ist nicht Abblendlicht.
+- **Keine Menüzeile.** CarPlays eigene Darstellung am Telefon („Immer dunkel“) hat weiter Vorrang, wie bisher.
+- **Mit der Debug-Datei** steht jede Änderung beider Werte im Ereignisprotokoll, das Abblendlicht mit der Gültigkeits-Nummer des Radios in `mst2-eu-light.car`.
+- **Nicht im Auto geprüft.** Tests: die Regel für jedes Wertepaar; an am Tag; aus, während der Wert Nacht sagt; nicht mehr bekannt; bevor der Dienst geantwortet hat; ein fehlgeschlagenes Schreiben wird nachgeholt. Gegenprobe: Ohne das Abblendlicht in der Regel schlägt der erste Test fehl.
 
 ## 0.5.3.14 – Arbeitsstand auf `main` – Menüzeilen „Kombi-Karte vergrößern / verkleinern“
 

@@ -5,7 +5,8 @@ import de.vw.mib.asl.internal.impl.system.VehicleStatesListenerAdapter;
 
 import org.dsi.ifc.generalvehiclestates.DSIGeneralVehicleStates;
 
-/* 0.5.3.11, a record only, and only with the debug file: the low beam of the car as the radio knows it (DSIGeneralVehicleStates, attribute 5 DIMMEDHEADLIGHT).
+/* 0.5.3.15: the low beam counts for the map colours (CarNight.lowBeam), on every radio; the record of it is written with the debug file only.
+ * 0.5.3.11, at first a record only: the low beam of the car as the radio knows it (DSIGeneralVehicleStates, attribute 5 DIMMEDHEADLIGHT).
  *
  * Why: the map colours follow the radio's day/night service (attribute 16, the same value the factory map in the cluster uses). A tester reported a light map
  * at night. The factory software of this radio does not ask for the low beam, so nobody knows yet whether a car delivers it. Here it is asked for once and every
@@ -20,14 +21,14 @@ final class CarLight extends VehicleStatesListenerAdapter {
 
     /** From the radio, on its own thread. Quick, never waits. */
     public void updateDimmedHeadlight(boolean on,int validity){
-        try{CarNight.light(on,validity);}catch(Throwable ignored){}
+        try{CarNight.lowBeam(on?1:0);if(Debug.on())CarNight.light(on,validity);}catch(Throwable ignored){}
     }
 
     private static void failed(String where,Throwable error){
         if(errors++<3)Stage.event("car light: "+where+" failed: "+error);
     }
 
-    /** Every 2 s from the switchboard, with the debug file only. Asks once (at most TRIES times) and then only listens. */
+    /** Every 2 s from the switchboard. Asks once (at most TRIES times) and then only listens. */
     static synchronized void poll(){
         try{
             if(subscribed||asked||tries>=TRIES)return;
@@ -51,6 +52,7 @@ final class CarLight extends VehicleStatesListenerAdapter {
         final DSIGeneralVehicleStates known=service;
         if(!subscribed||known==null)return;
         subscribed=false;service=null;tries=0;
+        CarNight.lowBeam(-1);                                  // nobody listens any more: the day/night service alone counts again
         Asl.enqueue(new Runnable(){public void run(){try{known.clearNotification(ATTR,LISTENER);}catch(Throwable ignored){}}});
     }
 }
