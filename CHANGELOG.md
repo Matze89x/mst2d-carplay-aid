@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.8 (work state on `main`) | 2027-01-02 | Map view "Automatic": with "Straight-ahead arrow: never / from 5, 3, 1 km" the phone's card is in the map while the turn is far | this file |
 | 0.5.3.7 (work state on `main`) | 2027-01-02 | Map view "Automatic": the phone's cards stay when the radio has no symbol to draw | this file |
 | 0.5.3.6 (work state on `main`) | 2027-01-02 | Information page: the line "Radio and package" shows the version again | this file |
 | 0.5.3.5 (work state on `main`) | 2027-01-02 | Menu: shorter names for the rows with a choice, in all 27 languages; the scaling of the radio's screen gets its own heading | this file |
@@ -100,6 +101,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.8 – work state on `main` – straight-ahead arrow switched off: the phone's card stands in for it
+
+Decided by the owner, found while writing the list of situations; not seen in a car.
+
+- **Before:** with the menu choice "Straight-ahead arrow: never" (or "from 5, 3, 1 km") the cluster shows no symbol while the turn is far - that is what the choice is for. With the map view "Automatic" the map showed no card either, so the next turn was nowhere.
+- **Now:** for that stretch the phone is asked for the map with its instruction card. As soon as the arrow of the turn is written to the cluster, the map alone comes back at once. The change to the card waits ten seconds, as every change back does.
+- **Unchanged:** the delivered choice "always" (the cluster then always has a symbol), the values written to the cluster, and the other map views.
+- **Tests:** six new rows in the list of situations (always / never / from 3 km, far and near), each checked against the real plan, and the whole way far → near. Counter-proof: without the new rule the row "never, turn far" fails.
+- [docs/SITUATIONEN.md](docs/SITUATIONEN.md) has the new rows; its open point 2 is done.
 
 ## 0.5.3.7 – work state on `main` – a statement of the phone is in the cluster or in the map, never nowhere
 
@@ -961,6 +972,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.8 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Bei „Pfeil geradeaus: Nie / ab 5, 3, 1 km“ steht die Anweisung des Telefons in der Karte, solange die Abbiegung weit ist | diese Datei |
 | 0.5.3.7 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Die Anweisungen des Telefons bleiben, wenn das Radio kein Symbol zu zeichnen hat | diese Datei |
 | 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | Informationsseite: Die Zeile „Radio und Paket“ zeigt die Version wieder | diese Datei |
 | 0.5.3.5 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: kürzere Namen für die Zeilen mit Auswahl, in allen 27 Sprachen; die Skalierung des Radio-Bildschirms bekommt eine eigene Überschrift | diese Datei |
@@ -1051,6 +1063,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.8 – Arbeitsstand auf `main` – Pfeil geradeaus ausgeschaltet: die Anweisung des Telefons springt ein
+
+Vom Eigner entschieden, beim Schreiben der Situationen-Liste gefunden; nicht in einem Auto gesehen.
+
+- **Vorher:** Bei der Menüwahl „Pfeil geradeaus: Nie“ (oder „ab 5, 3, 1 km“) zeigt das Kombi kein Symbol, solange die Abbiegung weit ist – dafür ist die Wahl da. Bei der Kartenansicht „Automatisch“ zeigte die Karte aber auch keine Anweisung, die nächste Abbiegung stand also nirgends.
+- **Jetzt:** Für diese Strecke wird das Telefon um die Karte mit seiner Anweisung gebeten. Sobald der Pfeil der Abbiegung ins Kombi geschrieben ist, kommt sofort wieder die Karte allein. Der Wechsel zur Anweisung wartet zehn Sekunden, wie jeder Wechsel zurück.
+- **Unverändert:** die Auslieferung „Immer“ (das Kombi hat dann immer ein Symbol), die Werte fürs Kombi und die anderen Kartenansichten.
+- **Tests:** sechs neue Zeilen in der Situationen-Liste (Immer / Nie / ab 3 km, weit und nah), jede gegen den echten Plan geprüft, dazu der ganze Weg weit → nah. Gegenprobe: Ohne die neue Regel schlägt die Zeile „Nie, Abbiegung weit“ fehl.
+- [docs/SITUATIONEN.md](docs/SITUATIONEN.md#deutsch) hat die neuen Zeilen; ihr offener Punkt 2 ist erledigt.
 
 ## 0.5.3.7 – Arbeitsstand auf `main` – eine Angabe des Telefons steht im Kombi oder in der Karte, nie nirgends
 

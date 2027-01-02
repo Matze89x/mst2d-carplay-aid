@@ -52,7 +52,14 @@ final class AutoView {
     }
     private static boolean lastSymbol;
     /** The chain hands a state over (why = ArrowChain.WHY_NONE when it is one that may be drawn). */
-    static boolean drawable(Snapshot s,int why){lastSymbol=why==ArrowChain.WHY_NONE&&symbolFor(s,lastSymbol);return lastSymbol;}
+    static boolean drawable(Snapshot s,int why){return drawable(s,why,null);}
+    /** 0.5.3.8: shown = the frame the cluster has right now. With the menu choice "Straight-ahead arrow: never / from 5, 3, 1 km" the plan writes NO symbol
+     *  while the turn is far (the driver's own choice for the cluster). Then the statement must be in the map: the cards of the phone are asked for, and the
+     *  map alone again as soon as the arrow of the turn is written. The frame is the one of the state before (it is written on another thread); the ten
+     *  seconds the rule waits before it goes back to the cards are far longer than that. */
+    static boolean drawable(Snapshot s,int why,Snapshot.Frame shown){lastSymbol=why==ArrowChain.WHY_NONE&&symbolFor(s,lastSymbol);return lastSymbol&&!hiddenByChoice(shown);}
+    /** true: the frame is the empty row of a turn that is still far, hidden by the menu choice (not the empty row of an unknown type). */
+    static boolean hiddenByChoice(Snapshot.Frame shown){return shown!=null&&shown.gated&&shown.main==0;}
     /** What was shown is taken back. */
     static void forget(){lastSymbol=false;}
 

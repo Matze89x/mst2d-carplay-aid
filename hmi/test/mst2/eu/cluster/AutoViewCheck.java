@@ -54,6 +54,33 @@ public final class AutoViewCheck {
             boolean symbol=plan.last()!=null&&plan.last().main!=0;
             ok(symbol==cluster,"situation \""+name+"\": the plan "+(cluster?"writes a symbol":"writes no symbol")+" for the cluster");
         }
+        // 0.5.3.8: the menu choice for the straight-ahead arrow. name, choice (metres; -1 always, 0 never), distance of the turn, where the statement must be
+        Object[][] far={
+            {"straight-ahead arrow always, turn far",        new Integer(-1),  new Integer(9000),"k"},
+            {"straight-ahead arrow never, turn far",         new Integer(0),   new Integer(9000),"m"},
+            {"straight-ahead arrow never, turn near",        new Integer(0),   new Integer(150), "k"},
+            {"straight-ahead arrow from 3 km, turn at 9 km", new Integer(3000),new Integer(9000),"m"},
+            {"straight-ahead arrow from 3 km, turn at 2 km", new Integer(3000),new Integer(2000),"k"},
+            {"straight-ahead arrow from 3 km, turn near",    new Integer(3000),new Integer(150), "k"},
+        };
+        for(int i=0;i<far.length;i++){
+            String name=(String)far[i][0];boolean cluster="k".equals(far[i][3]);
+            Snapshot s=Snapshot.parse(st(1,1,2,((Integer)far[i][2]).intValue()));
+            Snapshot.Plan plan=new Snapshot.Plan();plan.followM=((Integer)far[i][1]).intValue();
+            plan.apply(s,false,false,36000000L,new NullSink());
+            boolean symbol=plan.last()!=null&&plan.last().main!=0;
+            ok(symbol==cluster,"situation \""+name+"\": the plan "+(cluster?"writes a symbol":"writes no symbol"));
+            AutoView.forget();
+            ok(AutoView.drawable(s,ArrowChain.WHY_NONE,plan.last())==cluster,"situation \""+name+"\": the rule says "+(cluster?"cluster":"map"));
+        }
+        {Snapshot.Plan plan=new Snapshot.Plan();plan.apply(Snapshot.parse(st(1,1,-1,300)),false,false,36000000L,new NullSink());
+        ok(!AutoView.hiddenByChoice(plan.last())&&!AutoView.hiddenByChoice(null),"the empty row of an unknown type is not \"hidden by choice\", and no frame is not either");}
+        // the whole way with "never": far -> the cards of the phone after ten seconds; near -> the map alone at once
+        {AutoView.forget();AutoView.Rule rule=new AutoView.Rule();Snapshot.Plan plan=new Snapshot.Plan();plan.followM=0;char view=0;long t=0;Snapshot.Frame shown=null;
+        for(int i=0;i<8;i++,t+=2000){Snapshot s=Snapshot.parse(st(1,1,2,9000));rule.note(AutoView.drawable(s,ArrowChain.WHY_NONE,shown),t);plan.apply(s,false,false,36000000L+t,new NullSink());shown=plan.last();char w=rule.tick(true,t);if(w=='m'||w=='c')view=w;}
+        ok(view=='c',"never, the turn stays far: the cards of the phone are shown");
+        {Snapshot s=Snapshot.parse(st(1,1,2,150));plan.apply(s,false,false,36000000L+t,new NullSink());shown=plan.last();t+=2000;rule.note(AutoView.drawable(s,ArrowChain.WHY_NONE,shown),t);char w=rule.tick(true,t);if(w=='m'||w=='c')view=w;}
+        ok(view=='m',"never, the turn is near and its arrow is written: the map alone at once");}
         // the chain of calls keeps the answer of the state before, and a take-back forgets it
         AutoView.forget();
         ok(!AutoView.drawable(Snapshot.parse(st(1,5,2,150)),ArrowChain.WHY_NONE),"rerouting first: no symbol");
