@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.6 (work state on `main`) | 2027-01-02 | Menu row "Reset settings" | below |
 | 0.5.2.5 (work state on `main`) | 2027-01-02 | The menu says which map apps zoom | below |
 | 0.5.2.4 (work state on `main`) | 2027-01-02 | Menu row "Position of the displays": left, centre or right | below |
 | 0.5.2.3 (work state on `main`) | 2027-01-02 | Display scaling of the radio's own screen (iOS 26 and later) | below |
@@ -75,6 +76,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.6 – work state on `main`, towards 0.5.2 – menu row "Reset settings"
+
+No download; the download is 0.5.1 Public Beta.
+
+- **New row "Reset settings"** on the first page of the menu. It sets every row back to the value this package starts with (map with instructions, colours by the car, 12 pictures a second, edges automatic, scaling 100 and so on). **Nothing is written until you press Save**; Discard takes it back. The language of the menu stays as chosen. In all 27 menu languages.
+- **Why:** with more and more rows it is the quick way back when a combination of settings gave a worse picture, and a clear starting point for a report.
+- **Not tested in a car.** Checked on a computer: every row goes back to its starting value, nothing is written before Save, after Save the files hold the starting values, the language stays.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.5 – work state on `main`, towards 0.5.2 – the menu says which map apps zoom
 
@@ -599,6 +609,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.6 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Einstellungen zurücksetzen" | unten |
 | 0.5.2.5 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sagt, welche Karten-Apps zoomen | unten |
 | 0.5.2.4 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Lage der Anzeigen": links, Mitte oder rechts | unten |
 | 0.5.2.3 (Arbeitsstand auf `main`) | 2027-01-02 | Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26) | unten |
@@ -664,6 +675,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.6 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Einstellungen zurücksetzen"
+
+Kein Download; der Download ist 0.5.1 Public Beta.
+
+- **Neue Zeile „Einstellungen zurücksetzen"** auf der ersten Seite des Menüs. Sie setzt jede Zeile auf den Wert zurück, mit dem dieses Paket beginnt (Karte mit Anweisung, Farben nach dem Auto, 12 Bilder je Sekunde, Ränder automatisch, Skalierung 100 und so weiter). **Geschrieben wird erst mit Speichern**; Verwerfen nimmt es zurück. Die Sprache des Menüs bleibt wie gewählt. In allen 27 Menüsprachen.
+- **Warum:** Mit immer mehr Zeilen ist das der schnelle Weg zurück, wenn eine Kombination das Bild schlechter gemacht hat, und ein klarer Ausgangspunkt für einen Bericht.
+- **In keinem Auto getestet.** Am Rechner geprüft: jede Zeile geht auf ihren Anfangswert, vor dem Speichern wird nichts geschrieben, nach dem Speichern stehen die Anfangswerte in den Dateien, die Sprache bleibt.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.5 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü sagt, welche Karten-Apps zoomen
 

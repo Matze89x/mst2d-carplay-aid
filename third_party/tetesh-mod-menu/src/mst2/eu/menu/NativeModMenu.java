@@ -1042,6 +1042,9 @@ final class NativeModMenu implements ViewChangedListener {
         String type = item[2];
         if ("toggle".equals(type)) {
             change(item[3], "true".equals(settings.get(item[3])) ? "false" : "true");
+        } else if ("reset".equals(type)) {      // 0.5.2.6: all rows back to the values of the package; Save writes them
+            settings.defaults();
+            renderPage();
         } else if ("page".equals(type)) {
             open(new Page(item[3], MenuCatalog.title(item[3]), null));
         } else if (settingRow(type)) {

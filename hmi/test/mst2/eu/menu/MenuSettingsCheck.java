@@ -251,6 +251,7 @@ public final class MenuSettingsCheck {
             ok(item.length==7,"item columns");
             ok(!MenuCatalog.text(item[1],"de").equals(item[1])&&!MenuCatalog.text(item[1],"en").equals(item[1])&&(item[6].length()==0||!MenuCatalog.text(item[6],"pl").equals(item[6])),"label "+item[1]);
             if("page".equals(item[2]))MenuCatalog.title(item[3]);
+            else if("reset".equals(item[2]))ok("settings.reset".equals(item[3])&&!s.canEdit(item[3]),"the reset row is no setting");
             else if(!"value".equals(item[2]))ok(s.canEdit(item[3]),"setting "+item[3]);
         }
         ok("de".equals(MenuCatalog.language("auto","de_DE"))&&"pl".equals(MenuCatalog.language("auto","pl_PL"))&&"en".equals(MenuCatalog.language("auto",null))&&"en".equals(MenuCatalog.language("auto","ja_JP"))&&"en".equals(MenuCatalog.language("auto","zh_CN"))&&"en".equals(MenuCatalog.language("auto","ar_SA"))&&"en".equals(MenuCatalog.language("auto","en_SA"))&&"en".equals(MenuCatalog.language("xx","de_DE"))
@@ -260,7 +261,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==122,"further languages: 24 with 122 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==124,"further languages: 24 with 124 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -279,6 +280,18 @@ public final class MenuSettingsCheck {
         }
         ok("Enregistrer".equals(MenuCatalog.text("ui.save","fr"))&&"Guardar".equals(MenuCatalog.text("ui.save","es"))&&"Salva".equals(MenuCatalog.text("ui.save","it"))&&"Opslaan".equals(MenuCatalog.text("ui.save","nl"))&&"Fran\u00e7ais".equals(MenuCatalog.text("choice.fr","en"))
             &&"Save".equals(MenuCatalog.text("ui.save","xx"))&&"ui.nothing".equals(MenuCatalog.text("ui.nothing","fr"))&&MenuLanguages.text("xx","ui.save")==null&&MenuLanguages.text("fr","ui.nothing")==null,"texts of the further languages");
+        // 0.5.2.6: the row "Reset settings"
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"reset.conf").getPath();s=MenuSettings.open(null);String was=s.get("settings.language");
+        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.speedsign","true");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");s.set("settings.language","de");
+        ok(s.requestApply()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"before the reset: own values are stored");
+        s=MenuSettings.open(null);s.defaults();
+        ok(s.isDirty()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"reset: only the draft changes, nothing is written before Save");
+        ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"false".equals(s.get("settings.speedsign"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps"))&&"auto".equals(s.get("settings.night")),"reset: the rows show the values of the package");
+        ok("de".equals(s.get("settings.language")),"reset: the language of the menu stays");
+        for(int i=0;i<MenuSettings.TABLE.length;i++){Object[] r=MenuSettings.TABLE[i];if("settings.language".equals(r[0])||"settings.fps".equals(r[0]))continue;ok(r[5].equals(s.get((String)r[0])),"reset: "+r[0]);}
+        ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
+        s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
+        s.set("settings.language",was);ok(s.requestApply(),"the language as it was");MenuSettings.store=oldStore;}
         System.out.println("MENU SETTINGS TESTS PASSED");
     }
 }

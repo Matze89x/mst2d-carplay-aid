@@ -346,6 +346,17 @@ public final class MenuSettings {
         return false;
     }
 
+    /** 0.5.2.6: the row "Reset settings": every row of the draft goes back to the value this package starts with; the language of the menu stays.
+     *  Nothing is written before Save. */
+    void defaults() {
+        for (int i = 0; i < TABLE.length; i++) {
+            if ("settings.language".equals(TABLE[i][0])) continue;
+            String value = kind(TABLE[i]) == FPS ? RATE : (String) TABLE[i][5];
+            if (valid(TABLE[i], value)) draft.put(TABLE[i][0], value);
+        }
+        error = null;
+    }
+
     void discard() {
         for (int i = 0; i < TABLE.length; i++) draft.put(TABLE[i][0], installed.get(TABLE[i][0]));
         error = null;
