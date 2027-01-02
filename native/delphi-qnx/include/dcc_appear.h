@@ -14,7 +14,13 @@
  * Decision logic only (no CoreFoundation, no clock of its own; test/night_host.c): first the map, then the rest, one command at a time; again when mode or setting change and once
  * more after the first picture (dcc_appear_again()); a refusal is tried again after DCC_APPEAR_RETRY_MS, at most DCC_APPEAR_MAX_TRIES times. */
 
-#define DCC_APPEAR_FILE "/dev/shmem/mst2-eu-feat-appear"   /* a file starting with 0: neither the four fields nor the two commands */
+#define DCC_APPEAR_FILE "/dev/shmem/mst2-eu-feat-appear"   /* 0.5.3.17: only a file starting with 1 turns the four fields and the two commands on */
+/* 0.5.3.17: off as delivered. The stable release of luka-dev/mib2q-carplay-rgi (read, nothing copied) tells the phone day or night for the cluster with two things only:
+ * the flag nightMode as a real boolean in the display's entry of /info, and setNightMode repeated with the UUID of the cluster display. It sends neither the four
+ * appearance fields nor mapAppearanceUpdate / uiAppearanceUpdate, and the owner's car with that release follows the lights. We have had both things since 2026-12-27,
+ * but they came in together with the appearance part, so they never ran alone in a car. With the appearance part a phone set to "Always Dark" kept the cluster
+ * map dark by day. have: the file could be read; c: its first character. */
+static inline int dcc_appear_wanted(int have, char c) { return have && c == '1'; }
 #define DCC_APPEAR_MAP_ACTION 21
 #define DCC_APPEAR_UI_ACTION 22
 #define DCC_APPEAR_RETRY_MS 2000u

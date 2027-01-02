@@ -148,6 +148,7 @@ int main(void)
         unsigned k = 0, j;
         CHECK(dcc_appear_mode(day) == 0 && dcc_appear_set(day) == 1 && dcc_appear_set(always) == 2 && dcc_appear_mode(dark) == 1 && dcc_appear_set(dark) == 1, "mode and setting in one value");
         CHECK(dcc_appear_marking(0) == 2 && dcc_appear_marking(1) == 2 && dcc_appear_value(0, dcc_appear_marking(0)) == 4 && dcc_appear_value(1, dcc_appear_marking(0)) == 5, "0.5.3.16: the colour goes out as always (4 light, 5 dark), also when the car decides");
+        CHECK(!dcc_appear_wanted(0, 0) && !dcc_appear_wanted(1, 0) && !dcc_appear_wanted(1, '0') && !dcc_appear_wanted(0, '1') && dcc_appear_wanted(1, '1'), "0.5.3.17: the appearance part is off as delivered, only a file starting with 1 turns it on");
         CHECK(!dcc_appear_step(&a, 5, 1, day), "no session: nothing");
         dcc_appear_begin(&a);
         CHECK(!dcc_appear_step(&a, 5, 0, day), "not ready: nothing");

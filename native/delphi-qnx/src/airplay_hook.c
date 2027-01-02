@@ -253,6 +253,15 @@ static int cluster_off(void)
 }
 
 /* a RAM switch file: no file = on; a file = on unless its first character is 0 (the same rule as the night switch) */
+static int appear_wanted(void)
+{
+    char c = 0;
+    int fd = open(DCC_APPEAR_FILE, O_RDONLY);
+    int have = 0;
+    if (fd >= 0) { have = read(fd, &c, 1) == 1; close(fd); }
+    return dcc_appear_wanted(have, c);
+}
+
 static int switch_on(const char *path)
 {
     char c = 0;
@@ -439,7 +448,7 @@ static uint32_t colour_form;                   /* the form in which this connect
 static int colour_want;                         /* the menu says "test" (looked at once a second) */
 static int colour_wait;                        /* the action of the test whose answer is awaited */
 static char colour_file[] = DCC_COLOUR_PICTURE;
-static int appear_on = 1;
+static int appear_on = 0;
 static struct dcc_night radio_night;           /* AID2 build: what the radio itself says; `night` holds the value that counts (night_decide()) */
 static uint32_t st_night_by, st_night_told, st_night_shown, st_night_display, st_night_car, st_night_car_told;
 static struct dcc_silence silence;             /* AID2 build: is a picture that stands still lost? (dcc_silence.h) */
@@ -1098,7 +1107,7 @@ static void night_display(CFMutableDictionaryRef info)
     if (n < 2 || !night.known) return;
     dict_set((CFMutableDictionaryRef)cf_array_get(displays, n - 1), "nightMode", night.value ? *cf_true : *cf_false);
     ++st_night_display;
-    if (!switch_on(DCC_APPEAR_FILE)) return;
+    if (!appear_wanted()) return;
     {   /* the display knows the separate appearance of the map: without these four the phone ignores mapAppearanceUpdate */
         CFMutableDictionaryRef display = (CFMutableDictionaryRef)cf_array_get(displays, n - 1);
         uint32_t v = appear_value();
@@ -2136,7 +2145,7 @@ static void start_control(AirPlayReceiverSessionRef session)
     dcc_altctl_begin(&ctl, dcc_stage_ms());
     dcc_night_begin(&night);
     dcc_appear_begin(&appear);
-    appear_on = switch_on(DCC_APPEAR_FILE);
+    appear_on = appear_wanted();
     colour.on = 0;
     colour_wait = 0;
     colour_want = colour_wanted();

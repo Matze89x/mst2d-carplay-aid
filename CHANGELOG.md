@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.17 (work state on `main`) | 2027-01-02 | Map colours: day and night for the cluster the way the other projects do it | this file |
 | 0.5.3.16 (work state on `main`) | 2027-01-02 | Map colours: the colour for the cluster map is given to the phone as fixed | this file |
 | 0.5.3.15 (work state on `main`) | 2027-01-02 | Map colours: the low beam of the car counts too | this file |
 | 0.5.3.14 (work state on `main`) | 2027-01-02 | Menu: two rows that zoom the cluster map, for steering wheels without a zoom key | this file |
@@ -110,6 +111,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 
+## 0.5.3.17 – work state on `main` – map colours: the way of the other projects
+
+Two cars reported: map on the radio light by day, map in the cluster dark. We compared with the other projects that show a CarPlay map in a cluster (read only, nothing copied; thanks to luka-dev and costyn33l for publishing their work).
+
+- **What they do:** two things. The flag `nightMode` as a real yes/no in the cluster display's entry of `/info`, and the command `setNightMode` repeated with the ID of the cluster display. The stable release of luka-dev/mib2q-carplay-rgi does exactly this, and so does costyn33l's package for this radio.
+- **What we did on top:** four appearance fields in that entry and the commands `mapAppearanceUpdate` / `uiAppearanceUpdate`. No other project sends them. They came in on 2026-12-27 in the same step as the `nightMode` flag, so the two things above never ran alone in a car with our package.
+- **Now:** the appearance part is **off as delivered**. Day and night reach the phone by the two things above only. A file `/dev/shmem/mst2-eu-feat-appear` that starts with `1` turns the appearance part on again (then with the fixed marking of 0.5.3.16).
+- **Honest:** not verified in a car. With the appearance part on and the phone's CarPlay appearance on "Automatic" both maps followed the lights in one car (issue 11); whether they do so without it, and what "Always Dark" on the phone does then, must be seen in a car.
+- **Correction to 0.5.3.11 and 0.5.3.15:** the tester's report was a dark cluster map by day, not a light map at night. We had read the brightness number of the picture wrongly (about 60 to 90 is a dark map, about 195 to 230 a light one).
+- Tests: off without the file, off with `0`, on only with `1`. Counter-proof: with "on unless 0" the test fails.
+
 ## 0.5.3.16 – work state on `main` – map colours: fixed for the cluster map
 
 Reports from two cars: map on the radio light by day, map in the cluster dark, although our part sent "day" and the phone accepted it.
@@ -121,7 +133,7 @@ Reports from two cars: map on the radio light by day, map in the cluster dark, a
 
 ## 0.5.3.15 – work state on `main` – map colours: low beam on = dark map
 
-Owner's rule: the lights of the car decide the colours of the map. Until now our part followed the radio's day/night value alone (the value the factory map in the cluster uses). A tester reported a light map at night; in his logs that value said "day" while the map was on.
+Owner's rule: the lights of the car decide the colours of the map. Until now our part followed the radio's day/night value alone (the value the factory map in the cluster uses). A tester reported that day and night did nothing (corrected in 0.5.3.17: it was a dark cluster map by day); in his logs that value said "day" while the map was on.
 
 - **New rule:** the map gets the night design when the day/night value says night **or the low beam is on**. It gets the day design when the value says day and the low beam is off.
 - **A car that does not deliver the low beam changes nothing:** then the day/night value alone counts, as before. The factory software of this radio does not ask for the low beam, so no car has shown yet whether it arrives.
@@ -1060,6 +1072,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.17 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Tag und Nacht fürs Kombi so wie die anderen Projekte | diese Datei |
 | 0.5.3.16 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Die Farbe der Kombi-Karte wird dem Telefon fest vorgegeben | diese Datei |
 | 0.5.3.15 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Das Abblendlicht des Autos zählt mit | diese Datei |
 | 0.5.3.14 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: zwei Zeilen, die die Kombi-Karte zoomen, für Lenkräder ohne Zoom-Taste | diese Datei |
@@ -1160,6 +1173,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 
+## 0.5.3.17 – Arbeitsstand auf `main` – Kartenfarben: der Weg der anderen Projekte
+
+Zwei Autos meldeten: Karte im Radio am Tag hell, Karte im Kombi dunkel. Wir haben mit den anderen Projekten verglichen, die eine CarPlay-Karte im Kombi zeigen (nur gelesen, nichts kopiert; danke an luka-dev und costyn33l, dass sie ihre Arbeit offenlegen).
+
+- **Was sie tun:** zwei Dinge. Das Kennzeichen `nightMode` als echtes Ja/Nein im Eintrag des Kombi-Bildschirms in `/info`, und den Befehl `setNightMode` noch einmal mit der Kennung des Kombi-Bildschirms. Die stabile Version von luka-dev/mib2q-carplay-rgi macht genau das, das Paket von costyn33l für dieses Radio ebenso.
+- **Was wir zusätzlich taten:** vier Darstellungs-Felder in diesem Eintrag und die Befehle `mapAppearanceUpdate` / `uiAppearanceUpdate`. Kein anderes Projekt schickt sie. Sie kamen am 27.12.2026 im selben Schritt wie das Kennzeichen `nightMode`; die zwei Dinge oben liefen mit unserem Paket also nie allein in einem Auto.
+- **Jetzt:** Der Darstellungs-Teil ist **ab Werk aus**. Tag und Nacht erreichen das Telefon nur über die zwei Dinge oben. Eine Datei `/dev/shmem/mst2-eu-feat-appear`, die mit `1` beginnt, schaltet den Darstellungs-Teil wieder ein (dann mit dem festen Zusatz aus 0.5.3.16).
+- **Ehrlich:** nicht im Auto geprüft. Mit dem Darstellungs-Teil und der CarPlay-Darstellung des Telefons auf „Automatisch“ folgten in einem Auto beide Karten dem Licht (Issue 11); ob sie es ohne ihn tun und was „Immer dunkel“ am Telefon dann bewirkt, muss ein Auto zeigen.
+- **Berichtigung zu 0.5.3.11 und 0.5.3.15:** Der Bericht des Testers war eine dunkle Kombi-Karte am Tag, keine helle Karte nachts. Wir hatten die Helligkeitszahl des Bildes falsch gelesen (etwa 60 bis 90 ist eine dunkle Karte, etwa 195 bis 230 eine helle).
+- Tests: aus ohne die Datei, aus mit `0`, an nur mit `1`. Gegenprobe: Mit „an, außer bei 0“ schlägt der Test fehl.
+
 ## 0.5.3.16 – Arbeitsstand auf `main` – Kartenfarben: fest für die Kombi-Karte
 
 Berichte aus zwei Autos: Karte im Radio am Tag hell, Karte im Kombi dunkel, obwohl unser Teil „Tag“ gesendet und das Telefon es angenommen hat.
@@ -1171,7 +1195,7 @@ Berichte aus zwei Autos: Karte im Radio am Tag hell, Karte im Kombi dunkel, obwo
 
 ## 0.5.3.15 – Arbeitsstand auf `main` – Kartenfarben: Abblendlicht an = dunkle Karte
 
-Regel des Eigners: Das Licht des Autos bestimmt die Farben der Karte. Bisher folgte unser Teil allein dem Tag/Nacht-Wert des Radios (dem Wert, den die Werks-Karte im Kombi nutzt). Ein Tester meldete nachts eine helle Karte; in seinen Protokollen sagte dieser Wert „Tag“, während die Karte lief.
+Regel des Eigners: Das Licht des Autos bestimmt die Farben der Karte. Bisher folgte unser Teil allein dem Tag/Nacht-Wert des Radios (dem Wert, den die Werks-Karte im Kombi nutzt). Ein Tester meldete, Tag und Nacht reagiere nicht (berichtigt in 0.5.3.17: Es war eine dunkle Kombi-Karte am Tag); in seinen Protokollen sagte dieser Wert „Tag“, während die Karte lief.
 
 - **Neue Regel:** Die Karte bekommt das Nacht-Design, wenn der Tag/Nacht-Wert Nacht sagt **oder das Abblendlicht an ist**. Sie bekommt das Tag-Design, wenn der Wert Tag sagt und das Abblendlicht aus ist.
 - **Ein Auto, das das Abblendlicht nicht liefert, ändert nichts:** Dann zählt allein der Tag/Nacht-Wert, wie bisher. Die Werks-Software dieses Radios fragt das Abblendlicht nicht ab; noch kein Auto hat gezeigt, ob es ankommt.
@@ -1214,7 +1238,7 @@ Wunsch des Eigners nach dem Lesen von Protokollordnern aus Autos: Eine falsche E
 
 ## 0.5.3.11 – Arbeitsstand auf `main` – Debug: das Abblendlicht neben dem Tag/Nacht-Wert
 
-Ein Tester meldete nachts eine helle Karte im Kombi. Die Protokolle seiner Fahrten zeigen den Tag/Nacht-Wert des Autos als „Tag“, während die Karte lief; unser Teil hat also „Tag“ gesendet – für diesen Wert richtig. Offene Frage: Ist dieser Wert in jedem Auto der richtige?
+Ein Tester meldete, Tag und Nacht reagiere im Kombi nicht (berichtigt in 0.5.3.17: Es war eine dunkle Kombi-Karte am Tag). Die Protokolle seiner Fahrten zeigen den Tag/Nacht-Wert des Autos als „Tag“, während die Karte lief; unser Teil hat also „Tag“ gesendet – für diesen Wert richtig. Offene Frage: Ist dieser Wert in jedem Auto der richtige?
 
 - **Wonach sich die Kartenfarben richten (unverändert):** nach dem eigenen Tag/Nacht-Wert des Radios, demselben, den die Werks-Karte im Kombi nutzt.
 - **Neu, nur eine Aufzeichnung:** Das Radio kennt auch das Abblendlicht als eigenen Wert. Die Werks-Software dieses Radios fragt ihn nicht ab, deshalb weiß noch niemand, ob ein Auto ihn liefert. Mit der Debug-Datei fragt unser Teil ihn jetzt einmal an und schreibt jede Änderung nach `mst2-eu-light.car` und ins Ereignisprotokoll, zusammen mit dem Tag/Nacht-Wert dieses Augenblicks.
