@@ -952,7 +952,18 @@ final class NativeModMenu implements ViewChangedListener {
         MenuDiagnostics.log("PAGE_OPEN", page.id);
     }
 
+    /* 0.5.3.23 (mst2d-carplay-aid): the tile "CarPlay AID" of the main menu shows one note only: the menu lives in the App-Connect settings now
+     * (StockPage). The older pages behind the tile are not offered any more; the tile itself stays during the public beta. */
+    static final boolean MOVED = true;
+
     private void renderRoot(ArrayList widgets, int width) {
+        if (MOVED) {
+            int area = width - MARGIN - RIGHT_MARGIN;
+            label(widgets, "MovedText", text("ui.moved"), MARGIN + 10, FIRST_ROW, area - 20,
+                    120, 22, HEADER, CANVAS).set_lineBreakMode(TextAreaModel.LINEBREAKMODE_WORD);
+            label(widgets, "ProjectCredit", text("ui.project_credit"), MARGIN + 10, FIRST_ROW + 130, area - 20, 27, 15, DISABLED_TEXT, CANVAS);
+            return;
+        }
         int bottom = root.get_height() - FOOTER_PADDING;
         int content = listWidth(width);
         String state = settings.applyState();

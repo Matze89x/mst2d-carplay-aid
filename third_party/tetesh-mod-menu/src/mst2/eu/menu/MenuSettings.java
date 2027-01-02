@@ -22,7 +22,6 @@ public final class MenuSettings {
             APPLIED_PENDING = "applied-pending", RESTART_REQUESTED = "restart-requested", ERROR = "error";
 
     static final int TOGGLE = 0, CHOICE = 1, PRESENCE = 2, VIEW = 3, FPS = 4, TEXTS = 5;
-    private static final String[] LAYOUTS = {"t", "l", "r"};
     /* The zoom keys of the steering wheel: normal, the other way round, off (dcc_zoom.h). */
     private static final String[] ZOOMS = {"n", "u", "x"};
     /* What the phone is told about the display (dcc_display.h, read at the next connection): w = as installed, k = middle part only for the vehicle,
@@ -79,7 +78,6 @@ public final class MenuSettings {
     static final String MAP_VIEW = "settings.mapview", TEXT_ROW = "settings.text";
     static final Object[][] TABLE = {
         {MAP_VIEW, "cards.mode", new Integer(CHOICE), "auto", null, "auto", Boolean.TRUE},
-        {"settings.layout", "layout.mode", new Integer(CHOICE), "t", null, "t", Boolean.TRUE},
         {"settings.eta", "eta.mode", new Integer(TOGGLE), "1", "0", "true", Boolean.TRUE},
         /* 0.5.2.9: the speed limit sign of the phone is no choice any more (the radio and the car show their own); the hook always asks the phone for "no sign" */
         {"settings.cluster", "carplay.cluster", new Integer(TOGGLE), "on", "off", "true", Boolean.TRUE},
@@ -124,7 +122,7 @@ public final class MenuSettings {
     }
 
     static String[] choices(String id) {
-        return "settings.layout".equals(id) ? LAYOUTS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.turn_when".equals(id) ? TURNS : "settings.follow".equals(id) ? FOLLOWS
+        return "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.turn_when".equals(id) ? TURNS : "settings.follow".equals(id) ? FOLLOWS
             : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.mainscale".equals(id) ? SCALES : "settings.side".equals(id) ? SIDES : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
@@ -246,7 +244,7 @@ public final class MenuSettings {
      *  0.5.2.18: the map view is "Automatic" for everybody once: what an earlier version kept under its old names (settings.map_view, settings.map) leaves the
      *  store, its RAM file stays; a choice made from now on is kept under the new name. What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
      *  was off is on again. Returns the text without those lines; never throws. */
-    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}, {"settings.views", "feat-views"}, {"settings.map_view", null}, {"settings.map", null}};
+    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}, {"settings.views", "feat-views"}, {"settings.layout", "layout.mode"}, {"settings.map_view", null}, {"settings.map", null}};
     private static boolean gone(String line) {
         for (int i = 0; i < GONE.length; i++) if (line.startsWith(GONE[i][0] + "=")) return true;
         return false;

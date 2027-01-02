@@ -10,6 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.23 (work state on `main`) | 2027-01-02 | The tile "CarPlay AID" in the main menu shows where the menu is now | this file |
+| 0.5.3.22 (work state on `main`) | 2027-01-02 | Menu: the row "Instruction position" is gone | this file |
 | 0.5.3.21 (work state on `main`) | 2027-01-02 | One row for the place of the phone's displays: Small, Large, Left, Right, Off | this file |
 | 0.5.3.20 (work state on `main`) | 2027-01-02 | 10.25 inch cluster: the phone's displays sit between the dials | this file |
 | 0.5.3.19 (work state on `main`) | 2027-01-02 | Map view "Automatic": the switch to "map only" never reached the phone | this file |
@@ -114,6 +116,27 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.23 – work state on `main` – The tile "CarPlay AID" in the main menu shows one note: where the menu is now
+
+Wish from issue 13 (thanks dennisb1): the quick way from the main menu should not just disappear.
+
+- **The tile keeps its name "CarPlay AID"** and stays in the main menu during the public beta.
+- **What it shows now:** one note instead of the older pages: "The menu has moved: App-Connect > CarPlay settings. This tile stays only for the time being." In all 27 languages, with the name of the page in that language.
+- **Why not a direct jump:** the new menu is drawn inside the radio's own App-Connect settings page. We have not found a proven way yet to make the radio open that page from the tile, and we do not send unproven commands into a radio.
+- **The tile will go** once everything runs well; the menu then has one place only.
+- The credit line of the original menu stays on the page.
+- Test: `MenuSettingsCheck` (the note names App-Connect and the page in eight languages). The page itself is drawn with the radio's classes and cannot be run on a computer; **not seen in a car yet**.
+
+## 0.5.3.22 – work state on `main` – Menu: the row "Instruction position" is gone - its choices are in "Display position"
+
+The second step of putting the rows about the phone's displays together (0.5.3.21 was the first).
+
+- **Gone:** the row "Instruction position" (Top, Left, Right) on the main page. "Left" and "Right" are choices of "Display position" on the page "Advanced"; the instruction itself stands at the top of the chosen area.
+- **Cleaned out:** a stored choice of that row and its file are removed at the next start. The CarPlay part no longer reads the file of an earlier version.
+- The main page has nine settings now. Texts of the row left all 27 languages.
+- Tests: `MenuSettingsCheck` (no row, no setting, the kept value and its file are gone), `StockPageCheck` (17 rows), language test (counts).
+- Not driven in a car yet.
 
 ## 0.5.3.21 – work state on `main` – Menu: one row for the place of the phone's displays - Small, Large, Left, Right, Off
 
@@ -1125,6 +1148,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.23 (Arbeitsstand auf `main`) | 2027-01-02 | Die Kachel „CarPlay AID“ im Hauptmenü zeigt, wo das Menü jetzt ist | diese Datei |
+| 0.5.3.22 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Die Zeile „Lage der Anweisung“ ist weg | diese Datei |
 | 0.5.3.21 (Arbeitsstand auf `main`) | 2027-01-02 | Eine Zeile für den Platz der Anzeigen des Telefons: Klein, Groß, Links, Rechts, Aus | diese Datei |
 | 0.5.3.20 (Arbeitsstand auf `main`) | 2027-01-02 | 10,25-Zoll-Kombi: Die Anzeigen des Telefons sitzen zwischen den Rundinstrumenten | diese Datei |
 | 0.5.3.19 (Arbeitsstand auf `main`) | 2027-01-02 | Ansicht der Karte „Automatisch“: Der Wechsel zu „nur Karte“ kam nie beim Telefon an | diese Datei |
@@ -1229,6 +1254,27 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.23 – Arbeitsstand auf `main` – Die Kachel „CarPlay AID“ im Hauptmenü zeigt einen Hinweis: wo das Menü jetzt ist
+
+Wunsch aus Issue 13 (danke dennisb1): Der schnelle Weg aus dem Hauptmenü soll nicht einfach verschwinden.
+
+- **Die Kachel behält ihren Namen „CarPlay AID“** und bleibt während der Public Beta im Hauptmenü.
+- **Was sie jetzt zeigt:** einen Hinweis statt der älteren Seiten: „Das Menü ist umgezogen: App-Connect > CarPlay Einstellungen. Diese Kachel bleibt nur vorübergehend.“ In allen 27 Sprachen, mit dem Namen der Seite in der jeweiligen Sprache.
+- **Warum kein direkter Sprung:** Das neue Menü wird in die Werksseite der App-Connect-Einstellungen gezeichnet. Einen belegten Weg, diese Seite von der Kachel aus zu öffnen, haben wir noch nicht gefunden, und unbelegte Befehle schicken wir nicht in ein Radio.
+- **Die Kachel fällt weg**, sobald alles rund läuft; dann hat das Menü nur noch einen Ort.
+- Die Zeile mit dem Dank an das ursprüngliche Menü bleibt auf der Seite.
+- Test: `MenuSettingsCheck` (der Hinweis nennt App-Connect und die Seite in acht Sprachen). Die Seite selbst wird mit Klassen des Radios gezeichnet und läuft nicht auf dem Rechner; **noch in keinem Auto gesehen**.
+
+## 0.5.3.22 – Arbeitsstand auf `main` – Menü: Die Zeile „Lage der Anweisung“ ist weg - ihre Wahlen stehen in „Lage der Anzeigen“
+
+Der zweite Schritt beim Zusammenlegen der Zeilen zu den Anzeigen des Telefons (0.5.3.21 war der erste).
+
+- **Entfallen:** die Zeile „Lage der Anweisung“ (Oben, Links, Rechts) auf der Hauptseite. „Links“ und „Rechts“ sind Wahlen von „Lage der Anzeigen“ auf der Seite „Erweitert“; die Anweisung selbst steht oben im gewählten Bereich.
+- **Aufgeräumt:** Eine gespeicherte Wahl dieser Zeile und ihre Datei werden beim nächsten Start entfernt. Der CarPlay-Teil liest die Datei einer früheren Version nicht mehr.
+- Die Hauptseite hat jetzt neun Einstellungen. Die Texte der Zeile sind aus allen 27 Sprachen entfernt.
+- Tests: `MenuSettingsCheck` (keine Zeile, keine Einstellung, der gespeicherte Wert und seine Datei sind weg), `StockPageCheck` (17 Zeilen), Sprachtest (Zählungen).
+- Noch in keinem Auto gefahren.
 
 ## 0.5.3.21 – Arbeitsstand auf `main` – Menü: eine Zeile für den Platz der Anzeigen des Telefons - Klein, Groß, Links, Rechts, Aus
 

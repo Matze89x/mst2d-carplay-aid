@@ -2,7 +2,7 @@
 
 *Deutsch: [weiter unten](#die-einstellungen-zeile-für-zeile).*
 
-State: work state 0.5.3.21 on `main`. The list below is generated from the menu's own texts, so it says what the radio says. The value in *italics* is the one the package delivers. Rows added after 0.5.2 (for example the two zoom rows) are not in a download yet.
+State: work state 0.5.3.23 on `main`. The list below is generated from the menu's own texts, so it says what the radio says. The value in *italics* is the one the package delivers. Rows added after 0.5.2 (for example the two zoom rows) are not in a download yet.
 
 ## Where the menu is
 
@@ -18,7 +18,6 @@ Menu > App-Connect > Settings > **CarPlay settings**. The pages are drawn with t
 - **Offer CarPlay to the cluster** - switch, *on*. Off: no map, arrows and texts stay. The radio connects CarPlay again afterwards.
 - **Map view** - With instructions, Map only, *Automatic*. Also with the OK key of the steering wheel. Automatic: map only while the radio shows its arrows.
 - **Arrival time in the map** - switch, *on*. Only in the view with instructions.
-- **Instruction position** - *Top*, Left, Right. Only in the view with instructions. Waze always shows them at the top.
 
 **Arrows and texts**
 
@@ -90,7 +89,7 @@ Only with an empty file named `mst2-eu-debug` on card 1 in the slot. Without it 
 
 # Die Einstellungen, Zeile für Zeile
 
-Stand: Arbeitsstand 0.5.3.21 auf `main`. Die Liste unten ist aus den Texten des Menüs selbst erzeugt, sie sagt also, was das Radio sagt. Der Wert in *Schrägschrift* ist der, den das Paket ausliefert. Zeilen, die nach 0.5.2 dazukamen (zum Beispiel die zwei Zoom-Zeilen), sind noch in keinem Download.
+Stand: Arbeitsstand 0.5.3.23 auf `main`. Die Liste unten ist aus den Texten des Menüs selbst erzeugt, sie sagt also, was das Radio sagt. Der Wert in *Schrägschrift* ist der, den das Paket ausliefert. Zeilen, die nach 0.5.2 dazukamen (zum Beispiel die zwei Zoom-Zeilen), sind noch in keinem Download.
 
 ## Wo das Menü ist
 
@@ -106,7 +105,6 @@ Menü > App-Connect > Einstellungen > **CarPlay Einstellungen**. Die Seiten sind
 - **CarPlay im Kombi anbieten** - Schalter, *an*. Aus: keine Karte, Pfeile und Texte bleiben. Das Radio verbindet CarPlay danach kurz neu.
 - **Ansicht der Karte** - Mit Anweisung, Nur Karte, *Automatisch*. Auch mit der Taste OK am Lenkrad. Automatisch: nur Karte, solange das Radio seine Pfeile zeigt.
 - **Ankunftszeit im Kartenbild** - Schalter, *an*. Nur in der Ansicht mit Anweisung.
-- **Lage der Anweisung** - *Oben*, Links, Rechts. Nur in der Ansicht mit Anweisung. Waze zeigt sie immer oben.
 
 **Pfeile und Texte**
 

@@ -275,7 +275,8 @@ test('night mode, option files, rate limiter and key frame pace of the working D
   assert.match(url, /#define DCC_MAPURL_RAM "\/dev\/shmem\/mst2-eu-"/);
   assert.match(url, /m->cards = 'c';\s*m->eta = 1;/, 'the default is the reference behaviour: instruction cards with the arrival time');
   assert.ok(!hook.includes('read_option("speedlimit.mode"'), '0.5.2.9: the speed limit switch is not read any more');
-  for (const name of ['cards.mode', 'eta.mode', 'layout.mode', 'carplay.cluster']) assert.ok(hook.includes(`read_option("${name}"`), `${name} is read`);
+  for (const name of ['cards.mode', 'eta.mode', 'carplay.cluster']) assert.ok(hook.includes(`read_option("${name}"`), `${name} is read`);
+  assert.ok(!hook.includes('read_option("layout.mode"'), '0.5.3.22: the file of the removed row "Instruction position" is not read any more');
   assert.match(body(hook, 'static int read_option('), /got = read_text\(path, buf, cap\);\s*if \(got >= 0\) return got;/, 'the RAM file first, the persistent copy second');
   assert.match(infoImpl, /if \(run\.level == '3' && !url_overridden\(\)\)/);
   assert.match(infoImpl, /if \(cluster_off\(\)\) \{[\s\S]*return result;/, 'carplay.cluster off: the stock /info');

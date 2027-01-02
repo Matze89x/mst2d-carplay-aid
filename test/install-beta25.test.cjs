@@ -122,8 +122,10 @@ test('uninstall.sh removes the option files of the owner and everything else in 
   const uninstall = read('installer', 'uninstall.sh');
   const native = read('native', 'delphi-qnx', 'src', 'airplay_hook.c');
   // jede vom nativen Teil gelesene Optionsdatei steht in der Liste / every option file the native part reads is in the list
+  const listed0 = uninstall.match(/^OPTION_FILES="([^"]+)"$/m)[1].split(' ');
   const read_names = [...native.matchAll(/read_option\("([a-z.]+)"/g)].map((m) => m[1]);
-  assert.ok(read_names.length >= 4, 'option files found in the native part');
+  assert.ok(read_names.length >= 3, 'option files found in the native part');
+  assert.ok(listed0.includes('layout.mode'), '0.5.3.22: not read any more, but versions up to 0.5.3.21 wrote it, so the uninstall still removes it');
   const listed = uninstall.match(/^OPTION_FILES="([^"]+)"$/m)[1].split(' ');
   assert.ok(listed.includes('speedlimit.mode'), '0.5.2.9: not read any more, but versions up to 0.5.2.8 wrote it, so the uninstall still removes it');
   for (const name of new Set(read_names)) assert.ok(listed.includes(name), `${name} is removed by the uninstall`);

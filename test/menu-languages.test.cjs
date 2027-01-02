@@ -12,13 +12,13 @@ test('MenuLanguages.java is what the text files give', () => {
 test('every language has every text, and the fixed words stay', () => {
   const { codes, keys, tables } = read();
   assert.equal(codes.length, 24);
-  assert.equal(keys.length, 123);
+  assert.equal(keys.length, 121);
   const at = (key) => keys.indexOf(key);
   for (const code of codes) {
     assert.equal(tables[code].length, keys.length, code);
     for (const key of ['setting.cluster', 'ui.exit_hint']) assert.match(tables[code][at(key)], /CarPlay/, code + ' ' + key);
     assert.match(tables[code][at('logs.saved')], /logs-from-menu \/$/, code);
-    assert.match(tables[code][at('short.layout')], /Waze/, code);
+    assert.match(tables[code][at('short.zoom')], /Waze/, code);
     assert.match(tables[code][at('short.long_text')], /3/, code);
   }
 });
@@ -30,7 +30,7 @@ test('names beside a value and the values themselves are short enough for the ro
   const catalog = fs.readFileSync(path.join(__dirname, '..', 'third_party', 'tetesh-mod-menu', 'src', 'mst2', 'eu', 'menu', 'MenuCatalog.java'), 'utf8');
   const plain = (text) => text.replace(/\\u([0-9a-fA-F]{4})/g, (all, hex) => String.fromCharCode(parseInt(hex, 16)));
   const twoHalves = [...catalog.matchAll(/\{"\w+", "([\w.]+)", "(choice|value)", /g)].map((m) => m[1]);
-  assert.equal(twoHalves.length, 22, 'rows with a value on the right');
+  assert.equal(twoHalves.length, 21, 'rows with a value on the right');
   const own = {};
   for (const m of catalog.matchAll(/\{"([\w.]+)", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},/g)) own[m[1]] = [plain(m[2]), plain(m[3]), plain(m[4])];
   const { codes, keys, tables } = read();
@@ -38,7 +38,7 @@ test('names beside a value and the values themselves are short enough for the ro
   for (const code of codes) all[code] = (key) => tables[code][keys.indexOf(key)];
   assert.equal(Object.keys(all).length, 27);
   const values = keys.filter((key) => /^choice\./.test(key));
-  assert.equal(values.length, 33, 'values with words');   // 0.5.3.21: Small, Large
+  assert.equal(values.length, 32, 'values with words');   // 0.5.3.21: Small, Large
   for (const code of Object.keys(all)) {
     for (const key of twoHalves) {
       const text = all[code](key);

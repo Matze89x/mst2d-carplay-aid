@@ -15,9 +15,9 @@ public final class MenuSettingsCheck {
         MenuSettings.ramDir=ram.getPath();MenuSettings.fixedDir=fixed.getPath();MenuSettings.store=new File(base,"menu.conf").getPath();
         // defaults without any file
         MenuSettings s=MenuSettings.open(null);
-        ok("auto".equals(s.get("settings.mapview"))&&"true".equals(s.get("settings.eta"))&&"t".equals(s.get("settings.layout"))&&"true".equals(s.get("settings.cluster"))
+        ok("auto".equals(s.get("settings.mapview"))&&"true".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.cluster"))
             &&"true".equals(s.get("settings.arrows"))&&"h".equals(s.get("settings.view_key"))&&"g".equals(s.get("settings.text")),"defaults");
-        s.set("settings.layout","9");ok(!s.isDirty(),"unknown choice is ignored");
+        s.set("settings.view_key","9");ok(!s.isDirty(),"unknown choice is ignored");
         ok(!s.isDirty()&&s.get("settings.unknown")==null&&!s.canEdit("settings.unknown")&&s.canEdit("settings.mapview"),"fresh draft");
         // the copy in the own folder counts, the RAM file wins
         put(new File(fixed,"cards.mode"),"m\n");put(new File(fixed,"carplay.cluster"),"off\n");put(new File(ram,"mst2-eu-carplay.cluster"),"on\n");
@@ -26,10 +26,10 @@ public final class MenuSettingsCheck {
         ok("m".equals(s.get("settings.mapview"))&&"true".equals(s.get("settings.cluster"))&&"true".equals(s.get("settings.arrows")),"fixed copy and RAM order");
         // change, discard, change, save
         s.set("settings.mapview","c");ok(s.isDirty(),"dirty");s.discard();ok(!s.isDirty()&&"m".equals(s.get("settings.mapview")),"discard");
-        s.set("settings.layout","x");s.set("settings.eta","maybe");ok(!s.isDirty(),"invalid values are ignored");
-        s.set("settings.layout","r");s.set("settings.eta","false");s.set("settings.arrows","false");s.set("settings.direct","true");s.set("settings.text","o");
+        s.set("settings.view_key","q");s.set("settings.eta","maybe");ok(!s.isDirty(),"invalid values are ignored");
+        s.set("settings.eta","false");s.set("settings.arrows","false");s.set("settings.direct","true");s.set("settings.text","o");
         ok(s.requestApply()&&!s.isDirty()&&s.error()==null&&MenuSettings.IDLE.equals(s.applyState()),"save");
-        ok("r\n".equals(get(new File(ram,"mst2-eu-layout.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-feat-arrows")))
+        ok(get(new File(ram,"mst2-eu-layout.mode"))==null&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&"0\n".equals(get(new File(ram,"mst2-eu-feat-arrows")))
             &&"c\n".equals(get(new File(ram,"mst2-eu-feat-turnto")))&&get(new File(ram,"mst2-eu-cards.mode"))==null&&new File(ram,"mst2-eu-feat-direct").exists(),"RAM files written, only the changed ones");
         ok("m\n".equals(get(new File(fixed,"cards.mode"))),"the own folder is never written");
         // 0.5.2.9: the speed limit sign is no choice of the menu any more; a stored choice of an earlier version is ignored and writes no file
@@ -58,7 +58,7 @@ public final class MenuSettingsCheck {
         s.set("settings.side","r");ok(s.requestApply()&&s.takeReconnect()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position right: written, new connection");
         // 0.5.3.21: the switch "Follow the cluster view (test)" left the menu (no cluster names its view); a kept value and its file are cleaned out, "auto"/"p" of earlier versions count as small
         ok(s.get("settings.views")==null||!"true".equals(s.get("settings.views")),"cluster view switch: no setting any more");
-        {boolean row=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.views".equals(MenuCatalog.ITEMS[i][3])||"settings.layout_gone".equals(MenuCatalog.ITEMS[i][3]))row=true;ok(!row,"cluster view switch: no row any more");}
+        {boolean row=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.views".equals(MenuCatalog.ITEMS[i][3]))row=true;ok(!row,"cluster view switch: no row any more");}
         s.set("settings.side","b");ok(s.requestApply()&&"b\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position small again");s=MenuSettings.open(null);
         // 0.5.2.3: display scaling of the radio's screen
         ok("100".equals(s.get("settings.mainscale"))&&get(new File(ram,"mst2-eu-feat-mainscale"))==null,"radio screen scaling: 100 unless chosen, no file");
@@ -79,7 +79,7 @@ public final class MenuSettingsCheck {
         ok(MenuSettings.restore()==MenuSettings.TABLE.length-1&&"m\n".equals(get(new File(ram,"mst2-eu-cards.mode")))&&get(new File(MenuSettings.store)).indexOf("settings.fps=")<0,"restore count: every row but the rate nobody chose");
         ok(MenuSettings.summary().indexOf("\nsettings.top=120\n")>0&&MenuSettings.summary().startsWith("settings.mapview=m\n"),"summary: after a restart the saved values");
         s=MenuSettings.open(null);
-        ok("r".equals(s.get("settings.layout"))&&"false".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.direct"))&&"o".equals(s.get("settings.text")),"restored values");
+        ok("false".equals(s.get("settings.eta"))&&"true".equals(s.get("settings.direct"))&&"o".equals(s.get("settings.text")),"restored values");
         ok("120".equals(s.get("settings.top"))&&"120\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge: back after a restart");
         s.set("settings.top","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-top"))),"upper edge automatic again");s=MenuSettings.open(null);
         // 0.5.2.17: no row "Map colours" any more: no row, not in the catalogue, a kept choice leaves the store and the RAM at the next start, the other values stay
@@ -154,8 +154,8 @@ public final class MenuSettingsCheck {
             s.set(slow[i][0],was);ok(s.requestApply()&&s.takeReconnect(),"and back");
         }
         // the map options never need a new connection
-        s.set("settings.layout","l");ok(s.requestApply()&&!s.takeReconnect(),"another place");
-        s.set("settings.layout","t");ok(s.requestApply()&&!s.takeReconnect(),"and back");
+        s.set("settings.view_key","d");ok(s.requestApply()&&!s.takeReconnect(),"another key way");
+        s.set("settings.view_key","h");ok(s.requestApply()&&!s.takeReconnect(),"and back");
         s.set("settings.arrows","false");ok(s.requestApply()&&!s.takeReconnect(),"arrows are not a matter of the phone");s.set("settings.arrows","true");s.requestApply();s.takeReconnect();
         // the file names the view and never a size (the same texts are given to the native reader in display_host.c)
         ok("# view=w fps=auto\nview=0".equals(MenuSettings.display("w",null))&&"# view=z fps=auto\nview=3".equals(MenuSettings.display("z",null))&&"# view=k fps=10\nview=1\nfps=10".equals(MenuSettings.display("k","10"))
@@ -210,20 +210,20 @@ public final class MenuSettingsCheck {
         }
         // the key of the steering wheel changes the same setting as the menu, and it is kept
         File cards=new File(ram,"mst2-eu-cards.mode"),eta=new File(ram,"mst2-eu-eta.mode");
-        s.set("settings.mapview","c");s.set("settings.eta","true");s.set("settings.layout","l");s.requestApply();
-        ok(!MenuSettings.flipView()&&"m\n".equals(get(cards))&&"1\n".equals(get(eta))&&"l\n".equals(get(new File(ram,"mst2-eu-layout.mode"))),"key: map alone, the rest stays");
+        s.set("settings.mapview","c");s.set("settings.eta","true");s.set("settings.view_key","d");s.requestApply();
+        ok(!MenuSettings.flipView()&&"m\n".equals(get(cards))&&"1\n".equals(get(eta))&&"d\n".equals(get(new File(ram,"mst2-eu-feat-viewkey"))),"key: map alone, the rest stays");
         ok("m".equals(MenuSettings.open(null).get("settings.mapview"))&&cards.delete()&&MenuSettings.restore()>10&&"m\n".equals(get(cards)),"kept");
-        s.set("settings.layout","r");ok(s.requestApply()&&"m\n".equals(get(cards))&&"m".equals(s.get("settings.mapview"))&&get(new File(MenuSettings.store)).indexOf("settings.mapview=m\n")>=0,"an open menu does not undo the key");
+        s.set("settings.view_key","h");ok(s.requestApply()&&"m\n".equals(get(cards))&&"m".equals(s.get("settings.mapview"))&&get(new File(MenuSettings.store)).indexOf("settings.mapview=m\n")>=0,"an open menu does not undo the key");
         ok(MenuSettings.flipView()&&"c\n".equals(get(cards))&&get(new File(MenuSettings.store)).indexOf("settings.mapview=c\n")>=0&&get(new File(MenuSettings.store)).indexOf("settings.mapview=m")<0,"and back");
         s=MenuSettings.open(null);s.set("settings.mapview","m");MenuSettings.flipView();ok(s.requestApply()&&"m\n".equals(get(cards)),"the owner's choice in the menu wins");
         // the file of the version before: names that are gone are not written, the others are taken over
         File[] all0=ram.listFiles();for(int i=0;i<all0.length;i++)all0[i].delete();
         put(new File(MenuSettings.store),"settings.map=false\nsettings.layout=l\nsettings.speedlimit=true\nsettings.byview=true\nsettings.street_current=false\nsettings.full_text=true\nsettings.refresh=s\nsettings.card_way=q\nsettings.viewkey=g\nsettings.stage=0\nsettings.limit=true\nsettings.zoom=u\nlearned.viewkey=13/78/s\n");
-        ok(MenuSettings.restore()==2&&"auto\n".equals(get(cards))&&get(new File(MenuSettings.store)).indexOf("settings.map=")<0&&ram.listFiles().length==3&&!new File(ram,"mst2-eu-feat-refresh").exists()&&!new File(ram,"mst2-eu-speedlimit.mode").exists(),"file of mapa8, the way of mapa10 is gone; 0.5.2.18: its view choice is dropped, the view is automatic; its old speed limit name does not switch the sign on");s=MenuSettings.open(null);
+        ok(MenuSettings.restore()==1&&"auto\n".equals(get(cards))&&get(new File(MenuSettings.store)).indexOf("settings.map=")<0&&get(new File(MenuSettings.store)).indexOf("settings.layout=")<0&&ram.listFiles().length==2&&!new File(ram,"mst2-eu-feat-refresh").exists()&&!new File(ram,"mst2-eu-speedlimit.mode").exists(),"file of mapa8, the way of mapa10 is gone; 0.5.2.18: its view choice is dropped, the view is automatic; its old speed limit name does not switch the sign on");s=MenuSettings.open(null);
         ok("h".equals(s.get("settings.view_key"))&&"u".equals(s.get("settings.zoom"))&&"g".equals(s.get("settings.text")),"new defaults");
         put(new File(MenuSettings.store),"settings.map=true\nsettings.street_current=true\nsettings.full_text=false\n");ok(MenuSettings.restore()==1&&"auto\n".equals(get(cards))&&"o".equals(MenuSettings.open(null).get("settings.text")),"current street of the version before; 0.5.2.18: its map alone is dropped, the view is automatic");
         ok(MenuSettings.flipView()&&"c\n".equals(get(cards))&&get(new File(MenuSettings.store)).indexOf("settings.map=")<0&&get(new File(MenuSettings.store)).indexOf("settings.mapview=c\n")>=0,"the key leaves automatic for the cards and that is kept under the new name");
-        s.set("settings.mapview","c");s.set("settings.eta","true");s.set("settings.layout","r");s.requestApply();
+        s.set("settings.mapview","c");s.set("settings.eta","true");s.requestApply();
         // 0.5.2.18: the map view is "Automatic" as delivered, and for everybody once at the update; an own choice made afterwards is kept; reset gives automatic
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"view18.conf").getPath();String sideWas=get(new File(ram,"mst2-eu-feat-side"));
         cards.delete();ok(MenuSettings.restore()==0&&"auto\n".equals(get(cards))&&!new File(MenuSettings.store).exists()&&"auto".equals(MenuSettings.open(null).get("settings.mapview")),"view: a new installation shows automatic, its file says auto, no store is made");
@@ -239,8 +239,8 @@ public final class MenuSettingsCheck {
         cards.delete();ok(MenuSettings.restore()>=1&&"auto\n".equals(get(cards)),"view: and it stays automatic after the next start");
         s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"b":sideWas.trim());s.set("settings.mapview","c");ok(s.requestApply(),"view: the state as before");MenuSettings.store=oldStore;s=MenuSettings.open(null);}
         // a damaged store does no harm
-        put(new File(MenuSettings.store),"settings.layout=zz\nrubbish\n=x\nsettings.unknown=true\nsettings.eta=true\n");
-        ok(MenuSettings.restore()==1&&"1\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&"r\n".equals(get(new File(ram,"mst2-eu-layout.mode"))),"damaged store");
+        put(new File(MenuSettings.store),"settings.view_key=zz\nrubbish\n=x\nsettings.unknown=true\nsettings.eta=true\n");
+        ok(MenuSettings.restore()==1&&"1\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&!"zz\n".equals(get(new File(ram,"mst2-eu-feat-viewkey"))),"damaged store");
         // no store at all, and a store that cannot be written
         new File(MenuSettings.store).delete();ok(MenuSettings.restore()==0,"no store");
         MenuSettings.store=new File(new File(base,"missing"),"menu.conf").getPath();
@@ -289,7 +289,7 @@ public final class MenuSettingsCheck {
         // 0.5.3.6: the version stands first and the whole value fits the value column (18 characters)
         ok("0.5.2 P0879D".equals(MenuCatalog.identity("MST2_EU_VW_P0879D 0.5.2"))&&"0.5.3.6 P0883D".equals(MenuCatalog.identity(" MST2_EU_VW_P0883D 0.5.3.6\n")),"information page: version first, then the short train");
         ok("0.5.2".equals(MenuCatalog.identity("0.5.2"))&&MenuCatalog.identity(null)==null&&MenuCatalog.identity("MST2_EU_VW_P0879D 0.5.10.22").length()<=18,"information page: a bare version stays, nothing stays nothing, the longest value fits");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==123,"further languages: 24 with 123 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==121,"further languages: 24 with 121 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -315,7 +315,7 @@ public final class MenuSettingsCheck {
                 if(!"root".equals(item[0]))continue;
                 if("page".equals(item[2]))pages++;else if("zoom".equals(item[2]))zooms++;else main++;
                 if(!last.equals(item[5])){last=item[5];heads+=item[5]+" ";}}
-            ok(main==10&&pages==2&&zooms==2,"main page: ten settings, two zoom rows and two further pages");
+            ok(main==9&&pages==2&&zooms==2,"main page: nine settings (0.5.3.22), two zoom rows and two further pages");
             ok("page.map page.guidance page.keys group.more ".equals(heads),"main page: four headings in this order, each once");
             ok(MenuCatalog.PAGES.length==4&&"advanced".equals(MenuCatalog.PAGES[1][0])&&"system".equals(MenuCatalog.PAGES[2][0])&&"status".equals(MenuCatalog.PAGES[3][0]),"pages: main, advanced, system, information");
             String where="";for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.reset".equals(MenuCatalog.ITEMS[i][3])||"status".equals(MenuCatalog.ITEMS[i][3]))where+=MenuCatalog.ITEMS[i][0]+" ";
@@ -404,6 +404,16 @@ public final class MenuSettingsCheck {
          put(sideFile,"auto\n");ok("b".equals(MenuSettings.open(null).get("settings.side")),"position: auto of an earlier version counts as small");
          put(sideFile,"p\n");ok("b".equals(MenuSettings.open(null).get("settings.side")),"position: middle of an earlier version counts as small");
          sideFile.delete();new File(MenuSettings.store).delete();}
+        // 0.5.3.22: the row "Instruction position" left the menu: no setting, no row, a kept value and its file are cleaned out at the start
+        {File layoutFile=new File(ram,"mst2-eu-layout.mode");MenuSettings.store=new File(ram,"store22.conf").getPath();
+         put(new File(MenuSettings.store),"settings.layout=l\nsettings.eta=true\n");put(layoutFile,"l\n");MenuSettings.restore();
+         ok(!layoutFile.exists()&&"settings.eta=true\n".equals(get(new File(MenuSettings.store))),"instruction position: the kept value and its file are gone after the start");
+         boolean row22=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.layout".equals(MenuCatalog.ITEMS[i][3]))row22=true;
+         boolean table22=false;for(int i=0;i<MenuSettings.TABLE.length;i++)if("settings.layout".equals(MenuSettings.TABLE[i][0]))table22=true;
+         ok(!row22&&!table22,"instruction position: no row and no setting any more");new File(MenuSettings.store).delete();}
+        // 0.5.3.23: the note behind the tile of the main menu: a text in every language that names the place of the menu in that language
+        {String[] langs={"de","en","pl","fr","nl","ru","tr","el"};for(int i=0;i<langs.length;i++){String note=MenuCatalog.text("ui.moved",langs[i]);
+         ok(!"ui.moved".equals(note)&&note.indexOf("App-Connect > "+MenuCatalog.text("page.root",langs[i]))>0,"note behind the tile: names App-Connect and the page in "+langs[i]);}}
         System.out.println("MENU SETTINGS TESTS PASSED");
     }
 }
