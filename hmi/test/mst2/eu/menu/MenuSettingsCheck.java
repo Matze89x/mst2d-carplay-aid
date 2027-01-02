@@ -126,11 +126,6 @@ public final class MenuSettingsCheck {
         // the file the version before left behind: its row "settings.lines" (e was its default) must not switch the new way off
         put(new File(MenuSettings.store),"settings.lines=e\nsettings.eta=false\n");lines.delete();
         ok(MenuSettings.restore()==1&&!lines.exists()&&"a".equals(MenuSettings.open(null).get("settings.long_text")),"old row for long texts is ignored");
-        File menuLanguage=new File(ram,"mst2-eu-menu-language");String[] languages=MenuSettings.choices("settings.language");
-        ok(languages.length==28&&"auto".equals(languages[0])&&"auto".equals(MenuSettings.open(null).get("settings.language")),"language default");
-        for(int i=0;i<languages.length;i++){
-            s.set("settings.language",languages[i]);ok(s.requestApply()&&menuLanguage.delete()&&MenuSettings.restore()>0&&languages[i].equals(MenuSettings.open(null).get("settings.language")),"language "+languages[i]+" comes back after a restart");
-        }
         File screen=new File(ram,"mst2-eu-feat-mediascreen");
         s.set("settings.mediascreen","false");ok(s.requestApply()&&"0\n".equals(get(screen))&&"false".equals(MenuSettings.open(null).get("settings.mediascreen")),"media screen off");
         // Save tells once when the phone has to connect again
@@ -155,7 +150,7 @@ public final class MenuSettingsCheck {
         {
             String[] real=MenuSettings.aidFiles;
             File now=new File(ram,"aid-now"),kept=new File(ram,"aid-kept"),direct=new File(ram,"mst2-eu-feat-direct"),conf=new File(MenuSettings.store);
-            boolean directWas=direct.exists();String languageWas=MenuSettings.open(null).get("settings.language");
+            boolean directWas=direct.exists();String etaWas=MenuSettings.open(null).get("settings.eta");
             MenuSettings.aidFiles=new String[]{now.getPath(),kept.getPath()};
             direct.delete();view.delete();
             ok(MenuSettings.aid()==1&&"12".equals(MenuSettings.rate()),"no file: the 12.3 inch cluster, 12 through the factory encoder");
@@ -166,10 +161,10 @@ public final class MenuSettingsCheck {
             put(now,"1\n");
             ok(MenuSettings.aid()==1&&"12".equals(MenuSettings.rate()),"what was recognised now wins over what was kept");
             now.delete();kept.delete();
-            // Save BEFORE the cluster is recognised (found by a reader of beta.37): changing only the language must not pin the rate of the 12.3 inch cluster
+            // Save BEFORE the cluster is recognised (found by a reader of beta.37): changing only another row must not pin the rate of the 12.3 inch cluster
             s=MenuSettings.open(null);ok("12".equals(s.get("settings.fps")),"not recognised yet: 12 shown");
-            s.set("settings.language","en".equals(languageWas)?"de":"en");
-            ok(s.requestApply()&&get(conf).indexOf("settings.fps=")<0&&!view.exists(),"language only: no rate kept, no display file");
+            s.set("settings.eta","true".equals(etaWas)?"false":"true");
+            ok(s.requestApply()&&get(conf).indexOf("settings.fps=")<0&&!view.exists(),"another row only: no rate kept, no display file");
             put(kept,"2");
             ok(MenuSettings.restore()>0&&!view.exists()&&"12".equals(MenuSettings.open(null).get("settings.fps")),"after the next start the 10.25 inch cluster has its own rate");
             // a view chosen before the recognition carries no size and no rate
@@ -193,7 +188,7 @@ public final class MenuSettingsCheck {
             kept.delete();
             s=MenuSettings.open(null);s.takeReconnect();s.set("settings.direct","true");ok(s.requestApply()&&s.takeReconnect()&&"20".equals(s.get("settings.fps")),"0.5.1.8: 12.3 inch: directly on, 20, new connection");
             // back to what the checks below expect
-            s.set("settings.direct",directWas?"true":"false");s.set("settings.language",languageWas);ok(s.requestApply()&&direct.exists()==directWas&&!view.exists(),"state as before");
+            s.set("settings.direct",directWas?"true":"false");s.set("settings.eta",etaWas);ok(s.requestApply()&&direct.exists()==directWas&&!view.exists(),"state as before");
             MenuSettings.aidFiles=real;
             s=MenuSettings.open(null);s.takeReconnect();
         }
@@ -226,7 +221,7 @@ public final class MenuSettingsCheck {
             String[] all=MenuSettings.choices((String)MenuSettings.TABLE[i][0]);
             if("settings.fps".equals(MenuSettings.TABLE[i][0]))continue;
             // the languages and the rows of the upper edge are told apart by the whole word (many share a first character), all other rows by the first letter
-            if("settings.language".equals(MenuSettings.TABLE[i][0])||"settings.top".equals(MenuSettings.TABLE[i][0])||"settings.bottom".equals(MenuSettings.TABLE[i][0])||"settings.mainscale".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
+            if("settings.top".equals(MenuSettings.TABLE[i][0])||"settings.bottom".equals(MenuSettings.TABLE[i][0])||"settings.mainscale".equals(MenuSettings.TABLE[i][0])){for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(!all[a].equals(all[b]),"language twice: "+all[a]);continue;}
             for(int a=0;a<all.length;a++)for(int b=a+1;b<all.length;b++)ok(all[a].charAt(0)!=all[b].charAt(0),"choices "+MenuSettings.TABLE[i][0]);
         }
         // texts: every row has all three languages, every key is there once, every choice has a name
@@ -260,14 +255,13 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==122,"further languages: 24 with 122 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==120,"further languages: 24 with 120 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
             ok(table.length==MenuLanguages.KEYS.length,"texts of "+code);
             for(int k=0;k<table.length;k++)ok(table[k]!=null&&table[k].length()>0&&table[k].equals(MenuCatalog.text(MenuLanguages.KEYS[k],code)),"text "+MenuLanguages.KEYS[k]+" of "+code);
             ok("CarPlay AID".equals(MenuCatalog.text("page.root",code))&&"px".equals(MenuCatalog.text("ui.pixels",code))&&"20".equals(MenuCatalog.text("choice.20",code))&&"Deutsch".equals(MenuCatalog.text("choice.de",code)),"English where "+code+" has no text");
-            ok(MenuCatalog.text("setting.language",code).endsWith(" / Language"),"the language row is found again in "+code);
             ok(MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,"de"))&&MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,code))&&MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,"pl")),"name of "+code);
         }
         for(int k=0;k<MenuLanguages.KEYS.length;k++)ok(!MenuCatalog.text(MenuLanguages.KEYS[k],"en").equals(MenuLanguages.KEYS[k])&&MenuCatalog.text(MenuLanguages.KEYS[k],"en").length()>0,"key of the further languages unknown to the menu: "+MenuLanguages.KEYS[k]);
@@ -280,17 +274,26 @@ public final class MenuSettingsCheck {
         ok("Enregistrer".equals(MenuCatalog.text("ui.save","fr"))&&"Guardar".equals(MenuCatalog.text("ui.save","es"))&&"Salva".equals(MenuCatalog.text("ui.save","it"))&&"Opslaan".equals(MenuCatalog.text("ui.save","nl"))&&"Fran\u00e7ais".equals(MenuCatalog.text("choice.fr","en"))
             &&"Save".equals(MenuCatalog.text("ui.save","xx"))&&"ui.nothing".equals(MenuCatalog.text("ui.nothing","fr"))&&MenuLanguages.text("xx","ui.save")==null&&MenuLanguages.text("fr","ui.nothing")==null,"texts of the further languages");
         // 0.5.2.6: the row "Reset settings"
-        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"reset.conf").getPath();s=MenuSettings.open(null);String was=s.get("settings.language");
-        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");s.set("settings.language","de");
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"reset.conf").getPath();s=MenuSettings.open(null);
+        s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");
         ok(s.requestApply()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"before the reset: own values are stored");
         s=MenuSettings.open(null);s.defaults();
         ok(s.isDirty()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"reset: only the draft changes, nothing is written before Save");
         ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps"))&&"auto".equals(s.get("settings.night")),"reset: the rows show the values of the package");
-        ok("de".equals(s.get("settings.language")),"reset: the language of the menu stays");
-        for(int i=0;i<MenuSettings.TABLE.length;i++){Object[] r=MenuSettings.TABLE[i];if("settings.language".equals(r[0])||"settings.fps".equals(r[0]))continue;ok(r[5].equals(s.get((String)r[0])),"reset: "+r[0]);}
+        for(int i=0;i<MenuSettings.TABLE.length;i++){Object[] r=MenuSettings.TABLE[i];if("settings.fps".equals(r[0]))continue;ok(r[5].equals(s.get((String)r[0])),"reset: "+r[0]);}
         ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
         s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
-        s.set("settings.language",was);ok(s.requestApply(),"the language as it was");MenuSettings.store=oldStore;}
+        MenuSettings.store=oldStore;}
+        // 0.5.2.11: no language choice any more: no row, not in the catalogue, a kept choice leaves the store and the RAM at the next start, the other values stay
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"lang.conf").getPath();File langFile=new File(ram,"mst2-eu-menu-language");
+        ok(MenuSettings.choices("settings.language").length==0&&MenuSettings.open(null).get("settings.language")==null,"language: no row of the menu");
+        for(int i=0;i<MenuCatalog.ITEMS.length;i++)ok(!"settings.language".equals(MenuCatalog.ITEMS[i][3]),"language: not in the catalogue");
+        String sideWas=get(new File(ram,"mst2-eu-feat-side"));
+        put(new File(MenuSettings.store),"settings.side=r\nsettings.language=fr\nsettings.eta=false\n");put(langFile,"fr\n");
+        ok(MenuSettings.restore()==2,"language: the two other kept values are put back");
+        ok(!langFile.exists()&&"settings.side=r\nsettings.eta=false\n".equals(get(new File(MenuSettings.store))),"language: the kept choice is gone from the store and the RAM");
+        ok("fr".equals(MenuCatalog.language(null,"fr_FR"))&&"de".equals(MenuCatalog.language(null,"de_DE"))&&"en".equals(MenuCatalog.language(null,"xx_XX")),"language: the one of the radio, English where we have no texts");
+        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"auto":sideWas.trim());s.set("settings.eta","true");ok(s.requestApply(),"language: the state as before");MenuSettings.store=oldStore;}
         // 0.5.2.10: the map view has a third choice, automatic; its file says "auto", and the key of the steering wheel leaves it for the cards
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"auto.conf").getPath();s=MenuSettings.open(null);String was=s.get("settings.map_view");
         String[] three=MenuSettings.choices("settings.map_view");ok(three.length==3&&"c".equals(three[0])&&"m".equals(three[1])&&"auto".equals(three[2]),"map view: cards, map, automatic");

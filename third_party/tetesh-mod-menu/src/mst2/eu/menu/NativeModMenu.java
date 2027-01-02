@@ -858,7 +858,7 @@ final class NativeModMenu implements ViewChangedListener {
                 }
             }
         }
-        language = MenuCatalog.language(settings.get("settings.language"), locale);
+        language = MenuCatalog.language(null, locale);   // 0.5.2.11: always the language of the radio
         final ArrayList widgets = new ArrayList();
         WidgetModel[] replacement;
         try {

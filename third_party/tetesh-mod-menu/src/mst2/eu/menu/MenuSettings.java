@@ -74,14 +74,6 @@ public final class MenuSettings {
      * car = the same design read directly from the car every few seconds (beta.50, to compare the two ways). 0.5.1.3: the colour test (dcc_colour.h) is no
      * choice of the menu any more; it was a tool to find a fault. A stored "test" of an earlier version is not applied: the colours go by the car. */
     private static final String[] COLOURS = {"auto", "day", "night", "car"};
-    /* The language of the menu itself: the radio's, the three of MenuCatalog, then the further ones of MenuLanguages. Many share a first letter, so meaning() takes the whole word here. */
-    private static final String[] LANGUAGES = languages();
-    private static String[] languages() {
-        String[] first = {"auto", "pl", "en", "de"}, all = new String[first.length + MenuLanguages.CODES.length];
-        System.arraycopy(first, 0, all, 0, first.length);
-        System.arraycopy(MenuLanguages.CODES, 0, all, first.length, MenuLanguages.CODES.length);
-        return all;
-    }
     /* id, option file name, kind, value for true (or default choice), value for false, default ("true"/"false" or a choice), fixed copy in the own folder */
     static final String MAP_VIEW = "settings.map_view", TEXT_ROW = "settings.text";
     static final Object[][] TABLE = {
@@ -107,7 +99,6 @@ public final class MenuSettings {
         {"settings.cover", "feat-cover", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.mediascreen", "feat-mediascreen", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {"settings.direct", "feat-direct", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
-        {"settings.language", "menu-language", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
     };
 
     private static final String TURNTO = "mst2-eu-feat-turnto";
@@ -134,7 +125,7 @@ public final class MenuSettings {
     }
 
     static String[] choices(String id) {
-        return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.language".equals(id) ? LANGUAGES
+        return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS
             : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.mainscale".equals(id) ? SCALES : "settings.side".equals(id) ? SIDES : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
@@ -182,7 +173,7 @@ public final class MenuSettings {
         }
         if (kind(row) == CHOICE || kind(row) == VIEW) {
             String[] all = choices((String) row[0]);
-            if ("menu-language".equals(name) || "feat-top".equals(name) || "feat-bottom".equals(name) || "feat-mainscale".equals(name)) {
+            if ("feat-top".equals(name) || "feat-bottom".equals(name) || "feat-mainscale".equals(name)) {
                 for (int i = 0; i < all.length; i++) if (all[i].equals(content)) return all[i];
                 return null;
             }
@@ -251,6 +242,28 @@ public final class MenuSettings {
         write(new File(store), out.append(start).append(value).append('\n').toString());
     }
 
+    /** 0.5.2.11: the menu has no language choice any more, it always speaks the language of the radio. A choice kept by an earlier version is taken
+     *  out of the store and its RAM file is removed. Returns the text without that line; never throws. */
+    private static String forget(String text) {
+        try {
+            new File(ramDir, "mst2-eu-menu-language").delete();
+            if (text.indexOf("settings.language=") < 0) return text;
+            StringBuffer out = new StringBuffer();
+            int at = 0;
+            while (at < text.length()) {
+                int end = text.indexOf('\n', at);
+                if (end < 0) end = text.length();
+                String line = text.substring(at, end);
+                at = end + 1;
+                if (line.length() > 0 && !line.trim().startsWith("settings.language=")) out.append(line).append('\n');
+            }
+            write(new File(store), out.toString());
+            return out.toString();
+        } catch (Throwable ignored) {
+            return text;
+        }
+    }
+
     private static String stored() {
         FileInputStream in = null;
         try {
@@ -303,7 +316,7 @@ public final class MenuSettings {
     public static synchronized int restore() {
         int done = 0;
         try {
-            String text = stored();
+            String text = forget(stored());
             int at = 0;
             while (at < text.length()) {
                 int end = text.indexOf('\n', at);
@@ -347,11 +360,10 @@ public final class MenuSettings {
         return false;
     }
 
-    /** 0.5.2.6: the row "Reset settings": every row of the draft goes back to the value this package starts with; the language of the menu stays.
+    /** 0.5.2.6: the row "Reset settings": every row of the draft goes back to the value this package starts with.
      *  Nothing is written before Save. */
     void defaults() {
         for (int i = 0; i < TABLE.length; i++) {
-            if ("settings.language".equals(TABLE[i][0])) continue;
             String value = kind(TABLE[i]) == FPS ? RATE : (String) TABLE[i][5];
             if (valid(TABLE[i], value)) draft.put(TABLE[i][0], value);
         }
