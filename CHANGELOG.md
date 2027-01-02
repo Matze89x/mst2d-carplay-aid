@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.5 (work state on `main`) | 2027-01-02 | The menu says which map apps zoom | below |
 | 0.5.2.4 (work state on `main`) | 2027-01-02 | Menu row "Position of the displays": left, centre or right | below |
 | 0.5.2.3 (work state on `main`) | 2027-01-02 | Display scaling of the radio's own screen (iOS 26 and later) | below |
 | 0.5.2.2 (work state on `main`) | 2027-01-02 | Card 1: a picture of its own on a logs-only start | below |
@@ -74,6 +75,13 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.5 – work state on `main`, towards 0.5.2 – the menu says which map apps zoom
+
+No download; the download is 0.5.1 Public Beta. Only a text of the menu changed.
+
+- **The hint under "Map zoom of the steering wheel" now says: works with Apple Maps and Google Maps, not with Waze.** The logs of a tester ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)) show the whole way working: four steps of the keys, four commands sent, four accepted by the phone. What the phone does with the command is up to the map app: Apple Maps and Google Maps zoom, Waze does not react. Through a wireless adapter the command does not reach the phone. In all 27 menu languages.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.4 – work state on `main`, towards 0.5.2 – menu row "Position of the displays": left, centre or right
 
@@ -591,6 +599,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.5 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sagt, welche Karten-Apps zoomen | unten |
 | 0.5.2.4 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Lage der Anzeigen": links, Mitte oder rechts | unten |
 | 0.5.2.3 (Arbeitsstand auf `main`) | 2027-01-02 | Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26) | unten |
 | 0.5.2.2 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: eigenes Bild beim reinen Protokoll-Start | unten |
@@ -655,6 +664,13 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.5 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü sagt, welche Karten-Apps zoomen
+
+Kein Download; der Download ist 0.5.1 Public Beta. Geändert ist nur ein Text des Menüs.
+
+- **Der Hinweis unter „Karten-Zoom am Lenkrad" sagt jetzt: geht mit Apple Karten und Google Maps, nicht mit Waze.** Die Protokolle eines Testers ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11)) zeigen, dass der ganze Weg arbeitet: vier Schritte der Tasten, vier Befehle gesendet, vier vom Telefon angenommen. Was das Telefon mit dem Befehl macht, entscheidet die Karten-App: Apple Karten und Google Maps zoomen, Waze reagiert nicht. Über einen Funk-Adapter kommt der Befehl nicht beim Telefon an. In allen 27 Menüsprachen.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.4 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Lage der Anzeigen": links, Mitte oder rechts
 

@@ -105,7 +105,7 @@ final class MenuCatalog {
         {"choice.h", "Halten", "Hold", "Przytrzymanie"},
         {"choice.d", "Zweimal dr\u00fccken", "Press twice", "Dwuklik"},
         {"setting.zoom", "Karten-Zoom am Lenkrad", "Map zoom of the steering wheel", "Zoom mapy z kierownicy"},
-        {"short.zoom", "Der Karten-Zoom am Lenkrad zoomt die iPhone-Karte. Umgekehrt: andere Richtung.", "The map zoom of the steering wheel zooms the iPhone map. Reversed: other direction.", "Zoom mapy z kierownicy przybli\u017ca map\u0119 iPhone'a. Odwrotnie: drugi kierunek."},
+        {"short.zoom", "Der Karten-Zoom am Lenkrad zoomt die iPhone-Karte. Umgekehrt: andere Richtung. Geht mit Apple Karten und Google Maps, nicht mit Waze.", "The map zoom of the steering wheel zooms the iPhone map. Reversed: other direction. Works with Apple Maps and Google Maps, not with Waze.", "Zoom mapy z kierownicy przybli\u017ca map\u0119 iPhone'a. Odwrotnie: drugi kierunek. Dzia\u0142a z Mapami Apple i Google, nie z Waze."},
         {"setting.direct", "Bild direkt, ohne Umrechnung", "Picture directly, no conversion", "Obraz bez przeliczania"},
         {"short.direct", "Entlastet das Radio am meisten. Rei\u00dft das Bild zu oft ab, geht es selbst zur\u00fcck.", "Least load for the radio. Goes back by itself when the picture breaks off too often.", "Najmniej obci\u0105\u017ca radio. Gdy obraz zrywa si\u0119 za cz\u0119sto, radio samo wraca do przeliczania."},
         {"setting.fps", "Bilder je Sekunde", "Pictures per second", "Obrazy na sekund\u0119"},
