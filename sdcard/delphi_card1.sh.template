@@ -360,6 +360,23 @@ zeige_bild() {  # $1 = Dateiname, $2 = Farbe (green|red) / file name and colour
   ) </dev/null >/dev/null 2>&1 &
   return 0
 }
+zeige_nur_log() {  # 0.5.2.2: Protokoll-Betrieb: eigenes Bild "LOGS ONLY" ueber dem gruenen Bild des Boot-Skripts; es nimmt sich selbst wieder weg
+  # logs-only start: own picture above the boot script's green one; it removes itself (the last slay), so the radio is never left covered
+  bild_bereit logs_only.png || return 1
+  (
+    sleep "${MST2_BILD_WARTEN:-4}"
+    "$BILD_IV" -bg=green -z=255 -file="$BILD_RAM" >/dev/null 2>&1 &
+    BILD_PID=$!
+    sleep 2
+    if kill -0 "$BILD_PID" 2>/dev/null; then
+      slay iv >/dev/null 2>&1
+      "$BILD_IV" -bg=green -z=255 -file="$BILD_RAM" >/dev/null 2>&1 &
+    fi
+    sleep "${MST2_NURLOG_BILD_S:-6}"
+    slay iv >/dev/null 2>&1
+  ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
 
 # Betriebsart: "installieren" laeuft nur beim ersten Mal wirklich; danach nur noch protokollieren
 MODE=$AKTION
@@ -630,5 +647,8 @@ if [ "$MODE" = "installieren" ] || [ "$MODE" = "aktualisieren" ]; then
   if [ "$RC" = "0" ]; then BILD_NAME=install_ok.png; BILD_FARBE=green; else BILD_NAME=stopped.png; BILD_FARBE=red; fi
   if zeige_bild "$BILD_NAME" "$BILD_FARBE"; then say "Eigenes Statusbild $BILD_NAME wird eingeblendet"; else say "Eigenes Statusbild nicht moeglich: das Bild des Boot-Skripts bleibt"; fi
   t_sync
+elif [ "$MODE" = "nur_log" ] && [ "$RC" = "0" ] && [ "${MST2_IV_AUS:-0}" != "1" ]; then
+  # 0.5.2.2: beim reinen Protokoll-Start sagt ein eigenes Bild, dass nichts installiert wurde (Wunsch aus einem Testbericht)
+  if zeige_nur_log; then say "Eigenes Statusbild logs_only.png wird kurz eingeblendet und wieder entfernt"; fi
 fi
 exit $RC

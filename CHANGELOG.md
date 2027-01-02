@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.2 (work state on `main`) | 2027-01-02 | Card 1: a picture of its own on a logs-only start | below |
 | 0.5.2.1 (work state on `main`) | 2027-01-02 | Card 1: the system log is no longer on the card many times | below |
 | **0.5.1 Public Beta** | 2027-01-01 | Corrections from tester reports and logs: day/night during the drive, edges on the 12.3 inch cluster, 12 pictures/s, update from 0.5.0 | below |
 | 0.5.1.13 (work state, part of 0.5.1) | 2027-01-01 | Map colours "Automatic" follow the car during the drive | below |
@@ -71,6 +72,14 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.2 – work state on `main`, towards 0.5.2 – card 1: a picture of its own on a logs-only start
+
+No download; the download is 0.5.1 Public Beta. A wish from a tester's report ([issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). The programs on the radio are those of 0.5.1; only the script of card 1 and one picture on the card are new.
+
+- **New: a picture of its own on a logs-only start.** With card 1 left in, every start showed the radio's green picture for about ten seconds, which looked like another installation. Now our own picture says **"LOGS ONLY – Nothing was installed or changed"** and takes itself away after a few seconds. If anything needed for it is missing, everything stays as before. **This picture has not been seen on a radio yet.**
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
+- **Checked on a computer only:** the card rehearsal checks that the logs-only picture is shown and removed again, and that the radio is unchanged by such a start.
 
 ## 0.5.2.1 – work state on `main`, towards 0.5.2 – card 1: the system log is no longer on the card many times
 
@@ -558,6 +567,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.2 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: eigenes Bild beim reinen Protokoll-Start | unten |
 | 0.5.2.1 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte | unten |
 | **0.5.1 Public Beta** | 2027-01-01 | Korrekturen aus Tester-Berichten und Protokollen: Tag/Nacht während der Fahrt, Ränder am 12,3-Zoll-Kombi, 12 Bilder/s, Update von 0.5.0 | unten |
 | 0.5.1.13 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt | unten |
@@ -619,6 +629,14 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.2 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: eigenes Bild beim reinen Protokoll-Start
+
+Kein Download; der Download ist 0.5.1 Public Beta. Ein Wunsch aus dem Bericht eines Testers ([Issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). Die Programme im Radio sind die von 0.5.1; neu sind nur das Skript von Karte 1 und ein Bild auf der Karte.
+
+- **Neu: ein eigenes Bild beim reinen Protokoll-Start.** Blieb Karte 1 stecken, zeigte jeder Start etwa zehn Sekunden lang das grüne Bild des Radios; das sah nach einer weiteren Installation aus. Jetzt sagt ein eigenes Bild **„LOGS ONLY – Nothing was installed or changed"** und nimmt sich nach wenigen Sekunden selbst wieder weg. Fehlt etwas dafür, bleibt alles wie bisher. **Dieses Bild wurde noch auf keinem Radio gesehen.**
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
+- **Nur am Rechner geprüft:** Die Kartenprobe prüft, dass das Bild gezeigt und wieder entfernt wird und dass das Radio durch einen solchen Start unverändert bleibt.
 
 ## 0.5.2.1 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte
 
