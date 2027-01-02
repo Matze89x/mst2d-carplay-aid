@@ -21,6 +21,8 @@ final class Snapshot {
     int state,type=-1,angle=1000,distance=-1,step=0,destination=-1,maneuverState=-1,junction=-1;
     long remaining=-1,eta=-1;
     String road="",after="",say="";
+    /** 0.5.2.19: the app of the phone that sends the route data ("" = not named) and its word on turn data (1 yes, 0 no, -1 not said). Never drawn. */
+    String app="";int appGuides=-1;
     int[] roads=new int[0];
     LaneData[] lanes=new LaneData[0];
     /** true: parsed from the file (false: the empty snapshot of Publisher.clear()) */
@@ -58,6 +60,8 @@ final class Snapshot {
             else if(key.equals("mstate"))s.maneuverState=(int)s.number(value,-1,255,-1);
             else if(key.equals("junction"))s.junction=(int)s.number(value,-1,1,-1);
             else if(key.equals("lanes"))laneCount=integer(value,0,8);
+            else if(key.equals("app"))s.app=value.length()>31?value.substring(0,31):value;   // 0.5.2.19: only for the yes/no record (FlagTrace cleans it)
+            else if(key.equals("apprg"))s.appGuides=(int)s.number(value,0,1,-1);
             else if(key.startsWith("lane")&&digits(key.substring(4))){int slot=integer(key.substring(4),0,7);if(laneRows[slot]!=null)throw new Exception("duplicate lane");laneRows[slot]=value;}
         }
         if(!sawActive)throw new Exception("missing active");

@@ -24,6 +24,7 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/VideoLease.java" \
   "$HERE/src/mst2/eu/cluster/InstructionsFile.java" \
   "$HERE/src/mst2/eu/cluster/HmiTrace.java" \
+  "$HERE/src/mst2/eu/cluster/FlagTrace.java" \
   "$HERE/src/mst2/eu/cluster/WheelZoom.java" \
   "$HERE/src/mst2/eu/cluster/ArrowChain.java" \
   "$HERE/src/mst2/eu/cluster/NowPlaying.java" \

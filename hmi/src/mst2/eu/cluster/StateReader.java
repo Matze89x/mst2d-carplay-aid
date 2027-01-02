@@ -16,7 +16,7 @@ final class StateReader implements Runnable {
      * (guidance_errors, guidance_selfoff=1) and the loop goes on.
      */
     private final ArrowChain.Slot arrow=new ArrowChain.Slot(new ArrowChain.Maker(){
-        public ArrowChain make()throws Throwable{return new ArrowChain(new ChainEnv(),new HmiTrace(HmiTrace.FILE,java.util.TimeZone.getDefault()));}
+        public ArrowChain make()throws Throwable{return new ArrowChain(new ChainEnv(),new HmiTrace(HmiTrace.FILE,java.util.TimeZone.getDefault())).withFlags(new FlagTrace(FlagTrace.FILE,java.util.TimeZone.getDefault()));}
     });
     /** One whole round of the loop in a catch-all (ArrowChain.RoundCatcher): a failure is only counted (gates_errors), then a pause of one round; the thread never ends by it. */
     private final ArrowChain.RoundCatcher catcher=new ArrowChain.RoundCatcher(Stage.GATES_ERRORS,250);
@@ -141,6 +141,7 @@ final class StateReader implements Runnable {
         public void fullText(boolean on){Publisher.fullText(on);}
         public void lines(char way){Publisher.lines(way);}
         public void gate(char when,int followMetres){Publisher.gate(when,followMetres);}
+        public String extra(){return "cp="+ClusterCarPlay.told()+" map="+ClusterNavigation.owned();}
         public Snapshot.Frame shown(){return Publisher.shown();}
         public int shownWhy(){return Publisher.shownWhy();}
     }

@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.18 (work state on `main`) | 2027-01-02 | Map view "Automatic" as delivered, and for everybody once at the update | this file |
+| 0.5.2.19 (work state on `main`) | 2027-01-02 | Debug: a yes/no record of what reached the cluster, with the app that guides | this file |
+| 0.5.2.18 | 2027-01-02 | Map view "Automatic" as delivered, and for everybody once at the update | this file |
 | 0.5.2.17 | 2027-01-02 | The menu row "Map colours" is gone: the colours go by the car; "always dark" is a setting of CarPlay on the phone | this file |
 | 0.5.2.16 | 2027-01-02 | 12.3 inch: the phone's displays follow the two views of the cluster; menu switch "Follow the cluster view (test)", on as delivered | this file |
 | 0.5.2.15 (work state on `main`) | 2027-01-02 | The menu sits in the radio's App-Connect settings and is drawn with the radio's own rows; a choice acts at once | this file |
@@ -88,6 +89,23 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.19 – work state on `main`, towards 0.5.2 – debug: a yes/no record of what reached the cluster, with the app that guides
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.** Nothing changes in what is shown.
+
+- **Why:** when a tester writes "no arrows" or "the line above the map is empty", we had to guess which app was used and whether a route was running at all.
+- **New, only with the debug file `mst2-eu-debug` on the card:** a small record `hook_mst2-eu-hmi.flags` beside the number trace. One line per change (at most one a second) and one every 60 seconds, never more than 8 KiB:
+  `c=100000 nav=y ps=1 app=Google_Maps arg=y st=y sg=n ln=n rs=y cp=y map=n`
+- **What the marks say** (y = yes, n = no, - = not known):
+  - `nav` the guidance of the phone is to be shown; `ps` the route state of the phone as a number (0 none, 1 set, 2 arrived, 3 loading, 4 locating, 5 rerouting, 6 on the way to the route)
+  - `app` the app that sends the route data; `arg` that app says it gives turn data
+  - `st` a street, `sg` a sign text, `ln` lanes were handed to the cluster; `rs` the cluster was told "a route is shown"
+  - `cp` the radio was told "the phone guides" (its note "navigation on the mobile device"); `map` the phone owns the map place of the cluster
+- **Where app and `arg` come from:** two fields of the phone's route message that our reader knew but did not take (19 and 20). They are passed on in the state file as `app=` and `apprg=`. **Whether every phone and every app sends them is not known;** without them the record says `app=- arg=-`.
+- **Privacy:** no street, no destination, no position - yes/no marks, one number and the name of the app. Of the name only letters, digits, dot and dash pass, at most 31 characters.
+- **Without the debug file nothing is written.** Card 2 removes the file like every other RAM file of ours.
+- **Not in the record:** whether the factory navigation knows the current street (the middle of the line above the map). Asking that service from the reader thread is a risk we do not take without a car.
 
 ## 0.5.2.18 – work state on `main`, towards 0.5.2 – map view "Automatic" as delivered, and for everybody once at the update
 
@@ -776,7 +794,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.18 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle | diese Datei |
+| 0.5.2.19 (Arbeitsstand auf `main`) | 2027-01-02 | Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt | diese Datei |
+| 0.5.2.18 | 2027-01-02 | Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle | diese Datei |
 | 0.5.2.17 | 2027-01-02 | Die Menüzeile „Farben der Karte“ ist weg: Die Farben richten sich nach dem Auto; „immer dunkel“ ist eine Einstellung von CarPlay am Telefon | diese Datei |
 | 0.5.2.16 | 2027-01-02 | 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis; Menüschalter „Kombi-Ansicht folgen (Test)“, ab Werk an | diese Datei |
 | 0.5.2.15 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sitzt in den App-Connect-Einstellungen des Radios und wird mit den eigenen Zeilen des Radios gezeichnet; eine Wahl wirkt sofort | diese Datei |
@@ -854,6 +873,23 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.19 – Arbeitsstand auf `main`, Richtung 0.5.2 – Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.** An der Anzeige ändert sich nichts.
+
+- **Warum:** Schreibt ein Tester „keine Pfeile“ oder „die Zeile über der Karte ist leer“, mussten wir raten, welche App lief und ob überhaupt eine Route aktiv war.
+- **Neu, nur mit der Debug-Datei `mst2-eu-debug` auf der Karte:** ein kleines Protokoll `hook_mst2-eu-hmi.flags` neben der Zahlenspur. Eine Zeile je Änderung (höchstens eine pro Sekunde) und eine alle 60 Sekunden, nie mehr als 8 KiB:
+  `c=100000 nav=y ps=1 app=Google_Maps arg=y st=y sg=n ln=n rs=y cp=y map=n`
+- **Was die Kennzeichen sagen** (y = ja, n = nein, - = nicht bekannt):
+  - `nav` die Führung des Telefons soll gezeigt werden; `ps` der Zustand der Route am Telefon als Zahl (0 keine, 1 gesetzt, 2 angekommen, 3 lädt, 4 ortet, 5 rechnet neu, 6 auf dem Weg zur Route)
+  - `app` die App, die die Routendaten schickt; `arg` diese App sagt, dass sie Abbiegedaten liefert
+  - `st` eine Straße, `sg` ein Schildtext, `ln` Spuren wurden ans Kombi gegeben; `rs` dem Kombi wurde „eine Route wird gezeigt“ gemeldet
+  - `cp` dem Radio wurde „das Telefon führt“ gemeldet (sein Hinweis „Navigation auf dem Mobilgerät“); `map` das Telefon belegt den Kartenplatz im Kombi
+- **Woher App und `arg` kommen:** zwei Felder der Routennachricht des Telefons, die unser Leseteil kannte, aber nicht übernahm (19 und 20). Sie stehen jetzt in der Zustandsdatei als `app=` und `apprg=`. **Ob jedes Telefon und jede App sie schickt, ist nicht bekannt;** ohne sie steht im Protokoll `app=- arg=-`.
+- **Datenschutz:** keine Straße, kein Ziel, keine Position – Ja/Nein-Kennzeichen, eine Zahl und der Name der App. Vom Namen bleiben nur Buchstaben, Ziffern, Punkt und Strich, höchstens 31 Zeichen.
+- **Ohne die Debug-Datei wird nichts geschrieben.** Karte 2 entfernt die Datei wie jede andere RAM-Datei von uns.
+- **Nicht im Protokoll:** ob das Werksnavi die aktuelle Straße kennt (die Mitte der Zeile über der Karte). Diesen Dienst aus dem Leseteil heraus zu fragen ist ein Risiko, das wir ohne Auto nicht eingehen.
 
 ## 0.5.2.18 – Arbeitsstand auf `main`, Richtung 0.5.2 – Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle
 

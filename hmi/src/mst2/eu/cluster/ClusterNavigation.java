@@ -19,6 +19,9 @@ final class ClusterNavigation {
     private static ServiceSwap swap;
     private static NavigationGate gate;
     private static volatile boolean wanted;
+    /** 0.5.2.19: the phone owns the map place of the cluster, for the yes/no record of the reader thread: y, n, - (never said). */
+    private static volatile char ownedMark='-';
+    static char owned(){return ownedMark;}
     private static boolean owns;
     private static volatile int tries;
     private static volatile int generation;
@@ -119,7 +122,7 @@ final class ClusterNavigation {
     private static void ownsOnAsl(boolean value){
         try{
             boolean changed=owns!=value;
-            owns=value;
+            owns=value;ownedMark=value?'y':'n';
             if(gate==null){if(wanted&&value)installOnAsl();return;}
             gate.phoneOwnsCluster=value;
             if(changed)notifyChanged();

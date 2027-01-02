@@ -55,6 +55,8 @@ final class ArrowChain {
         /** AID2 build: what happens to a long text (see Snapshot.Plan.lines). */
         void lines(char way);
         void gate(char when,int followMetres);
+        /** 0.5.2.19: two marks for the yes/no record, "cp=F map=F" (see FlagTrace); null = not known. */
+        String extra();
         /** What the ASL thread wrote last (null = nothing shown) and why it is not shown. */
         Snapshot.Frame shown();
         int shownWhy();
@@ -99,6 +101,10 @@ final class ArrowChain {
 
     /** @param trace the trace of the published values, or null for none */
     ArrowChain(Env env,HmiTrace trace){this.env=env;this.trace=trace;}
+    /** 0.5.2.19: the yes/no record (FlagTrace); without it nothing of it is written. */
+    private FlagTrace flags;
+    private Snapshot lastState;
+    ArrowChain withFlags(FlagTrace record){flags=record;return this;}
 
     /** true: the relay says a phone route is active (the symbol parade keeps out of the way). */
     boolean active(){return watch.active();}
@@ -177,6 +183,7 @@ final class ArrowChain {
 
     /** Hands one parsed state to the Publisher; a state that is not drawn takes back what was shown, and the reason is counted. */
     private void deliver(Snapshot state){
+        lastState=state;
         boolean show=state.publishable();
         int why=WHY_NONE;
         if(!show){
@@ -258,6 +265,7 @@ final class ArrowChain {
 
     /** One look at what is published, for the number trace (reader thread). */
     private void traceRound(long now){
+        if(flags!=null)flags.observe(now,FlagTrace.marks(mode==MODE_PUBLISH?lastState:null,mode==MODE_PUBLISH&&!env.suppressed()?env.shown():null,env.extra()));
         if(trace==null)return;
         if(mode!=MODE_PUBLISH){trace.observe(now,0,0,-1,-1,-1,-1,0,MODE_WORDS[mode]);return;}
         if(env.suppressed()){trace.observe(now,0,0,-1,-1,-1,-1,0,"clear:instructions");return;}

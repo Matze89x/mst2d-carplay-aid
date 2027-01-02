@@ -41,7 +41,7 @@ static unsigned unknown_ids(const DccMessage *m){
 void dcc_route_init(DccRoute *r){
     if(!r)return;
     memset(r,0,sizeof(*r));r->current_index=-1;r->next_index=-1;r->lane_index=-1;r->maneuver_state=-1;
-    r->distance_m=-1;r->destination_m=-1;r->remaining_s=-1;r->eta_s=-1;
+    r->distance_m=-1;r->destination_m=-1;r->remaining_s=-1;r->eta_s=-1;r->source_guides=-1;
 }
 static int maneuver_at(const DccRoute *r,int index){
     unsigned i;
@@ -80,14 +80,23 @@ typedef struct {
     int state,current_index,next_index,lane_index,show_lanes,maneuver_state,distance_m,destination_m;
     int64_t remaining_s,eta_s;
     char road[DCC_ROUTE_TEXT];
+    char source[DCC_ROUTE_SOURCE];int source_guides;
 } Head;
 static void head_load(const DccRoute *r,Head *h){
     h->state=r->state;h->current_index=r->current_index;h->next_index=r->next_index;h->lane_index=r->lane_index;h->show_lanes=r->show_lanes;h->maneuver_state=r->maneuver_state;
     h->distance_m=r->distance_m;h->destination_m=r->destination_m;h->remaining_s=r->remaining_s;h->eta_s=r->eta_s;memcpy(h->road,r->road,sizeof(h->road));
+    memcpy(h->source,r->source,sizeof(h->source));h->source_guides=r->source_guides;
 }
 static void head_store(DccRoute *r,const Head *h){
     r->state=h->state;r->current_index=h->current_index;r->next_index=h->next_index;r->lane_index=h->lane_index;r->show_lanes=h->show_lanes;r->maneuver_state=h->maneuver_state;
     r->distance_m=h->distance_m;r->destination_m=h->destination_m;r->remaining_s=h->remaining_s;r->eta_s=h->eta_s;memcpy(r->road,h->road,sizeof(r->road));
+    memcpy(r->source,h->source,sizeof(r->source));r->source_guides=h->source_guides;
+}
+/* 0.5.2.19: the name of the app for the record: only letters, digits, space, dot and dash pass, so that nothing of it can break a line or a log. */
+static void source_name(char *out,const char *in){
+    size_t i=0;unsigned char c;
+    while((c=(unsigned char)in[i])!=0&&i+1<DCC_ROUTE_SOURCE){out[i]=(char)((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c==' '||c=='.'||c=='-'?c:'_');++i;}
+    out[i]=0;
 }
 static DccResult apply_route(DccRoute *r,const DccMessage *m,unsigned *skipped){
     Head h;const DccField *f;uint64_t n,time=0,eta=0;int seen,has_time=0,has_eta=0,length_in_message=0;DccResult result;char road[DCC_ROUTE_TEXT];
@@ -121,6 +130,10 @@ static DccResult apply_route(DccRoute *r,const DccMessage *m,unsigned *skipped){
     if(seen)h.lane_index=(int)n;
     result=number(m,DCC_ROOT,18,&n,&seen);if(result)return result;
     if(seen){if(n>1)++*skipped;else h.show_lanes=(int)n;}
+    memset(road,0,sizeof(road));result=text(m,19,road,skipped);if(result)return result;
+    if(road[0])source_name(h.source,road);
+    result=number(m,DCC_ROOT,20,&n,&seen);if(result)return result;
+    if(seen){if(n>1)++*skipped;else h.source_guides=(int)n;}
     head_store(r,&h);
     return DCC_OK;
 }
@@ -241,6 +254,8 @@ DccResult dcc_route_snapshot(const DccRoute *r,char *out,size_t cap,size_t *writ
         set=dcc_route_current_lanes(r);literal(&w,"lanes=");decimal(&w,set?(int)set->count:0);putc_safe(&w,'\n');
         if(set)for(i=0;i<set->count;i++){literal(&w,"lane");decimal(&w,i);putc_safe(&w,'=');decimal(&w,set->lanes[i].index);putc_safe(&w,',');decimal(&w,set->lanes[i].status);putc_safe(&w,',');decimal(&w,set->lanes[i].highlight);for(j=0;j<set->lanes[i].angle_count;j++){putc_safe(&w,',');decimal(&w,set->lanes[i].angles[j]);}putc_safe(&w,'\n');}
     }
+    if(r->source[0]){literal(&w,"app=");safe_text(&w,r->source);putc_safe(&w,'\n');}   /* 0.5.2.19: for the record of the HMI, also without a route */
+    if(r->source_guides>=0){literal(&w,"apprg=");decimal(&w,r->source_guides);putc_safe(&w,'\n');}
     if(!w.ok||cap<w.n)return DCC_LIMIT;
     memcpy(out,temp,w.n);*written=w.n;return DCC_OK;
 }

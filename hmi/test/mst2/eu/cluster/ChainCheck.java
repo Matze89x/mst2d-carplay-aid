@@ -42,6 +42,8 @@ public final class ChainCheck {
         public void lines(char way){ways+=way;}
         String gates="";
         public void gate(char when,int followMetres){gates+=when+""+followMetres+" ";}
+        String extra="cp=y map=n";
+        public String extra(){return extra;}
         public Snapshot.Frame shown(){return shown;}
         public int shownWhy(){return shownWhy;}
         String take(){String text=log.toString().trim();log.setLength(0);return text;}
@@ -87,7 +89,7 @@ public final class ChainCheck {
             wiring();
             traceFile();
             traceFailure();
-            chainTrace();
+            chainTrace();flagRecord();
         }finally{
             for(int i=0;i<TEMP.size();i++)((File)TEMP.get(i)).delete();
         }
@@ -171,7 +173,7 @@ public final class ChainCheck {
         // the clock going back: the files are looked at again
         e=new Fake();c=new ArrowChain(e,null);e.state=live(150);c.round(100000);e.files.put(ArrowChain.ARROWS_SWITCH,"0");c.round(50000);ok(e.take().indexOf("C3")>=0,"the clock went back: looked at again at once");
         // only the arrows: the chain never asks anything about the video (the Env has no such call), and the clock of the chain is the only input
-        ok(ArrowChain.Env.class.getMethods().length==13,"the seam to the outside has thirteen calls, none for the video path");
+        ok(ArrowChain.Env.class.getMethods().length==14,"the seam to the outside has fourteen calls (0.5.2.19: the two marks of the yes/no record), none for the video path");
         // 0.5.2.13: the two rows of the menu for the arrows are handed on once at the start and again only when a file changes
         e=new Fake();c=new ArrowChain(e,null);e.state=live(150);c.round(0);ok("s-1 ".equals(e.gates),"no files: as before, told once");
         c.round(2000);c.round(4000);ok("s-1 ".equals(e.gates),"nothing changed: not told again");
@@ -657,6 +659,47 @@ public final class ChainCheck {
         ok(allValid(all)&&all.indexOf("Test")<0&&all.indexOf("Beispiel")<0&&all.indexOf("Ziel")<0&&all.indexOf("Nordring")<0&&all.indexOf("street")<0&&all.indexOf("after")<0,"no street, no destination, no word of the phone in the trace");
         for(int i=0;i<all.length();i++){char ch=all.charAt(i);ok(ch=='\n'||ch==' '||ch=='='||ch==':'||ch=='-'||(ch>='0'&&ch<='9')||(ch>='a'&&ch<='z')||ch=='S'||ch=='R',"only digits, lower case words and the markers S and R: "+(int)ch);}
         f.delete();
+    }
+
+    // ---- 0.5.2.19: the yes/no record ----
+    private static void flagRecord()throws Exception{
+        long t=36000000L;   // 10:00:00
+        is("nav=- ps=-1 app=- arg=- st=n sg=n ln=n rs=n cp=- map=-",FlagTrace.marks(null,null,null),"nothing known");
+        is("Google_Maps",FlagTrace.app("Google Maps"),"a space becomes _");is("-",FlagTrace.app(""),"no name");is("-",FlagTrace.app(null),"no name at all");
+        is("a_b_c_d__e",FlagTrace.app("a=b\nc d\u00e4;e"),"nothing that could break a line");ok(FlagTrace.app("KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK").length()==31,"at most 31 characters");
+        ok(FlagTrace.FILE.equals("/dev/shmem/mst2-eu-hmi.flags")&&FlagTrace.LIMIT==8192&&FlagTrace.MIN_GAP_MS==1000&&FlagTrace.HEARTBEAT_MS==60000,"file, 8 KiB, 1 s, 60 s");
+        // the parser: the two new keys, and a file of an older reader part without them
+        Snapshot s=Snapshot.parse(live(150));ok(s.app.equals("")&&s.appGuides==-1,"an older reader part names no app");
+        s=Snapshot.parse(live(150)+"app=Google Maps\napprg=1\n");ok(s.app.equals("Google Maps")&&s.appGuides==1&&s.publishable()&&s.distance==150,"app and its word are read, the rest is as before");
+        s=Snapshot.parse("active=0\nstate=0\napp=Waze\napprg=0\n");ok(s.app.equals("Waze")&&s.appGuides==0&&!s.active,"also without a route");
+        s=Snapshot.parse("active=0\nstate=0\napprg=7\n");ok(s.appGuides==-1,"a word out of range is not known");
+        // the chain: a route of an app that guides, handed to the cluster with a street
+        File f=fresh();File n=fresh();Fake e=new Fake();ArrowChain c=new ArrowChain(e,new HmiTrace(n.getPath(),UTC)).withFlags(new FlagTrace(f.getPath(),UTC));
+        Snapshot.Plan plan=new Snapshot.Plan();
+        String evil="active=1\nstate=1\ntype=2\nangle=90\nlht=0\nroads=-90,0\ndist=150\nstep=1000\nstreet=Teststrasse 12 Beispielstadt\nafter=Zielweg Nordring\nrtt=900\ndest=12000\neta=1800000000\nmstate=3\njunction=-1\nlanes=0\napp=Google Maps\napprg=1\n";
+        e.state=evil;plan.apply(Snapshot.parse(evil),false,false,t,new NullSink());e.shown=plan.last();
+        c.round(t);
+        is("c=100000 nav=y ps=1 app=Google_Maps arg=y st=y sg=n ln=n rs=y cp=y map=n\n",read(f),"a route with a street: the first line");
+        c.round(t+300);c.round(t+5000);c.round(t+59000);ok(lines(read(f))==1,"nothing changed: no new line within 60 s");
+        c.round(t+60000);ok(lines(read(f))==2&&read(f).endsWith("c=100100 nav=y ps=1 app=Google_Maps arg=y st=y sg=n ln=n rs=y cp=y map=n\n"),"the sign of life after 60 s");
+        // an app that gives no turn data: a route at the phone, nothing for the cluster
+        String silent="active=0\nstate=1\napp=Waze\napprg=0\n";e.state=silent;e.modified++;plan.apply(Snapshot.parse(silent),false,false,t+61000,new NullSink());e.shown=plan.last();e.extra="cp=n map=y";
+        c.round(t+61000);ok(read(f).endsWith("c=100101 nav=n ps=1 app=Waze arg=n st=n sg=n ln=n rs=n cp=n map=y\n"),"route at the phone, no turn data: it says which app and that nothing was handed on");
+        // the switch off: nothing is read, nothing is claimed
+        e.files.put(ArrowChain.ARROWS_SWITCH,"0");c.round(t+63000);ok(read(f).endsWith("c=100103 nav=- ps=-1 app=- arg=- st=n sg=n ln=n rs=n cp=n map=y\n"),"arrows switched off: not known");
+        e.files.put(ArrowChain.ARROWS_SWITCH,"1");
+        String all=read(f);
+        ok(all.indexOf("Test")<0&&all.indexOf("Beispiel")<0&&all.indexOf("Ziel")<0&&all.indexOf("Nordring")<0,"no street and no destination in the record");
+        ok(allValid(read(n)),"the number trace beside it is untouched");
+        // without the record nothing is written, and a record that cannot be written does not disturb the arrow part
+        File g=fresh();e=new Fake();c=new ArrowChain(e,new HmiTrace(g.getPath(),UTC));e.state=live(150);c.round(t);ok(!new File(f.getPath()+".none").exists()&&read(g).length()>0,"a chain without the record writes its number trace only");
+        int guidance=Stage.get(Stage.GUIDANCE_ERRORS);e=new Fake();c=new ArrowChain(e,null).withFlags(new FlagTrace("/nonexistent-mst2-dir/flags",UTC));e.state=live(150);
+        for(int i=0;i<5;i++)c.round(t+i*2000L);ok(Stage.get(Stage.GUIDANCE_ERRORS)==guidance&&e.sends>0,"a record that cannot be written does not disturb the arrow part");
+        // the size limit
+        e=new Fake();f.delete();c=new ArrowChain(e,null).withFlags(new FlagTrace(f.getPath(),UTC));long max=0;
+        for(int i=0;i<600;i++){e.extra=(i&1)==0?"cp=y map=n":"cp=n map=y";c.idle(t+i*1000L);max=Math.max(max,f.length());}
+        ok(max<=FlagTrace.LIMIT&&max>FlagTrace.LIMIT-200&&read(f).startsWith("R\n"),"600 changes: never above 8192 bytes, restarted with R");
+        f.delete();n.delete();g.delete();
     }
 
     private static int lines(String text){int n=0;for(int i=0;i<text.length();i++)if(text.charAt(i)=='\n')n++;return n;}

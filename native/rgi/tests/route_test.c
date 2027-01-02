@@ -199,6 +199,8 @@ static void check_domain(const char *text){
         else if(!strncmp(line,"lanes=",6)){CHECK(in_range(line,"lanes",0,8)==1);lanes=atoi(line+6);}
         else if(!strncmp(line,"roads=",6)){const char *c=line+6;int count=0;while(*c!='\n'){char *end;long v=strtol(c,&end,10);CHECK(end!=c&&v>=-1000&&v<=1000);count++;c=end;if(*c==',')c++;}CHECK(count<=16);}
         else if(!strncmp(line,"lane",4)){CHECK(line[4]>='0'&&line[4]<='7'&&line[5]=='=');}
+        else if(!strncmp(line,"apprg=",6))CHECK(in_range(line,"apprg",0,1)==1);   /* 0.5.2.19 */
+        else if(!strncmp(line,"app=",4)){const char *c=line+4;size_t len=0;for(;*c!='\n';c++,len++)CHECK((*c>='A'&&*c<='Z')||(*c>='a'&&*c<='z')||(*c>='0'&&*c<='9')||*c==' '||*c=='.'||*c=='-'||*c=='_');CHECK(len>=1&&len<=31);}
         else CHECK(!strncmp(line,"street=",7)||!strncmp(line,"after=",6)||!strncmp(line,"say=",4));
         p=e+1;
     }
@@ -224,7 +226,7 @@ static void fuzz(void){
         if(dcc_route_apply_ex(&r,&m,0x10,NULL)!=DCC_OK){refused++;CHECK(!memcmp(&r,&before,sizeof(r)));continue;}
         ok++;r.active=(int)(i&1);
         CHECK(dcc_route_snapshot(&r,text,sizeof(text),&used)==DCC_OK&&used<2500);text[used]=0;check_domain(text);
-        CHECK(r.state>=0&&r.state<=6&&r.road[DCC_ROUTE_TEXT-1]==0);
+        CHECK(r.state>=0&&r.state<=6&&r.road[DCC_ROUTE_TEXT-1]==0&&r.source[DCC_ROUTE_SOURCE-1]==0&&r.source_guides>=-1&&r.source_guides<=1);
     }
     CHECK(ok>4000&&refused>200);
     printf("PASS 40000 damaged frames: %u applied (snapshot always inside the HMI ranges), %u refused without a change\n",ok,refused);
@@ -243,4 +245,22 @@ static void snapshot_size(void){
     check_domain(text);
     puts("PASS the longest possible snapshot fits with room to spare and stays inside the HMI ranges");
 }
-int main(void){route_and_maneuver();start_entry_is_skipped();state_zero_and_placeholders();tolerance();lanes_and_addressing();caches();fuzz();snapshot_size();puts("ROUTE MODEL TESTS PASSED");return 0;}
+/* 0.5.2.19: the app that sends the route data and its word on turn data, for the record of the HMI */
+static void source_app(void){
+    DccRoute r;uint8_t b[512];size_t n;char text[4096];unsigned ignored=0;char longname[300];
+    dcc_route_init(&r);CHECK(r.source[0]==0&&r.source_guides==-1);
+    CHECK(!strstr(snap(&r,text,sizeof(text)),"app")&&!strcmp(text,"active=0\nstate=0\n"));   /* nothing named: the line is as before */
+    n=begin(b,0x5201);add8(b,&n,1,1);add(b,&n,19,"Google Maps",11);add8(b,&n,20,1);done(b,n);
+    CHECK(decode_apply(&r,b,n,&ignored)==DCC_OK&&ignored==0&&!strcmp(r.source,"Google Maps")&&r.source_guides==1);
+    CHECK(!strcmp(snap(&r,text,sizeof(text)),"active=0\nstate=1\napp=Google Maps\napprg=1\n"));   /* also without a shown route, at the very end */
+    n=begin(b,0x5201);add32(b,&n,10,50);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&!strcmp(r.source,"Google Maps")&&r.source_guides==1);   /* a message without them keeps them */
+    n=begin(b,0x5201);add(b,&n,19,"",0);done(b,n);CHECK(apply(&r,b,n)==DCC_OK&&!strcmp(r.source,"Google Maps"));   /* an empty name keeps the old one */
+    n=begin(b,0x5201);add(b,&n,19,"Wa\nze=1;\xc3\xa4",10);add8(b,&n,20,0);done(b,n);
+    CHECK(apply(&r,b,n)==DCC_OK&&!strcmp(r.source,"Wa_ze_1___")&&r.source_guides==0);   /* nothing that could break a line */
+    r.active=1;CHECK(strstr(snap(&r,text,sizeof(text)),"\napp=Wa_ze_1___\napprg=0\n")&&text[strlen(text)-1]=='\n'&&strstr(text,"\nlanes=0\napp="));r.active=0;
+    memset(longname,'K',sizeof(longname));n=begin(b,0x5201);add(b,&n,19,longname,40);done(b,n);
+    CHECK(apply(&r,b,n)==DCC_OK&&strlen(r.source)==31);   /* cut at 31 characters */
+    ignored=0;n=begin(b,0x5201);add8(b,&n,20,7);done(b,n);CHECK(decode_apply(&r,b,n,&ignored)==DCC_OK&&ignored==1&&r.source_guides==0);   /* a value out of range is skipped */
+    dcc_route_init(&r);CHECK(r.source[0]==0&&r.source_guides==-1);
+}
+int main(void){source_app();route_and_maneuver();start_entry_is_skipped();state_zero_and_placeholders();tolerance();lanes_and_addressing();caches();fuzz();snapshot_size();puts("ROUTE MODEL TESTS PASSED");return 0;}

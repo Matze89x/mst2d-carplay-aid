@@ -3,6 +3,7 @@
 #include "dcc_rgi.h"
 
 #define DCC_ROUTE_TEXT 256u
+#define DCC_ROUTE_SOURCE 32u
 /* The largest arrival time (seconds since 1970) that is kept; the HMI reads the state file up to this value, a larger one is skipped as a field. */
 #define DCC_ROUTE_ETA_MAX 99999999999ull
 #define DCC_ROUTE_CACHE 16u
@@ -37,6 +38,10 @@ typedef struct {
     unsigned maneuver_next,lane_next,seq;
     DccRouteManeuver maneuvers[DCC_ROUTE_CACHE];
     DccRouteLaneSet lane_sets[DCC_ROUTE_CACHE];
+    /* 0.5.2.19: the app that sends the route data (0x5201 field 19, its name: letters, digits, space, dot, dash; anything else becomes '_', cut at 31
+     * characters) and whether it says that it gives turn data (field 20: 0 / 1, -1 = not said). Only for the record of the HMI (debug file). */
+    char source[DCC_ROUTE_SOURCE];
+    int source_guides;
 } DccRoute;
 
 void dcc_route_init(DccRoute *route);
@@ -56,6 +61,8 @@ const DccRouteLaneSet *dcc_route_current_lanes(const DccRoute *route);
  *   active=0|1 and state=0..6, then, only while active=1:
  *   type angle lht roads dist step street after rtt dest eta mstate junction [say] lanes lane0..lane7
  * say (AID2 build) = the instruction text of the phone, left out when there is none or when it is the same as after.
+ * 0.5.2.19: at the very end, also while active=0 and only when the phone named them: app=NAME and apprg=0|1 (see DccRoute.source). A reader that does not
+ * know these keys skips them.
  * Control characters in phone text are replaced with spaces. Output is unchanged on failure. */
 DccResult dcc_route_snapshot(const DccRoute *route,char *output,size_t capacity,size_t *written);
 

@@ -14,6 +14,9 @@ final class ClusterCarPlay {
     private static CarPlayGate gate;
     private static volatile boolean wanted;
     private static boolean owns,earlyReady,lastReported;
+    /** 0.5.2.19: what the radio was told last, for the yes/no record of the reader thread: y, n, - (this part is not in place). */
+    private static volatile char toldMark='-';
+    static char told(){return toldMark;}
     private static volatile int tries;
     private static volatile int generation;
     private static volatile boolean installedFlag;
@@ -144,7 +147,7 @@ final class ClusterCarPlay {
             candidate.phoneOwnsCluster=owns;candidate.earlyReady=earlyReady;
             if(!swap.install(current,candidate)){fail("slot changed by another party");return;}
             gate=candidate;installedFlag=true;
-            lastReported=readStock(candidate);   // what the BAP functions saw until now
+            lastReported=readStock(candidate);toldMark=lastReported?'y':'n';   // what the BAP functions saw until now
             Stage.set(Stage.CP_PROXY_STATE,1);Stage.inc(Stage.CP_PROXY_INSTALLS);
             if(Stage.get(Stage.CP_PROXY_INSTALLS)==1)Stage.event("CarPlay gate installed");
             reportIfChanged();
@@ -158,7 +161,7 @@ final class ClusterCarPlay {
             boolean changed=lastReported!=readStock(old);
             old.phoneOwnsCluster=false;old.earlyReady=false;
             boolean back=swap.remove(old.stock,old);
-            gate=null;installedFlag=false;
+            gate=null;installedFlag=false;toldMark='-';
             Stage.set(Stage.CP_PROXY_STATE,0);
             if(!back)fail("stock service not restored");
             else if(changed)notifyStock(old.stock,readStock(old));
@@ -194,7 +197,7 @@ final class ClusterCarPlay {
         if(g==null)return;
         boolean value=g.evaluate(readStock(g),false);
         if(value==lastReported)return;
-        lastReported=value;
+        lastReported=value;toldMark=value?'y':'n';
         notifyStock(g.stock,value);
     }
 
