@@ -352,7 +352,8 @@ final class StockPage {
         show(find(item, LINE), !wide);
         show(find(item, BOX), row.style >= StockMenu.GO);
         picture(press, arrow, tick);
-        show(find(item, SLOT), tick != null || row.style == StockMenu.GO || row.style == StockMenu.CHOICE);
+        // 0.5.3.3: the arrow of the radio's row says "a list of values"; a row that leads to a further page is a plain button, as in the radio's own menus
+        show(find(item, SLOT), tick != null || row.style == StockMenu.CHOICE);
         boolean locked = row.locked();
         // 0.5.3.2: a heading has no frame behind it, so the colour of a row's name is lost on the page; it takes the colour of the page title
         colour(label, locked ? Color.GRAY : row.style == StockMenu.HEAD ? headColour : null);

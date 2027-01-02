@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.3 (work state on `main`) | 2027-01-02 | Menu: rows that lead to a further page no longer show the arrow of a list | this file |
 | 0.5.3.2 (work state on `main`) | 2027-01-02 | Menu: headings are written in the colour of the page title | this file |
 | 0.5.3.1 (work state on `main`) | 2027-01-02 | Menu: names of switches, further pages and headings are no longer cut off, and no line parts such a row | this file |
 | **0.5.2 Public Beta** | 2027-01-02 | The menu in the App-Connect settings, map view "Automatic" as delivered, the cluster always gets its values; updates 0.5.0 and 0.5.1 in place | this file |
@@ -95,6 +96,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.3 – work state on `main` – menu: a row to a further page is a plain button
+
+Work state on `main`; no download. Third correction from the first photos of 0.5.2 in a car. **Checked on a computer only.**
+
+- **What the photos showed:** "Advanced", "System", "Information" and our row "CarPlay settings" on the radio's App-Connect page carried the small arrow that stands for a list of values. On the App-Connect page that arrow even stood apart from the row.
+- **Now:** a row that leads to a further page is a plain button, as in the radio's own menus. The arrow stays with the rows that have a choice.
+- **Still open:** on the App-Connect page our row sits too high, close to the title. The photos do not tell why; see 0.5.3.4.
+- **Checked on a computer:** the page test expects the plain button; with the old rule it fails.
 
 ## 0.5.3.2 – work state on `main` – menu: headings in the colour of the page title
 
@@ -908,6 +918,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.3 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Zeilen zu einer Unterseite zeigen nicht mehr den Pfeil einer Auswahlliste | diese Datei |
 | 0.5.3.2 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Überschriften stehen in der Farbe des Seitentitels | diese Datei |
 | 0.5.3.1 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Namen von Schaltern, Unterseiten und Überschriften werden nicht mehr abgeschnitten, und kein Strich teilt eine solche Zeile | diese Datei |
 | **0.5.2 Public Beta** | 2027-01-02 | Das Menü in den App-Connect-Einstellungen, Kartenansicht „Automatisch“ als Auslieferung, das Kombi bekommt seine Werte immer; aktualisiert 0.5.0 und 0.5.1 an Ort und Stelle | diese Datei |
@@ -993,6 +1004,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.3 – Arbeitsstand auf `main` – Menü: eine Zeile zu einer Unterseite ist eine schlichte Taste
+
+Arbeitsstand auf `main`; kein Download. Dritte Korrektur nach den ersten Fotos von 0.5.2 aus einem Auto. **Nur am Rechner geprüft.**
+
+- **Was die Fotos zeigten:** „Erweitert“, „System“, „Information“ und unsere Zeile „CarPlay Einstellungen“ auf der App-Connect-Seite des Radios trugen den kleinen Pfeil, der für eine Auswahlliste steht. Auf der App-Connect-Seite stand dieser Pfeil sogar abseits der Zeile.
+- **Jetzt:** Eine Zeile zu einer Unterseite ist eine schlichte Taste, wie in den eigenen Menüs des Radios. Der Pfeil bleibt bei den Zeilen mit einer Auswahl.
+- **Noch offen:** Auf der App-Connect-Seite sitzt unsere Zeile zu hoch, dicht am Titel. Die Fotos sagen nicht, warum; siehe 0.5.3.4.
+- **Am Rechner geprüft:** Der Seitentest erwartet die schlichte Taste; mit der alten Regel schlägt er fehl.
 
 ## 0.5.3.2 – Arbeitsstand auf `main` – Menü: Überschriften in der Farbe des Seitentitels
 

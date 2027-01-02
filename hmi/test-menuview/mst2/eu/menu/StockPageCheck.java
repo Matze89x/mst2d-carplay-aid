@@ -134,7 +134,7 @@ public final class StockPageCheck{
         build(false,true);stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
         check(count()==1&&master.visible()&&((Integer)master.props.get("limitation")).intValue()==-1,"one row more on the page of the radio");
         render();
-        check("CarPlay Einstellungen".equals(label(0))&&"".equals(value(0))&&picture(0)==ARROW&&press(0).child("ArrowGlowContainer").visible(),"the row: name and the arrow of the radio");
+        check("CarPlay Einstellungen".equals(label(0))&&"".equals(value(0))&&press(0).child("ScaleImage").visible()&&!press(0).child("ArrowGlowContainer").visible(),"the row: its name on the frame of the radio, no arrow of a list (0.5.3.3)");
         check(Boolean.FALSE.equals(press(0).props.get("openDropDown")),"the list of the radio behind the row stays shut");
         check(device.visible()&&apps.visible()&&head.text().equals("Einstellungen App-Connect")&&((Integer)back.mapping.get("released")).intValue()==7,"rows, title and back arrow of the radio untouched");
 
@@ -150,6 +150,8 @@ public final class StockPageCheck{
         check(!press(1).child("Separator").visible()&&!press(1).child("CurrentConnectiontype").visible(),"a switch: the whole width for its name, no line, no value");
         // 0.5.3.2: a heading is written in the colour of the page title; every other row keeps the colour the radio gave it
         check(press(0).child("TextLabel").props.get("colorForeground")==Color.WHITE&&press(1).child("TextLabel").props.get("colorForeground")==Color.BLACK,"a heading: the colour of the page title");
+        // 0.5.3.3: a row to a further page is a plain button; the arrow stays with the choices
+        check(!press(find("Erweitert")).child("ArrowGlowContainer").visible()&&!press(find("System")).child("ArrowGlowContainer").visible()&&press(find("Ansicht der Karte")).child("ArrowGlowContainer").visible(),"further pages: no arrow of a list");
         {W c=press(find("Ansicht der Karte"));check(((Integer)c.child("TextLabel").props.get("x")).intValue()==38&&((Integer)c.child("TextLabel").props.get("width")).intValue()==382&&c.child("Separator").visible(),"a choice: name left, line, value right - as the radio has it");}
         int map=find("CarPlay im Kombi anbieten");
         check(picture(map)==ON&&"".equals(value(map))&&((Image[])press(map).props.get("imagesState"))[0]==ON,"a switch that is on: the tick picture of the radio");
