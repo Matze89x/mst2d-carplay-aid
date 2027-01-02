@@ -9,6 +9,10 @@ public final class WheelZoomCheck {
     public static void main(String[] ignored)throws Exception{
         File file=new File(System.getProperty("java.io.tmpdir"),"zoomcheck"+System.currentTimeMillis());
         WheelZoom z=new WheelZoom(file.getPath());
+        // 0.5.3.14: a press in the menu: "in" zooms in whatever the choice for the wheel keys says; off passes nothing on
+        ok(WheelZoom.menuSteps(1,null)==1&&WheelZoom.menuSteps(-1,null)==-1&&WheelZoom.menuSteps(1,"n")==1&&WheelZoom.menuSteps(5,"n")==1&&WheelZoom.menuSteps(-9,"n")==-1,"menu zoom: one step per press");
+        ok(WheelZoom.menuSteps(1,"u")==-1&&WheelZoom.menuSteps(-1,"u")==1,"menu zoom: turned first when the wheel keys are turned round, so that in stays in");
+        ok(WheelZoom.menuSteps(1,"x")==0&&WheelZoom.menuSteps(-1,"0")==0&&WheelZoom.menuSteps(0,"n")==0,"menu zoom: off and no step pass nothing on");
         z.steps(0);ok(!file.exists(),"a stop alone writes nothing");
         z.steps(1);z.steps(1);z.steps(-1);ok("00000002 00000001\n".equals(get(file)),"single steps");
         z.steps(50);ok("00000010 00000001\n".equals(get(file)),"a large step is limited");

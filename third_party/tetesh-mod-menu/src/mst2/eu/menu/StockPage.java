@@ -826,6 +826,8 @@ final class StockPage {
             return save();
         }
 
+        public void zoom(int steps) { mst2.eu.cluster.MenuBridge.zoom(steps); }
+
         private boolean save() {
             boolean saved = settings.requestApply();
             if (settings.takeReconnect()) mst2.eu.cluster.MenuBridge.reconnect();

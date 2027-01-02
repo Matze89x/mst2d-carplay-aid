@@ -41,6 +41,8 @@ final class StockMenu {
         /** stores the value and makes it count at once; false: it could not be stored */
         boolean set(String id, String value);
         boolean reset();
+        /** 0.5.3.14: one zoom step for the phone's map in the cluster, above 0 in, below 0 out */
+        void zoom(int steps);
         boolean editable(String id);
         /** a value of the information page, null: not known */
         String info(String id);
@@ -116,6 +118,7 @@ final class StockMenu {
         String kind = item[2], id = item[3], label = env.text(item[1]);
         if ("page".equals(kind)) return new Row(id, label, "", GO, false, true, item);
         if ("reset".equals(kind)) return new Row(id, label, "", ACTION, false, true, item);
+        if ("zoom".equals(kind)) return new Row(id, label, "", ACTION, false, !"x".equals(env.get("settings.zoom")), item);      // grey while the zoom is switched off
         if ("toggle".equals(kind)) return new Row(id, label, "", SWITCH, "true".equals(env.get(id)), env.editable(id), item);
         if ("choice".equals(kind)) {
             String now = env.get(id);
@@ -139,6 +142,10 @@ final class StockMenu {
         if (row.style == SWITCH) {
             env.set(row.id, row.on ? "false" : "true");
             return true;
+        }
+        if (row.style == ACTION && row.id.startsWith("zoom.")) {      // 0.5.3.14: acts at once, the page stays
+            env.zoom("zoom.in".equals(row.id) ? 1 : -1);
+            return false;
         }
         if (row.style == ACTION) {
             if (!ASK_RESET.equals(page)) {

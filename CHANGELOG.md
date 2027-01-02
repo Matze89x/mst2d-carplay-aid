@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.14 (work state on `main`) | 2027-01-02 | Menu: two rows that zoom the cluster map, for steering wheels without a zoom key | this file |
 | 0.5.3.13 (work state on `main`) | 2027-01-02 | Title in the cluster: sent once more after the cover part changes the source | this file |
 | 0.5.3.12 (work state on `main`) | 2027-01-02 | Debug only: all settings of the menu in one file of the log folder | this file |
 | 0.5.3.11 (work state on `main`) | 2027-01-02 | Debug only: the low beam of the car is recorded next to the day/night value | this file |
@@ -106,6 +107,18 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.14 – work state on `main` – menu rows "Zoom cluster map in / out"
+
+Found in a log folder from a car with 0.5.2: the tester pressed the keys of the steering wheel, but the cluster never asked the radio for a zoom step (counter 0 in two drives; in another car the same counter shows the steps and the zoom works). Our part only passes on what the cluster asks for. Not every steering wheel has a zoom key.
+
+- **New in "CarPlay settings", under "Keys":** two rows, "Zoom cluster map in" and "Zoom cluster map out". One press is one step for the phone's map in the cluster, on the same way as the keys of the steering wheel.
+- **An action, not a setting:** it acts at once, the page stays, nothing is stored, no new connection.
+- **"In" always zooms in**, also when the row "Steering wheel zoom" is set to "Reversed". With "Off" both rows are grey.
+- **Limits:** the phone knows steps only, no fixed level. Waze does not react to zoom commands, as before.
+- **Texts in all 27 languages** of the menu (24 text files, 123 texts each now). **New debug counter** `zoom_menu`.
+- **Not verified on a radio:** how the two rows look on the page. They use the same building block as "Reset settings".
+- **Tests:** both rows below the wheel row; a press is one step, the page is not left; grey and without effect while the zoom is off; the step is turned first when the wheel keys are reversed. Counter-proofs fail as they should.
 
 ## 0.5.3.13 – work state on `main` – the title goes out again after a source change
 
@@ -1025,6 +1038,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.14 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: zwei Zeilen, die die Kombi-Karte zoomen, für Lenkräder ohne Zoom-Taste | diese Datei |
 | 0.5.3.13 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: wird nach einem Quellenwechsel des Cover-Teils noch einmal geschickt | diese Datei |
 | 0.5.3.12 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Alle Einstellungen des Menüs in einer Datei des Protokollordners | diese Datei |
 | 0.5.3.11 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Das Abblendlicht des Autos wird neben dem Tag/Nacht-Wert aufgezeichnet | diese Datei |
@@ -1121,6 +1135,18 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.14 – Arbeitsstand auf `main` – Menüzeilen „Kombi-Karte vergrößern / verkleinern“
+
+In einem Protokollordner aus einem Auto mit 0.5.2 gefunden: Der Tester drückte die Lenkradtasten, aber das Kombi bat das Radio nie um einen Zoom-Schritt (Zähler 0 in zwei Fahrten; in einem anderen Auto zeigt derselbe Zähler die Schritte, und der Zoom geht). Unser Teil gibt nur weiter, worum das Kombi bittet. Nicht jedes Lenkrad hat eine Zoom-Taste.
+
+- **Neu in „CarPlay Einstellungen“, unter „Tasten“:** zwei Zeilen, „Kombi-Karte vergrößern“ und „Kombi-Karte verkleinern“. Ein Druck ist ein Schritt für die Karte des Telefons im Kombi, auf demselben Weg wie die Lenkradtasten.
+- **Eine Aktion, keine Einstellung:** Sie wirkt sofort, die Seite bleibt, nichts wird gespeichert, keine neue Verbindung.
+- **„Vergrößern“ vergrößert immer**, auch wenn die Zeile „Zoom am Lenkrad“ auf „Umgekehrt“ steht. Bei „Aus“ sind beide Zeilen grau.
+- **Grenzen:** Das Telefon kennt nur Schritte, keine feste Stufe. Waze reagiert auf Zoom-Befehle nicht, wie bisher.
+- **Texte in allen 27 Sprachen** des Menüs (24 Textdateien, jetzt je 123 Texte). **Neuer Debug-Zähler** `zoom_menu`.
+- **Nicht an einem Radio geprüft:** wie die zwei Zeilen auf der Seite aussehen. Sie nutzen denselben Baustein wie „Einstellungen zurücksetzen“.
+- **Tests:** beide Zeilen unter der Lenkrad-Zeile; ein Druck ist ein Schritt, die Seite wird nicht verlassen; grau und ohne Wirkung, solange der Zoom aus ist; der Schritt wird zuerst gedreht, wenn die Lenkradtasten umgekehrt sind. Die Gegenproben schlagen wie verlangt fehl.
 
 ## 0.5.3.13 – Arbeitsstand auf `main` – der Titel geht nach einem Quellenwechsel noch einmal hinaus
 

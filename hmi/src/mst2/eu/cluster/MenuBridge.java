@@ -22,6 +22,9 @@ public final class MenuBridge {
     public static String logEntry(){try{return LogSaver.entry();}catch(Throwable error){return "";}}
 
 
+    /** 0.5.3.14: a zoom row of the menu was pressed (above 0 in, below 0 out): the same way as the zoom keys of the steering wheel. */
+    public static void zoom(int steps){try{int go=WheelZoom.menuSteps(steps,WheelZoom.switchHead());if(go!=0){Stage.inc(Stage.ZOOM_MENU);WheelZoom.asked(go);}}catch(Throwable error){event("zoom from the menu: not possible here: "+error);}}
+
     /** Pairs of key and value for the status page of the menu. */
     public static String[] status(){
         String track="";

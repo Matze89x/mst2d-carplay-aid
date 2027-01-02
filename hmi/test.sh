@@ -39,6 +39,7 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/AutoView.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuSettings.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuCatalog.java" \
+  "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/StockMenu.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuLanguages.java" \
   "$HERE/test/mst2/eu/menu/MenuSettingsCheck.java" \
   "$HERE/test/mst2/eu/cluster/NowPlayingCheck.java" \

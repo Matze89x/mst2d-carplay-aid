@@ -24,6 +24,22 @@ final class WheelZoom implements Runnable {
 
     static void asked(int steps){SHARED.steps(steps);}
 
+    /* 0.5.3.14: the two zoom rows of the menu. The CarPlay part turns the counts round when the menu choice says "the keys the other way round" (u) and ignores
+     * them when it says off (x or 0), see dcc_zoom.h. A row named "in" must zoom in whatever that choice says, so the step is turned here first. */
+    static final String SWITCH="/dev/shmem/mst2-eu-feat-zoom";
+    /** The steps to count for a press in the menu: head = first character of the switch file, null = no file. 0 = nothing (off, or no step). */
+    static int menuSteps(int steps,String head){
+        if(steps==0||"x".equals(head)||"0".equals(head))return 0;
+        int one=steps>0?1:-1;
+        return "u".equals(head)?-one:one;
+    }
+    static String switchHead(){
+        java.io.FileInputStream in=null;
+        try{in=new java.io.FileInputStream(SWITCH);int c=in.read();return c<0?null:String.valueOf((char)c);}
+        catch(Throwable none){return null;}
+        finally{if(in!=null)try{in.close();}catch(Throwable ignored){}}
+    }
+
     synchronized void steps(int steps){
         try{
             Stage.inc(Stage.ZOOM_CALLS);Stage.set(Stage.ZOOM_LAST,steps);

@@ -1055,6 +1055,8 @@ final class NativeModMenu implements ViewChangedListener {
         } else if ("reset".equals(type)) {      // 0.5.2.6: all rows back to the values of the package; Save writes them
             settings.defaults();
             renderPage();
+        } else if ("zoom".equals(type)) {      // 0.5.3.14
+            mst2.eu.cluster.MenuBridge.zoom("zoom.in".equals(item[3]) ? 1 : -1);
         } else if ("page".equals(type)) {
             open(new Page(item[3], MenuCatalog.title(item[3]), null));
         } else if (settingRow(type)) {

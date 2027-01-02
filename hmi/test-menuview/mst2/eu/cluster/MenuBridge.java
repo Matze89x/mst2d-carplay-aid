@@ -7,4 +7,6 @@ public final class MenuBridge{
     public static void failure(){failures++;}
     public static int reconnects;
     public static void reconnect(){reconnects++;}
+    public static int zoomed;
+    public static void zoom(int steps){zoomed+=steps;}
 }

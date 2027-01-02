@@ -279,6 +279,7 @@ public final class MenuSettingsCheck {
             ok(item.length==7,"item columns");
             ok(!MenuCatalog.text(item[1],"de").equals(item[1])&&!MenuCatalog.text(item[1],"en").equals(item[1])&&(item[6].length()==0||!MenuCatalog.text(item[6],"pl").equals(item[6])),"label "+item[1]);
             if("page".equals(item[2]))MenuCatalog.title(item[3]);
+            else if("zoom".equals(item[2]))ok(("zoom.in".equals(item[3])||"zoom.out".equals(item[3]))&&!s.canEdit(item[3]),"a zoom row is no setting");
             else if("reset".equals(item[2]))ok("settings.reset".equals(item[3])&&!s.canEdit(item[3]),"the reset row is no setting");
             else if(!"value".equals(item[2]))ok(s.canEdit(item[3]),"setting "+item[3]);
         }
@@ -292,7 +293,7 @@ public final class MenuSettingsCheck {
         // 0.5.3.6: the version stands first and the whole value fits the value column (18 characters)
         ok("0.5.2 P0879D".equals(MenuCatalog.identity("MST2_EU_VW_P0879D 0.5.2"))&&"0.5.3.6 P0883D".equals(MenuCatalog.identity(" MST2_EU_VW_P0883D 0.5.3.6\n")),"information page: version first, then the short train");
         ok("0.5.2".equals(MenuCatalog.identity("0.5.2"))&&MenuCatalog.identity(null)==null&&MenuCatalog.identity("MST2_EU_VW_P0879D 0.5.10.22").length()<=18,"information page: a bare version stays, nothing stays nothing, the longest value fits");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==120,"further languages: 24 with 120 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==123,"further languages: 24 with 123 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -312,13 +313,13 @@ public final class MenuSettingsCheck {
             &&"Save".equals(MenuCatalog.text("ui.save","xx"))&&"ui.nothing".equals(MenuCatalog.text("ui.nothing","fr"))&&MenuLanguages.text("xx","ui.save")==null&&MenuLanguages.text("fr","ui.nothing")==null,"texts of the further languages");
         // 0.5.2.14: the name "CarPlay settings", one main page with headings, further pages "Advanced" and "System"
         ok("CarPlay Einstellungen".equals(MenuCatalog.text("page.root","de"))&&"CarPlay settings".equals(MenuCatalog.text("page.root","en"))&&"R\u00e9glages CarPlay".equals(MenuCatalog.text("page.root","fr"))&&"CarPlay-inst\u00e4llningar".equals(MenuCatalog.text("page.root","sv")),"name of the menu in the languages");
-        {int main=0,pages=0;String heads="";String last="";
+        {int main=0,pages=0,zooms=0;String heads="";String last="";
             for(int i=0;i<MenuCatalog.ITEMS.length;i++){String[] item=MenuCatalog.ITEMS[i];
                 ok(item[5].length()==0||!MenuCatalog.text(item[5],"en").equals(item[5]),"heading without a text: "+item[5]);
                 if(!"root".equals(item[0]))continue;
-                if("page".equals(item[2]))pages++;else main++;
+                if("page".equals(item[2]))pages++;else if("zoom".equals(item[2]))zooms++;else main++;
                 if(!last.equals(item[5])){last=item[5];heads+=item[5]+" ";}}
-            ok(main==10&&pages==2,"main page: ten settings and two further pages");
+            ok(main==10&&pages==2&&zooms==2,"main page: ten settings, two zoom rows and two further pages");
             ok("page.map page.guidance page.keys group.more ".equals(heads),"main page: four headings in this order, each once");
             ok(MenuCatalog.PAGES.length==4&&"advanced".equals(MenuCatalog.PAGES[1][0])&&"system".equals(MenuCatalog.PAGES[2][0])&&"status".equals(MenuCatalog.PAGES[3][0]),"pages: main, advanced, system, information");
             String where="";for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.reset".equals(MenuCatalog.ITEMS[i][3])||"status".equals(MenuCatalog.ITEMS[i][3]))where+=MenuCatalog.ITEMS[i][0]+" ";
@@ -377,6 +378,30 @@ public final class MenuSettingsCheck {
         put(new File(MenuSettings.store),"settings.speedsign=true\nsettings.eta=false\n");
         ok(MenuSettings.restore()==1&&!new File(ram,"mst2-eu-speedlimit.mode").exists()&&"0\n".equals(get(new File(ram,"mst2-eu-eta.mode"))),"speed limit sign: a stored 'on' of an earlier version switches nothing on, the row beside it is applied");
         MenuSettings.store=oldStore;}
+        // 0.5.3.14: the two zoom rows of the stock-look menu: an action that acts at once, the page stays, nothing is stored
+        {final int[] zoomed={0,0};final String[] zoomChoice={"n"};
+        StockMenu.Env world=new StockMenu.Env(){
+            public String get(String id){return "settings.zoom".equals(id)?zoomChoice[0]:"true";}
+            public boolean set(String id,String value){throw new RuntimeException("a zoom row stores nothing");}
+            public boolean reset(){throw new RuntimeException("a zoom row resets nothing");}
+            public void zoom(int steps){zoomed[0]+=steps;zoomed[1]++;}
+            public boolean editable(String id){return true;}
+            public String info(String id){return null;}
+            public String text(String key){return key;}
+        };
+        StockMenu menu=new StockMenu(world);menu.open();
+        StockMenu.Row[] rows=menu.rows();ok(rows.length==1&&menu.tap(rows[0]),"zoom rows: into the own page");
+        rows=menu.rows();StockMenu.Row in=null,out=null;int wheel=-1,first=-1;
+        for(int i=0;i<rows.length;i++){if("zoom.in".equals(rows[i].id)){in=rows[i];first=i;}if("zoom.out".equals(rows[i].id))out=rows[i];if("settings.zoom".equals(rows[i].id))wheel=i;}
+        ok(in!=null&&out!=null&&wheel>=0&&first==wheel+1&&in.style==StockMenu.ACTION&&out.style==StockMenu.ACTION&&in.selectable()&&out.selectable(),"zoom rows: both there, below the wheel row, usable");
+        ok("action.zoom_in".equals(in.text)&&"action.zoom_out".equals(out.text)&&in.value.length()==0,"zoom rows: their labels, no value");
+        String title=menu.title();
+        ok(!menu.tap(in)&&zoomed[0]==1&&zoomed[1]==1&&title.equals(menu.title()),"zoom in: one step in, the page stays and is not drawn again");
+        ok(!menu.tap(out)&&!menu.tap(out)&&zoomed[0]==-1&&zoomed[1]==3&&title.equals(menu.title()),"zoom out: one step out per press");
+        zoomChoice[0]="x";rows=menu.rows();
+        for(int i=0;i<rows.length;i++)if(rows[i].id.startsWith("zoom."))ok(!rows[i].selectable()&&rows[i].locked()&&!menu.tap(rows[i]),"zoom rows: grey while the zoom is off");
+        ok(zoomed[1]==3,"zoom rows: off passes nothing on");
+        for(int c=0;c<3;c++){String lang=c==0?"de":c==1?"en":"pl";ok(!MenuCatalog.text("action.zoom_in",lang).equals("action.zoom_in")&&!MenuCatalog.text("action.zoom_out",lang).equals(MenuCatalog.text("action.zoom_in",lang))&&!MenuCatalog.text("short.zoom_step",lang).equals("short.zoom_step"),"zoom rows: texts in "+lang);}}
         System.out.println("MENU SETTINGS TESTS PASSED");
     }
 }
