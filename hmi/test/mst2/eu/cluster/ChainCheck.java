@@ -545,7 +545,7 @@ public final class ChainCheck {
             ok(HmiTrace.clock(1782907200000L,berlin).equals("140000")&&HmiTrace.clock(1767268800000L,berlin).equals("130000"),"and so does the clock");
         }
         is("c=130509 main=13 dir=64 dist=150 bar=75 rtt=900 dest=12000 ln=2 why=publish",HmiTrace.line((13*3600+5*60+9)*1000L,UTC,13,64,150,75,900,12000,2,"publish"),"the line format");
-        ok(HmiTrace.FILE.equals("/dev/shmem/mst2-eu-hmi.trace")&&HmiTrace.LIMIT==16384&&HmiTrace.MIN_GAP_MS==1000&&HmiTrace.HEARTBEAT_MS==10000,"file, 16 KiB, 1 s, 10 s");
+        ok(HmiTrace.FILE.equals("/dev/shmem/mst2-eu-hmi.trace")&&HmiTrace.LIMIT==16384&&HmiTrace.MIN_GAP_MS==1000&&HmiTrace.HEARTBEAT_MS==10000&&HmiTrace.IDLE_HEARTBEAT_MS==300000,"file, 16 KiB, 1 s, 10 s, 5 min when idle");
         // first line, rate limit, change, heartbeat
         File f=fresh();HmiTrace t=new HmiTrace(f.getPath(),UTC);int lines=Stage.get(Stage.HMI_TRACE_LINES);long base=(10*3600)*1000L;
         ok(t.observe(base,13,64,150,75,900,12000,0,"publish"),"the first look writes");
@@ -634,15 +634,27 @@ public final class ChainCheck {
         e.disconnected=false;e.suppressed=true;c.round(t+9000);ok(read(f).endsWith("why=clear:instructions\n"),"the phone draws it itself");
         e.suppressed=false;c.idle(t+10000);ok(read(f).endsWith("why=clear:idle\n"),"the bundle went idle");
         ok(allValid(read(f)),"every line of the chain is a number line");
-        // the heartbeat while nothing changes: every 10 s, also in a mode that publishes nothing
+        // 0.5.3.9: while nothing is published the sign of life comes every 5 minutes only (an idle radio must not push the record of a drive out of the file)
         int before=lines(read(f));
         for(long u=t+10250;u<t+31000;u+=250)c.idle(u);
-        ok(lines(read(f))==before+2,"two signs of life in 20 s");
+        ok(lines(read(f))==before,"idle, nothing published: no sign of life in 20 s");
+        for(long u=t+31000;u<t+10000+2*HmiTrace.IDLE_HEARTBEAT_MS+1000;u+=1000)c.idle(u);
+        ok(lines(read(f))==before+2,"idle: two signs of life in ten minutes");
+        // ... while values ARE published the sign of life stays at 10 s
+        {File g=fresh();HmiTrace live=new HmiTrace(g.getPath(),UTC);int n0=0;
+        for(long u=0;u<=30000;u+=250)if(live.observe(t+u,13,192,150,40,900,12000,0,"publish"))n0++;
+        ok(n0==4,"published values: a line at once and one every 10 s");
+        // ... and a full file is kept as ".1" before it is emptied: an hour of idle lines after a drive leaves the drive readable
+        File old=new File(g.getPath()+HmiTrace.OLD_SUFFIX);old.delete();
+        for(int i=0;i<400;i++)live.observe(t+40000+i*1000L,13,192,1000-i,40,900,12000,0,"publish");
+        ok(old.isFile()&&old.length()>HmiTrace.LIMIT-200&&old.length()<=HmiTrace.LIMIT&&read(old).indexOf("dist=1000 ")>0,"the full file is kept as .1 with the first lines of the drive");
+        ok(read(g).startsWith("R\n")&&g.length()<HmiTrace.LIMIT&&allValid(read(old)),"the new file starts again, the kept one holds number lines only");
+        old.delete();g.delete();}
         // selfoff keeps the sign of life, with its reason
         e=new Fake();f.delete();c=new ArrowChain(e,new HmiTrace(f.getPath(),UTC));e.failRead=new IllegalStateException("x");
         for(int i=0;i<6;i++)c.round(t+i*300L);
         ok(read(f).indexOf("why=clear:selfoff\n")>0,"after the self switch-off the trace says so");
-        for(long u=t+1000;u<t+25000;u+=250)c.round(u);
+        for(long u=t+1000;u<t+2*HmiTrace.IDLE_HEARTBEAT_MS+5000;u+=1000)c.round(u);
         ok(lines(read(f))>=3&&allValid(read(f)),"and goes on with the signs of life");
         f.delete();
 

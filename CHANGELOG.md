@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.9 (work state on `main`) | 2027-01-02 | Debug only: the record of what reached the cluster survives an idle radio | this file |
 | 0.5.3.8 (work state on `main`) | 2027-01-02 | Map view "Automatic": with "Straight-ahead arrow: never / from 5, 3, 1 km" the phone's card is in the map while the turn is far | this file |
 | 0.5.3.7 (work state on `main`) | 2027-01-02 | Map view "Automatic": the phone's cards stay when the radio has no symbol to draw | this file |
 | 0.5.3.6 (work state on `main`) | 2027-01-02 | Information page: the line "Radio and package" shows the version again | this file |
@@ -101,6 +102,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.9 – work state on `main` – debug: an idle radio no longer wipes the record of a drive
+
+Found in a log folder from a car with 0.5.2: the phone sent every turn with its distance, our part wrote 423 sets of values to the cluster without an error - but the record of which arrow and which distance were written (`mst2-eu-hmi.trace`) held nothing of the drive.
+
+- **Cause:** while nothing is published the record repeated its "nothing shown" line every 10 seconds as a sign of life. The radio stayed on after the drive; after about half an hour the file reached its limit of 16 KiB and was emptied.
+- **Now:** while nothing is published the sign of life comes every 5 minutes. While values are published it stays at 10 seconds. And a full file is kept as `mst2-eu-hmi.trace.1` before it starts again, so the card gets both.
+- **Only with the debug file** `mst2-eu-debug`, as before. Numbers and fixed words only, no street, no place.
+- **Tests:** no sign of life in 20 idle seconds, two in ten idle minutes; four lines in 30 s while values are published; a full file is kept with the first lines of the drive. Counter-proof: with the old rule the first of them fails.
 
 ## 0.5.3.8 – work state on `main` – straight-ahead arrow switched off: the phone's card stands in for it
 
@@ -972,6 +982,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.9 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Die Aufzeichnung, was im Kombi ankam, übersteht ein Radio im Leerlauf | diese Datei |
 | 0.5.3.8 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Bei „Pfeil geradeaus: Nie / ab 5, 3, 1 km“ steht die Anweisung des Telefons in der Karte, solange die Abbiegung weit ist | diese Datei |
 | 0.5.3.7 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Die Anweisungen des Telefons bleiben, wenn das Radio kein Symbol zu zeichnen hat | diese Datei |
 | 0.5.3.6 (Arbeitsstand auf `main`) | 2027-01-02 | Informationsseite: Die Zeile „Radio und Paket“ zeigt die Version wieder | diese Datei |
@@ -1063,6 +1074,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.9 – Arbeitsstand auf `main` – Debug: ein Radio im Leerlauf löscht die Aufzeichnung einer Fahrt nicht mehr
+
+In einem Protokollordner aus einem Auto mit 0.5.2 gefunden: Das Telefon schickte jede Abbiegung mit ihrer Entfernung, unser Teil schrieb 423 Sätze von Werten ohne Fehler ans Kombi – aber die Aufzeichnung, welcher Pfeil und welche Entfernung geschrieben wurden (`mst2-eu-hmi.trace`), enthielt nichts von der Fahrt.
+
+- **Ursache:** Solange nichts veröffentlicht wird, wiederholte die Aufzeichnung ihre Zeile „nichts gezeigt“ alle 10 Sekunden als Lebenszeichen. Das Radio blieb nach der Fahrt an; nach etwa einer halben Stunde erreichte die Datei ihre Grenze von 16 KiB und wurde geleert.
+- **Jetzt:** Solange nichts veröffentlicht wird, kommt das Lebenszeichen alle 5 Minuten. Solange Werte veröffentlicht werden, bleibt es bei 10 Sekunden. Und eine volle Datei wird als `mst2-eu-hmi.trace.1` aufgehoben, bevor sie neu beginnt; auf der Karte liegen dann beide.
+- **Nur mit der Debug-Datei** `mst2-eu-debug`, wie bisher. Nur Zahlen und feste Wörter, keine Straße, kein Ort.
+- **Tests:** kein Lebenszeichen in 20 Sekunden Leerlauf, zwei in zehn Minuten Leerlauf; vier Zeilen in 30 s, solange Werte veröffentlicht werden; eine volle Datei wird mit den ersten Zeilen der Fahrt aufgehoben. Gegenprobe: Mit der alten Regel schlägt die erste davon fehl.
 
 ## 0.5.3.8 – Arbeitsstand auf `main` – Pfeil geradeaus ausgeschaltet: die Anweisung des Telefons springt ein
 

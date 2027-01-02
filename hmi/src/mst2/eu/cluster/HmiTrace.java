@@ -29,6 +29,11 @@ final class HmiTrace {
     /** the file never gets longer than this (bytes) */
     static final int LIMIT=16384;
     static final long MIN_GAP_MS=1000,HEARTBEAT_MS=10000;
+    /** 0.5.3.9: while nothing is published (a "clear" line that repeats) the sign of life comes only this often. A log from a car showed why: after a drive
+     *  the radio stayed on, the clear line was repeated every 10 s, the file reached its limit and was emptied - the record of the drive was gone. */
+    static final long IDLE_HEARTBEAT_MS=300000;
+    /** 0.5.3.9: what the file held before it is emptied goes here (written, not renamed: a rename did not work in the radio). */
+    static final String OLD_SUFFIX=".1";
 
     private final String path;
     private final TimeZone zone;
@@ -66,12 +71,24 @@ final class HmiTrace {
         boolean back=started&&now<lastAt;   // the clock went back: no reason to wait for it to catch up
         boolean changed=lastKey==null||!key.equals(lastKey);
         boolean gap=!started||back||now-lastAt>=MIN_GAP_MS;
-        boolean beat=started&&(back||now-lastAt>=HEARTBEAT_MS);
+        boolean idle=!changed&&main==0&&why!=null&&why.startsWith("clear");
+        boolean beat=started&&(back||now-lastAt>=(idle?IDLE_HEARTBEAT_MS:HEARTBEAT_MS));
         if(!(changed&&gap)&&!beat)return false;
         boolean wrote=append(now,line(now,zone,main,dir,dist,bar,rtt,dest,lanes,why),!started);
         if(!wrote){failed=true;failedAt=now;return false;}
         failed=false;started=true;lastKey=key;lastAt=now;
         return true;
+    }
+
+    /** Copies the full file to path + OLD_SUFFIX before it is emptied; a failure only costs the old lines. */
+    private void keep(File file,int size){
+        try{
+            byte[] old=new byte[Math.min(size,LIMIT)];int used=0;
+            java.io.FileInputStream in=new java.io.FileInputStream(file);
+            try{while(used<old.length){int n=in.read(old,used,old.length-used);if(n<0)break;used+=n;}}finally{in.close();}
+            FileOutputStream out=new FileOutputStream(path+OLD_SUFFIX);
+            try{out.write(old,0,used);}finally{out.close();}
+        }catch(IOException problem){Stage.inc(Stage.HMI_TRACE_ERRORS);}
     }
 
     /** Appends a line (and, at the very first one, the start line). Emptying the file first when the line would not fit. Returns false when the write failed. */
@@ -83,6 +100,7 @@ final class HmiTrace {
             File file=new File(path);
             long size=file.exists()?file.length():0;
             if(size+bytes.length>LIMIT){
+                keep(file,(int)size);
                 FileOutputStream restart=new FileOutputStream(path);   // opened for writing without append: the file is emptied
                 try{restart.write("R\n".getBytes("US-ASCII"));}finally{restart.close();}
                 Stage.inc(Stage.HMI_TRACE_RESETS);
