@@ -143,6 +143,10 @@ static inline int dcc_display_wide(const struct dcc_display *d, uint32_t kind, s
  * to 858 on the 10.25 inch one (the part of the picture between its side panels, as tetesh/mst2-delphi-mod describes it). The area gets half the band; its
  * upper and lower edge stay. The picture itself is not changed, and the navigation app still decides where it draws. NOT driven in a car yet. */
 #define DCC_DISPLAY_SIDE_FILE "/dev/shmem/mst2-eu-feat-side"
+/* 0.5.3.21: the row of the menu has five choices, the first character of the file decides: b (or no file, or anything unknown) = "Small", between the
+ * dials; f = "Large"; l and r = left and right half; x = "Off", the phone draws no displays of its own (dcc_display_none, the map alone is asked for).
+ * p (middle) of earlier versions still works for a file that holds it. */
+static inline int dcc_display_none(char side) { return side == 'x'; }
 /* 1 = applied */
 static inline int dcc_display_side(struct dcc_display *d, uint32_t kind, char side)
 {
@@ -151,6 +155,12 @@ static inline int dcc_display_side(struct dcc_display *d, uint32_t kind, char si
     if (side == 'l') d->safe_x = band_x;
     else if (side == 'p') d->safe_x = band_x + (band_w - part) / 2u;
     else if (side == 'r') d->safe_x = band_x + band_w - part;
+    else if (side == 'f') {   /* 0.5.3.21: "Large" - the wide area of the full map view: columns 64 to 736 (12.3 inch), 154 to 858 (10.25 inch) */
+        if (kind != 2u && (d->safe_x != 127u || d->safe_w != 546u)) return 0;
+        d->safe_x = kind == 2u ? band_x : DCC_DISPLAY_WIDE_X;
+        d->safe_w = kind == 2u ? band_w : DCC_DISPLAY_WIDE_W;
+        return 1;
+    }
     else return 0;
     d->safe_w = part;
     return 1;

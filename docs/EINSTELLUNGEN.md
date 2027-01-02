@@ -2,7 +2,7 @@
 
 *Deutsch: [weiter unten](#die-einstellungen-zeile-für-zeile).*
 
-State: work state 0.5.3.20 on `main`. The list below is generated from the menu's own texts, so it says what the radio says. The value in *italics* is the one the package delivers. Rows added after 0.5.2 (for example the two zoom rows) are not in a download yet.
+State: work state 0.5.3.21 on `main`. The list below is generated from the menu's own texts, so it says what the radio says. The value in *italics* is the one the package delivers. Rows added after 0.5.2 (for example the two zoom rows) are not in a download yet.
 
 ## Where the menu is
 
@@ -47,8 +47,7 @@ Menu > App-Connect > Settings > **CarPlay settings**. The pages are drawn with t
 - **Map view** - *Normal*, Vehicle centred, More map, Centre + more, More map +, Centre + more +. The radio connects CarPlay again afterwards.
 - **Upper map edge** - *Automatic*, 0, 20, 40, 60, 80, 100, 120, 140, 160. The iPhone puts sign and displays below this picture row. The radio connects CarPlay again afterwards.
 - **Lower map edge** - *Automatic*, 0, 20, 40, 60, 80, 100, 120, 140, 160. The iPhone keeps this many picture rows free at the bottom. The radio connects CarPlay again afterwards.
-- **Display position** - *Automatic*, Left, Centre, Right. Where the iPhone puts its turn card, arrival time and sign. The radio connects CarPlay again afterwards.
-- **Follow the cluster view (test)** - switch, *on*. 12.3 inch: with small dials the displays of the iPhone move outwards. The radio connects CarPlay again afterwards.
+- **Display position** - *Small*, Large, Left, Right, Off. Where the iPhone puts its turn card and arrival time. Small: between the round dials, every view of the cluster shows it. Large: the wide area of the full map view. Left / Right: one half. Off: the iPhone draws the map alone. The radio connects CarPlay again afterwards.
 
 **Picture and speed**
 
@@ -81,8 +80,7 @@ These are not in the radio. They are in the Settings app on the CarPlay screen (
 - **Day and night of the cluster map** follow the car: its day/night value and, from 0.5.3.15 on, the low beam. No clock, no date and no place are used. There is no menu row for it.
 - **12.3 inch or 10.25 inch cluster:** found out by itself.
 - **The phone's speed limit sign** in the cluster map is not asked for; the car shows its own.
-- **10.25 inch cluster (from 0.5.3.20):** with "Display position: Automatic" the displays of the phone sit in the window between the round dials, so both views of the cluster show them. "Left" and "Right" are for the full map view. Not driven in a car yet.
-- **"Follow the cluster view (test)":** no cluster in our logs has named its view to the radio so far, so this row has no effect yet.
+- **The view of the cluster cannot be followed:** no cluster in our logs has named its view to the radio. So the place of the phone's displays is a choice by hand (row "Display position", from 0.5.3.21); "Small" fits every view. The numbers: 12.3 inch small columns 127 to 673, large 64 to 736; 10.25 inch small 365 to 645, large 154 to 858. Not driven in a car yet.
 
 ## Debug records
 
@@ -92,7 +90,7 @@ Only with an empty file named `mst2-eu-debug` on card 1 in the slot. Without it 
 
 # Die Einstellungen, Zeile für Zeile
 
-Stand: Arbeitsstand 0.5.3.20 auf `main`. Die Liste unten ist aus den Texten des Menüs selbst erzeugt, sie sagt also, was das Radio sagt. Der Wert in *Schrägschrift* ist der, den das Paket ausliefert. Zeilen, die nach 0.5.2 dazukamen (zum Beispiel die zwei Zoom-Zeilen), sind noch in keinem Download.
+Stand: Arbeitsstand 0.5.3.21 auf `main`. Die Liste unten ist aus den Texten des Menüs selbst erzeugt, sie sagt also, was das Radio sagt. Der Wert in *Schrägschrift* ist der, den das Paket ausliefert. Zeilen, die nach 0.5.2 dazukamen (zum Beispiel die zwei Zoom-Zeilen), sind noch in keinem Download.
 
 ## Wo das Menü ist
 
@@ -137,8 +135,7 @@ Menü > App-Connect > Einstellungen > **CarPlay Einstellungen**. Die Seiten sind
 - **Kartenausschnitt** - *Normal*, Auto mittig, Mehr Karte, Mittig, mehr, Mehr Karte +, Mittig, mehr +. Das Radio verbindet CarPlay danach kurz neu.
 - **Oberer Kartenrand** - *Automatisch*, 0, 20, 40, 60, 80, 100, 120, 140, 160. Das iPhone setzt Schild und Anzeigen unter diese Bildzeile. Danach verbindet das Radio CarPlay kurz neu.
 - **Unterer Kartenrand** - *Automatisch*, 0, 20, 40, 60, 80, 100, 120, 140, 160. Das iPhone lässt unten so viele Bildzeilen frei. Danach verbindet das Radio CarPlay kurz neu.
-- **Lage der Anzeigen** - *Automatisch*, Links, Mitte, Rechts. Wo das iPhone Abbiegekarte, Ankunftszeit und Schild hinsetzt. Danach verbindet das Radio CarPlay kurz neu.
-- **Kombi-Ansicht folgen (Test)** - Schalter, *an*. 12,3 Zoll: Bei kleinen Rundinstrumenten rücken die Anzeigen des iPhone nach außen. Danach verbindet das Radio CarPlay kurz neu.
+- **Lage der Anzeigen** - *Klein*, Groß, Links, Rechts, Aus. Wo das iPhone Abbiegekarte und Ankunftszeit hinsetzt. Klein: zwischen den Rundinstrumenten, jede Ansicht des Kombis zeigt es. Groß: die breite Fläche der Vollbild-Karte. Links / Rechts: eine Hälfte. Aus: Das iPhone zeichnet nur die Karte. Danach verbindet das Radio CarPlay kurz neu.
 
 **Bild und Tempo**
 
@@ -171,8 +168,7 @@ Sie stehen nicht im Radio, sondern in der Einstellungen-App auf dem CarPlay-Bild
 - **Tag und Nacht der Kombi-Karte** folgen dem Auto: seinem Tag/Nacht-Wert und ab 0.5.3.15 dem Abblendlicht. Keine Uhr, kein Datum und kein Ort werden benutzt. Eine Menüzeile gibt es dafür nicht.
 - **12,3 Zoll oder 10,25 Zoll:** wird selbst erkannt.
 - **Das Tempolimit-Schild des Telefons** in der Kombi-Karte wird nicht angefordert; das Auto zeigt sein eigenes.
-- **10,25-Zoll-Kombi (ab 0.5.3.20):** Bei „Lage der Anzeigen: Automatisch“ sitzen die Anzeigen des Telefons im Fenster zwischen den Rundinstrumenten, so zeigen beide Ansichten des Kombis sie. „Links“ und „Rechts“ sind für die Vollbild-Karte. Noch in keinem Auto gefahren.
-- **„Kombi-Ansicht folgen (Test)“:** Bisher hat in unseren Protokollen kein Kombi dem Radio seine Ansicht genannt, diese Zeile wirkt deshalb noch nicht.
+- **Der Ansicht des Kombis lässt sich nicht folgen:** In unseren Protokollen hat kein Kombi dem Radio seine Ansicht genannt. Der Platz der Anzeigen des Telefons ist deshalb eine Wahl von Hand (Zeile „Lage der Anzeigen“, ab 0.5.3.21); „Klein“ passt zu jeder Ansicht. Die Zahlen: 12,3 Zoll klein Spalten 127 bis 673, groß 64 bis 736; 10,25 Zoll klein 365 bis 645, groß 154 bis 858. Noch in keinem Auto gefahren.
 
 ## Debug-Aufzeichnungen
 

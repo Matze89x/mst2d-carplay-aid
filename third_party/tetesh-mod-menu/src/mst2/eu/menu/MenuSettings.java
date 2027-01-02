@@ -38,7 +38,9 @@ public final class MenuSettings {
     /* 0.5.2.3: display scaling of the radio's own screen in per cent (dcc_mainscale.h): the phone is told a larger size in millimetres, the pixels stay.
      * Only iOS 26 and later react. 100 = as from the factory. The whole word counts, as with the edges. Idea: xPaiiN/mst2-carplay-vc (MIT). */
     /* 0.5.2.4: where the phone puts its turn card, arrival time and sign (dcc_display_side): auto = as before, l = left, p = middle, r = right. */
-    private static final String[] SIDES = {"auto", "l", "p", "r"};
+    /* 0.5.3.21: one row for the place of the phone's displays: b = small (between the dials, every view of the cluster shows it), f = large (the wide area of
+     * the full map view), l / r = left / right half, x = off (the phone draws the map alone). "auto" and "p" of earlier versions count as b. */
+    private static final String[] SIDES = {"b", "f", "l", "r", "x"};
     private static final String[] SCALES = {"100", "110", "115", "120", "125"};
     /* 0.5.1.8: was "20". Two cars with the 12.3" cluster measured it: the factory encoder passes on about 10 to 12 pictures a second, whatever the phone sends;
      * with 16 to 20 from the phone the decoder worked 50 to 71 % of the time and the picture had 32 to 54 gaps above 0.2 s in two minutes, with 8 to 12 it
@@ -85,13 +87,12 @@ public final class MenuSettings {
         {"settings.top", "feat-top", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         /* 0.5.1.10: picture rows kept free at the lower edge (dcc_display_bottom); the same words as the upper edge */
         {"settings.bottom", "feat-bottom", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
-        {"settings.side", "feat-side", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
+        {"settings.side", "feat-side", new Integer(CHOICE), "b", null, "b", Boolean.FALSE},
         {"settings.mainscale", "feat-mainscale", new Integer(CHOICE), "100", null, "100", Boolean.FALSE},
         {"settings.fps", "display.conf", new Integer(FPS), RATE, null, RATE, Boolean.FALSE},
         {"settings.view_key", "feat-viewkey", new Integer(CHOICE), "h", null, "h", Boolean.FALSE},
         {"settings.zoom", "feat-zoom", new Integer(CHOICE), "n", null, "n", Boolean.FALSE},
         {"settings.arrows", "feat-arrows", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
-        {"settings.views", "feat-views", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},   // 0.5.2.16: the cards follow the view of the cluster (test, on as delivered)
         {TEXT_ROW, "feat-fulltext", new Integer(TEXTS), "g", null, "g", Boolean.FALSE},
         {"settings.long_text", "feat-lines", new Integer(CHOICE), "a", null, "a", Boolean.FALSE},
         {"settings.turn_when", "feat-turnwhen", new Integer(CHOICE), "std", null, "std", Boolean.FALSE},
@@ -101,7 +102,7 @@ public final class MenuSettings {
 
     private static final String TURNTO = "mst2-eu-feat-turnto";
     /* The phone hears these only when it connects: Save asks the radio to end the connection and start it again. */
-    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom", "settings.side", "settings.mainscale", "settings.views"};
+    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom", "settings.side", "settings.mainscale"};
 
     static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
 
@@ -245,7 +246,7 @@ public final class MenuSettings {
      *  0.5.2.18: the map view is "Automatic" for everybody once: what an earlier version kept under its old names (settings.map_view, settings.map) leaves the
      *  store, its RAM file stays; a choice made from now on is kept under the new name. What an earlier version kept for them is taken out of the store and their RAM files are removed, so a switch that
      *  was off is on again. Returns the text without those lines; never throws. */
-    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}, {"settings.map_view", null}, {"settings.map", null}};
+    private static final String[][] GONE = {{"settings.language", "menu-language"}, {"settings.nowplaying", "feat-nowplaying"}, {"settings.cover", "feat-cover"}, {"settings.mediascreen", "feat-mediascreen"}, {"settings.night", "feat-night"}, {"settings.views", "feat-views"}, {"settings.map_view", null}, {"settings.map", null}};
     private static boolean gone(String line) {
         for (int i = 0; i < GONE.length; i++) if (line.startsWith(GONE[i][0] + "=")) return true;
         return false;

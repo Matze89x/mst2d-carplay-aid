@@ -50,20 +50,16 @@ public final class MenuSettingsCheck {
         s.set("settings.bottom","100");ok(s.requestApply()&&s.takeReconnect()&&"100\n".equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge 100: written, new connection");
         s.set("settings.bottom","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge automatic again");s=MenuSettings.open(null);
         // 0.5.2.4: position of the phone's displays
-        ok("auto".equals(s.get("settings.side"))&&get(new File(ram,"mst2-eu-feat-side"))==null,"position of the displays: automatic unless chosen, no file");
-        {String[] rows=MenuSettings.choices("settings.side");ok(rows.length==4&&"auto".equals(rows[0])&&"l".equals(rows[1])&&"p".equals(rows[2])&&"r".equals(rows[3]),"position of the displays: automatic, left, middle, right");
+        ok("b".equals(s.get("settings.side"))&&get(new File(ram,"mst2-eu-feat-side"))==null,"position of the displays: small unless chosen, no file");
+        {String[] rows=MenuSettings.choices("settings.side");ok(rows.length==5&&"b".equals(rows[0])&&"f".equals(rows[1])&&"l".equals(rows[2])&&"r".equals(rows[3])&&"x".equals(rows[4]),"0.5.3.21: position of the displays: small, large, left, right, off");
         for(int i=rows.length-1;i>=0;i--){s.set("settings.side",rows[i]);ok(s.requestApply()&&(rows[i]+"\n").equals(get(new File(ram,"mst2-eu-feat-side"))),"position "+rows[i]+": written");
             s=MenuSettings.open(null);ok(rows[i].equals(s.get("settings.side")),"position "+rows[i]+": read back");}}
-        s.set("settings.side","m");s.set("settings.side","left");ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"position of the displays: only the four choices");
+        s.set("settings.side","b");s.requestApply();s=MenuSettings.open(null);s.set("settings.side","m");s.set("settings.side","auto");s.set("settings.side","p");s.set("settings.side","left");ok(!s.isDirty()&&"b".equals(s.get("settings.side")),"position of the displays: only the five choices");
         s.set("settings.side","r");ok(s.requestApply()&&s.takeReconnect()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position right: written, new connection");
-        // 0.5.2.16: the switch "Follow the cluster view (test)": on as delivered, off writes 0, each change asks for a new connection
-        ok("true".equals(s.get("settings.views"))&&get(new File(ram,"mst2-eu-feat-views"))==null,"cluster view switch: on as delivered");
-        s.set("settings.views","false");ok(s.requestApply()&&s.takeReconnect()&&"0\n".equals(get(new File(ram,"mst2-eu-feat-views"))),"cluster view switch off: 0 written, new connection");
-        s=MenuSettings.open(null);ok("false".equals(s.get("settings.views")),"cluster view switch off: read back");
-        s.set("settings.views","true");ok(s.requestApply()&&s.takeReconnect()&&"1\n".equals(get(new File(ram,"mst2-eu-feat-views"))),"cluster view switch on again: 1 written, new connection");
-        {boolean row=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.views".equals(MenuCatalog.ITEMS[i][3]))row="advanced".equals(MenuCatalog.ITEMS[i][0])&&"toggle".equals(MenuCatalog.ITEMS[i][2])&&"group.area".equals(MenuCatalog.ITEMS[i][5]);
-         ok(row,"cluster view switch: a switch on the page Advanced under the display area");}
-        s.set("settings.side","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position automatic again");s=MenuSettings.open(null);
+        // 0.5.3.21: the switch "Follow the cluster view (test)" left the menu (no cluster names its view); a kept value and its file are cleaned out, "auto"/"p" of earlier versions count as small
+        ok(s.get("settings.views")==null||!"true".equals(s.get("settings.views")),"cluster view switch: no setting any more");
+        {boolean row=false;for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.views".equals(MenuCatalog.ITEMS[i][3])||"settings.layout_gone".equals(MenuCatalog.ITEMS[i][3]))row=true;ok(!row,"cluster view switch: no row any more");}
+        s.set("settings.side","b");ok(s.requestApply()&&"b\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position small again");s=MenuSettings.open(null);
         // 0.5.2.3: display scaling of the radio's screen
         ok("100".equals(s.get("settings.mainscale"))&&get(new File(ram,"mst2-eu-feat-mainscale"))==null,"radio screen scaling: 100 unless chosen, no file");
         {String[] rows=MenuSettings.choices("settings.mainscale");ok(rows.length==5&&"100".equals(rows[0])&&"110".equals(rows[1])&&"115".equals(rows[2])&&"120".equals(rows[3])&&"125".equals(rows[4]),"radio screen scaling: the five steps");
@@ -102,7 +98,7 @@ public final class MenuSettingsCheck {
         ok("settings.nightly=1\nsettings.side=r\n".equals(get(new File(MenuSettings.store))),"map colours: only the exact row leaves, a name that begins alike stays");
         new File(MenuSettings.store).delete();MenuSettings.restore();
         ok(!new File(MenuSettings.store).exists(),"map colours: without a store (new installation) nothing is looked up and none is made");
-        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"auto":sideWas.trim());s.set("settings.eta","true");ok(s.requestApply(),"map colours: the state as before");MenuSettings.store=oldStore;s=MenuSettings.open(null);}
+        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"b":sideWas.trim());s.set("settings.eta","true");ok(s.requestApply(),"map colours: the state as before");MenuSettings.store=oldStore;s=MenuSettings.open(null);}
         // switching the presence switch off removes the file
         s.set("settings.direct","false");ok(s.requestApply()&&!new File(ram,"mst2-eu-feat-direct").exists(),"presence switch off");
         // the view: a file with the view and no size, no file for the normal one, the installed file is not taken for a view
@@ -241,7 +237,7 @@ public final class MenuSettingsCheck {
         s=MenuSettings.open(null);s.defaults();ok("auto".equals(s.get("settings.mapview")),"view: reset offers automatic");s.discard();
         s.set("settings.mapview","auto");ok(s.requestApply()&&"auto\n".equals(get(cards))&&get(new File(MenuSettings.store)).indexOf("settings.mapview=auto\n")>=0,"view: automatic chosen again is written and stored");
         cards.delete();ok(MenuSettings.restore()>=1&&"auto\n".equals(get(cards)),"view: and it stays automatic after the next start");
-        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"auto":sideWas.trim());s.set("settings.mapview","c");ok(s.requestApply(),"view: the state as before");MenuSettings.store=oldStore;s=MenuSettings.open(null);}
+        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"b":sideWas.trim());s.set("settings.mapview","c");ok(s.requestApply(),"view: the state as before");MenuSettings.store=oldStore;s=MenuSettings.open(null);}
         // a damaged store does no harm
         put(new File(MenuSettings.store),"settings.layout=zz\nrubbish\n=x\nsettings.unknown=true\nsettings.eta=true\n");
         ok(MenuSettings.restore()==1&&"1\n".equals(get(new File(ram,"mst2-eu-eta.mode")))&&"r\n".equals(get(new File(ram,"mst2-eu-layout.mode"))),"damaged store");
@@ -330,10 +326,10 @@ public final class MenuSettingsCheck {
         ok(s.requestApply()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"before the reset: own values are stored");
         s=MenuSettings.open(null);s.defaults();
         ok(s.isDirty()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"reset: only the draft changes, nothing is written before Save");
-        ok("auto".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps")),"reset: the rows show the values of the package");
+        ok("b".equals(s.get("settings.side"))&&"100".equals(s.get("settings.mainscale"))&&"auto".equals(s.get("settings.bottom"))&&"true".equals(s.get("settings.eta"))&&"12".equals(s.get("settings.fps")),"reset: the rows show the values of the package");
         for(int i=0;i<MenuSettings.TABLE.length;i++){Object[] r=MenuSettings.TABLE[i];if("settings.fps".equals(r[0]))continue;ok(r[5].equals(s.get((String)r[0])),"reset: "+r[0]);}
-        ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
-        s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
+        ok(s.requestApply()&&"b\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
+        s=MenuSettings.open(null);ok(!s.isDirty()&&"b".equals(s.get("settings.side")),"reset and Save: read back");
         MenuSettings.store=oldStore;}
         // 0.5.2.13: two rows for the arrows of the radio; unchanged unless chosen, their files carry the chosen word
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"gate.conf").getPath();s=MenuSettings.open(null);
@@ -355,7 +351,7 @@ public final class MenuSettingsCheck {
         ok(MenuSettings.restore()==1,"music: only the other kept value is put back");
         for(int g=0;g<gone.length;g++)ok(!new File(ram,"mst2-eu-feat-"+gone[g]).exists(),"music: the switch file of "+gone[g]+" is gone, so it is on");
         ok("settings.side=r\n".equals(get(new File(MenuSettings.store))),"music: the kept switches are gone from the store");
-        s=MenuSettings.open(null);s.set("settings.side",sideNow==null?"auto":sideNow.trim());ok(s.requestApply(),"music: the state as before");MenuSettings.store=oldStore;}
+        s=MenuSettings.open(null);s.set("settings.side",sideNow==null?"b":sideNow.trim());ok(s.requestApply(),"music: the state as before");MenuSettings.store=oldStore;}
         // 0.5.2.11: no language choice any more: no row, not in the catalogue, a kept choice leaves the store and the RAM at the next start, the other values stay
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"lang.conf").getPath();File langFile=new File(ram,"mst2-eu-menu-language");
         ok(MenuSettings.choices("settings.language").length==0&&MenuSettings.open(null).get("settings.language")==null,"language: no row of the menu");
@@ -365,7 +361,7 @@ public final class MenuSettingsCheck {
         ok(MenuSettings.restore()==2,"language: the two other kept values are put back");
         ok(!langFile.exists()&&"settings.side=r\nsettings.eta=false\n".equals(get(new File(MenuSettings.store))),"language: the kept choice is gone from the store and the RAM");
         ok("fr".equals(MenuCatalog.language(null,"fr_FR"))&&"de".equals(MenuCatalog.language(null,"de_DE"))&&"en".equals(MenuCatalog.language(null,"xx_XX")),"language: the one of the radio, English where we have no texts");
-        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"auto":sideWas.trim());s.set("settings.eta","true");ok(s.requestApply(),"language: the state as before");MenuSettings.store=oldStore;}
+        s=MenuSettings.open(null);s.set("settings.side",sideWas==null?"b":sideWas.trim());s.set("settings.eta","true");ok(s.requestApply(),"language: the state as before");MenuSettings.store=oldStore;}
         // 0.5.2.10: the map view has a third choice, automatic; its file says "auto", and the key of the steering wheel leaves it for the cards
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"auto.conf").getPath();s=MenuSettings.open(null);String was=s.get("settings.mapview");
         String[] three=MenuSettings.choices("settings.mapview");ok(three.length==3&&"c".equals(three[0])&&"m".equals(three[1])&&"auto".equals(three[2]),"map view: cards, map, automatic");
@@ -402,6 +398,12 @@ public final class MenuSettingsCheck {
         for(int i=0;i<rows.length;i++)if(rows[i].id.startsWith("zoom."))ok(!rows[i].selectable()&&rows[i].locked()&&!menu.tap(rows[i]),"zoom rows: grey while the zoom is off");
         ok(zoomed[1]==3,"zoom rows: off passes nothing on");
         for(int c=0;c<3;c++){String lang=c==0?"de":c==1?"en":"pl";ok(!MenuCatalog.text("action.zoom_in",lang).equals("action.zoom_in")&&!MenuCatalog.text("action.zoom_out",lang).equals(MenuCatalog.text("action.zoom_in",lang))&&!MenuCatalog.text("short.zoom_step",lang).equals("short.zoom_step"),"zoom rows: texts in "+lang);}}
+        {File viewsFile=new File(ram,"mst2-eu-feat-views"),sideFile=new File(ram,"mst2-eu-feat-side");ram.mkdirs();MenuSettings.store=new File(ram,"store21.conf").getPath();
+         put(new File(MenuSettings.store),"settings.views=false\nsettings.eta=true\n");put(viewsFile,"0\n");MenuSettings.restore();
+         ok(!viewsFile.exists()&&"settings.eta=true\n".equals(get(new File(MenuSettings.store))),"cluster view switch: the kept value and its file are gone after the start");
+         put(sideFile,"auto\n");ok("b".equals(MenuSettings.open(null).get("settings.side")),"position: auto of an earlier version counts as small");
+         put(sideFile,"p\n");ok("b".equals(MenuSettings.open(null).get("settings.side")),"position: middle of an earlier version counts as small");
+         sideFile.delete();new File(MenuSettings.store).delete();}
         System.out.println("MENU SETTINGS TESTS PASSED");
     }
 }

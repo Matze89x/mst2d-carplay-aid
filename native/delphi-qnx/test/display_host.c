@@ -268,6 +268,14 @@ int main(void)
         CHECK(dcc_display_side(&b, 2u, 'l') == 1 && b.safe_x == 154u && b.safe_w == 352u && b.safe_y == 38u && b.safe_h == 262u, "10.25 inch, left: columns 154 to 506, the rows stay");
         CHECK(dcc_display_side(&b, 2u, 'p') == 1 && b.safe_x == 330u && b.safe_w == 352u, "10.25 inch, middle: columns 330 to 682");
         CHECK(dcc_display_side(&b, 2u, 'r') == 1 && b.safe_x == 506u && b.safe_x + b.safe_w == 858u, "10.25 inch, right: columns 506 to 858");
+        dcc_display_for(&b, 1u, 0);
+        CHECK(dcc_display_side(&b, 1u, 'f') == 1 && b.safe_x == 64u && b.safe_w == 672u && b.safe_y == 60u && b.safe_h == 318u, "0.5.3.21: large, 12.3 inch: columns 64 to 736, edges stay");
+        CHECK(dcc_display_side(&b, 1u, 'f') == 0 && b.safe_x == 64u, "0.5.3.21: large on sides that are not the standard ones: left alone");
+        dcc_display_for(&b, 2u, 0);
+        CHECK(dcc_display_side(&b, 2u, 'f') == 1 && b.safe_x == 154u && b.safe_w == 704u && b.safe_y == 38u && b.safe_h == 262u, "0.5.3.21: large, 10.25 inch: columns 154 to 858");
+        dcc_display_for(&b, 2u, 0);
+        CHECK(dcc_display_side(&b, 2u, 'b') == 0 && dcc_display_side(&b, 2u, 'x') == 0 && b.safe_x == 0u && b.safe_w == 1010u, "0.5.3.21: small and off move no side here (small is the rule without a choice)");
+        CHECK(dcc_display_none('x') == 1 && dcc_display_none('b') == 0 && dcc_display_none('f') == 0 && dcc_display_none('l') == 0 && dcc_display_none(0) == 0, "0.5.3.21: only x asks for the map alone");
         dcc_display_for(&b, 2u, 0);
         CHECK(dcc_display_between(&b, 2u) == 1 && b.safe_x == 365u && b.safe_w == 280u && b.safe_y == 38u && b.safe_h == 262u && b.width == 1010u,
               "0.5.3.20: 10.25 inch without a choice: the displays go between the dials (columns 365 to 645), edges and picture stay");

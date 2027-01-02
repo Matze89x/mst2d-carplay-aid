@@ -38,7 +38,7 @@ test('names beside a value and the values themselves are short enough for the ro
   for (const code of codes) all[code] = (key) => tables[code][keys.indexOf(key)];
   assert.equal(Object.keys(all).length, 27);
   const values = keys.filter((key) => /^choice\./.test(key));
-  assert.equal(values.length, 31, 'values with words');
+  assert.equal(values.length, 33, 'values with words');   // 0.5.3.21: Small, Large
   for (const code of Object.keys(all)) {
     for (const key of twoHalves) {
       const text = all[code](key);

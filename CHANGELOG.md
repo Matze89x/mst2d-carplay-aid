@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.21 (work state on `main`) | 2027-01-02 | One row for the place of the phone's displays: Small, Large, Left, Right, Off | this file |
 | 0.5.3.20 (work state on `main`) | 2027-01-02 | 10.25 inch cluster: the phone's displays sit between the dials | this file |
 | 0.5.3.19 (work state on `main`) | 2027-01-02 | Map view "Automatic": the switch to "map only" never reached the phone | this file |
 | 0.5.3.18 (work state on `main`) | 2027-01-02 | Title in the cluster: repeated every three seconds while CarPlay plays | this file |
@@ -113,6 +114,22 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.21 – work state on `main` – Menu: one row for the place of the phone's displays - Small, Large, Left, Right, Off
+
+No cluster names its view to the radio (0.5.3.20), so the place of the phone's turn card and arrival time is now a plain choice by hand, the same for both cluster sizes.
+
+- **Row "Display position"** (page "Advanced"), new choices:
+  - **Small** (as delivered): between the round dials. Every view of the cluster shows it. 12.3 inch: columns 127 to 673 (as before). 10.25 inch: columns 365 to 645.
+  - **Large**: the wide area of the full map view. 12.3 inch: columns 64 to 736. 10.25 inch: columns 154 to 858.
+  - **Left**, **Right**: one half, as before.
+  - **Off**: the phone draws the map alone, whatever "Map view" says.
+- **Gone:** the choices "Automatic" and "Centre" of this row (a stored one counts as "Small"), and the switch "Follow the cluster view (test)" - it has had no effect in any car. Its stored value and its file are removed at the next start.
+- The choice needs a new connection of CarPlay, which the radio makes by itself, as before.
+- Texts: "Small" and "Large" in all 27 languages; the translations are not reviewed by native speakers.
+- **Not driven in a car yet.** "Large" on the 12.3 inch cluster is estimated from a video of the factory map; on the 10.25 inch cluster it is the area tetesh/mst2-delphi-mod describes.
+- The row "Instruction position" stays for now; merging it is the next work state.
+- Tests: `display_host.c` (large on both clusters, off), `MenuSettingsCheck` (five choices, old values count as small, the removed switch is cleaned out).
 
 ## 0.5.3.20 – work state on `main` – 10.25 inch cluster: the phone's displays sit between the round dials
 
@@ -1108,6 +1125,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.21 (Arbeitsstand auf `main`) | 2027-01-02 | Eine Zeile für den Platz der Anzeigen des Telefons: Klein, Groß, Links, Rechts, Aus | diese Datei |
 | 0.5.3.20 (Arbeitsstand auf `main`) | 2027-01-02 | 10,25-Zoll-Kombi: Die Anzeigen des Telefons sitzen zwischen den Rundinstrumenten | diese Datei |
 | 0.5.3.19 (Arbeitsstand auf `main`) | 2027-01-02 | Ansicht der Karte „Automatisch“: Der Wechsel zu „nur Karte“ kam nie beim Telefon an | diese Datei |
 | 0.5.3.18 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: alle drei Sekunden wiederholt, solange CarPlay spielt | diese Datei |
@@ -1211,6 +1229,22 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.21 – Arbeitsstand auf `main` – Menü: eine Zeile für den Platz der Anzeigen des Telefons - Klein, Groß, Links, Rechts, Aus
+
+Kein Kombi nennt dem Radio seine Ansicht (0.5.3.20). Der Platz von Abbiegekarte und Ankunftszeit des Telefons ist deshalb jetzt eine einfache Wahl von Hand, gleich für beide Kombi-Größen.
+
+- **Zeile „Lage der Anzeigen“** (Seite „Erweitert“), neue Wahlen:
+  - **Klein** (ausgeliefert): zwischen den Rundinstrumenten. Jede Ansicht des Kombis zeigt es. 12,3 Zoll: Spalten 127 bis 673 (wie bisher). 10,25 Zoll: Spalten 365 bis 645.
+  - **Groß**: die breite Fläche der Vollbild-Karte. 12,3 Zoll: Spalten 64 bis 736. 10,25 Zoll: Spalten 154 bis 858.
+  - **Links**, **Rechts**: eine Hälfte, wie bisher.
+  - **Aus**: Das Telefon zeichnet nur die Karte, gleich was „Ansicht der Karte“ sagt.
+- **Entfallen:** die Wahlen „Automatisch“ und „Mitte“ dieser Zeile (eine gespeicherte zählt als „Klein“) und der Schalter „Kombi-Ansicht folgen (Test)“ - er hat in keinem Auto gewirkt. Sein gespeicherter Wert und seine Datei werden beim nächsten Start entfernt.
+- Die Wahl braucht wie bisher eine neue Verbindung von CarPlay, die das Radio selbst herstellt.
+- Texte: „Klein“ und „Groß“ in allen 27 Sprachen; die Übersetzungen sind nicht von Muttersprachlern geprüft.
+- **Noch in keinem Auto gefahren.** „Groß“ am 12,3-Zoll-Kombi ist aus einem Video der Werkskarte geschätzt; am 10,25-Zoll-Kombi ist es die Fläche, die tetesh/mst2-delphi-mod beschreibt.
+- Die Zeile „Lage der Anweisung“ bleibt vorerst; das Zusammenlegen ist der nächste Arbeitsstand.
+- Tests: `display_host.c` (groß an beiden Kombis, aus), `MenuSettingsCheck` (fünf Wahlen, alte Werte zählen als klein, der entfernte Schalter wird aufgeräumt).
 
 ## 0.5.3.20 – Arbeitsstand auf `main` – 10,25-Zoll-Kombi: Die Anzeigen des Telefons sitzen zwischen den Rundinstrumenten
 

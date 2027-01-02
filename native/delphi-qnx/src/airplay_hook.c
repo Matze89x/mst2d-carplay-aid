@@ -230,6 +230,7 @@ static void read_modes(struct dcc_mapmode *m)
     if (n > 0) { int f = dcc_mapurl_parse_flag(t, (unsigned)n); if (f >= 0) m->eta = (uint32_t)f; }
     /* 0.5.2.9: the speed limit sign of the phone is not offered any more (the radio and the car show their own): the file speedlimit.mode of an earlier
      * version is not read, m->speed stays 0 and every URL says showSpeedLimit=no */
+    if (dcc_display_none(first_char_of(DCC_DISPLAY_SIDE_FILE))) { m->cards = 'm'; st_mode_auto = 0; }   /* 0.5.3.21: "Display position: Off" = the map alone */
     n = read_option("layout.mode", t, sizeof(t));
     if (n > 0) { char c = dcc_mapurl_parse_layout(t, (unsigned)n); if (c) m->layout = c; }
     dcc_mapurl_settle(m);
