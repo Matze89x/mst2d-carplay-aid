@@ -1,6 +1,7 @@
 package mst2.eu.menu;
 import de.vw.mib.desktop.internal.*;
 import de.vw.mib.desktop.internal.viewhandler.SmartViewHandler;
+import de.vw.mib.graphics.Color;
 import de.vw.mib.graphics.image.Image;
 import de.vw.mib.list.ListItemControl;
 import de.vw.mib.list.ListItemControlListener;
@@ -64,7 +65,7 @@ public final class StockPageCheck{
     private static final Image[] STATES={FRAME,FRAME};
     private static W row(String name,boolean visible){
         W press=new W("DropDownButton",DropDownButtonModel.class).set("x",new Integer(6)).set("visible",Boolean.TRUE).set("enabled",Boolean.TRUE).set("openDropDown",Boolean.TRUE).set("imagesState",STATES)
-            .add(new W("TextLabel",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","Verbindungsart:").set("x",new Integer(20)).set("width",new Integer(400)))
+            .add(new W("TextLabel",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","Verbindungsart:").set("colorForeground",Color.BLACK).set("x",new Integer(20)).set("width",new Integer(400)))
             .add(new W("CurrentConnectiontype",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","USB").set("x",new Integer(440)).set("width",new Integer(300)))
             .add(new W("Separator",StaticImageModel.class).set("visible",Boolean.TRUE))
             .add(new W("ScaleImage",StaticImageModel.class).set("visible",Boolean.TRUE))
@@ -76,7 +77,7 @@ public final class StockPageCheck{
             return m.getName().equals("equals")?(Object)(p==a[0]?Boolean.TRUE:Boolean.FALSE):m.getName().equals("hashCode")?(Object)new Integer(1):r==Boolean.TYPE?(Object)Boolean.FALSE:r==Integer.TYPE?(Object)new Integer(0):null;}});
     static final ListItemTransfer STOCK_TRANSFER=new ListItemTransfer(){public boolean transferData(ListItemModel item,int i,int j){return true;}};
     private static void build(boolean rowInUse,boolean withRow){
-        head=new W("TextLabel",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","Einstellungen App-Connect");
+        head=new W("TextLabel",AbstractTextModel.class).set("visible",Boolean.TRUE).set("text","Einstellungen App-Connect").set("colorForeground",Color.WHITE);
         back=new W("ButtonClose 2",ButtonModel.class).set("visible",Boolean.TRUE);back.mapping.put("released",new Integer(7));back.mapping.put("clicked",new Integer(9));
         device=new W("SelectDevice",ListItemModel.class).set("visible",Boolean.TRUE);
         apps=new W("ExternalApps",ListItemModel.class).set("visible",Boolean.TRUE).add(new W("Button",ButtonModel.class).set("imagesState",new Image[]{OFF,ON}));
@@ -147,6 +148,8 @@ public final class StockPageCheck{
         // 0.5.3.1: a name with nothing on its right uses the room of the value too (up to 440+300), and no line parts the row; a choice keeps the two columns
         check(((Integer)press(0).child("TextLabel").props.get("width")).intValue()==720&&!press(0).child("Separator").visible(),"a heading: the whole width, no line");
         check(!press(1).child("Separator").visible()&&!press(1).child("CurrentConnectiontype").visible(),"a switch: the whole width for its name, no line, no value");
+        // 0.5.3.2: a heading is written in the colour of the page title; every other row keeps the colour the radio gave it
+        check(press(0).child("TextLabel").props.get("colorForeground")==Color.WHITE&&press(1).child("TextLabel").props.get("colorForeground")==Color.BLACK,"a heading: the colour of the page title");
         {W c=press(find("Ansicht der Karte"));check(((Integer)c.child("TextLabel").props.get("x")).intValue()==38&&((Integer)c.child("TextLabel").props.get("width")).intValue()==382&&c.child("Separator").visible(),"a choice: name left, line, value right - as the radio has it");}
         int map=find("CarPlay im Kombi anbieten");
         check(picture(map)==ON&&"".equals(value(map))&&((Image[])press(map).props.get("imagesState"))[0]==ON,"a switch that is on: the tick picture of the radio");
@@ -197,7 +200,7 @@ public final class StockPageCheck{
             check(p.listeners.isEmpty()&&clone(i).listeners.isEmpty()&&Boolean.TRUE.equals(p.props.get("openDropDown"))&&p.props.get("imagesState")==STATES&&Boolean.TRUE.equals(p.props.get("enabled")),"left: copy "+i+" button as before");
             check("Verbindungsart:".equals(p.child("TextLabel").text())&&"USB".equals(p.child("CurrentConnectiontype").text())&&p.child("CurrentConnectiontype").visible()&&p.child("ScaleImage").visible()
                 &&p.child("ArrowGlowContainer").visible()&&p.child("Separator").visible()&&p.child("ArrowGlowContainer").child("Arrow").props.get("image")==ARROW&&Boolean.TRUE.equals(clone(i).props.get("selectable"))
-                &&((Integer)p.child("TextLabel").props.get("x")).intValue()==20&&((Integer)p.child("TextLabel").props.get("width")).intValue()==400,"left: copy "+i+" texts, pictures and places as before");}
+                &&p.child("TextLabel").props.get("colorForeground")==Color.BLACK&&((Integer)p.child("TextLabel").props.get("x")).intValue()==20&&((Integer)p.child("TextLabel").props.get("width")).intValue()==400,"left: copy "+i+" texts, pictures and places as before");}
         // coming back starts on the page of the radio again
         stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
         check(count()==1&&head.text().equals("Einstellungen App-Connect"),"entered again: the page of the radio with our one row");

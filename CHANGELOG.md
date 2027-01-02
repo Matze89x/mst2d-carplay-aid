@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.2 (work state on `main`) | 2027-01-02 | Menu: headings are written in the colour of the page title | this file |
 | 0.5.3.1 (work state on `main`) | 2027-01-02 | Menu: names of switches, further pages and headings are no longer cut off, and no line parts such a row | this file |
 | **0.5.2 Public Beta** | 2027-01-02 | The menu in the App-Connect settings, map view "Automatic" as delivered, the cluster always gets its values; updates 0.5.0 and 0.5.1 in place | this file |
 | 0.5.2.22 (work state, part of 0.5.2) | 2027-01-02 | The cluster gets its values also in the map view "With instructions" | this file |
@@ -94,6 +95,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.2 – work state on `main` – menu: headings in the colour of the page title
+
+Work state on `main`; no download. Second correction from the first photos of 0.5.2 in a car. **Checked on a computer only.**
+
+- **What the photos showed:** the headings of our pages ("Map in the cluster", "Arrows and texts", "Steering wheel keys", "Further", "Picture and speed") could hardly be read. A heading is a row of the radio without its frame; the name kept the colour a row has on its frame, and without the frame that colour stands on the dark page.
+- **Now:** a heading is written in the colour the radio uses for the title of the page.
+- **Unchanged:** every other row keeps the colour the radio gave it; rows that cannot be changed stay grey.
+- **Not known before a car shows it:** whether the colour alone makes the headings as clear as the radio's own (for example "MirrorLink" on the same page).
+- **Checked on a computer:** one more check in the page test; without the new rule it fails. After leaving the page the colour is the radio's again.
 
 ## 0.5.3.1 – work state on `main` – menu: the name of a row with nothing on its right uses the whole row
 
@@ -897,6 +908,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.2 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Überschriften stehen in der Farbe des Seitentitels | diese Datei |
 | 0.5.3.1 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Namen von Schaltern, Unterseiten und Überschriften werden nicht mehr abgeschnitten, und kein Strich teilt eine solche Zeile | diese Datei |
 | **0.5.2 Public Beta** | 2027-01-02 | Das Menü in den App-Connect-Einstellungen, Kartenansicht „Automatisch“ als Auslieferung, das Kombi bekommt seine Werte immer; aktualisiert 0.5.0 und 0.5.1 an Ort und Stelle | diese Datei |
 | 0.5.2.22 (Arbeitsstand, Teil von 0.5.2) | 2027-01-02 | Das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“ | diese Datei |
@@ -981,6 +993,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.2 – Arbeitsstand auf `main` – Menü: Überschriften in der Farbe des Seitentitels
+
+Arbeitsstand auf `main`; kein Download. Zweite Korrektur nach den ersten Fotos von 0.5.2 aus einem Auto. **Nur am Rechner geprüft.**
+
+- **Was die Fotos zeigten:** Die Überschriften unserer Seiten („Karte im Kombi“, „Pfeile und Texte“, „Tasten am Lenkrad“, „Weiteres“, „Bild und Tempo“) waren kaum zu lesen. Eine Überschrift ist eine Zeile des Radios ohne ihren Rahmen; der Name behielt die Farbe, die eine Zeile auf ihrem Rahmen hat, und ohne Rahmen steht diese Farbe auf der dunklen Seite.
+- **Jetzt:** Eine Überschrift steht in der Farbe, die das Radio für den Titel der Seite verwendet.
+- **Unverändert:** Jede andere Zeile behält die Farbe, die das Radio ihr gab; nicht änderbare Zeilen bleiben grau.
+- **Vor einem Auto nicht bekannt:** ob die Farbe allein die Überschriften so klar macht wie die eigenen des Radios (zum Beispiel „MirrorLink“ auf derselben Seite).
+- **Am Rechner geprüft:** eine Prüfung mehr im Seitentest; ohne die neue Regel schlägt er fehl. Nach dem Verlassen der Seite ist die Farbe wieder die des Radios.
 
 ## 0.5.3.1 – Arbeitsstand auf `main` – Menü: der Name einer Zeile ohne Wert rechts nutzt die ganze Zeile
 

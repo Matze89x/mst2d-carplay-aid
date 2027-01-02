@@ -82,6 +82,7 @@ final class StockPage {
     private static TemplateListModel list;
     private static StockMenu.Row[] rows = new StockMenu.Row[0];
     private static Image tickOn, tickOff;
+    private static Color headColour;      // 0.5.3.2: the colour of the page title, for our headings
     private static Events rootEvents;
     private static WidgetController backController, rootController;
     private static boolean backTaken, giveBack, busy, lookSoon, heads;
@@ -232,6 +233,7 @@ final class StockPage {
         menu = null;
         unit = null;
         tickOn = tickOff = null;
+        headColour = null;
         giveBack = lookSoon = busy = false;
         rows = new StockMenu.Row[0];
     }
@@ -352,8 +354,9 @@ final class StockPage {
         picture(press, arrow, tick);
         show(find(item, SLOT), tick != null || row.style == StockMenu.GO || row.style == StockMenu.CHOICE);
         boolean locked = row.locked();
-        colour(label, locked);
-        colour(value, locked);
+        // 0.5.3.2: a heading has no frame behind it, so the colour of a row's name is lost on the page; it takes the colour of the page title
+        colour(label, locked ? Color.GRAY : row.style == StockMenu.HEAD ? headColour : null);
+        colour(value, locked ? Color.GRAY : null);
         if (press != null && press.is_enabled() == locked) {
             final boolean was = press.is_enabled();
             undo("enabled", press, new Runnable() {
@@ -409,9 +412,9 @@ final class StockPage {
         return Integer.MIN_VALUE;
     }
 
-    private static void colour(final AbstractTextModel text, boolean locked) {
+    private static void colour(final AbstractTextModel text, Color wanted) {
         if (text == null) return;
-        if (!locked) {
+        if (wanted == null) {
             restore("colour", text);
             return;
         }
@@ -421,7 +424,7 @@ final class StockPage {
                 if (text.get_colorForeground() != was) text.set_colorForeground(was);
             }
         });
-        if (text.get_colorForeground() != Color.GRAY) text.set_colorForeground(Color.GRAY);
+        if (text.get_colorForeground() != wanted) text.set_colorForeground(wanted);
     }
 
     /** The tick of a switch stands where the arrow of the row stands; the button would else paint its own pictures over it. */
@@ -477,6 +480,7 @@ final class StockPage {
             if (!(w instanceof AbstractTextModel) || name == null || name.indexOf("headline") < 0 || name.indexOf("ButtonClose") >= 0) continue;
             AbstractTextModel head = (AbstractTextModel) w;
             HEADS.add(new Object[] {head, head.get_text()});
+            if (headColour == null) headColour = head.get_colorForeground();
             keepText(head);
         }
     }
