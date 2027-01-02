@@ -37,6 +37,8 @@ public final class MenuSettings {
     private static final String[] RATES = {"10", "12", "15", "20"};
     /* 0.5.2.3: display scaling of the radio's own screen in per cent (dcc_mainscale.h): the phone is told a larger size in millimetres, the pixels stay.
      * Only iOS 26 and later react. 100 = as from the factory. The whole word counts, as with the edges. Idea: xPaiiN/mst2-carplay-vc (MIT). */
+    /* 0.5.2.4: where the phone puts its turn card, arrival time and sign (dcc_display_side): auto = as before, l = left, p = middle, r = right. */
+    private static final String[] SIDES = {"auto", "l", "p", "r"};
     private static final String[] SCALES = {"100", "110", "115", "120", "125"};
     /* 0.5.1.8: was "20". Two cars with the 12.3" cluster measured it: the factory encoder passes on about 10 to 12 pictures a second, whatever the phone sends;
      * with 16 to 20 from the phone the decoder worked 50 to 71 % of the time and the picture had 32 to 54 gaps above 0.2 s in two minutes, with 8 to 12 it
@@ -91,6 +93,7 @@ public final class MenuSettings {
         {"settings.top", "feat-top", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         /* 0.5.1.10: picture rows kept free at the lower edge (dcc_display_bottom); the same words as the upper edge */
         {"settings.bottom", "feat-bottom", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
+        {"settings.side", "feat-side", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.mainscale", "feat-mainscale", new Integer(CHOICE), "100", null, "100", Boolean.FALSE},
         {"settings.night", "feat-night", new Integer(CHOICE), "auto", null, "auto", Boolean.FALSE},
         {"settings.fps", "display.conf", new Integer(FPS), RATE, null, RATE, Boolean.FALSE},
@@ -108,7 +111,7 @@ public final class MenuSettings {
 
     private static final String TURNTO = "mst2-eu-feat-turnto";
     /* The phone hears these only when it connects: Save asks the radio to end the connection and start it again. */
-    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom", "settings.mainscale"};
+    private static final String[] NEEDS_CONNECTION = {"settings.cluster", "settings.view", "settings.fps", "settings.top", "settings.bottom", "settings.side", "settings.mainscale"};
 
     static String ramDir = "/dev/shmem", fixedDir = "/extbin/apps/mst2-eu-carplay-maps", store = "/persistence/mst2-eu-menu.conf";
 
@@ -131,7 +134,7 @@ public final class MenuSettings {
 
     static String[] choices(String id) {
         return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.language".equals(id) ? LANGUAGES
-            : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.mainscale".equals(id) ? SCALES : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
+            : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.mainscale".equals(id) ? SCALES : "settings.side".equals(id) ? SIDES : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }
 

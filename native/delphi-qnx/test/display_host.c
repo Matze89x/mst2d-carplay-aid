@@ -269,6 +269,22 @@ int main(void)
         dcc_display_for(&b, 1u, 0);
         CHECK(dcc_display_top(&b, 160u) == 1 && dcc_display_bottom(&b, 160u) == 1 && b.safe_y == 160u && b.safe_h == 160u, "both edges chosen: rows 160 to 320");
     }
+    {   /* 0.5.2.4: the displays of the phone in the left half, the middle or the right half of the band between the dials */
+        struct dcc_display b;
+        dcc_display_for(&b, 1u, 0);
+        CHECK(dcc_display_side(&b, 1u, 'a') == 0 && dcc_display_side(&b, 1u, 0) == 0 && dcc_display_side(&b, 1u, 'm') == 0 && b.safe_x == 127u && b.safe_w == 546u, "position automatic or an unknown letter: nothing changes");
+        CHECK(dcc_display_side(&b, 1u, 'l') == 1 && b.safe_x == 127u && b.safe_w == 273u && b.safe_y == 60u && b.safe_h == 318u, "12.3 inch, left: columns 127 to 400, the rows stay");
+        CHECK(dcc_display_side(&b, 1u, 'p') == 1 && b.safe_x == 263u && b.safe_w == 273u, "12.3 inch, middle: columns 263 to 536");
+        CHECK(dcc_display_side(&b, 1u, 'r') == 1 && b.safe_x == 400u && b.safe_w == 273u && b.safe_x + b.safe_w == 673u, "12.3 inch, right: columns 400 to 673");
+        dcc_display_for(&b, 2u, 0);
+        CHECK(dcc_display_side(&b, 2u, 'l') == 1 && b.safe_x == 154u && b.safe_w == 352u && b.safe_y == 38u && b.safe_h == 262u, "10.25 inch, left: columns 154 to 506, the rows stay");
+        CHECK(dcc_display_side(&b, 2u, 'p') == 1 && b.safe_x == 330u && b.safe_w == 352u, "10.25 inch, middle: columns 330 to 682");
+        CHECK(dcc_display_side(&b, 2u, 'r') == 1 && b.safe_x == 506u && b.safe_x + b.safe_w == 858u, "10.25 inch, right: columns 506 to 858");
+        dcc_display_for(&b, 1u, 0); b.width = 1010u;
+        CHECK(dcc_display_side(&b, 1u, 'l') == 0 && b.safe_w == 546u, "a picture of another width than the cluster's: not applied");
+        dcc_display_for(&b, 1u, 0); (void)dcc_display_side(&b, 1u, 'r');
+        { struct dcc_display w; CHECK(dcc_display_wide(&b, 1u, &w) == 0, "with a chosen position there is no second, wider area"); }
+    }
     /* the paths: the same folder as mst2-eu-ts.conf, and the persistent copy in the own folder */
     {
         const char *a = DCC_DISPLAY_FILE_SD1, *b = "/sdc1/mst2d-carplay-aid/mst2-eu-";

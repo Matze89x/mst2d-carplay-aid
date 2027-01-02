@@ -276,6 +276,7 @@ static int url_overridden(void)
 static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number);
 static uint32_t st_disp_direct;   /* beta.38: 1 = the menu switch "picture directly" was on when the numbers were chosen (the rate of the 10.25" cluster goes by it) */
 static uint32_t st_view_areas_told;   /* 0.5.1.12: answers that named the second view area */
+static uint32_t st_disp_side;   /* 0.5.2.4: 0 = automatic, else the letter of the chosen position (108 l, 112 p, 114 r) */
 static uint32_t st_mainscale_percent = 100u, st_mainscale_done, st_mainscale_failed, st_mainscale_mm_w, st_mainscale_mm_h;   /* 0.5.2.3: display scaling of the main screen */
 static uint32_t st_disp_kind;   /* the cluster the numbers without a file were chosen for: 0 = not known yet (12.3" numbers), 1 = 12.3", 2 = 10.25" */
 static uint32_t st_disp_loads, st_disp_source, st_disp_state, st_disp_line, st_disp_keys, st_disp_last_state, st_disp_last_source, st_disp_last_sig;
@@ -304,6 +305,7 @@ static int display_load(void)
     struct dcc_display_result r;
     uint32_t source = 0, top = 0, bottom_rows = 0;
     int n, news, own_top = 0, own_bottom = 0;
+    char side = first_char_of(DCC_DISPLAY_SIDE_FILE);   /* 0.5.2.4: l, p or r = the displays of the phone left, in the middle or right (dcc_display_side) */
     ++st_disp_loads;
     {   /* beta.49: the upper edge chosen in the menu (dcc_display_top); "auto" or no file = the rule of the sign below */
         char t[8];
@@ -348,6 +350,8 @@ static int display_load(void)
     }
     if (own_top && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_top(&disp, top);   /* a file with its own safe_* keys decides */
     if (own_bottom && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_bottom(&disp, bottom_rows);
+    st_disp_side = 0;
+    if (!(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe) && dcc_display_side(&disp, st_disp_kind, side)) st_disp_side = (uint32_t)side;
     /* 0.5.1.12: a second area for the wide view of the cluster. 0.5.1: only with the debug file AND the test file (dcc_viewarea_allowed()), so a radio in daily
      * use, and one with the debug file the package is delivered with, tells the phone what it told before */
     disp_wide_on = dcc_viewarea_allowed(dcc_debug_on(), view_test_file()) && dcc_display_wide(&disp, st_disp_kind, &disp_wide);
@@ -600,6 +604,7 @@ static void stage_flush(void)
     ITEM("mode_url_watch_valid", urlwatch.valid); ITEM("mode_url_changes", urlwatch.changes);
     ITEM("mode_url_sent", urlwatch.sent); ITEM("mode_url_refused", urlwatch.refused); ITEM("mode_url_completed_ok", urlwatch.ok);
     ITEM("mode_url_completed_failed", urlwatch.failed); ITEM("mode_url_last_status", urlwatch.status); ITEM("mode_url_keys", urlwatch.keys);
+    ITEM("display_side", st_disp_side);
     ITEM("mainscale_percent", st_mainscale_percent); ITEM("mainscale_answers", st_mainscale_done); ITEM("mainscale_not_possible", st_mainscale_failed); ITEM("mainscale_mm_width_told", st_mainscale_mm_w); ITEM("mainscale_mm_height_told", st_mainscale_mm_h);
     ITEM("view_areas_told", st_view_areas_told); ITEM("view_area_wanted", viewarea.want); ITEM("view_area_shown", viewarea.current); ITEM("view_area_changes", viewarea.changes); ITEM("view_area_sent", viewarea.sent); ITEM("view_area_refused", viewarea.refused); ITEM("view_area_ok", viewarea.ok); ITEM("view_area_failed", viewarea.failed); ITEM("view_area_status", viewarea.status); ITEM("view_area_gave_up", viewarea.gave_up);
     ITEM("zoom_steps_seen", zoom.steps_seen); ITEM("zoom_sent", zoom.sent); ITEM("zoom_refused", zoom.refused); ITEM("zoom_completed_ok", zoom.ok);

@@ -51,6 +51,14 @@ public final class MenuSettingsCheck {
         s.set("settings.bottom","90");ok(!s.isDirty()&&"auto".equals(s.get("settings.bottom")),"lower edge: only the rows of the list");
         s.set("settings.bottom","100");ok(s.requestApply()&&s.takeReconnect()&&"100\n".equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge 100: written, new connection");
         s.set("settings.bottom","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-bottom"))),"lower edge automatic again");s=MenuSettings.open(null);
+        // 0.5.2.4: position of the phone's displays
+        ok("auto".equals(s.get("settings.side"))&&get(new File(ram,"mst2-eu-feat-side"))==null,"position of the displays: automatic unless chosen, no file");
+        {String[] rows=MenuSettings.choices("settings.side");ok(rows.length==4&&"auto".equals(rows[0])&&"l".equals(rows[1])&&"p".equals(rows[2])&&"r".equals(rows[3]),"position of the displays: automatic, left, middle, right");
+        for(int i=rows.length-1;i>=0;i--){s.set("settings.side",rows[i]);ok(s.requestApply()&&(rows[i]+"\n").equals(get(new File(ram,"mst2-eu-feat-side"))),"position "+rows[i]+": written");
+            s=MenuSettings.open(null);ok(rows[i].equals(s.get("settings.side")),"position "+rows[i]+": read back");}}
+        s.set("settings.side","m");s.set("settings.side","left");ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"position of the displays: only the four choices");
+        s.set("settings.side","r");ok(s.requestApply()&&s.takeReconnect()&&"r\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position right: written, new connection");
+        s.set("settings.side","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side"))),"position automatic again");s=MenuSettings.open(null);
         // 0.5.2.3: display scaling of the radio's screen
         ok("100".equals(s.get("settings.mainscale"))&&get(new File(ram,"mst2-eu-feat-mainscale"))==null,"radio screen scaling: 100 unless chosen, no file");
         {String[] rows=MenuSettings.choices("settings.mainscale");ok(rows.length==5&&"100".equals(rows[0])&&"110".equals(rows[1])&&"115".equals(rows[2])&&"120".equals(rows[3])&&"125".equals(rows[4]),"radio screen scaling: the five steps");
@@ -252,7 +260,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==119,"further languages: 24 with 119 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==122,"further languages: 24 with 122 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);

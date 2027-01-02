@@ -146,6 +146,25 @@ static inline int dcc_display_wide(const struct dcc_display *d, uint32_t kind, s
 
 #define DCC_DISPLAY_BOTTOM_FILE "/dev/shmem/mst2-eu-feat-bottom"
 
+/* 0.5.2.4: where the phone puts its turn card, arrival time and sign, as a choice of the menu ("Position of the displays"): the left half, the middle or the
+ * right half of the band between the dials. The RAM file DCC_DISPLAY_SIDE_FILE holds "auto" (or does not exist): nothing changes. First character l = left,
+ * p = middle, r = right. The band is the standard one of the cluster: columns 127 to 673 on the 12.3 inch cluster (the safe area driven there), columns 154
+ * to 858 on the 10.25 inch one (the part of the picture between its side panels, as tetesh/mst2-delphi-mod describes it). The area gets half the band; its
+ * upper and lower edge stay. The picture itself is not changed, and the navigation app still decides where it draws. NOT driven in a car yet. */
+#define DCC_DISPLAY_SIDE_FILE "/dev/shmem/mst2-eu-feat-side"
+/* 1 = applied */
+static inline int dcc_display_side(struct dcc_display *d, uint32_t kind, char side)
+{
+    uint32_t band_x = kind == 2u ? 154u : 127u, band_w = kind == 2u ? 704u : 546u, part = band_w / 2u;
+    if (d->width != (kind == 2u ? 1010u : 800u)) return 0;
+    if (side == 'l') d->safe_x = band_x;
+    else if (side == 'p') d->safe_x = band_x + (band_w - part) / 2u;
+    else if (side == 'r') d->safe_x = band_x + band_w - part;
+    else return 0;
+    d->safe_w = part;
+    return 1;
+}
+
 /* 1 = applied */
 static inline int dcc_display_bottom(struct dcc_display *d, uint32_t rows)
 {

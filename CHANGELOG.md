@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.4 (work state on `main`) | 2027-01-02 | Menu row "Position of the displays": left, centre or right | below |
 | 0.5.2.3 (work state on `main`) | 2027-01-02 | Display scaling of the radio's own screen (iOS 26 and later) | below |
 | 0.5.2.2 (work state on `main`) | 2027-01-02 | Card 1: a picture of its own on a logs-only start | below |
 | 0.5.2.1 (work state on `main`) | 2027-01-02 | Card 1: the system log is no longer on the card many times | below |
@@ -73,6 +74,18 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.4 – work state on `main`, towards 0.5.2 – menu row "Position of the displays": left, centre or right
+
+No download; the download is 0.5.1 Public Beta. The numbers behind it follow the inset table of [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod/blob/main/docs/en/PROJECT-projection-settings.md#map-insets): thank you.
+
+- **New menu row "Position of the displays"** on the page of the map: **Automatic** (as before, nothing changes), **Left**, **Centre**, **Right**. It tells the iPhone in which part of the picture it should put its turn card, the arrival time and the speed limit sign: the left half, the middle or the right half of the band between the dials. The picture, its size and the rows chosen with "Upper edge" and "Lower edge" stay. Save connects CarPlay again. In all 27 menu languages.
+- **The numbers:** on the 12.3 inch cluster the band is columns 127 to 673 (left 127–400, centre 263–536, right 400–673); on the 10.25 inch cluster columns 154 to 858 (left 154–506, centre 330–682, right 506–858).
+- **What it cannot do:** the navigation app decides in the end where it draws and where it puts the vehicle. Apple Maps, Google Maps and Waze may react differently.
+- **Not tested in a car.** The halves are calculated, not measured on a cluster; please send a photo with your setting. Checked on a computer: the rule for both clusters (10 checks), the menu row (written, read back, other values refused).
+- With a chosen position the second, wider area of the test for the cluster view (`mst2-eu-viewtest`) is not offered.
+- **In the logs** (only with the debug file): `display_side` (0 = automatic, 108 = left, 112 = centre, 114 = right).
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place; the setting starts at Automatic. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.3 – work state on `main`, towards 0.5.2 – display scaling of the radio's own screen (iOS 26 and later)
 
@@ -578,6 +591,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.4 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Lage der Anzeigen": links, Mitte oder rechts | unten |
 | 0.5.2.3 (Arbeitsstand auf `main`) | 2027-01-02 | Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26) | unten |
 | 0.5.2.2 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: eigenes Bild beim reinen Protokoll-Start | unten |
 | 0.5.2.1 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte | unten |
@@ -641,6 +655,18 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.4 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Lage der Anzeigen": links, Mitte oder rechts
+
+Kein Download; der Download ist 0.5.1 Public Beta. Die Zahlen dahinter folgen der Rand-Tabelle von [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod/blob/main/docs/en/PROJECT-projection-settings.md#map-insets): danke.
+
+- **Neue Menüzeile „Lage der Anzeigen"** auf der Seite der Karte: **Automatisch** (wie bisher, nichts ändert sich), **Links**, **Mitte**, **Rechts**. Sie sagt dem iPhone, in welchen Teil des Bildes es Abbiegekarte, Ankunftszeit und Tempolimit-Schild setzen soll: die linke Hälfte, die Mitte oder die rechte Hälfte des Streifens zwischen den Rundinstrumenten. Das Bild, seine Größe und die mit „Oberer Rand" und „Unterer Rand" gewählten Zeilen bleiben. Speichern verbindet CarPlay neu. In allen 27 Menüsprachen.
+- **Die Zahlen:** Am 12,3-Zoll-Kombi ist der Streifen Spalte 127 bis 673 (links 127–400, Mitte 263–536, rechts 400–673); am 10,25-Zoll-Kombi Spalte 154 bis 858 (links 154–506, Mitte 330–682, rechts 506–858).
+- **Was es nicht kann:** Am Ende entscheidet die Navi-App, wo sie zeichnet und wo sie das Fahrzeug hinsetzt. Apple Karten, Google Maps und Waze können verschieden reagieren.
+- **In keinem Auto getestet.** Die Hälften sind gerechnet, nicht an einem Kombi gemessen; bitte ein Foto mit eurer Einstellung schicken. Am Rechner geprüft: die Regel für beide Kombis (10 Prüfungen), die Menüzeile (geschrieben, zurückgelesen, andere Werte abgelehnt).
+- Mit gewählter Lage wird der zweite, breitere Bereich des Tests für die Kombi-Ansicht (`mst2-eu-viewtest`) nicht angeboten.
+- **In den Protokollen** (nur mit der Debug-Datei): `display_side` (0 = automatisch, 108 = links, 112 = Mitte, 114 = rechts).
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle; die Einstellung beginnt bei Automatisch. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.3 – Arbeitsstand auf `main`, Richtung 0.5.2 – Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26)
 
