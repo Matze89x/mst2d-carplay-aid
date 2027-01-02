@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.15 (work state on `main`) | 2027-01-03 | The menu sits in the radio's App-Connect settings and is drawn with the radio's own rows; a choice acts at once | this file |
 | 0.5.2.14 (work state on `main`) | 2027-01-02 | The menu is called "CarPlay settings" and is tidied: one main page with headings, further pages "Advanced" and "System" | this file |
 | 0.5.2.13 (work state on `main`) | 2027-01-02 | Two menu rows for the arrows of the radio: turn arrow standard / earlier / always, straight-ahead arrow always / from 5, 3, 1 km / never | below |
 | 0.5.2.12 (work state on `main`) | 2027-01-02 | Music in the cluster is always on; its three switches and the page "Music" are gone | below |
@@ -84,6 +85,22 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.15 – work state on `main`, towards 0.5.2 – the menu moves to where it belongs: the App-Connect settings, with the radio's own rows
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+
+- **Where:** Menu → App-Connect → settings (the page where the radio lists the phone and its own switches). There is one more row there: **"CarPlay settings"**.
+- **How it looks:** every row of our pages is a copy of a row of that very page. Frame, font, arrow, tick box, grey for a locked row, scrolling and the rotary knob are the radio's own; nothing is painted by this project. The title of the page shows the name of our page, and the back arrow of the page goes one page back.
+- **A choice acts at once.** There is no "Save" and no "Discard" here. A switch changes with one press; a choice opens its values, the current one is ticked, a press takes it and returns. Where the radio must connect CarPlay again for a change, it does so right away.
+- **"Reset settings" asks first:** it opens a page with "Reset settings" and "Back"; one press alone changes nothing.
+- **Pages:** the same as in 0.5.2.14 – main page with the headings "Map in the cluster", "Arrows and texts", "Steering wheel keys", "More"; then "Advanced" and "System" with "Information".
+- **Careful by design:** while the page is open we only lend the radio's hidden row "connection type" our texts. Leaving the page puts back every single thing that was changed. If the page is not exactly as expected – the row missing, or the radio using that row itself – nothing is touched.
+- **The tile "CarPlay AID" in the main menu stays for now** and opens the older pages. It goes once a car has shown the new place working.
+- **Thanks** to xPaiiN (mst2-carplay-vc, MIT): the idea of using this very row of the settings page comes from there. The code here is written for this project.
+- **Checked on a computer:** against a stand-in of the page (71 checks: opening, switching, choosing, resetting, going back, leaving, everything put back); five deliberate faults are each caught. The page has the needed parts in all five skins of software 0879. **Not checked:** a real radio, software 0883, how the rows look.
+- **What a tester can tell us:** a photo of the App-Connect settings with the new row, and of the page behind it.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.14 – work state on `main`, towards 0.5.2 – the menu is called "CarPlay settings" and is tidied
 
@@ -719,6 +736,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.15 (Arbeitsstand auf `main`) | 2027-01-03 | Das Menü sitzt in den App-Connect-Einstellungen des Radios und wird mit den eigenen Zeilen des Radios gezeichnet; eine Wahl wirkt sofort | diese Datei |
 | 0.5.2.14 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt: eine Hauptseite mit Überschriften, dazu die Seiten „Erweitert“ und „System“ | diese Datei |
 | 0.5.2.13 (Arbeitsstand auf `main`) | 2027-01-02 | Zwei Menüzeilen für die Pfeile des Radios: Abbiegepfeil Standard / Früher / Immer, Pfeil geradeaus Immer / ab 5, 3, 1 km / Nie | unten |
 | 0.5.2.12 (Arbeitsstand auf `main`) | 2027-01-02 | Musik im Kombi ist immer an; ihre drei Schalter und die Seite „Musik" sind weg | unten |
@@ -793,6 +811,22 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.15 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü zieht dahin, wo es hingehört: in die App-Connect-Einstellungen, mit den eigenen Zeilen des Radios
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+
+- **Wo:** Menü → App-Connect → Einstellungen (die Seite, auf der das Radio das Telefon und seine eigenen Schalter zeigt). Dort steht eine Zeile mehr: **„CarPlay Einstellungen“**.
+- **Wie es aussieht:** Jede Zeile unserer Seiten ist eine Kopie einer Zeile genau dieser Seite. Rahmen, Schrift, Pfeil, Haken, Grau bei gesperrten Zeilen, Blättern und der Drehknopf sind die des Radios; dieses Projekt malt nichts selbst. Der Titel der Seite zeigt den Namen unserer Seite, der Zurück-Pfeil der Seite geht eine Seite zurück.
+- **Eine Wahl wirkt sofort.** „Speichern“ und „Verwerfen“ gibt es hier nicht. Ein Schalter wechselt mit einem Druck; eine Auswahl öffnet ihre Werte, der aktuelle hat den Haken, ein Druck nimmt ihn und kehrt zurück. Wo das Radio CarPlay für eine Änderung neu verbinden muss, tut es das gleich.
+- **„Einstellungen zurücksetzen“ fragt erst nach:** Es öffnet eine Seite mit „Einstellungen zurücksetzen“ und „Zurück“; ein einzelner Druck ändert nichts.
+- **Seiten:** dieselben wie in 0.5.2.14 – Hauptseite mit den Überschriften „Karte im Kombi“, „Pfeile und Texte“, „Tasten am Lenkrad“, „Weiteres“; dazu „Erweitert“ und „System“ mit „Information“.
+- **Vorsichtig gebaut:** Solange die Seite offen ist, leihen wir nur der versteckten Zeile „Verbindungsart“ des Radios unsere Texte. Beim Verlassen wird jede einzelne Änderung zurückgestellt. Ist die Seite nicht genau wie erwartet – fehlt die Zeile oder nutzt das Radio sie selbst –, wird nichts angefasst.
+- **Die Kachel „CarPlay AID“ im Hauptmenü bleibt vorerst** und öffnet die älteren Seiten. Sie geht, sobald ein Auto den neuen Platz bestätigt hat.
+- **Dank** an xPaiiN (mst2-carplay-vc, MIT): Die Idee, genau diese Zeile der Einstellungsseite zu nutzen, stammt von dort. Der Code hier ist für dieses Projekt geschrieben.
+- **Am Rechner geprüft:** gegen einen Nachbau der Seite (71 Prüfungen: Öffnen, Schalten, Auswählen, Zurücksetzen, Zurück, Verlassen, alles zurückgestellt); fünf absichtlich eingebaute Fehler werden je erkannt. Die Seite hat die nötigen Teile in allen fünf Skins der Software 0879. **Nicht geprüft:** ein echtes Radio, Software 0883, wie die Zeilen aussehen.
+- **Was ein Tester uns sagen kann:** ein Foto der App-Connect-Einstellungen mit der neuen Zeile und der Seite dahinter.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.14 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt
 

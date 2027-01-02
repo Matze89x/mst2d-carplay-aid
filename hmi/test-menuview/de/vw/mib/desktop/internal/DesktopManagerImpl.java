@@ -6,6 +6,7 @@ public class DesktopManagerImpl{
     private Map screenAreaDudes=new HashMap(); private ScreenAreaDude popupScreenAreaDude;
     private static final String[] ORDER={"ScreenAreaParticleBackground","ScreenAreaMenu","ScreenAreaStatus","ScreenAreaCar","ScreenAreaClimate","ScreenAreaClimateSetup",
         "ScreenAreaStage","ScreenAreaDisplayOffClock","ScreenAreaSpeech","ScreenAreaPopup","ScreenAreaParking","ScreenAreaCleanUp"};
+    public boolean isSkinChanging(){return false;}
     public DesktopManagerImpl(){popupScreenAreaDude=getScreenAreaDude("ScreenAreaPopup");}
     public ScreenAreaDude getScreenAreaDude(String n){ScreenAreaDude d=(ScreenAreaDude)screenAreaDudes.get(n);if(d==null)screenAreaDudes.put(n,d=new ScreenAreaDude());return d;}
     public String getCurrentViewName(){for(int i=ORDER.length-1;i>=0;i--){ScreenAreaDude d=(ScreenAreaDude)screenAreaDudes.get(ORDER[i]);

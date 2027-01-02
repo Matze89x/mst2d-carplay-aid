@@ -5,4 +5,6 @@ public final class MenuBridge{
     public static boolean debug(){return debug;}
     public static void event(String s){log+=s+"\n";}
     public static void failure(){failures++;}
+    public static int reconnects;
+    public static void reconnect(){reconnects++;}
 }

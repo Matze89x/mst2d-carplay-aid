@@ -136,7 +136,7 @@ final class NativeModMenu implements ViewChangedListener {
     private String closeReason;
     private volatile Object openToken;
 
-    static final class Desktop {
+    static final class Desktop implements StockPage.Host {
         private final BundleContext context;
         private final FrameworkEventDispatcher queue;
         private DesktopManagerImpl desktop;
@@ -188,9 +188,13 @@ final class NativeModMenu implements ViewChangedListener {
             if (root != null && active == null && root != failedView) {
                 install(root);
             }
+            // 0.5.2.15: the menu inside the App-Connect settings page of the radio, on the two HMI builds this package knows
+            ConfigurationManager known = ServiceManager.configurationManager;
+            if (known != null && SkinBuilds.known(known.getSkinBuildHmiSoftwareVersion())) StockPage.look(desktop, this);
         }
 
         void retire() {
+            StockPage.retire();
             detachActive();
         }
 
@@ -209,7 +213,14 @@ final class NativeModMenu implements ViewChangedListener {
             });
         }
 
-        void enqueue(final Runnable work) {
+        public String locale() {
+            ConfigurationManager configuration = ServiceManager.configurationManager;
+            return configuration == null ? null : configuration.getCurrentGuiLanguage();
+        }
+
+        public Hashtable status() { return MenuService.read("status"); }
+
+        public void enqueue(final Runnable work) {
             try {
                 queue.invoke(new Runnable() {
                     public void run() {
