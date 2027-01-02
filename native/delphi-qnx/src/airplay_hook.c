@@ -169,6 +169,7 @@ static char url_buffer[2][200];
 static char url_live[200];          /* written by the controller thread only */
 static unsigned url_flip;
 static struct dcc_urlwatch urlwatch;
+static uint32_t st_mode_auto;   /* 0.5.2.10: 1 = the menu row "Map view" says automatic */
 static uint32_t st_mode_cards, st_mode_eta, st_mode_speed, st_mode_layout, st_mode_word, st_mode_built, st_mode_off_info, st_mode_off_setup, st_mode_polls;
 static uint32_t st_mode_switch_off;
 
@@ -226,7 +227,17 @@ static void read_modes(struct dcc_mapmode *m)
     int n;
     dcc_mapurl_default(m);
     n = read_option("cards.mode", t, sizeof(t));
-    if (n > 0) { char c = dcc_mapurl_parse_cards(t, (unsigned)n); if (c) m->cards = c; }
+    st_mode_auto = 0;
+    if (n > 0) {
+        char c = dcc_mapurl_parse_cards(t, (unsigned)n);
+        if (c) m->cards = c;
+        else if (dcc_mapurl_parse_auto(t, (unsigned)n)) {   /* 0.5.2.10: "auto": what the HMI bundle says right now (RAM only), the cards without it */
+            st_mode_auto = 1;
+            m->cards = 'c';
+            n = read_text(DCC_MAPURL_RAM "cards.auto", t, sizeof(t));
+            if (n > 0 && dcc_mapurl_parse_cards(t, (unsigned)n) == 'm') m->cards = 'm';
+        }
+    }
     n = read_option("eta.mode", t, sizeof(t));
     if (n > 0) { int f = dcc_mapurl_parse_flag(t, (unsigned)n); if (f >= 0) m->eta = (uint32_t)f; }
     /* 0.5.2.9: the speed limit sign of the phone is not offered any more (the radio and the car show their own): the file speedlimit.mode of an earlier
@@ -593,7 +604,7 @@ static void stage_flush(void)
     ITEM("silence_questions", silence.questions); ITEM("silence_answers", silence.answers); ITEM("silence_shows", silence.shows); ITEM("silence_losses", silence.losses);
     ITEM("silence_lost_now", silence.lost); ITEM("silence_longest_ms", silence.longest_ms); ITEM("silence_file_errors", st_silence_file);
     /* map options of the display (dcc_mapurl.h): the files, the state word, the URL changes while connected */
-    ITEM("mode_cards_view", st_mode_cards); ITEM("mode_eta", st_mode_eta); ITEM("mode_speed_limit", st_mode_speed); ITEM("mode_layout", st_mode_layout);
+    ITEM("mode_cards_view", st_mode_cards); ITEM("mode_auto_view", st_mode_auto); ITEM("mode_eta", st_mode_eta); ITEM("mode_speed_limit", st_mode_speed); ITEM("mode_layout", st_mode_layout);
     ITEM("mode_state_word", st_mode_word); ITEM("mode_urls_built", st_mode_built);
     ITEM("mode_switch_off_seen", st_mode_switch_off); ITEM("mode_polls", st_mode_polls);
     ITEM("mode_cluster_off_info", st_mode_off_info); ITEM("mode_cluster_off_setup", st_mode_off_setup);

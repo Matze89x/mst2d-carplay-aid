@@ -63,7 +63,9 @@ public final class MenuSettings {
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the
      * car), q = asked twice, with another place of the card first, so that it may come sooner (experiment). */
     /* What the phone draws in the cluster: c = the map with its instruction cards, m = the map alone. */
-    private static final String[] MAP_VIEWS = {"c", "m"};
+    /* 0.5.2.10: auto = the map alone while the radio shows its own arrows, else the map with the cards (AutoView of the HMI bundle decides, the receiver part reads
+     * its RAM file cards.auto). */
+    private static final String[] MAP_VIEWS = {"c", "m", "auto"};
     /* The OK key of the steering wheel changes between the two (ViewKey): h = held, d = pressed twice, x = not at all. */
     private static final String[] VIEW_KEYS = {"h", "d", "x"};
     /* The text beside the arrow: g = the whole instruction, j = the next street, o = the current street. One row, two files (feat-fulltext, feat-turnto). */

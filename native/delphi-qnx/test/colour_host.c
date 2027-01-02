@@ -56,7 +56,7 @@ static CFTypeRef true_word = (CFTypeRef)&yes, false_word = (CFTypeRef)&no;
 /* ---- files and clock ---- */
 static int fake_errno;
 int *__get_errno_ptr(void) { return &fake_errno; }
-static char menu[16], round_text[16], scale_text[16], sign_text[8];
+static char menu[16], round_text[16], scale_text[16], sign_text[8], view_text[8], auto_text[8];
 static int reading; static unsigned read_at;
 int open(const char *path, int flags, ...)
 {
@@ -65,11 +65,13 @@ int open(const char *path, int flags, ...)
     if (same(path, DCC_COLOUR_ROUND_FILE) && ((flags & O_WRONLY) || round_text[0])) { reading = 2; if (flags & O_WRONLY) round_text[0] = 0; return 51; }
     if (same(path, DCC_MAINSCALE_FILE) && scale_text[0]) { reading = 3; return 52; }
     if (same(path, DCC_MAPURL_RAM "speedlimit.mode") && sign_text[0]) { reading = 4; return 53; }
+    if (same(path, DCC_MAPURL_RAM "cards.mode") && view_text[0]) { reading = 5; return 54; }
+    if (same(path, DCC_MAPURL_RAM "cards.auto") && auto_text[0]) { reading = 6; return 55; }
     return -1;
 }
 ssize_t read(int fd, void *to, size_t n)
 {
-    const char *from = fd == 50 ? menu : fd == 51 ? round_text : fd == 52 ? scale_text : fd == 53 ? sign_text : "";
+    const char *from = fd == 50 ? menu : fd == 51 ? round_text : fd == 52 ? scale_text : fd == 53 ? sign_text : fd == 54 ? view_text : fd == 55 ? auto_text : "";
     size_t i = 0;
     while (i < n && from[read_at]) ((char *)to)[i++] = from[read_at++];
     return (ssize_t)i;
@@ -168,6 +170,7 @@ static void view_areas(void)
 
 static void main_scaling(void);
 static void sign_keeps_edge(void);
+static void automatic_view(void);
 static int run_all(void)
 {
     struct obj *i, *a, *c, *old;
@@ -228,6 +231,7 @@ static int run_all(void)
     view_areas();
     main_scaling();
     sign_keeps_edge();
+    automatic_view();
 
     out_int((unsigned)checks); out(" checks, "); out_int((unsigned)failures); out(" failed\n");
     out(failures || misuse ? "COLOUR HOST TEST FAILED\n" : "COLOUR HOST TEST PASSED\n");
@@ -274,6 +278,27 @@ static void sign_keeps_edge(void)
     (void)display_load();
     CHECK(disp.safe_x == 127u && disp.safe_y == 60u && disp.safe_w == 546u && disp.safe_h == 318u, "sign on: the same safe area, upper edge 60 and not 108");
     sign_text[0] = 0;
+}
+
+/* 0.5.2.10: the menu row "Map view" says automatic: the view comes from the RAM file of the HMI bundle, the cards without it */
+static void automatic_view(void)
+{
+    struct dcc_mapmode m;
+    view_text[0] = 0; auto_text[0] = 'm'; auto_text[1] = 0; read_modes(&m);
+    CHECK(m.cards == 'c' && st_mode_auto == 0u, "no choice: the cards, the file of the automatic is not asked");
+    view_text[0] = 'c'; view_text[1] = 0; read_modes(&m);
+    CHECK(m.cards == 'c' && st_mode_auto == 0u, "choice cards: the file of the automatic does not count");
+    view_text[0] = 'm'; read_modes(&m);
+    CHECK(m.cards == 'm' && st_mode_auto == 0u, "choice map only");
+    view_text[0] = 'a'; view_text[1] = 'u'; view_text[2] = 't'; view_text[3] = 'o'; view_text[4] = 0; read_modes(&m);
+    CHECK(m.cards == 'm' && st_mode_auto == 1u, "automatic, the radio shows its arrows: the map alone");
+    auto_text[0] = 'c'; read_modes(&m);
+    CHECK(m.cards == 'c' && st_mode_auto == 1u, "automatic, no arrows: the cards");
+    auto_text[0] = 0; read_modes(&m);
+    CHECK(m.cards == 'c' && st_mode_auto == 1u, "automatic, no file of the HMI bundle: the cards");
+    auto_text[0] = 'x'; read_modes(&m);
+    CHECK(m.cards == 'c', "automatic, a letter that is no view: the cards");
+    view_text[0] = 0; auto_text[0] = 0;
 }
 
 __attribute__((force_align_arg_pointer)) void _start(void) { _exit(run_all()); }

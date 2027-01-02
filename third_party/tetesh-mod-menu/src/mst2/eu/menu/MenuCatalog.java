@@ -73,7 +73,7 @@ final class MenuCatalog {
         {"short.page.status", "Zustand und Version, nichts zum Einstellen", "State and version, nothing to set", "Stan i wersja, bez ustawie\u0144"},
         {"short.cluster", "Aus: keine Karte, Pfeile und Texte bleiben. Das Radio verbindet CarPlay danach kurz neu.", "Off: no map, arrows and texts stay. The radio connects CarPlay again afterwards.", "Wy\u0142\u0105czone: bez mapy, strza\u0142ki i teksty zostaj\u0105. Po zapisaniu CarPlay na chwil\u0119 si\u0119 roz\u0142\u0105czy."},
         {"setting.map_view", "Ansicht der Karte", "Map view", "Widok mapy"},
-        {"short.map_view", "Auch mit der Taste OK am Lenkrad.", "Also with the OK key of the steering wheel.", "Zmienisz go te\u017c klawiszem OK na kierownicy."},
+        {"short.map_view", "Auch mit der Taste OK am Lenkrad. Automatisch: nur Karte, solange das Radio seine Pfeile zeigt.", "Also with the OK key of the steering wheel. Automatic: map only while the radio shows its arrows.", "Zmienisz go te\u017c klawiszem OK na kierownicy. Automatycznie: sama mapa, gdy radio pokazuje swoje strza\u0142ki."},
         {"choice.c", "Mit Anweisung", "With instructions", "Ze wskaz\u00f3wkami"},
         {"choice.m", "Nur Karte", "Map only", "Sama mapa"},
         {"setting.night", "Farben der Karte", "Map colours", "Kolory mapy"},

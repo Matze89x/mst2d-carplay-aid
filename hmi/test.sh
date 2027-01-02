@@ -35,6 +35,7 @@ mkdir -p "$OUT"
   "$HERE/src/mst2/eu/cluster/CarNight.java" \
   "$HERE/src/mst2/eu/cluster/Debug.java" \
   "$HERE/src/mst2/eu/cluster/ViewTest.java" \
+  "$HERE/src/mst2/eu/cluster/AutoView.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuSettings.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuCatalog.java" \
   "$HERE/../third_party/tetesh-mod-menu/src/mst2/eu/menu/MenuLanguages.java" \
@@ -44,10 +45,12 @@ mkdir -p "$OUT"
   "$HERE/test/mst2/eu/cluster/DailyCheck.java" \
   "$HERE/test/mst2/eu/cluster/Check.java" \
   "$HERE/test/mst2/eu/cluster/ClusterCheck.java" \
-  "$HERE/test/mst2/eu/cluster/ChainCheck.java"
+  "$HERE/test/mst2/eu/cluster/ChainCheck.java" \
+  "$HERE/test/mst2/eu/cluster/AutoViewCheck.java"
 "$JAVA" -cp "$OUT" mst2.eu.cluster.Check
 "$JAVA" -cp "$OUT" mst2.eu.cluster.ClusterCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.ChainCheck
+"$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.AutoViewCheck
 "$JAVA" -cp "$OUT" mst2.eu.cluster.NowPlayingCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.DailyCheck
 "$JAVA" -Djava.io.tmpdir="$OUT" -cp "$OUT" mst2.eu.cluster.WheelZoomCheck

@@ -37,6 +37,7 @@ int main(void)
     /* ---- the URL ---- */
     dcc_mapurl_default(&m);
     CHECK(m.cards == 'c' && m.eta && !m.speed && m.layout == 't', "defaults: cards, ETA, no speed limit, top");
+    CHECK(dcc_mapurl_parse_auto("auto\n", 5) && dcc_mapurl_parse_auto(" A", 2) && !dcc_mapurl_parse_auto("c\n", 2) && !dcc_mapurl_parse_auto("m", 1) && !dcc_mapurl_parse_auto("", 0) && !dcc_mapurl_parse_cards("auto", 4), "0.5.2.10: auto is its own word, no view by itself");
     CHECK(same(url('m', 0, 0, 't'), "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=topAligned&showSpeedLimit=no"), "map, nothing on: said to the phone in full");
     CHECK(same(url('m', 1, 0, 't'), "maps:/car/instrumentcluster/map?showETA=yes&maneuverLayout=topAligned&showSpeedLimit=no"), "map with ETA");
     CHECK(same(url('m', 1, 1, 't'), "maps:/car/instrumentcluster/map?showETA=yes&maneuverLayout=topAligned&showSpeedLimit=yes"), "map with ETA and speed limit");

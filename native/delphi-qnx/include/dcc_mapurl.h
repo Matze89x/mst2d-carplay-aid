@@ -81,6 +81,14 @@ static inline char dcc_mapurl_parse_cards(const char *t, unsigned n)
     return (c == 'c' || c == 'm') ? c : 0;
 }
 
+/* 0.5.2.10: 1 = the file of the menu row says "auto": the view is then taken from the RAM file cards.auto (written by the HMI bundle: m while the radio shows
+ * its own arrows, c otherwise); without that file the cards. */
+static inline int dcc_mapurl_parse_auto(const char *t, unsigned n)
+{
+    unsigned i = dcc_mapurl_skip(t, n);
+    return i < n && dcc_mapurl_lower(t[i]) == 'a';
+}
+
 /* 1 = on, 0 = off, -1 = not understood. A lone "o" means off (the old file format); "on" is on, "off" is off. */
 static inline int dcc_mapurl_parse_flag(const char *t, unsigned n)
 {

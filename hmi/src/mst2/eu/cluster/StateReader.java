@@ -135,8 +135,8 @@ final class StateReader implements Runnable {
             try{return ClusterCarPlay.connectedState()==ClusterCarPlay.CONN_NO;}catch(Throwable error){Stage.inc(Stage.GATES_ERRORS);return false;}
         }
         public boolean suppressed(){return Publisher.suppressed();}
-        public void send(Snapshot state,int why){Publisher.send(state,why);}
-        public void clear(int why){Publisher.clear(why);}
+        public void send(Snapshot state,int why){Publisher.send(state,why);AutoView.guidance(why==ArrowChain.WHY_NONE&&!Publisher.suppressed());}   // 0.5.2.10
+        public void clear(int why){Publisher.clear(why);AutoView.guidance(false);}
         public void turnTo(boolean currentFirst){Publisher.turnToCurrentFirst(currentFirst);}
         public void fullText(boolean on){Publisher.fullText(on);}
         public void lines(char way){Publisher.lines(way);}

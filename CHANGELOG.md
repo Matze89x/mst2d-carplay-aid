@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.10 (work state on `main`) | 2027-01-02 | Map view "Automatic": no instruction card of the phone while the radio shows its arrows (experiment) | below |
 | 0.5.2.9 (work state on `main`) | 2027-01-02 | The speed limit sign of the phone is no longer offered | below |
 | 0.5.2.8 (work state on `main`) | 2027-01-02 | The speed limit sign no longer pushes the displays down (12.3 inch) | below |
 | 0.5.2.7 (work state on `main`) | 2027-01-02 | Debug only: record of the radio's screens, first step of moving the menu | below |
@@ -79,6 +80,21 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.10 – work state on `main`, towards 0.5.2 – map view "Automatic": no instruction card of the phone while the radio shows its arrows
+
+No download; the download is 0.5.1 Public Beta. **An experiment to be checked in cars; the standard stays "With instructions".**
+
+- **The thought:** when the arrows of the radio work, the cluster already shows arrow, distance and street. The instruction card of the phone then says the same a second time, in the middle of the map.
+- **New choice under "Map in the cluster → Map view": Automatic.**
+  - Turn data arrive and the radio shows its arrows: the phone is asked for the map alone.
+  - No turn data (a map app that sends none, for example Waze; the arrows switched off; no route): the phone is asked for the map with its instruction cards.
+  - To the map alone at once; back to the cards only after ten seconds without arrows, so that a new route or a silent stretch does not flip the picture.
+- **How it is done:** with the two forms of the cluster picture that the phone knows ("map with instructions" and "map only"), the same way the OK key of the steering wheel uses. The safe area is not made too narrow to force it.
+- **What is not known yet:** whether the phone redraws at once when it is told the other form during a drive. In logs from a car the phone accepted every such message; one tester reports that Google Maps showed a change only after unplugging and plugging in again. **Please test:** choose Automatic, start a route in Apple Maps, and say whether the instruction card disappears without unplugging; with the debug file the log says "automatic view: …".
+- **Arrival time:** stays its own switch. Who wants nothing at all in the picture switches it off.
+- **Not tested in a car.** Checked on a computer: the rule (at once to the map, ten seconds back), nothing is written with another choice, the receiver part takes the view from the choice and, with Automatic, from the file of the HMI part.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.9 – work state on `main`, towards 0.5.2 – the speed limit sign of the phone is no longer offered
 
@@ -644,6 +660,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.10 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch": keine Abbiegekarte des Telefons, solange das Radio seine Pfeile zeigt (Versuch) | unten |
 | 0.5.2.9 (Arbeitsstand auf `main`) | 2027-01-02 | Das Tempolimit-Schild des Telefons wird nicht mehr angeboten | unten |
 | 0.5.2.8 (Arbeitsstand auf `main`) | 2027-01-02 | Das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll) | unten |
 | 0.5.2.7 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung der Radio-Bildschirme, erster Schritt für den Menü-Umzug | unten |
@@ -713,6 +730,21 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.10 – Arbeitsstand auf `main`, Richtung 0.5.2 – Kartenansicht „Automatisch": keine Abbiegekarte des Telefons, solange das Radio seine Pfeile zeigt
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Ein Versuch, der in Autos geprüft werden muss; der Standard bleibt „Mit Anweisung".**
+
+- **Der Gedanke:** Wenn die Pfeile des Radios laufen, zeigt das Kombi Pfeil, Entfernung und Straße schon selbst. Die Abbiegekarte des Telefons sagt dann dasselbe ein zweites Mal, mitten in der Karte.
+- **Neue Wahl unter „Karte im Kombi → Ansicht der Karte": Automatisch.**
+  - Abbiegedaten kommen an und das Radio zeigt seine Pfeile: Das Telefon wird um die Karte allein gebeten.
+  - Keine Abbiegedaten (eine Karten-App, die keine schickt, zum Beispiel Waze; Pfeile ausgeschaltet; keine Route): Das Telefon wird um die Karte mit seinen Abbiegekarten gebeten.
+  - Zur Karte allein sofort; zurück zu den Abbiegekarten erst nach zehn Sekunden ohne Pfeile, damit eine neue Route oder ein stiller Abschnitt das Bild nicht hin- und herschaltet.
+- **Wie es gemacht ist:** mit den zwei Formen des Kombi-Bilds, die das Telefon kennt („Karte mit Anweisungen" und „nur Karte"), derselbe Weg, den die OK-Taste am Lenkrad nutzt. Der sichere Bereich wird dafür nicht künstlich zu schmal gemacht.
+- **Was noch nicht bekannt ist:** ob das Telefon sofort neu zeichnet, wenn ihm während der Fahrt die andere Form gesagt wird. In Protokollen aus einem Auto hat das Telefon jede solche Nachricht angenommen; ein Tester berichtet, dass Google Maps eine Änderung erst nach Ab- und Anstecken zeigte. **Bitte testen:** Automatisch wählen, in Apple Karten eine Route starten und sagen, ob die Abbiegekarte ohne Abstecken verschwindet; mit der Debug-Datei steht im Protokoll „automatic view: …".
+- **Ankunftszeit:** bleibt ein eigener Schalter. Wer gar nichts im Bild will, schaltet sie aus.
+- **In keinem Auto getestet.** Am Rechner geprüft: die Regel (sofort zur Karte, zehn Sekunden zurück), mit einer anderen Wahl wird nichts geschrieben, der Empfängerteil nimmt die Ansicht aus der Wahl und bei Automatisch aus der Datei des HMI-Teils.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.9 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Tempolimit-Schild des Telefons wird nicht mehr angeboten
 

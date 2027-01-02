@@ -291,6 +291,13 @@ public final class MenuSettingsCheck {
         ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
         s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
         s.set("settings.language",was);ok(s.requestApply(),"the language as it was");MenuSettings.store=oldStore;}
+        // 0.5.2.10: the map view has a third choice, automatic; its file says "auto", and the key of the steering wheel leaves it for the cards
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"auto.conf").getPath();s=MenuSettings.open(null);String was=s.get("settings.map_view");
+        String[] three=MenuSettings.choices("settings.map_view");ok(three.length==3&&"c".equals(three[0])&&"m".equals(three[1])&&"auto".equals(three[2]),"map view: cards, map, automatic");
+        s.set("settings.map_view","auto");ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-cards.mode"))),"map view automatic: its file says auto");
+        s=MenuSettings.open(null);ok("auto".equals(s.get("settings.map_view")),"map view automatic: read back");
+        ok(MenuSettings.flipView()&&"c\n".equals(get(new File(ram,"mst2-eu-cards.mode"))),"the key of the steering wheel leaves automatic for the cards");
+        s=MenuSettings.open(null);s.set("settings.map_view",was);ok(s.requestApply(),"the view as it was");MenuSettings.store=oldStore;}
         // 0.5.2.9: a stored "on" of the speed limit sign from an earlier version switches nothing on
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"sign.conf").getPath();new File(ram,"mst2-eu-speedlimit.mode").delete();
         put(new File(MenuSettings.store),"settings.speedsign=true\nsettings.eta=false\n");
