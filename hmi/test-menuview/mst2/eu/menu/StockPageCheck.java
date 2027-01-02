@@ -140,7 +140,7 @@ public final class StockPageCheck{
 
         // a press opens our main page in the same list
         press(0).tap();
-        check(count()==16,"main page: 10 settings, 4 headings, 2 further pages: "+count());
+        check(count()==18,"main page: 10 settings, 2 zoom rows (0.5.3.14), 4 headings, 2 further pages: "+count());
         check(!device.visible()&&!apps.visible()&&head.text().equals("CarPlay Einstellungen")&&((Integer)back.mapping.get("released")).intValue()==-1&&((Integer)back.mapping.get("clicked")).intValue()==-1,"rows of the radio hidden, our title, back arrow is ours");
         render();
         check("Karte im Kombi".equals(label(0))&&Boolean.FALSE.equals(clone(0).props.get("selectable"))&&!press(0).child("ScaleImage").visible()&&!press(0).child("ArrowGlowContainer").visible(),"a heading: no frame, no arrow, not to press");
@@ -169,7 +169,12 @@ public final class StockPageCheck{
         check("Automatisch".equals(value(view1))&&picture(view1)==ARROW,"a choice shows its value and the arrow (0.5.2.18: automatic as delivered)");
         press(view1).tap();check(count()==3&&head.text().equals("Ansicht der Karte"),"the values of the choice");render();
         check("Mit Anweisung".equals(label(0))&&picture(0)==OFF&&"Nur Karte".equals(label(1))&&picture(1)==OFF&&"Automatisch".equals(label(2))&&picture(2)==ON,"the chosen value is ticked");
-        press(1).tap();check(count()==16&&head.text().equals("CarPlay Einstellungen"),"after the choice: back on the page");render();
+        press(1).tap();check(count()==18&&head.text().equals("CarPlay Einstellungen"),"after the choice: back on the page");render();
+        // 0.5.3.14: the two zoom rows: a press is one step, the page stays, nothing is stored
+        {int zin=find("Kombi-Karte vergr\u00f6\u00dfern"),zout=find("Kombi-Karte verkleinern");int before=mst2.eu.cluster.MenuBridge.zoomed;
+            check(zin>=0&&zout==zin+1&&"".equals(value(zin)),"zoom rows: both on the main page, one below the other, no value");
+            press(zin).tap();render();check(mst2.eu.cluster.MenuBridge.zoomed==before+1&&count()==18&&head.text().equals("CarPlay Einstellungen"),"zoom in: one step, the page stays");
+            press(zout).tap();render();press(zout).tap();render();check(mst2.eu.cluster.MenuBridge.zoomed==before-1&&count()==18,"zoom out: one step per press");}
         check("Nur Karte".equals(value(find("Ansicht der Karte")))&&"m".equals(MenuSettings.open(null).get("settings.mapview")),"the choice counts at once and is stored");
 
         // further pages and the information
@@ -185,7 +190,7 @@ public final class StockPageCheck{
         int version=find("Radio und Paket");
         check("0.5.2.15".equals(value(version))&&Boolean.FALSE.equals(clone(version).props.get("selectable")),"information: a value to read");
         back.tap();check(head.text().equals("System"),"back arrow: one page back");
-        back.tap();check(head.text().equals("CarPlay Einstellungen")&&count()==16,"and one more");
+        back.tap();check(head.text().equals("CarPlay Einstellungen")&&count()==18,"and one more");
         render();back.tap();
         check(count()==1&&device.visible()&&apps.visible()&&head.text().equals("Einstellungen App-Connect"),"back on the page of the radio: its rows and its title");
         check(((Integer)back.mapping.get("released")).intValue()==-1,"the press that led here must not leave the page too");
