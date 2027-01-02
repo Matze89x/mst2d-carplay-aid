@@ -90,7 +90,7 @@ No download; the download is 0.5.1 Public Beta. A wish from a tester's report ([
 
 - **New: a picture of its own on a logs-only start.** With card 1 left in, every start showed the radio's green picture for about ten seconds, which looked like another installation. Now our own picture says **"LOGS ONLY – Nothing was installed or changed"** and takes itself away after a few seconds. If anything needed for it is missing, everything stays as before. **This picture has not been seen on a radio yet.**
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
-- **Checked on a computer only:** the card rehearsal checks that the logs-only picture is shown and removed again, and that the radio is unchanged by such a start.
+- **Not checked yet:** the check for it (the picture is shown and removed again, the radio is unchanged by such a start) is written into the card rehearsal, but the rehearsal with freshly built card folders has not run on this state yet; it runs before the next release.
 
 ## 0.5.2.1 – work state on `main`, towards 0.5.2 – card 1: the system log is no longer on the card many times
 
@@ -98,7 +98,7 @@ No download; the download is 0.5.1 Public Beta. Found by a tester ([issue 14](ht
 
 - **Fixed: `sloginfo_aktuell.txt` was on the card many times.** The logger of card 1 wrote the system log into a helper file and renamed it onto `sloginfo_aktuell.txt`, once per round. On the radio's FAT file system the old entry stayed every time, so a run with 205 rounds left 205 entries of the same name (all of one run identical). Harmless for the radio, but it cost card space and made the folder awkward to copy. The file is now written directly, like the other files of the logger, which never had this. Cards written by 0.5.0 or 0.5.1 keep their old repeats; they can be deleted or skipped when copying.
 - **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state of 0.5.1 in place. Card 2 removes every version from 0.5.0 on, as always.
-- **Checked on a computer only:** the card rehearsal now checks that each run holds exactly one `sloginfo_aktuell.txt` and no helper file. Whether the repeats are gone on a radio needs a report from a car.
+- **Not checked yet:** the check for it (each run holds exactly one `sloginfo_aktuell.txt` and no helper file) is written into the card rehearsal, but the rehearsal with freshly built card folders has not run on this state yet; it runs before the next release. Whether the repeats are gone on a radio needs a report from a car.
 
 ## 0.5.1 Public Beta – 2027-01-01 – Corrections from the reports and logs of the testers
 
@@ -658,7 +658,7 @@ Kein Download; der Download ist 0.5.1 Public Beta. Ein Wunsch aus dem Bericht ei
 
 - **Neu: ein eigenes Bild beim reinen Protokoll-Start.** Blieb Karte 1 stecken, zeigte jeder Start etwa zehn Sekunden lang das grüne Bild des Radios; das sah nach einer weiteren Installation aus. Jetzt sagt ein eigenes Bild **„LOGS ONLY – Nothing was installed or changed"** und nimmt sich nach wenigen Sekunden selbst wieder weg. Fehlt etwas dafür, bleibt alles wie bisher. **Dieses Bild wurde noch auf keinem Radio gesehen.**
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
-- **Nur am Rechner geprüft:** Die Kartenprobe prüft, dass das Bild gezeigt und wieder entfernt wird und dass das Radio durch einen solchen Start unverändert bleibt.
+- **Noch nicht geprüft:** Die Prüfung dafür (das Bild wird gezeigt und wieder entfernt, das Radio bleibt durch einen solchen Start unverändert) steht in der Kartenprobe, aber die Probe mit frisch gebauten Kartenordnern ist auf diesem Stand noch nicht gelaufen; sie läuft vor dem nächsten Release.
 
 ## 0.5.2.1 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte
 
@@ -666,7 +666,7 @@ Kein Download; der Download ist 0.5.1 Public Beta. Gefunden von einem Tester ([I
 
 - **Behoben: `sloginfo_aktuell.txt` lag vielfach auf der Karte.** Der Protokollschreiber von Karte 1 schrieb das Systemprotokoll in eine Hilfsdatei und benannte sie in `sloginfo_aktuell.txt` um, einmal je Runde. Auf dem FAT-Dateisystem des Radios blieb dabei jedes Mal der alte Eintrag stehen; ein Lauf mit 205 Runden hinterließ 205 Einträge gleichen Namens (innerhalb eines Laufs alle gleich). Für das Radio harmlos, aber es kostete Platz auf der Karte und machte das Kopieren des Ordners umständlich. Die Datei wird jetzt direkt geschrieben, wie die anderen Dateien des Protokollschreibers, die das nie hatten. Karten, die 0.5.0 oder 0.5.1 beschrieben hat, behalten ihre alten Doppelten; man kann sie löschen oder beim Kopieren überspringen.
 - **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand von 0.5.1 an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
-- **Nur am Rechner geprüft:** Die Kartenprobe prüft jetzt, dass jeder Lauf genau eine `sloginfo_aktuell.txt` und keine Hilfsdatei enthält. Ob die Doppelten auf einem Radio weg sind, braucht einen Bericht aus einem Auto.
+- **Noch nicht geprüft:** Die Prüfung dafür (jeder Lauf enthält genau eine `sloginfo_aktuell.txt` und keine Hilfsdatei) steht in der Kartenprobe, aber die Probe mit frisch gebauten Kartenordnern ist auf diesem Stand noch nicht gelaufen; sie läuft vor dem nächsten Release. Ob die Doppelten auf einem Radio weg sind, braucht einen Bericht aus einem Auto.
 
 ## 0.5.1 Public Beta – 2027-01-01 – Korrekturen aus den Berichten und Protokollen der Tester
 
