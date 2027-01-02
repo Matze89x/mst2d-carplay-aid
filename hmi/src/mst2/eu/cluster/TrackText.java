@@ -78,7 +78,7 @@ final class TrackText implements Runnable {
     }
 
     private static void error(String where,Throwable error){
-        errors++;
+        errors++;Stage.inc(Stage.TRACK_ERRORS);
         if(errors<=ERROR_LIMIT)Stage.event("now playing: "+where+" failed: "+error);
         if(errors==ERROR_LIMIT)Stage.event("now playing: switched off after "+ERROR_LIMIT+" errors, the stock text stays");
     }
@@ -133,6 +133,7 @@ final class TrackText implements Runnable {
                 NowPlaying now=on?read():NowPlaying.NONE;
                 String cover=on&&now.usable()&&!switchedOff(COVER_SWITCH)?coverReady(now,new File(String.valueOf(now.artPath()))):null;
                 boolean changed=on!=enabled||!now.same(current)||(cover==null?coverFile!=null:!cover.equals(coverFile));
+                if(on&&!now.same(current))Stage.inc(Stage.TRACK_CHANGES);   // 0.5.3.10: a number only, never the title
                 enabled=on;current=now;coverFile=cover;
                 // a change is told at once; every 10 rounds the wrapper is looked after (the stock side builds its functions anew at times)
                 final boolean send=changed;
@@ -374,7 +375,7 @@ final class TrackText implements Runnable {
                             carplayAudio=carplay;
                             Asl.enqueue(new Runnable(){public void run(){refresh(false);}});     // source and handle follow
                         }
-                        if(rewrite(entity,current,enabled)){replaced++;if(replaced==1)Stage.event("now playing: first title handed to the cluster function");}
+                        if(rewrite(entity,current,enabled)){replaced++;Stage.inc(Stage.TRACK_HANDED);if(replaced==1)Stage.event("now playing: first title handed to the cluster function");}
                     }else entity=(BAPEntity)replaced(entity);
                 }
             }catch(Throwable error){error("rewrite",error);}

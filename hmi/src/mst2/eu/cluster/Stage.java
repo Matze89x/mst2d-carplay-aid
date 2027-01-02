@@ -85,7 +85,9 @@ final class Stage {
         SWITCH_OFF_ACTIVE=105,TURNTO_MODE=106,CLEARS_STATE0=107,CLEARS_SILENCE=108,CLEARS_SWITCH=109,CLEARS_INSTRUCTIONS=110,CLEARS_DISCONNECT=111,CLEARS_OTHER=112,
         GUIDANCE_ERRORS=113,GUIDANCE_SELFOFF=114,ARROWS_SENT=115,VALUES_CLAMPED=116,HMI_TRACE_LINES=117,HMI_TRACE_RESETS=118,HMI_TRACE_ERRORS=119,END_HELD=120,
         /* appended: the zoom keys of the steering wheel for the phone's map (WheelZoom) */
-        ZOOM_CALLS=121,ZOOM_LAST=122,ZOOM_IN=123,ZOOM_OUT=124,ZOOM_ERRORS=125;
+        ZOOM_CALLS=121,ZOOM_LAST=122,ZOOM_IN=123,ZOOM_OUT=124,ZOOM_ERRORS=125,
+        /* appended (0.5.3.10): title of the phone for the cluster (TrackText): changes the reader saw, titles handed to the cluster function, errors */
+        TRACK_CHANGES=126,TRACK_HANDED=127,TRACK_ERRORS=128;
     static final String[] NAMES={"bundle_started","reader_rounds","state_reads_ok","state_reads_failed","state_changes","state_published","state_stale_resets",
         "publish_ok","publish_errors","video_header_ok","video_header_bad","video_sequence_changes","video_active_now","video_stale_resets","map_hide_sent",
         "map_show_sent","map_dispatch_errors","kill_switch_seen","boot_confirmed","map_switch_sent","map_switch_override","map_switch_state","map_switch_errors",
@@ -107,7 +109,8 @@ final class Stage {
         "parade_file_now","parade_runs","parade_step_now","parade_done","parade_aborts","parade_errors",
         "switch_off_active","turnto_mode","clears_state0","clears_silence","clears_switch","clears_instructions","clears_disconnect","clears_other",
         "guidance_errors","guidance_selfoff","arrows_sent","values_clamped","hmi_trace_lines","hmi_trace_resets","hmi_trace_errors","end_held",
-        "zoom_calls","zoom_last_steps","zoom_in_count","zoom_out_count","zoom_errors"};
+        "zoom_calls","zoom_last_steps","zoom_in_count","zoom_out_count","zoom_errors",
+        "track_changes","track_handed","track_errors"};
     private static final int[] VALUES=new int[NAMES.length];
     private static final long START=System.currentTimeMillis();
 

@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.10 (work state on `main`) | 2027-01-02 | Debug only: counters for the title of the phone in the cluster | this file |
 | 0.5.3.9 (work state on `main`) | 2027-01-02 | Debug only: the record of what reached the cluster survives an idle radio | this file |
 | 0.5.3.8 (work state on `main`) | 2027-01-02 | Map view "Automatic": with "Straight-ahead arrow: never / from 5, 3, 1 km" the phone's card is in the map while the turn is far | this file |
 | 0.5.3.7 (work state on `main`) | 2027-01-02 | Map view "Automatic": the phone's cards stay when the radio has no symbol to draw | this file |
@@ -102,6 +103,15 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.10 – work state on `main` – debug: how many titles were handed to the cluster
+
+A log from a car with 0.5.2 showed the first title and eight covers handed to the cluster, yet the tester saw no title there. The record could not say whether the later titles were handed over too: only the first one was noted.
+
+- **New counters** in the debug state of the HMI part: `track_changes` (how often the title, artist, album, cover or play state of the phone changed), `track_handed` (how often our text went out to the cluster function instead of "Apple CarPlay") and `track_errors`.
+- **Numbers only.** No title, no artist, no album is written anywhere.
+- **Nothing else changed.** The way of the title to the cluster is as in 0.5.3.9.
+- **Tests:** the list of counters and the state file are pinned with the three new names at the end; nothing before them moved.
 
 ## 0.5.3.9 – work state on `main` – debug: an idle radio no longer wipes the record of a drive
 
@@ -982,6 +992,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.10 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Zähler für den Titel des Telefons im Kombi | diese Datei |
 | 0.5.3.9 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Die Aufzeichnung, was im Kombi ankam, übersteht ein Radio im Leerlauf | diese Datei |
 | 0.5.3.8 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Bei „Pfeil geradeaus: Nie / ab 5, 3, 1 km“ steht die Anweisung des Telefons in der Karte, solange die Abbiegung weit ist | diese Datei |
 | 0.5.3.7 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch“: Die Anweisungen des Telefons bleiben, wenn das Radio kein Symbol zu zeichnen hat | diese Datei |
@@ -1074,6 +1085,15 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.10 – Arbeitsstand auf `main` – Debug: wie viele Titel ans Kombi übergeben wurden
+
+Ein Protokoll aus einem Auto mit 0.5.2 zeigte den ersten Titel und acht Cover, die ans Kombi übergeben wurden; der Tester sah dort trotzdem keinen Titel. Ob auch die späteren Titel übergeben wurden, konnte die Aufzeichnung nicht sagen: Notiert wurde nur der erste.
+
+- **Neue Zähler** im Debug-Zustand des HMI-Teils: `track_changes` (wie oft sich Titel, Interpret, Album, Cover oder Wiedergabezustand des Telefons geändert haben), `track_handed` (wie oft unser Text statt „Apple CarPlay“ an die Kombi-Funktion ging) und `track_errors`.
+- **Nur Zahlen.** Kein Titel, kein Interpret, kein Album wird irgendwo geschrieben.
+- **Sonst nichts geändert.** Der Weg des Titels ins Kombi ist wie in 0.5.3.9.
+- **Tests:** Die Liste der Zähler und die Zustandsdatei sind mit den drei neuen Namen am Ende festgeschrieben; davor hat sich nichts verschoben.
 
 ## 0.5.3.9 – Arbeitsstand auf `main` – Debug: ein Radio im Leerlauf löscht die Aufzeichnung einer Fahrt nicht mehr
 
