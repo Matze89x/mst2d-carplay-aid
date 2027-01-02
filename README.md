@@ -23,6 +23,8 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 > **If something goes wrong we need the logs.** Do not delete anything; send the whole log folder with a short description
 > (no names of paired devices, no VIN, no serial numbers).
 
+> **Map dark in the cluster but light on the radio?** Look at CarPlay's own appearance setting first (Settings app on the CarPlay screen → Appearance). Reported from one car with logs ([issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11#issuecomment-8306314989)): with **Always Dark** the phone keeps the map for the cluster dark whatever the car says, while the map on the radio still follows the lights; with **Automatic** both follow. The radio sends the car's day/night value and the phone accepts it in both cases - the phone decides.
+
 ## What it does
 
 - Shows the **CarPlay map** (Apple Maps and other CarPlay navigation apps) in the map window of the digital cockpit.
@@ -381,6 +383,8 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 > geprüften Sicherungen und einem vorher erprobten Wiederherstellungsweg nutzen. Auf eigene Gefahr, nur privat.
 > **Wenn etwas schiefgeht, brauchen wir die Protokolle.** Bitte nichts löschen; den ganzen Protokollordner mit einer kurzen Beschreibung schicken
 > (ohne Namen gekoppelter Geräte, ohne Fahrgestell- und Seriennummern).
+
+> **Karte im Kombi dunkel, im Radio aber hell?** Zuerst die eigene Darstellungs-Einstellung von CarPlay ansehen (Einstellungen auf dem CarPlay-Bildschirm → Darstellung). Aus einem Auto mit Protokollen berichtet ([Issue 11](https://github.com/Matze89x/mst2d-carplay-aid/issues/11#issuecomment-8306314989)): Bei **Immer dunkel** lässt das Telefon die Karte fürs Kombi dunkel, egal was das Auto meldet, während die Karte im Radio dem Licht weiter folgt; bei **Automatisch** folgen beide. Das Radio schickt den Tag/Nacht-Wert des Autos und das Telefon nimmt ihn in beiden Fällen an – entschieden wird im Telefon.
 
 ## Was es kann
 
