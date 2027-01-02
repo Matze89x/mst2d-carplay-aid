@@ -22,6 +22,9 @@ package mst2.eu.cluster;
  */
 final class ArrowChain {
     static final String ARROWS_SWITCH="/dev/shmem/mst2-eu-feat-arrows",TURNTO_SWITCH="/dev/shmem/mst2-eu-feat-turnto",FULLTEXT_SWITCH="/dev/shmem/mst2-eu-feat-fulltext",LINES_SWITCH="/dev/shmem/mst2-eu-feat-lines";
+    /** 0.5.2.13: turnwhen: first character e = earlier (twice as far), n = always the next maneuver, else as before. follow: 5 / 3 / 1 = the symbol "follow the road"
+     *  only from 5, 3, 1 km before the maneuver, n = never, else always (as before). */
+    static final String TURNWHEN_SWITCH="/dev/shmem/mst2-eu-feat-turnwhen",FOLLOW_SWITCH="/dev/shmem/mst2-eu-feat-follow";
     static final long FEATURE_POLL_MS=2000;
 
     /** Why something is not shown (the word in the trace is whyName). */
@@ -51,6 +54,7 @@ final class ArrowChain {
         void fullText(boolean on);
         /** AID2 build: what happens to a long text (see Snapshot.Plan.lines). */
         void lines(char way);
+        void gate(char when,int followMetres);
         /** What the ASL thread wrote last (null = nothing shown) and why it is not shown. */
         Snapshot.Frame shown();
         int shownWhy();
@@ -89,6 +93,7 @@ final class ArrowChain {
     private long featuresAt;
     private boolean featuresRead,switchOff,turnToSet,currentFirst,fullText=true;
     private char lines='a';
+    private char turnWhen='s';private int followM=-1;private boolean gateSet;
     private boolean selfOff,armed,firstState;
     private int mode=MODE_PUBLISH;
 
@@ -232,7 +237,12 @@ final class ArrowChain {
         String text=env.firstText(LINES_SWITCH);
         char way=text!=null&&text.length()>0&&text.charAt(0)=='e'?'e':'a';
         if(way!=lines){lines=way;env.lines(way);}
+        char when=turnWhen(env.firstText(TURNWHEN_SWITCH));int follow=followMetres(env.firstText(FOLLOW_SWITCH));
+        if(!gateSet||when!=turnWhen||follow!=followM){gateSet=true;turnWhen=when;followM=follow;env.gate(when,follow);}
     }
+
+    static char turnWhen(String text){char c=text==null||text.length()==0?'s':text.charAt(0);return c=='e'?'e':c=='n'?'n':'s';}
+    static int followMetres(String text){char c=text==null||text.length()==0?'a':text.charAt(0);return c=='5'?5000:c=='3'?3000:c=='1'?1000:c=='n'?0:-1;}
 
     /** An exception of the chain: counted; the fifth within 60 s switches the chain off for good, and what was shown is taken back once. */
     private void failed(long now,Throwable error){

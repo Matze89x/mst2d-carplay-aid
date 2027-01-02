@@ -42,6 +42,9 @@ final class Publisher {
     static void turnToCurrentFirst(boolean on){currentFirst=on;}
     static void fullText(boolean on){fullText=on;}
     static void lines(char way){lines=way;}
+    private static volatile char turnWhen='s';private static volatile int followM=-1;
+    /** 0.5.2.13: the menu rows "Turn arrow" and "Straight-ahead arrow" (see Snapshot.Plan). */
+    static void gate(char when,int follow){turnWhen=when;followM=follow;}
     static Snapshot.Frame shown(){return shownFrame;}
     static int shownWhy(){return shownWhy;}
 
@@ -79,7 +82,7 @@ final class Publisher {
     private static void enqueue(final Snapshot state,final int why){
         post(new Runnable(){public void run(){try{
             if(state.publishable()&&suppressed)return;   // suppressed after this job was queued
-            PLAN.currentFirst=currentFirst;PLAN.fullText=fullText;PLAN.lines=lines;
+            PLAN.currentFirst=currentFirst;PLAN.fullText=fullText;PLAN.lines=lines;PLAN.turnWhen=turnWhen;PLAN.followM=followM;
             int result=PLAN.apply(state,suppressed,factoryGuides(),System.currentTimeMillis(),new StockSink());
             count(result);
             record(result,why);

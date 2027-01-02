@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.13 (work state on `main`) | 2027-01-02 | Two menu rows for the arrows of the radio: turn arrow standard / earlier / always, straight-ahead arrow always / from 5, 3, 1 km / never | below |
 | 0.5.2.12 (work state on `main`) | 2027-01-02 | Music in the cluster is always on; its three switches and the page "Music" are gone | below |
 | 0.5.2.11 (work state on `main`) | 2027-01-02 | The menu always speaks the language of the radio; the row "Language" is gone | below |
 | 0.5.2.10 (work state on `main`) | 2027-01-02 | Map view "Automatic": no instruction card of the phone while the radio shows its arrows (experiment) | below |
@@ -82,6 +83,25 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.13 – work state on `main`, towards 0.5.2 – two rows for the arrows of the radio: when the turn arrow appears, and the straight-ahead arrow
+
+No download; the download is 0.5.1 Public Beta. **Nothing changes unless you choose something.**
+
+- **How it was, and still is by default:** far from the maneuver the cluster shows the symbol "follow the road" with the distance; the turn arrow appears 200 m before (town), 400 m (slow traffic) or 500 m (fast roads, motorway exits).
+- **New row "Turn arrow"** (Arrows and texts):
+  - *Standard:* as above.
+  - *Earlier:* every width twice as far (400 m, 800 m, 1000 m).
+  - *Always:* the next maneuver at any distance, also 120 km before.
+- **New row "Straight-ahead arrow"** – what is shown while the maneuver is still far:
+  - *Always:* the symbol "follow the road" (as before).
+  - *From 5 km / 3 km / 1 km:* nothing until that distance, then the symbol.
+  - *Never:* nothing until the turn arrow comes.
+  - "Nothing" means: no symbol and no distance to the maneuver. Street, remaining time and distance to the destination stay.
+- A "keep straight" or "follow the road" that the phone itself sends as a maneuver is always shown.
+- **Not tested in a car.** In particular nobody has seen how the cluster looks with the empty symbol. Checked on a computer: the widths, the empty row, the files of the menu.
+- Texts in all 27 languages of the menu.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.12 – work state on `main`, towards 0.5.2 – music in the cluster is always on, its three switches are gone
 
@@ -681,6 +701,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.13 (Arbeitsstand auf `main`) | 2027-01-02 | Zwei Menüzeilen für die Pfeile des Radios: Abbiegepfeil Standard / Früher / Immer, Pfeil geradeaus Immer / ab 5, 3, 1 km / Nie | unten |
 | 0.5.2.12 (Arbeitsstand auf `main`) | 2027-01-02 | Musik im Kombi ist immer an; ihre drei Schalter und die Seite „Musik" sind weg | unten |
 | 0.5.2.11 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü spricht immer die Sprache des Radios; die Zeile „Sprache" ist weg | unten |
 | 0.5.2.10 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenansicht „Automatisch": keine Abbiegekarte des Telefons, solange das Radio seine Pfeile zeigt (Versuch) | unten |
@@ -753,6 +774,25 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.13 – Arbeitsstand auf `main`, Richtung 0.5.2 – zwei Zeilen für die Pfeile des Radios: ab wann der Abbiegepfeil kommt, und der Pfeil geradeaus
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Ohne eigene Wahl ändert sich nichts.**
+
+- **Wie es war und als Standard bleibt:** Weit vor dem Manöver zeigt das Kombi das Zeichen „der Straße folgen" mit der Entfernung; der Abbiegepfeil erscheint 200 m davor (Ort), 400 m (zäher Verkehr) oder 500 m (schnelle Straßen, Autobahn-Ausfahrten).
+- **Neue Zeile „Abbiegepfeil"** (Pfeile und Texte):
+  - *Standard:* wie oben.
+  - *Früher:* jede Weite doppelt so weit (400 m, 800 m, 1000 m).
+  - *Immer:* stets das nächste Manöver, egal wie weit, auch 120 km davor.
+- **Neue Zeile „Pfeil geradeaus"** – was gezeigt wird, solange das Manöver noch weit weg ist:
+  - *Immer:* das Zeichen „der Straße folgen" (wie bisher).
+  - *Ab 5 km / 3 km / 1 km:* bis dahin nichts, dann das Zeichen.
+  - *Nie:* nichts, bis der Abbiegepfeil kommt.
+  - „Nichts" heißt: kein Zeichen und keine Entfernung zum Manöver. Straße, Restzeit und Entfernung zum Ziel bleiben.
+- Ein „geradeaus" oder „der Straße folgen", das das Telefon selbst als Manöver schickt, wird immer gezeigt.
+- **In keinem Auto getestet.** Insbesondere hat niemand gesehen, wie das Kombi mit dem leeren Zeichen aussieht. Am Rechner geprüft: die Weiten, die leere Zeile, die Dateien des Menüs.
+- Texte in allen 27 Sprachen des Menüs.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.12 – Arbeitsstand auf `main`, Richtung 0.5.2 – Musik im Kombi ist immer an, ihre drei Schalter sind weg
 

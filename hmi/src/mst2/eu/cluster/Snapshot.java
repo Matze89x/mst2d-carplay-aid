@@ -177,6 +177,10 @@ final class Snapshot {
          * break is ignored.
          */
         char lines='a';
+        /** 0.5.2.13, two rows of the menu. turnWhen: 's' the widths as before, 'e' twice as far, 'n' always the next maneuver.
+         *  followM: the symbol "follow the road" while the maneuver is far: -1 always (as before), 0 never, else only from that many metres on.
+         *  Where it is not shown the row is the empty one and the distance to the maneuver is "unknown"; street, remaining time and destination stay. */
+        char turnWhen='s';int followM=-1;
         static final int PART_CHARS=28,MAX_PARTS=4;
         static final long PART_MS=3000;
         private String partsOf="";
@@ -254,11 +258,14 @@ final class Snapshot {
         private Frame frameFor(Snapshot s,long now){
             Frame f=new Frame();f.routeState=1;
             Maneuver m=Maneuver.from(s);
+            gate.factor=turnWhen=='e'?2:1;gate.always=turnWhen=='n';
             boolean far=gate.far(s.type,s.distance,s.remaining,s.destination,now);   // also when the type is unknown: the gate follows the distance (an absurd distance is far)
+            boolean hidden=m!=null&&far&&(followM==0||(followM>0&&s.distance>followM));
             if(m==null)Stage.inc(Stage.MANEUVER_UNMAPPED);   // no arrow: the empty row (0,0)
+            else if(hidden){f.gated=true;Stage.inc(Stage.GATE_FAR_PUBLISHES);}   // no symbol yet: the empty row
             else if(far){f.main=Maneuver.FOLLOW;f.direction=0;f.gated=true;Stage.inc(Stage.GATE_FAR_PUBLISHES);}
             else{f.main=m.main;f.direction=m.direction;if(Maneuver.keepsSides(f.main))f.sides=Maneuver.sides(s);}
-            f.distance=meters(s.distance);
+            f.distance=hidden?-1:meters(s.distance);
             if(m!=null&&!far&&f.distance>0&&Maneuver.barAllowed(f.main)){f.barOn=true;f.bar=Maneuver.barPercent(f.distance);}
             f.street=street(s,now);
             if(fullText&&!currentFirst){String all=instruction(s);if(all.length()>0)f.street=all;}

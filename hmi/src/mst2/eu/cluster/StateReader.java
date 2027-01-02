@@ -140,6 +140,7 @@ final class StateReader implements Runnable {
         public void turnTo(boolean currentFirst){Publisher.turnToCurrentFirst(currentFirst);}
         public void fullText(boolean on){Publisher.fullText(on);}
         public void lines(char way){Publisher.lines(way);}
+        public void gate(char when,int followMetres){Publisher.gate(when,followMetres);}
         public Snapshot.Frame shown(){return Publisher.shown();}
         public int shownWhy(){return Publisher.shownWhy();}
     }

@@ -60,6 +60,9 @@ public final class MenuSettings {
     static String rate() { return !new File(ramDir, "mst2-eu-feat-direct").exists() ? RATE : aid() != 2 ? "20" : "15"; }
     /* Long texts in the cluster: their parts in turn, or one line. */
     private static final String[] LONG_TEXTS = {"a", "e"};
+    /* 0.5.2.13: when the turn arrow appears (std = 200 to 500 m by speed, early = twice as far, next = always the next maneuver) and whether the symbol
+     * "follow the road" is shown while the maneuver is far (always, only from 5 / 3 / 1 km on, never). Read by ArrowChain of the HMI bundle. */
+    private static final String[] TURNS = {"std", "early", "next"}, FOLLOWS = {"always", "5km", "3km", "1km", "never"};
     /* How the instruction cards come back after the map alone (dcc_mapurl.h): s = the phone is asked once and draws the card with its next announcement (seen in the
      * car), q = asked twice, with another place of the card first, so that it may come sooner (experiment). */
     /* What the phone draws in the cluster: c = the map with its instruction cards, m = the map alone. */
@@ -95,6 +98,8 @@ public final class MenuSettings {
         {"settings.arrows", "feat-arrows", new Integer(TOGGLE), "1", "0", "true", Boolean.FALSE},
         {TEXT_ROW, "feat-fulltext", new Integer(TEXTS), "g", null, "g", Boolean.FALSE},
         {"settings.long_text", "feat-lines", new Integer(CHOICE), "a", null, "a", Boolean.FALSE},
+        {"settings.turn_when", "feat-turnwhen", new Integer(CHOICE), "std", null, "std", Boolean.FALSE},
+        {"settings.follow", "feat-follow", new Integer(CHOICE), "always", null, "always", Boolean.FALSE},
         {"settings.direct", "feat-direct", new Integer(PRESENCE), null, null, "false", Boolean.FALSE},
     };
 
@@ -122,7 +127,7 @@ public final class MenuSettings {
     }
 
     static String[] choices(String id) {
-        return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS
+        return "settings.layout".equals(id) ? LAYOUTS : "settings.night".equals(id) ? COLOURS : "settings.zoom".equals(id) ? ZOOMS : "settings.long_text".equals(id) ? LONG_TEXTS : "settings.turn_when".equals(id) ? TURNS : "settings.follow".equals(id) ? FOLLOWS
             : "settings.view".equals(id) ? VIEWS : "settings.top".equals(id) || "settings.bottom".equals(id) ? TOPS : "settings.mainscale".equals(id) ? SCALES : "settings.side".equals(id) ? SIDES : "settings.fps".equals(id) ? RATES : MAP_VIEW.equals(id) ? MAP_VIEWS
             : "settings.view_key".equals(id) ? VIEW_KEYS : TEXT_ROW.equals(id) ? TEXT_KINDS : new String[0];
     }

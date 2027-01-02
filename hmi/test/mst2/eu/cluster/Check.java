@@ -601,6 +601,22 @@ public final class Check {
         p=new Snapshot.Plan();p.apply(snap(1,3,0,false,500,"Teststrasse","",900,12000),false,false,0,r);ok(p.last()!=null&&!p.last().gated,"type 3: the road symbol, not gated");r.take();
         p.apply(snap(1,2,90,false,500,"Teststrasse","",900,12000),false,false,100,r);ok(p.last().gated&&r.take().startsWith("row(11,0,0)"),"type 2 at 500 m: the same symbol by the gate, written again and marked");
         p.apply(snap(1,3,0,false,500,"Teststrasse","",900,12000),false,false,200,r);ok(!p.last().gated,"and back");r.take();
+        // 0.5.2.13: the menu rows "Turn arrow" and "Straight-ahead arrow"
+        {Maneuver.Gate g2=new Maneuver.Gate();g2.factor=2;ok(g2.far(2,401,900,12000,0)&&!g2.far(2,400,900,12000,100),"earlier, city: the symbol appears at 400 m");
+        g2=new Maneuver.Gate();g2.factor=2;ok(g2.far(8,1001,900,12000,0)&&!g2.far(8,1000,900,12000,100),"earlier, off-ramp: at 1000 m");
+        g2=new Maneuver.Gate();g2.always=true;ok(!g2.far(2,120000,9000,300000,0)&&!g2.far(8,50000,900,120000,100),"always: the next maneuver at any distance");
+        g2=new Maneuver.Gate();ok(g2.far(2,201,900,12000,0)&&!g2.far(2,200,900,12000,100),"standard is as before");
+        p=new Snapshot.Plan();p.turnWhen='n';p.apply(snap(1,2,90,false,120000,"Teststrasse","",9000,300000),false,false,0,r);ok(!p.last().gated&&r.take().startsWith("row(13,"),"always: the turn arrow 120 km before");
+        p=new Snapshot.Plan();p.turnWhen='e';p.apply(snap(1,2,90,false,400,"Teststrasse","",900,12000),false,false,0,r);ok(!p.last().gated&&r.take().startsWith("row(13,"),"earlier: the turn arrow at 400 m");
+        p=new Snapshot.Plan();p.apply(snap(1,2,90,false,120000,"Teststrasse","",9000,300000),false,false,0,r);ok(r.take().startsWith("row(11,0,0) dist(120000,"),"straight-ahead arrow always: as before");
+        p=new Snapshot.Plan();p.followM=0;p.apply(snap(1,2,90,false,900,"Teststrasse","",900,12000),false,false,0,r);String none=r.take();
+        ok(none.startsWith("row(0,0,0) dist(-1,false,0) street(Teststrasse)")&&none.indexOf("rtt(900)")>0&&none.indexOf("state(1)")>0&&p.last().gated,"never: the empty row, no distance, street and time stay");
+        p.apply(snap(1,2,90,false,200,"Teststrasse","",880,11300),false,false,1000,r);ok(r.take().startsWith("row(13,"),"never: the turn arrow comes in its band");
+        p=new Snapshot.Plan();p.followM=3000;p.apply(snap(1,2,90,false,3001,"Teststrasse","",900,12000),false,false,0,r);ok(r.take().startsWith("row(0,0,0) dist(-1,"),"from 3 km: nothing at 3001 m");
+        p.apply(snap(1,2,90,false,3000,"Teststrasse","",900,12000),false,false,1000,r);ok(r.take().startsWith("row(11,0,0) dist(3000,"),"from 3 km: the road symbol at 3000 m");
+        p=new Snapshot.Plan();p.followM=0;p.apply(snap(1,3,0,false,9000,"Teststrasse","",900,12000),false,false,0,r);ok(r.take().startsWith("row(11,0,0) dist(9000,"),"a road symbol of the phone itself is not hidden");
+        ok(ArrowChain.turnWhen(null)=='s'&&ArrowChain.turnWhen("std\n")=='s'&&ArrowChain.turnWhen("early\n")=='e'&&ArrowChain.turnWhen("next")=='n'&&ArrowChain.turnWhen("x")=='s',"turn arrow: the file is read by its first letter");
+        ok(ArrowChain.followMetres(null)==-1&&ArrowChain.followMetres("always")==-1&&ArrowChain.followMetres("5km")==5000&&ArrowChain.followMetres("3km")==3000&&ArrowChain.followMetres("1km")==1000&&ArrowChain.followMetres("never")==0&&ArrowChain.followMetres("?")==-1,"straight-ahead arrow: the file is read by its first letter");}
         // a parade symbol is no frame to hold
         p=new Snapshot.Plan();p.apply(arrow,false,false,0,r);r.take();p.parade(13,64,"#13 L",false,100,r);r.take();
         ok(p.apply(zero,false,false,200,r)==Snapshot.Plan.NO_HOLD&&r.take().length()==0,"state 0 does not bring the old arrow back over a parade symbol");

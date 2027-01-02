@@ -40,6 +40,8 @@ public final class ChainCheck {
         public void fullText(boolean on){fullCalls++;lastFull=on;}
         String ways="";
         public void lines(char way){ways+=way;}
+        String gates="";
+        public void gate(char when,int followMetres){gates+=when+""+followMetres+" ";}
         public Snapshot.Frame shown(){return shown;}
         public int shownWhy(){return shownWhy;}
         String take(){String text=log.toString().trim();log.setLength(0);return text;}
@@ -169,7 +171,12 @@ public final class ChainCheck {
         // the clock going back: the files are looked at again
         e=new Fake();c=new ArrowChain(e,null);e.state=live(150);c.round(100000);e.files.put(ArrowChain.ARROWS_SWITCH,"0");c.round(50000);ok(e.take().indexOf("C3")>=0,"the clock went back: looked at again at once");
         // only the arrows: the chain never asks anything about the video (the Env has no such call), and the clock of the chain is the only input
-        ok(ArrowChain.Env.class.getMethods().length==12,"the seam to the outside has twelve calls, none for the video path");
+        ok(ArrowChain.Env.class.getMethods().length==13,"the seam to the outside has thirteen calls, none for the video path");
+        // 0.5.2.13: the two rows of the menu for the arrows are handed on once at the start and again only when a file changes
+        e=new Fake();c=new ArrowChain(e,null);e.state=live(150);c.round(0);ok("s-1 ".equals(e.gates),"no files: as before, told once");
+        c.round(2000);c.round(4000);ok("s-1 ".equals(e.gates),"nothing changed: not told again");
+        e.files.put(ArrowChain.TURNWHEN_SWITCH,"early\n");e.files.put(ArrowChain.FOLLOW_SWITCH,"3km\n");c.round(6000);ok("s-1 e3000 ".equals(e.gates),"the files changed: told with the next look");
+        e.files.put(ArrowChain.TURNWHEN_SWITCH,"next\n");e.files.put(ArrowChain.FOLLOW_SWITCH,"never\n");c.round(8000);ok("s-1 e3000 n0 ".equals(e.gates),"always and never");
     }
 
     // ---- the street line switch ----

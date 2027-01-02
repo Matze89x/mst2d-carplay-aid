@@ -253,7 +253,7 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==112,"further languages: 24 with 112 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==124,"further languages: 24 with 124 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
@@ -282,6 +282,16 @@ public final class MenuSettingsCheck {
         ok(s.requestApply()&&"auto\n".equals(get(new File(ram,"mst2-eu-feat-side")))&&"100\n".equals(get(new File(ram,"mst2-eu-feat-mainscale"))),"reset and Save: written");
         s=MenuSettings.open(null);ok(!s.isDirty()&&"auto".equals(s.get("settings.side")),"reset and Save: read back");
         MenuSettings.store=oldStore;}
+        // 0.5.2.13: two rows for the arrows of the radio; unchanged unless chosen, their files carry the chosen word
+        {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"gate.conf").getPath();s=MenuSettings.open(null);
+        File when=new File(ram,"mst2-eu-feat-turnwhen"),follow=new File(ram,"mst2-eu-feat-follow");
+        ok("std".equals(s.get("settings.turn_when"))&&"always".equals(s.get("settings.follow")),"arrows: as before unless chosen");
+        ok(MenuSettings.choices("settings.turn_when").length==3&&MenuSettings.choices("settings.follow").length==5,"arrows: three and five choices");
+        s.set("settings.turn_when","early");s.set("settings.follow","3km");ok(s.requestApply()&&"early\n".equals(get(when))&&"3km\n".equals(get(follow)),"arrows: the files carry the choice");
+        when.delete();follow.delete();ok(MenuSettings.restore()>=2&&"early\n".equals(get(when))&&"3km\n".equals(get(follow)),"arrows: put back at the next start");
+        s=MenuSettings.open(null);ok("early".equals(s.get("settings.turn_when"))&&"3km".equals(s.get("settings.follow")),"arrows: read back");
+        s.set("settings.turn_when","next");s.set("settings.follow","never");ok(s.requestApply()&&"next\n".equals(get(when))&&"never\n".equals(get(follow)),"arrows: always and never");
+        s=MenuSettings.open(null);s.set("settings.turn_when","std");s.set("settings.follow","always");ok(s.requestApply(),"arrows: the state as before");MenuSettings.store=oldStore;}
         // 0.5.2.12: music is always on: no rows, no page, a switch that was kept "off" leaves the store and the RAM at the next start
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"music.conf").getPath();String[] gone={"nowplaying","cover","mediascreen"};
         for(int g=0;g<gone.length;g++){ok(MenuSettings.open(null).get("settings."+gone[g])==null&&!MenuSettings.open(null).canEdit("settings."+gone[g]),"music: no row "+gone[g]);

@@ -218,6 +218,8 @@ final class Maneuver {
         static final int FAST_ON=750,FAST_OFF=650,SLOW_ON=250,SLOW_OFF=350,MAX_SPEED=2000;
         private int top,lastDist=-1,baseDist=-1;
         private boolean fast,slow,lit;
+        /** 0.5.2.13, the menu row "Turn arrow": factor 2 = every width twice as far ("Earlier"); always = the next maneuver at any distance. Set before far(). */
+        int factor=1;boolean always;
         private long baseAt;
 
         void reset(){top=0;lastDist=-1;baseDist=-1;baseAt=0;fast=false;slow=false;lit=false;}
@@ -231,7 +233,8 @@ final class Maneuver {
         boolean far(int type,int distance,long remaining,int destination,long now){
             observe(distance,now);
             if(!gated(type)||distance<0)return false;
-            int width=width(type,remaining,destination);
+            if(always){lit=true;return false;}
+            int width=width(type,remaining,destination)*(factor==2?2:1);
             if(width>top)top=width;
             boolean far=(long)distance>(long)top+(lit?HOLD_M:0);
             lit=!far;
