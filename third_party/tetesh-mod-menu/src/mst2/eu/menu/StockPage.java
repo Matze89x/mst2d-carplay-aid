@@ -12,6 +12,7 @@ import de.vw.mib.graphics.image.Image;
 import de.vw.mib.list.ListItemControl;
 import de.vw.mib.list.ListItemControlListener;
 import de.vw.mib.viewmanager.internal.ViewHandler;
+import de.vw.mib.widgets.controller.ButtonController;
 import de.vw.mib.widgets.controller.WidgetController;
 import de.vw.mib.widgets.event.OutEventListener;
 import de.vw.mib.widgets.list.ListItemTransfer;
@@ -101,14 +102,46 @@ final class StockPage {
             if (view != owner && owner != null) left();
             if (view == null) {
                 refused = null;
+                if (Jump.running()) jump(desktop);
                 return;
             }
             if (owner == null && view != refused) enter(view);
             if (owner != null) tick();
+            if (Jump.running()) jump(desktop);
         } catch (RuntimeException error) {
             failed("STOCK_PAGE_FAILED", error);
         } catch (LinkageError error) {
             failed("STOCK_PAGE_FAILED", error);
+        }
+    }
+
+    /** 0.5.3.24: the tile of the main menu asked for our menu (Jump): press the radio's own button "Settings", then open our first page. */
+    private static void jump(DesktopManagerImpl desktop) {
+        try {
+            int step = Jump.step(owner != null ? VIEW : desktop.getCurrentViewName(), owner != null && open() && menu.home() && rows.length > 0);
+            if (step == Jump.PRESS) {
+                ViewHandler handler = desktop.getCurrentViewHandler();
+                WidgetModel part = handler == null || handler.getView() == null ? null : find(handler.getView(), Jump.BUTTON);
+                WidgetController press = part == null || !part.is_visible() || !part.is_enabled() || !part.areParentsVisible() ? null : part.getController();
+                if (press instanceof ButtonController) {
+                    ((ButtonController) press).fire_released();      // what the button itself reports when a finger leaves it
+                    mst2.eu.cluster.MenuBridge.event("tile: the button Settings of the App-Connect page was pressed for the driver");
+                } else {
+                    Jump.stop();
+                    mst2.eu.cluster.MenuBridge.event("tile: the App-Connect page shows no button Settings, nothing more is done");
+                }
+            } else if (step == Jump.OPEN) {
+                if (!busy && menu.tap(rows[0])) refresh();
+                mst2.eu.cluster.MenuBridge.event("tile: our menu is open in the App-Connect settings");
+            } else if (step == Jump.END) {
+                mst2.eu.cluster.MenuBridge.event("tile: the way to the App-Connect settings was not finished in time");
+            }
+        } catch (RuntimeException error) {
+            Jump.stop();
+            MenuDiagnostics.failure("TILE_JUMP_FAILED", error);
+        } catch (LinkageError error) {
+            Jump.stop();
+            MenuDiagnostics.failure("TILE_JUMP_FAILED", error);
         }
     }
 

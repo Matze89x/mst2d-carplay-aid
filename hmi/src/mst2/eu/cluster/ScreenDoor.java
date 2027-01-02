@@ -125,6 +125,9 @@ final class ScreenDoor {
         }catch(Throwable error){quiet=false;failed("ask",error);}
     }
 
+    /** 0.5.3.24: the tile of the main menu asks for the App-Connect page. On the ASL thread. */
+    static void request(String content){ask(content);}
+
     /** Who called, without this class: the last parts of the names. */
     private static String callers(){
         try{

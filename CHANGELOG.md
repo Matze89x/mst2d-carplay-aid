@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.24 (work state on `main`) | 2027-01-02 | The tile "CarPlay AID" leads on to the new menu by itself when no phone is connected | this file |
 | 0.5.3.23 (work state on `main`) | 2027-01-02 | The tile "CarPlay AID" in the main menu shows where the menu is now | this file |
 | 0.5.3.22 (work state on `main`) | 2027-01-02 | Menu: the row "Instruction position" is gone | this file |
 | 0.5.3.21 (work state on `main`) | 2027-01-02 | One row for the place of the phone's displays: Small, Large, Left, Right, Off | this file |
@@ -116,6 +117,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.24 – work state on `main` – the tile "CarPlay AID" leads on to the new menu
+
+The tile "CarPlay AID" of the main menu showed a note only since 0.5.3.23: the menu lives in the App-Connect settings. Now the tile goes there by itself.
+
+- **How.** The radio has no address for its settings page; only the button "Settings" on the App-Connect page leads there. So the tile asks the radio for the App-Connect page (the way the radio's own parts ask for a content), our part then lets that page's own button "Settings" report "released" – once – and on the settings page it opens "CarPlay settings". The note stays on the screen until the radio changes the page.
+- **Limits.** With a phone connected the tile does not jump: the App-Connect content is the CarPlay screen itself then, so the note stays and names the way. A button that is hidden or switched off is never pressed. After eight seconds without the expected page nothing more is done. Only on the two HMI builds this package knows.
+- **Debug record.** With the debug file each step writes one line starting with `tile:`.
+- **Checked on a computer:** the rule alone (button once and never twice, nothing without the tile, end after eight seconds) and the whole way over stand-ins of the two pages of the radio; each check was proven by breaking the code once. **Not seen in a car.**
+- The tile stays only during the public beta; in the long run the old entry disappears.
 
 ## 0.5.3.23 – work state on `main` – The tile "CarPlay AID" in the main menu shows one note: where the menu is now
 
@@ -1148,6 +1159,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.24 (Arbeitsstand auf `main`) | 2027-01-02 | Die Kachel „CarPlay AID" führt von selbst ins neue Menü weiter, wenn kein Telefon verbunden ist | diese Datei |
 | 0.5.3.23 (Arbeitsstand auf `main`) | 2027-01-02 | Die Kachel „CarPlay AID“ im Hauptmenü zeigt, wo das Menü jetzt ist | diese Datei |
 | 0.5.3.22 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Die Zeile „Lage der Anweisung“ ist weg | diese Datei |
 | 0.5.3.21 (Arbeitsstand auf `main`) | 2027-01-02 | Eine Zeile für den Platz der Anzeigen des Telefons: Klein, Groß, Links, Rechts, Aus | diese Datei |
@@ -1254,6 +1266,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.24 – Arbeitsstand auf `main` – die Kachel „CarPlay AID" führt ins neue Menü weiter
+
+Die Kachel „CarPlay AID" im Hauptmenü zeigte seit 0.5.3.23 nur einen Hinweis: Das Menü liegt in den App-Connect-Einstellungen. Jetzt geht die Kachel von selbst dorthin.
+
+- **Wie.** Das Radio hat keine Adresse für seine Einstellungsseite; nur der Knopf „Einstellungen" auf der App-Connect-Seite führt dorthin. Die Kachel bittet das Radio deshalb um die App-Connect-Seite (so, wie die eigenen Teile des Radios um einen Inhalt bitten), unser Teil lässt dann den eigenen Knopf „Einstellungen" dieser Seite „losgelassen" melden – einmal – und öffnet auf der Einstellungsseite „CarPlay Einstellungen". Der Hinweis bleibt stehen, bis das Radio die Seite wechselt.
+- **Grenzen.** Mit verbundenem Telefon springt die Kachel nicht: Der App-Connect-Inhalt ist dann das CarPlay-Bild selbst, der Hinweis bleibt stehen und nennt den Weg. Ein versteckter oder abgeschalteter Knopf wird nie gedrückt. Nach acht Sekunden ohne die erwartete Seite passiert nichts weiter. Nur auf den beiden HMI-Ständen, die dieses Paket kennt.
+- **Debug-Aufzeichnung.** Mit der Debug-Datei schreibt jeder Schritt eine Zeile, die mit `tile:` beginnt.
+- **Am Rechner geprüft:** die Regel allein (Knopf einmal und nie zweimal, nichts ohne Kachel, Ende nach acht Sekunden) und der ganze Weg über Nachbauten der beiden Radioseiten; jede Prüfung wurde durch einmaliges Kaputtmachen des Codes belegt. **Im Auto nicht gesehen.**
+- Die Kachel bleibt nur während der Public Beta; auf Dauer verschwindet der alte Eintrag.
 
 ## 0.5.3.23 – Arbeitsstand auf `main` – Die Kachel „CarPlay AID“ im Hauptmenü zeigt einen Hinweis: wo das Menü jetzt ist
 

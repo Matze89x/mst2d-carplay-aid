@@ -766,6 +766,9 @@ final class NativeModMenu implements ViewChangedListener {
         renderPage();
         openToken = new Object();
         host.visiblePage = this;
+        // 0.5.3.24: the note is on the screen; now the radio is asked for its App-Connect page, and StockPage goes on to our menu (Jump).
+        // Not while a phone is connected (then that content is the CarPlay screen itself): the note stays.
+        if (MOVED && mst2.eu.cluster.MenuBridge.appConnect()) Jump.start();
     }
 
     private String text(String key) {
@@ -953,7 +956,8 @@ final class NativeModMenu implements ViewChangedListener {
     }
 
     /* 0.5.3.23 (mst2d-carplay-aid): the tile "CarPlay AID" of the main menu shows one note only: the menu lives in the App-Connect settings now
-     * (StockPage). The older pages behind the tile are not offered any more; the tile itself stays during the public beta. */
+     * (StockPage). The older pages behind the tile are not offered any more; the tile itself stays during the public beta.
+     * 0.5.3.24: after the note the tile leads on to that menu by itself when no phone is connected (openMenu, Jump). */
     static final boolean MOVED = true;
 
     private void renderRoot(ArrayList widgets, int width) {

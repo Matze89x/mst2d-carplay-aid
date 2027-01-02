@@ -6,6 +6,7 @@ import de.vw.mib.graphics.image.Image;
 import de.vw.mib.list.ListItemControl;
 import de.vw.mib.list.ListItemControlListener;
 import de.vw.mib.viewmanager.internal.ViewHandler;
+import de.vw.mib.widgets.controller.ButtonController;
 import de.vw.mib.widgets.controller.WidgetController;
 import de.vw.mib.widgets.event.OutEventListener;
 import de.vw.mib.widgets.list.ListItemTransfer;
@@ -24,7 +25,7 @@ public final class StockPageCheck{
     /** a widget: a name, children, and every property the page code reads or writes */
     static final class W implements InvocationHandler{
         final String name;String path;final List children=new ArrayList();final Map props=new HashMap();final List listeners=new ArrayList();final Map mapping=new HashMap();
-        final List clones=new ArrayList();final Object proxy;Object controller;W parent;
+        final List clones=new ArrayList();final Object proxy;Object controller;W parent;int fired;
         W(String name,Class kind){this.name=name;this.proxy=Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{kind},this);}
         W add(W child){children.add(child);child.parent=this;return this;}
         W set(String key,Object value){props.put(key,value);return this;}
@@ -37,11 +38,13 @@ public final class StockPageCheck{
             if(w.equals("toString"))return "stand-in "+path;
             if(w.equals("getQualifiedName"))return path;
             if(w.equals("get_name"))return name;
+            if(w.equals("areParentsVisible"))return Boolean.TRUE.equals(props.get("ParentsVisible"))?Boolean.TRUE:Boolean.FALSE;
             if(w.equals("getParent"))return parent==null?null:parent.proxy;
             if(w.equals("getChildren")&&(a==null||a.length==0)){WidgetModel[] c=new WidgetModel[children.size()];for(int i=0;i<c.length;i++)c[i]=(WidgetModel)((W)children.get(i)).proxy;return c;}
             if(w.equals("getItemClones")){List c=new ArrayList();for(int i=0;i<clones.size();i++)c.add(((W)clones.get(i)).proxy);return c;}
-            if(w.equals("getController")){if(controller==null)controller=Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{WidgetController.class},new InvocationHandler(){
+            if(w.equals("getController")){if(controller==null)controller=Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{WidgetController.class,ButtonController.class},new InvocationHandler(){
                 public Object invoke(Object q,Method c,Object[] b){String v=c.getName();
+                    if(v.equals("fire_released")){fired++;return null;}
                     if(v.equals("addOutEventListener")){listeners.add(b[0]);return null;}
                     if(v.equals("removeOutEventListener")){listeners.remove(b[0]);return null;}
                     if(v.equals("getOutEventMapping")){Object id=mapping.get(b[0]);return id==null?new Integer(-1):id;}
@@ -114,6 +117,48 @@ public final class StockPageCheck{
         public Hashtable status(){Hashtable h=new Hashtable();h.put("identity.installed","0.5.2.15");return h;}};
     private static ViewHandler handler(final W root){return (ViewHandler)Proxy.newProxyInstance(StockPageCheck.class.getClassLoader(),new Class[]{ViewHandler.class},
         new InvocationHandler(){public Object invoke(Object p,Method m,Object[] a){return m.getName().equals("getView")?root.proxy:null;}});}
+
+    /** 0.5.3.24: the tile of the main menu leads to our menu: the rule alone, then the whole way over the pages of the radio. */
+    private static void jump(DesktopManagerImpl d,ScreenAreaDude stage,ViewHandler other){
+        check(!Jump.running()&&Jump.step("Sm_B005",false)==Jump.END,"nobody asked: nothing is pressed");
+        Jump.start();
+        check(Jump.step("Sgm",false)==Jump.WAIT&&Jump.step(null,false)==Jump.WAIT,"another page or none: wait");
+        check(Jump.step("Sm_B005",false)==Jump.PRESS&&Jump.step("Sm_B005",false)==Jump.WAIT,"the App-Connect page: the button once, never twice");
+        check(Jump.step("Ssm_5458",false)==Jump.WAIT&&Jump.step("Ssm_5458",true)==Jump.OPEN&&!Jump.running(),"the settings page: open when our row is ready, then the way is over");
+        Jump.start();
+        for(int i=1;i<Jump.LOOKS;i++)check(Jump.step("Sgm",false)==Jump.WAIT,"waits "+i);
+        check(Jump.step("Sgm",false)==Jump.END&&!Jump.running()&&Jump.step("Sm_B005",false)==Jump.END,"after eight seconds nothing more is done");
+        Jump.start();Jump.stop();check(!Jump.running(),"stopped");
+
+        W button=new W("Btn_Setup",ButtonModel.class).set("visible",Boolean.TRUE).set("enabled",Boolean.TRUE).set("ParentsVisible",Boolean.TRUE).add(new W("SetupLabel",AbstractTextModel.class));
+        W main=new W("Sm_B005",ViewModel.class).add(new W("ControlBar",ContainerModel.class).add(new W("Button_Container",ContainerModel.class).add(button)));
+        main.paths(null);
+        stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
+        stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);
+        check(button.fired==0,"the App-Connect page without the tile: the button is left alone");
+        stage.enterView(new SmartViewHandler("Sgm",other));
+        Jump.start();StockPage.look(d,HOST);
+        check(button.fired==0&&Jump.running(),"the tile was pressed, the page of the radio is not there yet: wait");
+        stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);StockPage.look(d,HOST);
+        check(button.fired==1,"the App-Connect page: its own button Settings reports released, once: "+button.fired);
+        build(false,true);stage.enterView(new SmartViewHandler("Ssm_5458",handler(view)));StockPage.look(d,HOST);
+        check(count()==17&&head.text().equals("CarPlay Einstellungen")&&!Jump.running(),"the settings page: our main page is open at once: "+count());
+        StockPage.look(d,HOST);check(count()==17,"and it stays");
+        check(String.valueOf(MenuBridge.log).indexOf("tile: our menu is open in the App-Connect settings")>=0,"the way is in the record");
+        stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
+
+        // a button that is hidden or switched off is never pressed; the way ends
+        button.set("enabled",Boolean.FALSE);button.fired=0;
+        Jump.start();stage.enterView(new SmartViewHandler("Sm_B005",handler(main)));StockPage.look(d,HOST);
+        check(button.fired==0&&!Jump.running(),"a button that is switched off is not pressed");
+        button.set("enabled",Boolean.TRUE).set("visible",Boolean.FALSE);
+        Jump.start();StockPage.look(d,HOST);
+        check(button.fired==0&&!Jump.running(),"a hidden button is not pressed");
+        W bare=new W("Sm_B005",ViewModel.class);bare.paths(null);
+        Jump.start();stage.enterView(new SmartViewHandler("Sm_B005",handler(bare)));StockPage.look(d,HOST);
+        check(!Jump.running()&&String.valueOf(MenuBridge.log).indexOf("shows no button Settings")>=0,"a page without the button: the way ends with a note");
+        stage.enterView(new SmartViewHandler("Sgm",other));StockPage.look(d,HOST);
+    }
 
     public static void main(String[] ignored)throws Exception{
         File base=new File(System.getProperty("java.io.tmpdir"),"stockpage"+System.currentTimeMillis());
@@ -218,6 +263,7 @@ public final class StockPageCheck{
         {String log=String.valueOf(MenuBridge.log);int home=log.indexOf("STOCK_PAGE_PLACES home list "),page=log.indexOf("STOCK_PAGE_PLACES page list ");
             check(home>=0&&log.indexOf("STOCK_PAGE_PLACES home",home+1)<0&&page>home&&log.indexOf("STOCK_PAGE_PLACES page",page+1)<0,"the places are recorded once each");
             check(log.indexOf("| ExternalApps shown ",home)>home&&log.indexOf("| copy 0 ",home)>home&&log.indexOf("1:TextLabel 20,0,",home)>home&&log.indexOf("1:CurrentConnectiontype hidden 440,0,300,0",home)>home,"with rows, parts and numbers: "+log);}
+        jump(d,stage,other);
         StockPage.retire();
         check(MenuBridge.failures==0,"no failure: "+MenuBridge.log);
         System.out.println("STOCK PAGE TESTS PASSED ("+n+" checks)");
