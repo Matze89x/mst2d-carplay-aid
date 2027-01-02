@@ -67,7 +67,7 @@ final class MenuCatalog {
         {"short.map_view", "Auch mit der Taste OK am Lenkrad. Automatisch: nur Karte, solange das Radio seine Pfeile zeigt.", "Also with the OK key of the steering wheel. Automatic: map only while the radio shows its arrows.", "Zmienisz go te\u017c klawiszem OK na kierownicy. Automatycznie: sama mapa, gdy radio pokazuje swoje strza\u0142ki."},
         {"choice.c", "Mit Anweisung", "With instructions", "Ze wskaz\u00f3wkami"},
         {"choice.m", "Nur Karte", "Map only", "Sama mapa"},
-        {"setting.eta", "Ankunftszeit", "Arrival time", "Godzina przyjazdu"},
+        {"setting.eta", "Ankunftszeit im Kartenbild", "Arrival time in the map", "Godzina przyjazdu na mapie"},
         {"short.eta", "Nur in der Ansicht mit Anweisung.", "Only in the view with instructions.", "Tylko w widoku ze wskaz\u00f3wkami."},
         {"setting.layout", "Lage der Anweisung", "Place of the instructions", "Miejsce wskaz\u00f3wek"},
         {"short.layout", "Nur in der Ansicht mit Anweisung. Waze zeigt sie immer oben.", "Only in the view with instructions. Waze always shows them at the top.", "Tylko w widoku ze wskaz\u00f3wkami. Waze zawsze pokazuje je u g\u00f3ry."},

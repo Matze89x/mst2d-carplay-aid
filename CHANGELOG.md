@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.19 (work state on `main`) | 2027-01-02 | Debug: a yes/no record of what reached the cluster, with the app that guides | this file |
+| 0.5.2.20 (work state on `main`) | 2027-01-02 | Menu row "Arrival time" is now called "Arrival time in the map" | this file |
+| 0.5.2.19 | 2027-01-02 | Debug: a yes/no record of what reached the cluster, with the app that guides | this file |
 | 0.5.2.18 | 2027-01-02 | Map view "Automatic" as delivered, and for everybody once at the update | this file |
 | 0.5.2.17 | 2027-01-02 | The menu row "Map colours" is gone: the colours go by the car; "always dark" is a setting of CarPlay on the phone | this file |
 | 0.5.2.16 | 2027-01-02 | 12.3 inch: the phone's displays follow the two views of the cluster; menu switch "Follow the cluster view (test)", on as delivered | this file |
@@ -89,6 +90,14 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.20 – work state on `main`, towards 0.5.2 – menu row "Arrival time" is now called "Arrival time in the map"
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.** Only a name changes.
+
+- **Why:** the row was misread as the switch for the arrival time in the line above the map. It is not: it only switches the small arrival field the phone draws **inside the map picture** (in the view with instructions).
+- **The arrival time in the line above the map** comes from the cluster itself, fed by our arrow part (switch "Arrows of the radio"). This row does not touch it.
+- **Renamed in all 27 languages.** The setting, its stored value and what it does are unchanged.
 
 ## 0.5.2.19 – work state on `main`, towards 0.5.2 – debug: a yes/no record of what reached the cluster, with the app that guides
 
@@ -794,7 +803,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.19 (Arbeitsstand auf `main`) | 2027-01-02 | Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt | diese Datei |
+| 0.5.2.20 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“ | diese Datei |
+| 0.5.2.19 | 2027-01-02 | Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt | diese Datei |
 | 0.5.2.18 | 2027-01-02 | Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle | diese Datei |
 | 0.5.2.17 | 2027-01-02 | Die Menüzeile „Farben der Karte“ ist weg: Die Farben richten sich nach dem Auto; „immer dunkel“ ist eine Einstellung von CarPlay am Telefon | diese Datei |
 | 0.5.2.16 | 2027-01-02 | 12,3 Zoll: die Anzeigen des Telefons folgen den zwei Ansichten des Kombis; Menüschalter „Kombi-Ansicht folgen (Test)“, ab Werk an | diese Datei |
@@ -873,6 +883,14 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.20 – Arbeitsstand auf `main`, Richtung 0.5.2 – Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.** Es ändert sich nur ein Name.
+
+- **Warum:** Die Zeile wurde als Schalter für die Ankunftszeit in der Zeile über der Karte verstanden. Das ist sie nicht: Sie schaltet nur das kleine Ankunftsfeld, das das Telefon **in das Kartenbild** zeichnet (in der Ansicht mit Anweisung).
+- **Die Ankunftszeit in der Zeile über der Karte** kommt vom Kombi selbst, gefüttert von unserem Pfeil-Teil (Schalter „Pfeile des Radios“). Diese Zeile berührt sie nicht.
+- **In allen 27 Sprachen umbenannt.** Die Einstellung, ihr gespeicherter Wert und ihre Wirkung sind unverändert.
 
 ## 0.5.2.19 – Arbeitsstand auf `main`, Richtung 0.5.2 – Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt
 
