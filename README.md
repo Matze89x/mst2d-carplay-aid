@@ -27,6 +27,8 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Shows the **factory turn arrows, remaining distance, street and arrival time** in the cluster, fed by the iPhone's route guidance.
 - Shows **title, artist and album** of CarPlay in the cluster instead of "Apple CarPlay".
 - Adds a small settings menu in the radio (tile "CarPlay AID").
+- On `main`, not yet in the download (work state 0.5.2.3): **display scaling of the radio's own screen** in five steps, so more fits on it. **This works only with iOS 26 or later;** iOS 18 and earlier ignore it. Not tested in a car with this package yet.
+- **Zoom with the steering wheel keys** depends on the map app on the phone: Apple Maps and Google Maps zoom, Waze does not react to the command. Through a wireless adapter the command does not reach the phone.
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
 ## Where we stand (2027-01-01, 0.5.1 Public Beta)
@@ -97,7 +99,26 @@ This project lives from the people who test in their own cars and share what the
 - [@costyn33l](https://github.com/costyn33l) and [tetesh](https://github.com/tetesh/mst2-delphi-mod): their projects for the same radio; tetesh's menu source is used here under its own licence.
 - @selfdestr0yer: notes on the Bluetooth module for the wireless CarPlay plan.
 - [`tehfalcon-vw`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps), [`cartellone99`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) and [`KleinDevEur`](https://github.com/KleinDevEur/mst2-eu-carplay-maps): the projects this one grew from.
+- [@worth1g](https://github.com/worth1g), [@dudeku](https://github.com/dudeku), [@dennisb1](https://github.com/dennisb1) and everyone else who reported in the issues: installations, updates, drives, photos, settings and log folders with 0.5.0 and 0.5.1. Corrections such as the day/night rule and the card logger come straight from their data.
+- [@remymod](https://github.com/remymod): the French texts of the menu.
 - Everyone who tested privately and sent logs.
+
+### Projects that inspired us, helped us or offered help
+
+We read these projects, learned from them or got an answer from their authors. Thank you very much. Where nothing else is said, no code was taken over; the licences are respected.
+
+| Project | What we owe it |
+|---|---|
+| [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT) | **The idea and the numbers of the display scaling of the radio's screen** (work state 0.5.2.3, **works only from iOS 26 on**, see its wiki page [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display)), and a very clear public description of song data, telephony, the parking view and wireless CarPlay on MST2. |
+| [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod) | The settings menu (used in its own folder under its own licence) and much knowledge about the Delphi radio. |
+| [costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC](https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC) | A project for the same radio; comparing with it led to fixes in the decoder memory and the guard. |
+| [orzech1994/mst2d-carplay-aid](https://github.com/orzech1994/mst2d-carplay-aid) and [orzech1994/mib2-delphi-airplay](https://github.com/orzech1994/mib2-delphi-airplay) | The 10.25 inch cluster, measured drives, decoder fixes; study material for the wireless plan. |
+| [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi) | The model for route guidance in the cluster and for telling the phone which view the cluster shows. |
+| [kkrvch/mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) (MIT) | How the Bluetooth module is set up for wireless CarPlay on the sister unit; see [docs/WLAN-CARPLAY.md](docs/WLAN-CARPLAY.md). |
+| [tomasz-twardzicki/MHI2-Carplay-Maps](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps) | Ideas for settings and the steering wheel keys. |
+| [`tehfalcon-vw`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps), [`cartellone99`](https://github.com/cartellone99/delphi-carplay-cluster-bridge), [`KleinDevEur`](https://github.com/KleinDevEur/mst2-eu-carplay-maps) | The projects this one grew from. |
+
+Is your name or project missing here? Please tell us in an issue; it is an oversight, not intent.
 
 If you test or find something, please open an issue. Every report helps everyone.
 
@@ -363,6 +384,8 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Zeigt die **Werks-Pfeile, Restentfernung, Straße und Ankunftszeit** im Kombi, gespeist von der Routenführung des iPhones.
 - Zeigt **Titel, Interpret und Album** von CarPlay im Kombi statt „Apple CarPlay".
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
+- Auf `main`, noch nicht im Download (Arbeitsstand 0.5.2.3): **Anzeige-Skalierung des Radio-Bildschirms** in fünf Stufen, damit mehr darauf passt. **Das wirkt erst ab iOS 26;** iOS 18 und älter ignorieren es. Mit diesem Paket noch in keinem Auto getestet.
+- **Zoom mit den Lenkradtasten** hängt von der Karten-App auf dem Telefon ab: Apple Karten und Google Maps zoomen, Waze reagiert nicht auf den Befehl. Über einen Funk-Adapter kommt der Befehl nicht beim Telefon an.
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
 ## Wo wir stehen (2027-01-01, 0.5.1 Public Beta)
@@ -433,7 +456,26 @@ Dieses Projekt lebt von den Leuten, die im eigenen Auto testen und teilen, was s
 - [@costyn33l](https://github.com/costyn33l) und [tetesh](https://github.com/tetesh/mst2-delphi-mod): ihre Projekte für dasselbe Radio; der Menü-Quelltext von tetesh wird hier unter seiner eigenen Lizenz genutzt.
 - @selfdestr0yer: Hinweise zum Bluetooth-Modul für den Plan zu CarPlay ohne Kabel.
 - [`tehfalcon-vw`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps), [`cartellone99`](https://github.com/cartellone99/delphi-carplay-cluster-bridge) und [`KleinDevEur`](https://github.com/KleinDevEur/mst2-eu-carplay-maps): die Projekte, aus denen dieses entstanden ist.
+- [@worth1g](https://github.com/worth1g), [@dudeku](https://github.com/dudeku), [@dennisb1](https://github.com/dennisb1) und alle anderen, die in den Issues berichtet haben: Installationen, Updates, Fahrten, Fotos, Einstellungen und Protokollordner mit 0.5.0 und 0.5.1. Korrekturen wie die Tag/Nacht-Regel und der Protokollschreiber der Karte kommen direkt aus ihren Daten.
+- [@remymod](https://github.com/remymod): die französischen Texte des Menüs.
 - Alle, die privat getestet und Protokolle geschickt haben.
+
+### Projekte, die uns inspiriert, geholfen oder Hilfe angeboten haben
+
+Diese Projekte haben wir gelesen, von ihnen gelernt oder von ihren Autoren eine Antwort bekommen. Herzlichen Dank. Wo nichts anderes steht, wurde kein Code übernommen; die Lizenzen werden beachtet.
+
+| Projekt | Was wir ihm verdanken |
+|---|---|
+| [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT) | **Die Idee und die Zahlen der Anzeige-Skalierung des Radio-Bildschirms** (Arbeitsstand 0.5.2.3, **wirkt erst ab iOS 26**, siehe dort die Wiki-Seite [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display)) und eine sehr klare öffentliche Beschreibung von Titeldaten, Telefonie, Parkansicht und CarPlay ohne Kabel auf MST2. |
+| [tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod) | Das Einstellmenü (in eigenem Ordner unter eigener Lizenz genutzt) und viel Wissen über das Delphi-Radio. |
+| [costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC](https://github.com/costyn33l/MST2-Delphi-CP-AA-Maps-Waze-on-VC) | Ein Projekt für dasselbe Radio; der Vergleich führte zu Korrekturen am Decoder-Speicher und an der Sicherung. |
+| [orzech1994/mst2d-carplay-aid](https://github.com/orzech1994/mst2d-carplay-aid) und [orzech1994/mib2-delphi-airplay](https://github.com/orzech1994/mib2-delphi-airplay) | Das 10,25-Zoll-Kombi, gemessene Fahrten, Decoder-Korrekturen; Lernstoff für den Plan ohne Kabel. |
+| [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi) | Das Vorbild für die Zielführung im Kombi und dafür, dem Telefon die Ansicht des Kombis mitzuteilen. |
+| [kkrvch/mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) (MIT) | Wie das Bluetooth-Modul auf dem Schwestergerät für CarPlay ohne Kabel eingestellt wird; siehe [docs/WLAN-CARPLAY.md](docs/WLAN-CARPLAY.md). |
+| [tomasz-twardzicki/MHI2-Carplay-Maps](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps) | Ideen für Einstellungen und die Lenkradtasten. |
+| [`tehfalcon-vw`](https://github.com/tehfalcon-vw/mst2-nar-carplay-maps), [`cartellone99`](https://github.com/cartellone99/delphi-carplay-cluster-bridge), [`KleinDevEur`](https://github.com/KleinDevEur/mst2-eu-carplay-maps) | Die Projekte, aus denen dieses entstanden ist. |
+
+Fehlt hier dein Name oder dein Projekt? Bitte sag es uns in einem Issue; es ist ein Versehen, keine Absicht.
 
 Wer testet oder etwas findet: bitte ein Issue aufmachen. Jeder Bericht hilft allen.
 
