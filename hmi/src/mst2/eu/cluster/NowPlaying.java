@@ -31,6 +31,12 @@ final class NowPlaying {
      *  title went out BEFORE that change, and a cluster that empties its title line when the source changes would stay empty. Only while our text is used at all. */
     static boolean titleAgain(boolean sourceSwitched,boolean enabled,boolean carplayAudio){return sourceSwitched&&enabled&&carplayAudio;}
 
+    /** 0.5.3.18: while CarPlay plays and a title is known, the title goes out again every KEEP_ROUNDS rounds of the reader (a round is about one second), also when
+     *  nothing changed. A cluster that missed or dropped one status then shows the right title a moment later. xPaiiN/mst2-carplay-vc (read, nothing copied) sends at
+     *  least once a second for its progress line; we have no such line and send less often. */
+    static final int KEEP_ROUNDS=3;
+    static boolean keepAlive(int rounds,boolean enabled,boolean carplayAudio,boolean usable){return enabled&&carplayAudio&&usable&&rounds%KEEP_ROUNDS==0;}
+
     boolean same(NowPlaying other){
         return other!=null&&duration==other.duration&&playback==other.playback&&artId==other.artId&&artSize==other.artSize&&title.equals(other.title)&&artist.equals(other.artist)&&album.equals(other.album);
     }

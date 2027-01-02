@@ -136,8 +136,10 @@ final class TrackText implements Runnable {
                 if(on&&!now.same(current))Stage.inc(Stage.TRACK_CHANGES);   // 0.5.3.10: a number only, never the title
                 enabled=on;current=now;coverFile=cover;
                 // a change is told at once; every 10 rounds the wrapper is looked after (the stock side builds its functions anew at times)
-                final boolean send=changed;
-                if(changed||rounds%10==0)Asl.enqueue(new Runnable(){public void run(){refresh(send);}});
+                final boolean again=NowPlaying.keepAlive(rounds,on,carplayAudio,now.usable());   // 0.5.3.18
+                if(again&&!changed)Stage.inc(Stage.TRACK_RESENT);
+                final boolean send=changed||again;
+                if(send||rounds%10==0)Asl.enqueue(new Runnable(){public void run(){refresh(send);}});
                 final boolean media=!Guard.killed()&&!switchedOff(MediaScreen.SWITCH);
                 screen(on&&media);
                 if(rounds%2==0)Asl.enqueue(new Runnable(){public void run(){MediaKey.tick(media);}});

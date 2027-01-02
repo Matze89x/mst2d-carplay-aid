@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.18 (work state on `main`) | 2027-01-02 | Title in the cluster: repeated every three seconds while CarPlay plays | this file |
 | 0.5.3.17 (work state on `main`) | 2027-01-02 | Map colours: day and night for the cluster the way the other projects do it | this file |
 | 0.5.3.16 (work state on `main`) | 2027-01-02 | Map colours: the colour for the cluster map is given to the phone as fixed | this file |
 | 0.5.3.15 (work state on `main`) | 2027-01-02 | Map colours: the low beam of the car counts too | this file |
@@ -110,6 +111,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.18 – work state on `main` – title in the cluster: repeated regularly
+
+One car reported that the title in the cluster did not follow a new track. We looked at how the other MST2 project with title and cover in the cluster does it (xPaiiN/mst2-carplay-vc, read only, nothing copied - thank you for the open documentation).
+
+- **There:** the title is not only sent on a change; a ticker lets the radio send its status again at least once a second. A status the cluster missed or dropped is made up for at once.
+- **Here until now:** sent on a change, and since 0.5.3.13 once more after the source switch of the cover part.
+- **Now:** while CarPlay plays and a title is known, the radio's own function sends its status again every third second, also when nothing changed. Nothing else changes: same texts, same source, the radio's own function does the sending.
+- With the debug file the repeats are counted in `track_resent`.
+- **Not verified in a car.** Tests: the rule for every condition. Counter-proof: without the condition "CarPlay plays" the test fails.
 
 ## 0.5.3.17 – work state on `main` – map colours: the way of the other projects
 
@@ -1072,6 +1083,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.18 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: alle drei Sekunden wiederholt, solange CarPlay spielt | diese Datei |
 | 0.5.3.17 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Tag und Nacht fürs Kombi so wie die anderen Projekte | diese Datei |
 | 0.5.3.16 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Die Farbe der Kombi-Karte wird dem Telefon fest vorgegeben | diese Datei |
 | 0.5.3.15 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Das Abblendlicht des Autos zählt mit | diese Datei |
@@ -1172,6 +1184,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.18 – Arbeitsstand auf `main` – Titel im Kombi: regelmäßig wiederholt
+
+Ein Auto meldete, dass der Titel im Kombi einem neuen Lied nicht folgt. Wir haben nachgesehen, wie das andere MST2-Projekt mit Titel und Cover im Kombi es macht (xPaiiN/mst2-carplay-vc, nur gelesen, nichts kopiert – danke für die offene Dokumentation).
+
+- **Dort:** Der Titel geht nicht nur bei einer Änderung hinaus; ein Taktgeber lässt das Radio seinen Status mindestens einmal pro Sekunde neu senden. Ein Status, den das Kombi verpasst oder verworfen hat, wird sofort nachgeholt.
+- **Bei uns bisher:** gesendet bei einer Änderung, und seit 0.5.3.13 noch einmal nach dem Quellenwechsel des Cover-Teils.
+- **Jetzt:** Solange CarPlay spielt und ein Titel bekannt ist, sendet die radio-eigene Funktion ihren Status alle drei Sekunden neu, auch wenn sich nichts geändert hat. Sonst ändert sich nichts: gleiche Texte, gleiche Quelle, gesendet wird von der Funktion des Radios.
+- Mit der Debug-Datei werden die Wiederholungen in `track_resent` gezählt.
+- **Nicht im Auto geprüft.** Tests: die Regel für jede Bedingung. Gegenprobe: Ohne die Bedingung „CarPlay spielt“ schlägt der Test fehl.
 
 ## 0.5.3.17 – Arbeitsstand auf `main` – Kartenfarben: der Weg der anderen Projekte
 
