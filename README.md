@@ -28,7 +28,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 - Shows **title, artist and album** of CarPlay in the cluster instead of "Apple CarPlay".
 - Adds a small settings menu in the radio (tile "CarPlay AID").
 - On `main`, not yet in the download (work state 0.5.2.3): **display scaling of the radio's own screen** in five steps, so more fits on it. **This works only with iOS 26 or later;** iOS 18 and earlier ignore it. Not tested in a car with this package yet.
-- **Zoom with the steering wheel keys** depends on the map app on the phone: Apple Maps and Google Maps zoom, Waze does not react to the command. Through a wireless adapter the command does not reach the phone.
+- **Zoom with the steering wheel keys** depends on the map app on the phone: Apple Maps and Google Maps zoom, Waze does not react to the command. Through a wireless adapter the command may not reach the phone (one report).
 - CarPlay by cable only. Android Auto and everything else stay as from the factory.
 
 ## Where we stand (2027-01-01, 0.5.1 Public Beta)
@@ -43,7 +43,7 @@ CarPlay map and route guidance in the instrument cluster (Active Info Display) o
 
 **Condition for a clean result:** the radio must be free of every earlier version before you install - no version up to beta.51 from here, no self-built or mixed package, no package of another project or person for the same function. Uninstall those first with their own uninstall card. On top of such remains the package can run with faults, and we do not work on such reports.
 
-**Wireless adapters (USB sticks that make cable CarPlay wireless):** with such an adapter between phone and radio the map does not come into the cluster; it works with the iPhone on the cable directly. Wireless CarPlay built into the radio itself, without any adapter, is planned (see below); it is not built yet.
+**Wireless adapters (USB sticks that make cable CarPlay wireless):** not promised, but reported to work: two testers report the map in the cluster through such an adapter, one of them (Carlinkit) only from 0.5.1 Public Beta on - with 0.5.0 the cluster stayed black there. One reports that the steering wheel keys do not zoom the map through his adapter. What happens inside an adapter is outside of what we can change; the iPhone on the cable directly is what we test. Wireless CarPlay built into the radio itself, without any adapter, is planned (see below); it is not built yet.
 
 **Open points**
 
@@ -385,7 +385,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 - Zeigt **Titel, Interpret und Album** von CarPlay im Kombi statt „Apple CarPlay".
 - Bringt ein kleines Einstellmenü im Radio mit (Kachel „CarPlay AID").
 - Auf `main`, noch nicht im Download (Arbeitsstand 0.5.2.3): **Anzeige-Skalierung des Radio-Bildschirms** in fünf Stufen, damit mehr darauf passt. **Das wirkt erst ab iOS 26;** iOS 18 und älter ignorieren es. Mit diesem Paket noch in keinem Auto getestet.
-- **Zoom mit den Lenkradtasten** hängt von der Karten-App auf dem Telefon ab: Apple Karten und Google Maps zoomen, Waze reagiert nicht auf den Befehl. Über einen Funk-Adapter kommt der Befehl nicht beim Telefon an.
+- **Zoom mit den Lenkradtasten** hängt von der Karten-App auf dem Telefon ab: Apple Karten und Google Maps zoomen, Waze reagiert nicht auf den Befehl. Über einen Funk-Adapter kommt der Befehl möglicherweise nicht beim Telefon an (ein Bericht).
 - Nur CarPlay per Kabel. Android Auto und alles andere bleiben wie ab Werk.
 
 ## Wo wir stehen (2027-01-01, 0.5.1 Public Beta)
@@ -400,7 +400,7 @@ CarPlay-Karte und Zielführung im Kombiinstrument (Active Info Display) von Delp
 
 **Voraussetzung für ein sauberes Ergebnis:** Das Radio muss vor der Installation frei von jeder früheren Version sein - keine Version bis beta.51 von hier, kein Eigenbau oder gemischtes Paket, kein Paket eines anderen Projekts oder einer anderen Person für dieselbe Funktion. Diese zuerst mit der jeweils eigenen Deinstallationskarte entfernen. Auf solchen Resten kann das Paket fehlerhaft laufen, und solche Berichte bearbeiten wir nicht.
 
-**Funk-Adapter (USB-Sticks, die Kabel-CarPlay kabellos machen):** Mit so einem Adapter zwischen Telefon und Radio kommt die Karte nicht ins Kombi; mit dem iPhone direkt am Kabel geht es. CarPlay ohne Kabel direkt im Radio, ganz ohne Adapter, ist geplant (siehe unten); gebaut ist es noch nicht.
+**Funk-Adapter (USB-Sticks, die Kabel-CarPlay kabellos machen):** nicht zugesagt, aber als funktionierend gemeldet: Zwei Tester berichten die Karte im Kombi über so einen Adapter, einer davon (Carlinkit) erst ab 0.5.1 Public Beta – mit 0.5.0 blieb das Kombi dort schwarz. Einer berichtet, dass die Lenkradtasten über seinen Adapter die Karte nicht zoomen. Was in einem Adapter passiert, können wir nicht ändern; geprüft wird mit dem iPhone direkt am Kabel. CarPlay ohne Kabel direkt im Radio, ganz ohne Adapter, ist geplant (siehe unten); gebaut ist es noch nicht.
 
 **Baustellen**
 
