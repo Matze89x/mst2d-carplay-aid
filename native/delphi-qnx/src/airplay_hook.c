@@ -329,11 +329,7 @@ static int display_load(void)
         st_disp_direct = fd >= 0 ? 1u : 0u;
         dcc_display_for(&disp, st_disp_kind, fd >= 0);
     }
-    {   /* beta.48: with the speed limit sign of the phone on, the 12.3" safe area starts below the two header lines of the cluster (dcc_display_sign) */
-        struct dcc_mapmode m;
-        read_modes(&m);
-        if (!own_top) dcc_display_sign(&disp, st_disp_kind, m.speed);
-    }
+    /* 0.5.2.8: the switch of the speed limit sign moves no edge any more (was: row 108 on the 12.3" cluster, dcc_display.h) */
     st_disp_state = 0; st_disp_line = 0; st_disp_keys = 0; st_disp_source = 0;
     r.status = DCC_DISPLAY_OK; r.safe = 0;
     n = display_read(text, sizeof(text), &source);

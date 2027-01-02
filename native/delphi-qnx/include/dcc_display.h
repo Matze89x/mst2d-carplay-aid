@@ -8,7 +8,7 @@
  * safe area, and the frame rate offered to the phone. The phone chooses the profile, level, picture size and number of reference pictures of its stream from them,
  * so they decide whether the stream is one the cluster can show.
  *
- * Without a file (from beta.36) the numbers of the cluster in this car apply (dcc_display_for): 12.3" 800 x 480, 193 x 116 mm, safe area 127/52/546/346 (with the speed limit sign of the phone switched on, from beta.48: 127/108/546/290, dcc_display_sign()),
+ * Without a file (from beta.36) the numbers of the cluster in this car apply (dcc_display_for): 12.3" 800 x 480, 193 x 116 mm, safe area 127/60/546/318 (0.5.1.10, was 127/52/546/346; beta.48 to 0.5.2.7 moved the upper edge to 108 with the speed limit sign on, gone in 0.5.2.8),
  * 20 frames/s; 10.25" 1010 x 376, 244 x 91 mm, safe area 0/38/1010/262, 12 frames/s through the factory encoder and 15 with the picture directly.
  * dcc_display_default() holds the reference values of the time before (1010 x 376, safe area 365/46/280/280, 20 frames/s) and is used by the tests only.
  * The numbers offered until beta.25 (safe area 0/58/1010/248) stay possible with a file (dcc_display_earlier()).
@@ -73,7 +73,6 @@ static inline int dcc_display_number_at(const char *v, size_t n, uint32_t *out)
 }
 
 #define DCC_DISPLAY_VIEW_MAX 5u          /* 0.5.1: views 4 and 5 = the third size ("most map"), without and with the middle part */
-#define DCC_DISPLAY_AID1_SIGN_TOP 108u   /* first picture row of the 12.3" cluster that its two header lines leave free (measured on a photo, see below) */
 
 static inline void dcc_display_default(struct dcc_display *d)
 {
@@ -97,17 +96,9 @@ static inline void dcc_display_for_kind(struct dcc_display *d, uint32_t kind)
     }
 }
 
-/* beta.48: the speed limit sign the phone can draw (menu choice, off unless chosen) sits at the upper edge of the safe area. With route guidance the 12.3"
- * cluster shows TWO header lines of its own (clock and temperature; below them distance, street and arrival time), and a report from a car showed the sign
- * half under the second line. With the sign on, the safe area therefore starts at row 108 instead of 52; its lower edge and its sides stay. 108 is
- * measured on a photo of that cluster (about 105 rows covered), not on a drawing. WITHOUT the sign nothing changes: 52 is what has been driven, and what the
- * other projects for this cluster use. The 10.25" cluster is not touched. Called after dcc_display_for() and before a file is read (a file still wins). */
-static inline void dcc_display_sign(struct dcc_display *d, uint32_t kind, uint32_t sign)
-{
-    if (kind == 2u || !sign || d->safe_y >= DCC_DISPLAY_AID1_SIGN_TOP || d->safe_y + d->safe_h <= DCC_DISPLAY_AID1_SIGN_TOP) return;
-    d->safe_h = d->safe_y + d->safe_h - DCC_DISPLAY_AID1_SIGN_TOP;
-    d->safe_y = DCC_DISPLAY_AID1_SIGN_TOP;
-}
+/* 0.5.2.8: the rule of beta.48 is gone. It moved the upper edge of the 12.3" safe area from 60 to row 108 as soon as the speed limit sign of the phone was
+ * switched on, so that the sign stayed clear of the second header line of the cluster. Photos from cars showed the price: the turn card then sits far down in
+ * the map. Now the switch of the sign changes no edge; who wants the sign lower chooses the row in the menu ("Upper edge of the map"). */
 
 /* beta.49: the upper edge of the safe area as a choice of the menu ("Upper edge of the map"), for both clusters. The RAM file DCC_DISPLAY_TOP_FILE holds
  * "auto" (or does not exist): nothing changes, the rule above applies. Or it holds a picture row as a plain number (the menu offers 0 to 160 in steps of 20):
@@ -206,7 +197,7 @@ static inline void dcc_display_view(struct dcc_display *d, uint32_t kind, uint32
     } else {
         if (size == 1u) { d->mm_w = 251u; d->mm_h = 151u; }
         else if (size >= 2u) { d->mm_w = 309u; d->mm_h = 186u; }
-        if (middle) { d->safe_x = 270u; d->safe_w = 260u; }   /* upper and lower edge stay what they are: 52..398, or 108..398 with the sign (dcc_display_sign) */
+        if (middle) { d->safe_x = 270u; d->safe_w = 260u; }   /* upper and lower edge stay what they are */
     }
 }
 

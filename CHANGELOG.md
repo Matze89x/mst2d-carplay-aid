@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.8 (work state on `main`) | 2027-01-02 | The speed limit sign no longer pushes the displays down (12.3 inch) | below |
 | 0.5.2.7 (work state on `main`) | 2027-01-02 | Debug only: record of the radio's screens, first step of moving the menu | below |
 | 0.5.2.6 (work state on `main`) | 2027-01-02 | Menu row "Reset settings" | below |
 | 0.5.2.5 (work state on `main`) | 2027-01-02 | The menu says which map apps zoom | below |
@@ -77,6 +78,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.8 – work state on `main`, towards 0.5.2 – the speed limit sign no longer pushes the displays down (12.3 inch)
+
+No download; the download is 0.5.1 Public Beta.
+
+- **What was wrong:** on the 12.3 inch cluster, "Upper edge of the map: Automatic" kept 60 picture rows free, but **108 as soon as the speed limit sign was switched on** (rule since beta.48, so that the sign stays clear of the second header line the cluster shows during route guidance). Photos from cars show the price: the turn card sits far down in the map.
+- **Now:** the switch of the sign moves no edge. "Automatic" is 60 rows on the 12.3 inch cluster, with or without the sign. The 10.25 inch cluster was never touched by the rule and stays as it is.
+- **What this can mean with the sign switched on:** during route guidance the sign may sit partly under the second header line of the cluster again. Who sees that chooses a row under "Upper edge of the map" (100 or 120 is about where the old rule put it). Please send a photo of what looks best.
+- **A row chosen in the menu stays as chosen**; only "Automatic" with the sign on changes (108 becomes 60).
+- **Not tested in a car.** Checked on a computer, also in the receiver part itself with the sign switched on: the safe area stays 127/60/546/318.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.7 – work state on `main`, towards 0.5.2 – first step of moving the menu into the App-Connect settings
 
@@ -621,6 +633,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.8 (Arbeitsstand auf `main`) | 2027-01-02 | Das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll) | unten |
 | 0.5.2.7 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung der Radio-Bildschirme, erster Schritt für den Menü-Umzug | unten |
 | 0.5.2.6 (Arbeitsstand auf `main`) | 2027-01-02 | Menüzeile „Einstellungen zurücksetzen" | unten |
 | 0.5.2.5 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü sagt, welche Karten-Apps zoomen | unten |
@@ -688,6 +701,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.8 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Tempolimit-Schild schiebt die Anzeigen nicht mehr nach unten (12,3 Zoll)
+
+Kein Download; der Download ist 0.5.1 Public Beta.
+
+- **Was falsch war:** Am 12,3-Zoll-Kombi hielt „Oberer Rand der Karte: Automatisch" 60 Bildzeilen frei, aber **108, sobald das Tempolimit-Schild eingeschaltet war** (Regel seit beta.48, damit das Schild nicht unter der zweiten Kopfzeile liegt, die das Kombi bei Zielführung zeigt). Fotos aus Autos zeigen den Preis: Die Abbiegekarte sitzt weit unten in der Karte.
+- **Jetzt:** Der Schalter des Schilds verschiebt keinen Rand mehr. „Automatisch" sind am 12,3-Zoll-Kombi 60 Zeilen, mit oder ohne Schild. Das 10,25-Zoll-Kombi war von der Regel nie betroffen und bleibt, wie es ist.
+- **Was das mit eingeschaltetem Schild heißen kann:** Bei Zielführung kann das Schild wieder teilweise unter der zweiten Kopfzeile des Kombis liegen. Wer das sieht, wählt unter „Oberer Rand der Karte" eine Zeile (100 oder 120 ist etwa dort, wo die alte Regel es hinlegte). Bitte ein Foto schicken, was am besten aussieht.
+- **Eine im Menü gewählte Zeile bleibt wie gewählt**; nur „Automatisch" mit eingeschaltetem Schild ändert sich (aus 108 wird 60).
+- **In keinem Auto getestet.** Am Rechner geprüft, auch im Empfängerteil selbst mit eingeschaltetem Schild: Der sichere Bereich bleibt 127/60/546/318.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.7 – Arbeitsstand auf `main`, Richtung 0.5.2 – erster Schritt für den Umzug des Menüs in die App-Connect-Einstellungen
 

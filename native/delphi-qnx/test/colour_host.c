@@ -56,7 +56,7 @@ static CFTypeRef true_word = (CFTypeRef)&yes, false_word = (CFTypeRef)&no;
 /* ---- files and clock ---- */
 static int fake_errno;
 int *__get_errno_ptr(void) { return &fake_errno; }
-static char menu[16], round_text[16], scale_text[16];
+static char menu[16], round_text[16], scale_text[16], sign_text[8];
 static int reading; static unsigned read_at;
 int open(const char *path, int flags, ...)
 {
@@ -64,11 +64,12 @@ int open(const char *path, int flags, ...)
     if (same(path, DCC_NIGHT_FILE) && menu[0]) { reading = 1; return 50; }
     if (same(path, DCC_COLOUR_ROUND_FILE) && ((flags & O_WRONLY) || round_text[0])) { reading = 2; if (flags & O_WRONLY) round_text[0] = 0; return 51; }
     if (same(path, DCC_MAINSCALE_FILE) && scale_text[0]) { reading = 3; return 52; }
+    if (same(path, DCC_MAPURL_RAM "speedlimit.mode") && sign_text[0]) { reading = 4; return 53; }
     return -1;
 }
 ssize_t read(int fd, void *to, size_t n)
 {
-    const char *from = fd == 50 ? menu : fd == 51 ? round_text : fd == 52 ? scale_text : "";
+    const char *from = fd == 50 ? menu : fd == 51 ? round_text : fd == 52 ? scale_text : fd == 53 ? sign_text : "";
     size_t i = 0;
     while (i < n && from[read_at]) ((char *)to)[i++] = from[read_at++];
     return (ssize_t)i;
@@ -166,6 +167,7 @@ static void view_areas(void)
 }
 
 static void main_scaling(void);
+static void sign_keeps_edge(void);
 static int run_all(void)
 {
     struct obj *i, *a, *c, *old;
@@ -225,6 +227,7 @@ static int run_all(void)
     refuse = 0;
     view_areas();
     main_scaling();
+    sign_keeps_edge();
 
     out_int((unsigned)checks); out(" checks, "); out_int((unsigned)failures); out(" failed\n");
     out(failures || misuse ? "COLOUR HOST TEST FAILED\n" : "COLOUR HOST TEST PASSED\n");
@@ -254,6 +257,20 @@ static void main_scaling(void)
     scale_text_set("115\n"); main_scale((CFMutableDictionaryRef)i);
     CHECK(shown(i, 0) == old && st_mainscale_failed == 1 && st_mainscale_done == 1, "scaling: no size in millimetres, nothing is touched and it is counted");
     scale_text_set("");
+}
+
+/* 0.5.2.8: the speed limit sign switched on moves no edge of the safe area (was: upper edge 108 on the 12.3 inch cluster) */
+static void sign_keeps_edge(void)
+{
+    struct dcc_mapmode m;
+    sign_text[0] = 0; (void)display_load();
+    CHECK(disp.safe_x == 127u && disp.safe_y == 60u && disp.safe_w == 546u && disp.safe_h == 318u, "sign off: safe area 127/60/546/318");
+    sign_text[0] = '1'; sign_text[1] = '\n'; sign_text[2] = 0;
+    read_modes(&m);
+    CHECK(m.speed == 1u, "the fake switch of the sign is read as on");
+    (void)display_load();
+    CHECK(disp.safe_x == 127u && disp.safe_y == 60u && disp.safe_w == 546u && disp.safe_h == 318u, "sign on: the same safe area, upper edge 60 and not 108");
+    sign_text[0] = 0;
 }
 
 __attribute__((force_align_arg_pointer)) void _start(void) { _exit(run_all()); }
