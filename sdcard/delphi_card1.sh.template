@@ -256,7 +256,10 @@ starte_logger() {
       Z=$((Z + 1))
       [ -d "$L" ] || exit 0
       { echo "Zyklus=$Z von $LMAX"; t_date; } > "$L/herzschlag.txt" 2>/dev/null || exit 0
-      systemlog > "$L/.slog.tmp" 2>&1; mv -f "$L/.slog.tmp" "$L/sloginfo_aktuell.txt" 2>/dev/null
+      # 0.5.2.1: direkt schreiben. Bis 0.5.1 wurde in eine Hilfsdatei geschrieben und diese umbenannt; auf dem FAT des Radios blieb dabei je Runde
+      # ein weiterer Eintrag gleichen Namens stehen (Bericht aus einem Auto: 205 Eintraege nach 205 Runden). herzschlag.txt und shmem_liste.txt,
+      # die schon immer direkt geschrieben werden, hatten das nie. / write directly: renaming left one more entry of the same name per round.
+      systemlog > "$L/sloginfo_aktuell.txt" 2>&1
       ls -l /dev/shmem > "$L/shmem_liste.txt" 2>&1
       for f in "$RAM"/mst2-eu-*; do
         [ -f "$f" ] && kopiere_zustand "$f" "$L/hook_${f##*/}"

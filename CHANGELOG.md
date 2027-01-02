@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.1 (work state on `main`) | 2027-01-02 | Card 1: the system log is no longer on the card many times | below |
 | **0.5.1 Public Beta** | 2027-01-01 | Corrections from tester reports and logs: day/night during the drive, edges on the 12.3 inch cluster, 12 pictures/s, update from 0.5.0 | below |
 | 0.5.1.13 (work state, part of 0.5.1) | 2027-01-01 | Map colours "Automatic" follow the car during the drive | below |
 | 0.5.1.12 (work state, part of 0.5.1) | 2027-01-01 | Cards follow the view of the 12.3 inch cluster (debug file only for now) | below |
@@ -70,6 +71,14 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.1 – work state on `main`, towards 0.5.2 – card 1: the system log is no longer on the card many times
+
+No download; the download is 0.5.1 Public Beta. Found by a tester ([issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). **The programs on the radio are those of 0.5.1** (the native parts byte for byte, the HMI bundle with the same content, built again); only the script of card 1 changed.
+
+- **Fixed: `sloginfo_aktuell.txt` was on the card many times.** The logger of card 1 wrote the system log into a helper file and renamed it onto `sloginfo_aktuell.txt`, once per round. On the radio's FAT file system the old entry stayed every time, so a run with 205 rounds left 205 entries of the same name (all of one run identical). Harmless for the radio, but it cost card space and made the folder awkward to copy. The file is now written directly, like the other files of the logger, which never had this. Cards written by 0.5.0 or 0.5.1 keep their old repeats; they can be deleted or skipped when copying.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state of 0.5.1 in place. Card 2 removes every version from 0.5.0 on, as always.
+- **Checked on a computer only:** the card rehearsal now checks that each run holds exactly one `sloginfo_aktuell.txt` and no helper file. Whether the repeats are gone on a radio needs a report from a car.
 
 ## 0.5.1 Public Beta – 2027-01-01 – Corrections from the reports and logs of the testers
 
@@ -549,6 +558,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.1 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte | unten |
 | **0.5.1 Public Beta** | 2027-01-01 | Korrekturen aus Tester-Berichten und Protokollen: Tag/Nacht während der Fahrt, Ränder am 12,3-Zoll-Kombi, 12 Bilder/s, Update von 0.5.0 | unten |
 | 0.5.1.13 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Kartenfarben „Automatisch" folgen dem Auto auch während der Fahrt | unten |
 | 0.5.1.12 (Arbeitsstand, Teil von 0.5.1) | 2027-01-01 | Hinweise folgen der Ansicht des 12,3-Zoll-Kombis (vorerst nur mit Debug-Datei) | unten |
@@ -609,6 +619,14 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.1 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte
+
+Kein Download; der Download ist 0.5.1 Public Beta. Gefunden von einem Tester ([Issue 14](https://github.com/Matze89x/mst2d-carplay-aid/issues/14)). **Die Programme im Radio sind die von 0.5.1** (die nativen Teile Byte für Byte, das HMI-Paket mit gleichem Inhalt, neu gebaut); geändert ist nur das Skript von Karte 1.
+
+- **Behoben: `sloginfo_aktuell.txt` lag vielfach auf der Karte.** Der Protokollschreiber von Karte 1 schrieb das Systemprotokoll in eine Hilfsdatei und benannte sie in `sloginfo_aktuell.txt` um, einmal je Runde. Auf dem FAT-Dateisystem des Radios blieb dabei jedes Mal der alte Eintrag stehen; ein Lauf mit 205 Runden hinterließ 205 Einträge gleichen Namens (innerhalb eines Laufs alle gleich). Für das Radio harmlos, aber es kostete Platz auf der Karte und machte das Kopieren des Ordners umständlich. Die Datei wird jetzt direkt geschrieben, wie die anderen Dateien des Protokollschreibers, die das nie hatten. Karten, die 0.5.0 oder 0.5.1 beschrieben hat, behalten ihre alten Doppelten; man kann sie löschen oder beim Kopieren überspringen.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand von 0.5.1 an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
+- **Nur am Rechner geprüft:** Die Kartenprobe prüft jetzt, dass jeder Lauf genau eine `sloginfo_aktuell.txt` und keine Hilfsdatei enthält. Ob die Doppelten auf einem Radio weg sind, braucht einen Bericht aus einem Auto.
 
 ## 0.5.1 Public Beta – 2027-01-01 – Korrekturen aus den Berichten und Protokollen der Tester
 
