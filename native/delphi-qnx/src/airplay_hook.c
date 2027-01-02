@@ -356,6 +356,8 @@ static int display_load(void)
     if (own_bottom && !(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe)) (void)dcc_display_bottom(&disp, bottom_rows);
     st_disp_side = 0;
     if (!(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe) && dcc_display_side(&disp, st_disp_kind, side)) st_disp_side = (uint32_t)side;
+    /* 0.5.3.20: 10.25 inch without a choice: the window between the dials (dcc_display_between); recorded as 'b' */
+    else if (!(n >= 0 && r.status == DCC_DISPLAY_OK && r.safe) && dcc_display_between(&disp, st_disp_kind)) st_disp_side = (uint32_t)'b';
     /* 0.5.1.12: a second area for the wide view of the cluster. 0.5.2.16: on every radio, but only when the cluster has named its view (dcc_viewarea_allowed());
      * a radio whose cluster says nothing tells the phone what it told before */
     disp_wide_on = dcc_viewarea_allowed(first_char_of(DCC_VIEWAREA_SWITCH), first_char_of(DCC_VIEWAREA_CAR_FILE)) && dcc_display_wide(&disp, st_disp_kind, &disp_wide);

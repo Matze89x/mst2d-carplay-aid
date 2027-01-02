@@ -156,6 +156,21 @@ static inline int dcc_display_side(struct dcc_display *d, uint32_t kind, char si
     return 1;
 }
 
+/* 0.5.3.20: the 10.25 inch cluster without a choice ("Automatic"). Its view with the round dials shows only the middle of the picture; no cluster of any
+ * car in our logs names its view to the radio, so the view cannot be followed. The phone's displays therefore go into the window between the dials, where
+ * both views show them: columns 365 to 645 (the numbers tehfalcon/mst2-nar-carplay-maps drove on this cluster; tetesh/mst2-delphi-mod names 376 to 636).
+ * Upper and lower edge stay. Only while the sides are the standard ones (whole width); "Left" and "Right" of the menu stay for the full map view.
+ * 1 = applied. NOT driven in a car yet. */
+#define DCC_DISPLAY_BETWEEN_X 365u
+#define DCC_DISPLAY_BETWEEN_W 280u
+static inline int dcc_display_between(struct dcc_display *d, uint32_t kind)
+{
+    if (kind != 2u || d->width != 1010u || d->safe_x != 0u || d->safe_w != 1010u) return 0;
+    d->safe_x = DCC_DISPLAY_BETWEEN_X;
+    d->safe_w = DCC_DISPLAY_BETWEEN_W;
+    return 1;
+}
+
 /* 1 = applied */
 static inline int dcc_display_bottom(struct dcc_display *d, uint32_t rows)
 {

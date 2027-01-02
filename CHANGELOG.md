@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.20 (work state on `main`) | 2027-01-02 | 10.25 inch cluster: the phone's displays sit between the dials | this file |
 | 0.5.3.19 (work state on `main`) | 2027-01-02 | Map view "Automatic": the switch to "map only" never reached the phone | this file |
 | 0.5.3.18 (work state on `main`) | 2027-01-02 | Title in the cluster: repeated every three seconds while CarPlay plays | this file |
 | 0.5.3.17 (work state on `main`) | 2027-01-02 | Map colours: day and night for the cluster the way the other projects do it | this file |
@@ -112,6 +113,18 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.20 – work state on `main` – 10.25 inch cluster: the phone's displays sit between the round dials
+
+Report with photos from a car with the 10.25 inch cluster (issue 13, thanks dennisb1): in the view with the round dials the phone's turn card lay behind the left dial, because the phone placed it at the left edge of the whole picture.
+
+- **What the logs of all cars show:** no cluster has named its view to the radio so far (three cars, both cluster sizes). So the row "Follow the cluster view (test)" has had no effect in any car, and the view cannot be followed this way.
+- **What changes:** on the 10.25 inch cluster, with "Display position: Automatic", the phone is told the window between the dials as the place for turn card and arrival time: columns 365 to 645 of 1010. Both views of the cluster show this window. Upper and lower edge and the picture itself stay as they were.
+- **Where the numbers come from:** the values tehfalcon/mst2-nar-carplay-maps drove on this cluster (365, width 280); tetesh/mst2-delphi-mod names nearly the same window (376 to 636). Thanks to both.
+- **For the full map view:** "Left" and "Right" of the same row place the displays beside the middle, as before.
+- **12.3 inch cluster:** nothing changes.
+- **Not driven in a car yet.** The navigation app still decides what it draws; a window this narrow can make an app leave a display out.
+- Tests: `display_host.c` (the window, a menu choice stays, the 12.3 inch cluster is not touched), proven by breaking the rule once.
 
 ## 0.5.3.19 – work state on `main` – map view "Automatic": now really switches
 
@@ -1095,6 +1108,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.20 (Arbeitsstand auf `main`) | 2027-01-02 | 10,25-Zoll-Kombi: Die Anzeigen des Telefons sitzen zwischen den Rundinstrumenten | diese Datei |
 | 0.5.3.19 (Arbeitsstand auf `main`) | 2027-01-02 | Ansicht der Karte „Automatisch“: Der Wechsel zu „nur Karte“ kam nie beim Telefon an | diese Datei |
 | 0.5.3.18 (Arbeitsstand auf `main`) | 2027-01-02 | Titel im Kombi: alle drei Sekunden wiederholt, solange CarPlay spielt | diese Datei |
 | 0.5.3.17 (Arbeitsstand auf `main`) | 2027-01-02 | Kartenfarben: Tag und Nacht fürs Kombi so wie die anderen Projekte | diese Datei |
@@ -1197,6 +1211,18 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.20 – Arbeitsstand auf `main` – 10,25-Zoll-Kombi: Die Anzeigen des Telefons sitzen zwischen den Rundinstrumenten
+
+Bericht mit Fotos aus einem Auto mit dem 10,25-Zoll-Kombi (Issue 13, danke dennisb1): In der Ansicht mit den Rundinstrumenten lag die Abbiegekarte des Telefons hinter dem linken Instrument, weil das Telefon sie an den linken Rand des ganzen Bildes legte.
+
+- **Was die Protokolle aller Autos zeigen:** Bisher hat kein Kombi dem Radio seine Ansicht genannt (drei Autos, beide Kombi-Größen). Die Zeile „Kombi-Ansicht folgen (Test)“ hat also in keinem Auto gewirkt, und auf diesem Weg lässt sich der Ansicht nicht folgen.
+- **Was sich ändert:** Am 10,25-Zoll-Kombi bekommt das Telefon bei „Lage der Anzeigen: Automatisch“ das Fenster zwischen den Rundinstrumenten als Platz für Abbiegekarte und Ankunftszeit genannt: Spalten 365 bis 645 von 1010. Beide Ansichten des Kombis zeigen dieses Fenster. Oberer und unterer Rand und das Bild selbst bleiben wie bisher.
+- **Woher die Zahlen kommen:** die Werte, die tehfalcon/mst2-nar-carplay-maps an diesem Kombi gefahren hat (365, Breite 280); tetesh/mst2-delphi-mod nennt fast dasselbe Fenster (376 bis 636). Danke an beide.
+- **Für die Vollbild-Karte:** „Links“ und „Rechts“ derselben Zeile legen die Anzeigen wie bisher neben die Mitte.
+- **12,3-Zoll-Kombi:** Es ändert sich nichts.
+- **Noch in keinem Auto gefahren.** Die Navigations-App entscheidet weiter selbst, was sie zeichnet; in einem so schmalen Fenster kann eine App eine Anzeige weglassen.
+- Tests: `display_host.c` (das Fenster, eine Wahl im Menü bleibt, das 12,3-Zoll-Kombi wird nicht angefasst), durch einmaliges Brechen der Regel gegengeprüft.
 
 ## 0.5.3.19 – Arbeitsstand auf `main` – Ansicht der Karte „Automatisch“: schaltet jetzt wirklich
 

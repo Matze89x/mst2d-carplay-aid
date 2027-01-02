@@ -268,6 +268,14 @@ int main(void)
         CHECK(dcc_display_side(&b, 2u, 'l') == 1 && b.safe_x == 154u && b.safe_w == 352u && b.safe_y == 38u && b.safe_h == 262u, "10.25 inch, left: columns 154 to 506, the rows stay");
         CHECK(dcc_display_side(&b, 2u, 'p') == 1 && b.safe_x == 330u && b.safe_w == 352u, "10.25 inch, middle: columns 330 to 682");
         CHECK(dcc_display_side(&b, 2u, 'r') == 1 && b.safe_x == 506u && b.safe_x + b.safe_w == 858u, "10.25 inch, right: columns 506 to 858");
+        dcc_display_for(&b, 2u, 0);
+        CHECK(dcc_display_between(&b, 2u) == 1 && b.safe_x == 365u && b.safe_w == 280u && b.safe_y == 38u && b.safe_h == 262u && b.width == 1010u,
+              "0.5.3.20: 10.25 inch without a choice: the displays go between the dials (columns 365 to 645), edges and picture stay");
+        CHECK(dcc_display_between(&b, 2u) == 0 && b.safe_x == 365u, "0.5.3.20: sides that are not the standard ones are left alone");
+        dcc_display_for(&b, 2u, 0); (void)dcc_display_side(&b, 2u, 'l');
+        CHECK(dcc_display_between(&b, 2u) == 0 && b.safe_x == 154u && b.safe_w == 352u, "0.5.3.20: a choice of the menu (left) stays");
+        dcc_display_for(&b, 1u, 0);
+        CHECK(dcc_display_between(&b, 1u) == 0 && b.safe_x == 127u && b.safe_w == 546u, "0.5.3.20: the 12.3 inch cluster is not touched");
         dcc_display_for(&b, 1u, 0); b.width = 1010u;
         CHECK(dcc_display_side(&b, 1u, 'l') == 0 && b.safe_w == 546u, "a picture of another width than the cluster's: not applied");
         dcc_display_for(&b, 1u, 0); (void)dcc_display_side(&b, 1u, 'r');
