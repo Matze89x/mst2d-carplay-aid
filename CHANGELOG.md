@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.5 (work state on `main`) | 2027-01-02 | Menu: shorter names for the rows with a choice, in all 27 languages; the scaling of the radio's screen gets its own heading | this file |
 | 0.5.3.4 (work state on `main`) | 2027-01-02 | Debug only: record of where the radio puts the rows of the App-Connect page and their parts | this file |
 | 0.5.3.3 (work state on `main`) | 2027-01-02 | Menu: rows that lead to a further page no longer show the arrow of a list | this file |
 | 0.5.3.2 (work state on `main`) | 2027-01-02 | Menu: headings are written in the colour of the page title | this file |
@@ -97,6 +98,17 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.5 – work state on `main` – menu: shorter names for the rows with a choice, in all 27 languages
+
+Work state on `main`; no download. Fourth correction from the first photos of 0.5.2 in a car. **Checked on a computer only.**
+
+- **What the photos showed:** in a row with a choice the name has only the left half of the row. "Change the view with OK", "Map zoom of the steering wheel" and "Radio screen: scaling (%, iOS 26+)" were cut off ("Change the view with", "Map zoom of", "Radio screen:").
+- **Now, names:** every name that stands beside a value has at most 20 characters, every value at most 18, in all 27 languages (142 names and 16 values were shortened). Examples: "OK key: view", "Steering wheel zoom", "Upper map edge", "Lower map edge", "Display position", "Instruction position"; on the information page "Arrow data".
+- **Now, the radio's own screen:** the row is called "Scaling (%)" and stands under its own heading "Radio screen (iOS 26+)". As before it works only from iOS 26 on.
+- **The French texts** that a contributor corrected are shortened in the same way where they were too long.
+- **Not known before a car shows it:** the exact width of the two halves. The limits come from the photos (a name of 22 narrow letters fitted, one of 22 wide letters did not).
+- **Checked on a computer:** a new test reads all 27 languages and fails on any longer name or value; with a tighter limit it fails, as it should.
 
 ## 0.5.3.4 – work state on `main` – debug only: where the radio puts the rows and their parts
 
@@ -928,6 +940,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.5 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: kürzere Namen für die Zeilen mit Auswahl, in allen 27 Sprachen; die Skalierung des Radio-Bildschirms bekommt eine eigene Überschrift | diese Datei |
 | 0.5.3.4 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Aufzeichnung, wohin das Radio die Zeilen der App-Connect-Seite und ihre Teile setzt | diese Datei |
 | 0.5.3.3 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Zeilen zu einer Unterseite zeigen nicht mehr den Pfeil einer Auswahlliste | diese Datei |
 | 0.5.3.2 (Arbeitsstand auf `main`) | 2027-01-02 | Menü: Überschriften stehen in der Farbe des Seitentitels | diese Datei |
@@ -1015,6 +1028,17 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.5 – Arbeitsstand auf `main` – Menü: kürzere Namen für die Zeilen mit Auswahl, in allen 27 Sprachen
+
+Arbeitsstand auf `main`; kein Download. Vierte Korrektur nach den ersten Fotos von 0.5.2 aus einem Auto. **Nur am Rechner geprüft.**
+
+- **Was die Fotos zeigten:** In einer Zeile mit Auswahl hat der Name nur die linke Hälfte der Zeile. „Ansicht wechseln mit OK“, „Karten-Zoom am Lenkrad“ und „Radio-Bildschirm: Skalierung (%, iOS 26+)“ wurden abgeschnitten („Ansicht wechseln mit“, „Karten-Zoom am“, „Radio-Bildschirm:“).
+- **Jetzt, Namen:** Jeder Name, der neben einem Wert steht, hat höchstens 20 Zeichen, jeder Wert höchstens 18, in allen 27 Sprachen (142 Namen und 16 Werte wurden gekürzt). Beispiele: „OK-Taste: Ansicht“, „Zoom am Lenkrad“, „Oberer Kartenrand“, „Unterer Kartenrand“; auf der Informationsseite „Pfeil-Daten“.
+- **Jetzt, der Bildschirm des Radios:** Die Zeile heißt „Skalierung (%)“ und steht unter einer eigenen Überschrift „Radio-Bildschirm (iOS 26+)“. Wie bisher wirkt sie erst ab iOS 26.
+- **Die französischen Texte**, die ein Mitwirkender berichtigt hat, sind dort, wo sie zu lang waren, genauso gekürzt.
+- **Vor einem Auto nicht bekannt:** die genaue Breite der beiden Hälften. Die Grenzen stammen aus den Fotos (ein Name aus 22 schmalen Buchstaben passte, einer aus 22 breiten nicht).
+- **Am Rechner geprüft:** Ein neuer Test liest alle 27 Sprachen und schlägt bei jedem längeren Namen oder Wert fehl; mit einer engeren Grenze schlägt er an, wie er soll.
 
 ## 0.5.3.4 – Arbeitsstand auf `main` – nur Debug: wohin das Radio die Zeilen und ihre Teile setzt
 
