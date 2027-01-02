@@ -88,7 +88,7 @@ final class StateReader implements Runnable {
     }
     /**
      * Every 2 s: what the native video part says about the display offer (/dev/shmem/mst2-eu-instructions, max. 16 bytes). "carplay" = the phone shows
-     * the guidance itself: nothing is published and what was published is taken back once (Publisher.clear). Missing, empty or anything else (above all
+     * the guidance itself. Until 0.5.2.21 nothing was published then; since 0.5.2.22 the cluster gets its values all the same (ClusterRules.holdBack). Missing, empty or anything else (above all
      * "native") = publish as before. The verdict is handed to the Publisher at every look, so it cannot get out of step after a restart of the bundle.
      */
     private void pollInstructions(long now){
@@ -100,12 +100,13 @@ final class StateReader implements Runnable {
             int change=instructions.update(text);
             boolean carplay=instructions.carplay();
             Stage.set(Stage.INSTRUCTIONS_CARPLAY_NOW,carplay?1:0);
-            Publisher.suppress(carplay);
+            boolean hold=ClusterRules.holdBack(carplay);   // 0.5.2.22: always false - the cluster gets its values whatever the map shows
+            Publisher.suppress(hold);
             if(change==ClusterRules.InstructionsGate.ENTER_CARPLAY){
-                Publisher.clear(ArrowChain.WHY_INSTRUCTIONS);Stage.inc(Stage.INSTRUCTIONS_CLEARS);arrow.instructionsCleared();
-                Stage.event("instructions file says carplay: guidance of the phone not published");
+                if(hold){Publisher.clear(ArrowChain.WHY_INSTRUCTIONS);Stage.inc(Stage.INSTRUCTIONS_CLEARS);arrow.instructionsCleared();}
+                Stage.event(hold?"instructions file says carplay: guidance of the phone not published":"instructions file says carplay: the phone draws its cards, the cluster keeps its values");
             }else if(change==ClusterRules.InstructionsGate.LEAVE_CARPLAY){
-                Stage.event("instructions file no longer says carplay: guidance of the phone published again");
+                Stage.event(hold?"instructions file no longer says carplay: guidance of the phone published again":"instructions file no longer says carplay: the phone draws the map alone");
             }
         }catch(Throwable ignored){}
     }

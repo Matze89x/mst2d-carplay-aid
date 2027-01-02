@@ -39,7 +39,7 @@ public final class CircleCheck {
                 // the receiver part: which form of the second display it asks of the phone, and its word
                 char cards=choice=='a'?(autoFile=='m'?'m':'c'):choice;
                 if(cards!=form){if(form!=0)changes++;else firstForm=cards;form=cards;}
-                boolean heldBack=ClusterRules.instructionsCarplay(cards=='m'?"native\n":"carplay\n");
+                boolean heldBack=ClusterRules.holdBack(ClusterRules.instructionsCarplay(cards=='m'?"native\n":"carplay\n"));
                 // the arrow part
                 if(arrowsOn&&turnData){
                     Snapshot state=Snapshot.parse(ROUTE);
@@ -62,13 +62,13 @@ public final class CircleCheck {
             boolean arrowsOn=a==1,turnData=d==1,factory=f==1;char choice=choices[c];
             Drive x=new Drive(choice,arrowsOn,turnData,factory);
             String what=names[c]+", arrows of the radio "+(arrowsOn?"on":"off")+", turn data "+(turnData?"yes":"no")+", factory navigation "+(factory?"guides":"idle");
-            // never twice: the cards of the phone and our values in the cluster at the same time
-            ok(!(x.phoneCards&&x.clusterHas),"never twice - "+what);
+            // 0.5.2.22: the cards of the phone and our values at the same time only where it was chosen by hand ("with instructions"), never with automatic
+            ok(!(x.phoneCards&&x.clusterHas)||choice=='c',"twice only by own choice - "+what);
             // what the phone draws
             boolean wantCards=choice=='c'||(choice=='a'&&!(arrowsOn&&turnData));
             ok(x.phoneCards==wantCards,"the phone draws "+(wantCards?"its cards":"the map alone")+" - "+what);
             // what the cluster gets from us
-            boolean wantCluster=arrowsOn&&turnData&&!factory&&choice!='c';
+            boolean wantCluster=arrowsOn&&turnData&&!factory;   // 0.5.2.22: whatever the map shows
             ok(x.clusterHas==wantCluster,"the cluster "+(wantCluster?"gets":"does not get")+" our values - "+what);
             if(wantCluster)ok(x.seen.rows>0&&x.seen.distance==150&&x.seen.remaining==900&&x.seen.destination==12000&&x.seen.routeState==1&&x.seen.street.length()>0,
                 "arrow, distance, street, remaining time, remaining distance and route state are all written - "+what);

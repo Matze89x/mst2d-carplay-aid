@@ -134,6 +134,9 @@ final class ClusterRules {
      * guidance itself and the guidance data must not be published to the cluster as well. A missing file, an empty file or any other content
      * (above all "native") is the safe default: publish as before.
      */
+    /** 0.5.2.22: are the values for the cluster held back while the phone draws its own cards (carplay)? No - never any more. Until 0.5.2.21 they were,
+     *  so that nothing stood twice; the owner wants the values in the cluster always, whatever the map shows (2027-01-02). The one place that decides it. */
+    static boolean holdBack(boolean carplay){return false;}
     static boolean instructionsCarplay(String text){return text!=null&&text.startsWith("carplay");}
 
     /** Reports the changes of the verdict of the instructions file, once per change (the caller acts on a change only). */

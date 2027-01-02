@@ -10,7 +10,8 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
-| 0.5.2.21 (work state on `main`) | 2027-01-02 | Fault fixed: map view "Automatic" never left the cards of the phone | this file |
+| 0.5.2.22 (work state on `main`) | 2027-01-02 | The cluster gets its values also in the map view "With instructions" | this file |
+| 0.5.2.21 | 2027-01-02 | Fault fixed: map view "Automatic" never left the cards of the phone | this file |
 | 0.5.2.20 | 2027-01-02 | Menu row "Arrival time" is now called "Arrival time in the map" | this file |
 | 0.5.2.19 | 2027-01-02 | Debug: a yes/no record of what reached the cluster, with the app that guides | this file |
 | 0.5.2.18 | 2027-01-02 | Map view "Automatic" as delivered, and for everybody once at the update | this file |
@@ -91,6 +92,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.22 – work state on `main`, towards 0.5.2 – the cluster gets its values also in the map view "With instructions"
+
+No download; the download is 0.5.1 Public Beta. **Not tested in a car.**
+
+- **Until now:** while the phone drew its own instruction cards in the map (view "With instructions"), our arrow part held everything back - no arrow, no street, and also no remaining distance and arrival in the line above the map.
+- **Now:** the values for the cluster are written whatever the map shows: arrow, distance, street, lanes, remaining time, remaining distance, route state. The line above the map and the dials are filled on every drive with turn data.
+- **What that means for "With instructions":** arrow and street stand twice there - in the map from the phone and in the dial from the radio. That is the choice of whoever sets this view by hand. The delivered view "Automatic" asks the phone for the map alone as soon as turn data arrive, so nothing stands twice there; "Map only" likewise.
+- **Unchanged:** nothing is written while the factory navigation guides, with the switch "Arrows of the radio" off, or without turn data from the app.
+- **Checked on a computer:** the test of the whole circle (all 24 combinations of the menu) now expects the values in the cluster for all three views; with the hold-back put back it fails.
 
 ## 0.5.2.21 – work state on `main`, towards 0.5.2 – fault fixed: map view "Automatic" never left the cards of the phone
 
@@ -816,7 +827,8 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
-| 0.5.2.21 (Arbeitsstand auf `main`) | 2027-01-02 | Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie | diese Datei |
+| 0.5.2.22 (Arbeitsstand auf `main`) | 2027-01-02 | Das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“ | diese Datei |
+| 0.5.2.21 | 2027-01-02 | Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie | diese Datei |
 | 0.5.2.20 | 2027-01-02 | Menüzeile „Ankunftszeit“ heißt jetzt „Ankunftszeit im Kartenbild“ | diese Datei |
 | 0.5.2.19 | 2027-01-02 | Debug: Ja/Nein-Protokoll, was im Kombi ankam, mit der App, die führt | diese Datei |
 | 0.5.2.18 | 2027-01-02 | Kartenansicht „Automatisch“ ab Werk, und beim Update einmal für alle | diese Datei |
@@ -897,6 +909,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.22 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Kombi bekommt seine Werte auch in der Kartenansicht „Mit Anweisung“
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Nicht im Auto getestet.**
+
+- **Bisher:** Solange das Telefon eigene Anweisungskarten in die Karte zeichnete (Ansicht „Mit Anweisung“), hielt unser Pfeil-Teil alles zurück – kein Pfeil, keine Straße, und auch kein Restweg und keine Ankunft in der Zeile über der Karte.
+- **Jetzt:** Die Werte fürs Kombi werden geschrieben, egal was die Karte zeigt: Pfeil, Entfernung, Straße, Spuren, Restzeit, Restweg, Routenstatus. Die Zeile über der Karte und die Rundinstrumente sind bei jeder Fahrt mit Abbiegedaten gefüllt.
+- **Was das für „Mit Anweisung“ heißt:** Pfeil und Straße stehen dort zweimal – in der Karte vom Telefon und im Rundinstrument vom Radio. Das ist die Wahl dessen, der diese Ansicht von Hand einstellt. Die ausgelieferte Ansicht „Automatisch“ bittet das Telefon um die Karte allein, sobald Abbiegedaten ankommen, dort steht also nichts doppelt; bei „Nur Karte“ ebenso.
+- **Unverändert:** Nichts wird geschrieben, solange das Werksnavi führt, bei ausgeschaltetem Schalter „Pfeile des Radios“ oder ohne Abbiegedaten der App.
+- **Am Rechner geprüft:** Der Test des ganzen Kreises (alle 24 Kombinationen des Menüs) erwartet die Werte im Kombi jetzt für alle drei Ansichten; mit dem wieder eingebauten Zurückhalten schlägt er fehl.
 
 ## 0.5.2.21 – Arbeitsstand auf `main`, Richtung 0.5.2 – Fehler behoben: Kartenansicht „Automatisch“ verließ die Karten des Telefons nie
 
