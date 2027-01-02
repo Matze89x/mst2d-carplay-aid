@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.3.12 (work state on `main`) | 2027-01-02 | Debug only: all settings of the menu in one file of the log folder | this file |
 | 0.5.3.11 (work state on `main`) | 2027-01-02 | Debug only: the low beam of the car is recorded next to the day/night value | this file |
 | 0.5.3.10 (work state on `main`) | 2027-01-02 | Debug only: counters for the title of the phone in the cluster | this file |
 | 0.5.3.9 (work state on `main`) | 2027-01-02 | Debug only: the record of what reached the cluster survives an idle radio | this file |
@@ -104,6 +105,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.3.12 – work state on `main` – debug: every setting in one file
+
+Owner's wish after reading log folders from cars: a wrong setting must be visible at once. Until now a log folder held the settings as single files, and a row nobody had changed left no file at all.
+
+- **New file** `mst2-eu-settings.txt` in the log folder: every row of the menu with the value that counts right now, also the rows nobody changed, one `name=value` per line, and the cluster the radio recognised (`aid=`).
+- **Looked at once a minute**, written only when something changed. Fixed words and numbers only.
+- **Only with the debug file** `mst2-eu-debug`. No setting is changed by it.
+- **Not in it:** the settings of the phone (for example CarPlay's appearance "Always Dark") and of the radio itself. The phone does not tell them; please keep asking for them.
+- **Tests:** one line per row and each row once; rows nobody changed carry their built-in value; after a restart the saved values; written once, again on a change. Counter-proofs fail as they should.
 
 ## 0.5.3.11 – work state on `main` – debug: the low beam next to the day/night value
 
@@ -1003,6 +1014,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.3.12 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Alle Einstellungen des Menüs in einer Datei des Protokollordners | diese Datei |
 | 0.5.3.11 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Das Abblendlicht des Autos wird neben dem Tag/Nacht-Wert aufgezeichnet | diese Datei |
 | 0.5.3.10 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Zähler für den Titel des Telefons im Kombi | diese Datei |
 | 0.5.3.9 (Arbeitsstand auf `main`) | 2027-01-02 | Nur Debug: Die Aufzeichnung, was im Kombi ankam, übersteht ein Radio im Leerlauf | diese Datei |
@@ -1097,6 +1109,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.3.12 – Arbeitsstand auf `main` – Debug: jede Einstellung in einer Datei
+
+Wunsch des Eigners nach dem Lesen von Protokollordnern aus Autos: Eine falsche Einstellung muss sofort zu sehen sein. Bisher enthielt ein Protokollordner die Einstellungen als einzelne Dateien, und eine Zeile, die niemand geändert hatte, hinterließ gar keine Datei.
+
+- **Neue Datei** `mst2-eu-settings.txt` im Protokollordner: jede Zeile des Menüs mit dem Wert, der gerade gilt, auch die Zeilen, die niemand geändert hat, je ein `Name=Wert` pro Zeile, dazu das Kombi, das das Radio erkannt hat (`aid=`).
+- **Einmal pro Minute nachgesehen**, geschrieben nur bei einer Änderung. Nur feste Wörter und Zahlen.
+- **Nur mit der Debug-Datei** `mst2-eu-debug`. Keine Einstellung wird dadurch geändert.
+- **Nicht darin:** die Einstellungen des Telefons (zum Beispiel CarPlays Darstellung „Immer dunkel“) und des Radios selbst. Das Telefon teilt sie nicht mit; bitte weiter danach fragen.
+- **Tests:** eine Zeile pro Menüzeile und jede Zeile einmal; nicht geänderte Zeilen tragen ihren eingebauten Wert; nach einem Neustart die gespeicherten Werte; einmal geschrieben, bei einer Änderung erneut. Die Gegenproben schlagen wie verlangt fehl.
 
 ## 0.5.3.11 – Arbeitsstand auf `main` – Debug: das Abblendlicht neben dem Tag/Nacht-Wert
 
