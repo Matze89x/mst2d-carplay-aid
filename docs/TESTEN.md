@@ -34,7 +34,7 @@ Take the package from the [releases page](https://github.com/Matze89x/mst2d-carp
 - Title and artist in the cluster?
 - After unplugging the iPhone: does the factory map come back?
 - Any restart, black window or frozen picture, with the time?
-- Both picture ways: default, then the menu switch "Picture directly" (tile "CarPlay AID", page "Picture and speed").
+- Both picture ways: default, then the menu switch "Picture directly" (tile "CarPlay AID", page "Advanced").
 
 ## What to send
 
@@ -84,7 +84,7 @@ Das Paket von der [Release-Seite](https://github.com/Matze89x/mst2d-carplay-aid/
 - Titel und Interpret im Kombi?
 - Nach dem Abstecken des iPhones: kommt die Werkskarte zurück?
 - Neustart, schwarzes Fenster oder eingefrorenes Bild, mit Uhrzeit?
-- Beide Bildwege: Standard, danach der Menüschalter „Bild direkt" (Kachel „CarPlay AID", Seite „Bild und Tempo").
+- Beide Bildwege: Standard, danach der Menüschalter „Bild direkt" (Kachel „CarPlay AID", Seite „Erweitert").
 
 ## Was schicken
 

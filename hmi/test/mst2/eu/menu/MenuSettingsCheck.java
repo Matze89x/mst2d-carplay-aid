@@ -253,24 +253,37 @@ public final class MenuSettingsCheck {
         ok("fr".equals(MenuCatalog.language("auto","fr_FR"))&&"fr".equals(MenuCatalog.language("auto","fr_CA"))&&"pt".equals(MenuCatalog.language("auto","pt_BR"))&&"pt".equals(MenuCatalog.language("auto","pt_PT"))
             &&"es".equals(MenuCatalog.language("auto","es_MX"))&&"no".equals(MenuCatalog.language("auto","no_NO"))&&"hr".equals(MenuCatalog.language("auto","bs_BA"))&&"sr".equals(MenuCatalog.language("auto","sr_RS"))
             &&"uk".equals(MenuCatalog.language("auto","uk_UA"))&&"el".equals(MenuCatalog.language("el","de_DE"))&&"sv".equals(MenuCatalog.language("sv",null)),"further languages by the radio and by the choice");
-        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==124,"further languages: 24 with 124 texts");
+        ok(MenuLanguages.CODES.length==24&&MenuLanguages.NAMES.length==24&&MenuLanguages.KEYS.length==123,"further languages: 24 with 123 texts");
         for(int i=0;i<MenuLanguages.CODES.length;i++){
             String code=MenuLanguages.CODES[i];String[] table=MenuLanguages.table(i);
             ok(code.equals(MenuCatalog.language(code,"de_DE"))&&code.equals(MenuCatalog.language("auto",code+"_XX")),"language found: "+code);
             ok(table.length==MenuLanguages.KEYS.length,"texts of "+code);
             for(int k=0;k<table.length;k++)ok(table[k]!=null&&table[k].length()>0&&table[k].equals(MenuCatalog.text(MenuLanguages.KEYS[k],code)),"text "+MenuLanguages.KEYS[k]+" of "+code);
-            ok("CarPlay AID".equals(MenuCatalog.text("page.root",code))&&"px".equals(MenuCatalog.text("ui.pixels",code))&&"20".equals(MenuCatalog.text("choice.20",code))&&"Deutsch".equals(MenuCatalog.text("choice.de",code)),"English where "+code+" has no text");
+            ok("px".equals(MenuCatalog.text("ui.pixels",code))&&"20".equals(MenuCatalog.text("choice.20",code))&&"Deutsch".equals(MenuCatalog.text("choice.de",code)),"English where "+code+" has no text");
             ok(MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,"de"))&&MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,code))&&MenuLanguages.NAMES[i].equals(MenuCatalog.text("choice."+code,"pl")),"name of "+code);
         }
         for(int k=0;k<MenuLanguages.KEYS.length;k++)ok(!MenuCatalog.text(MenuLanguages.KEYS[k],"en").equals(MenuLanguages.KEYS[k])&&MenuCatalog.text(MenuLanguages.KEYS[k],"en").length()>0,"key of the further languages unknown to the menu: "+MenuLanguages.KEYS[k]);
         // every text of the menu that is a sentence or a word has a translation; only names and numbers stay as they are
         for(int i=0;i<MenuCatalog.TEXT.length;i++){
-            String k=MenuCatalog.TEXT[i][0];boolean asIs="page.root".equals(k)||"ui.pixels".equals(k)||"ui.project_credit".equals(k)||"choice.pl".equals(k)||"choice.en".equals(k)||"choice.de".equals(k)||(k.startsWith("choice.")&&k.charAt(7)>='0'&&k.charAt(7)<='9');
+            String k=MenuCatalog.TEXT[i][0];boolean asIs="ui.pixels".equals(k)||"ui.project_credit".equals(k)||"choice.pl".equals(k)||"choice.en".equals(k)||"choice.de".equals(k)||(k.startsWith("choice.")&&k.charAt(7)>='0'&&k.charAt(7)<='9');
             boolean there=false;for(int a=0;a<MenuLanguages.KEYS.length;a++)if(MenuLanguages.KEYS[a].equals(k))there=true;
             ok(MenuCatalog.TEXT[i][2].length()==0||asIs||there,"no translation for "+k);
         }
         ok("Enregistrer".equals(MenuCatalog.text("ui.save","fr"))&&"Guardar".equals(MenuCatalog.text("ui.save","es"))&&"Salva".equals(MenuCatalog.text("ui.save","it"))&&"Opslaan".equals(MenuCatalog.text("ui.save","nl"))&&"Fran\u00e7ais".equals(MenuCatalog.text("choice.fr","en"))
             &&"Save".equals(MenuCatalog.text("ui.save","xx"))&&"ui.nothing".equals(MenuCatalog.text("ui.nothing","fr"))&&MenuLanguages.text("xx","ui.save")==null&&MenuLanguages.text("fr","ui.nothing")==null,"texts of the further languages");
+        // 0.5.2.14: the name "CarPlay settings", one main page with headings, further pages "Advanced" and "System"
+        ok("CarPlay Einstellungen".equals(MenuCatalog.text("page.root","de"))&&"CarPlay settings".equals(MenuCatalog.text("page.root","en"))&&"R\u00e9glages CarPlay".equals(MenuCatalog.text("page.root","fr"))&&"CarPlay-inst\u00e4llningar".equals(MenuCatalog.text("page.root","sv")),"name of the menu in the languages");
+        {int main=0,pages=0;String heads="";String last="";
+            for(int i=0;i<MenuCatalog.ITEMS.length;i++){String[] item=MenuCatalog.ITEMS[i];
+                ok(item[5].length()==0||!MenuCatalog.text(item[5],"en").equals(item[5]),"heading without a text: "+item[5]);
+                if(!"root".equals(item[0]))continue;
+                if("page".equals(item[2]))pages++;else main++;
+                if(!last.equals(item[5])){last=item[5];heads+=item[5]+" ";}}
+            ok(main==11&&pages==2,"main page: eleven settings and two further pages");
+            ok("page.map page.guidance page.keys group.more ".equals(heads),"main page: four headings in this order, each once");
+            ok(MenuCatalog.PAGES.length==4&&"advanced".equals(MenuCatalog.PAGES[1][0])&&"system".equals(MenuCatalog.PAGES[2][0])&&"status".equals(MenuCatalog.PAGES[3][0]),"pages: main, advanced, system, information");
+            String where="";for(int i=0;i<MenuCatalog.ITEMS.length;i++)if("settings.reset".equals(MenuCatalog.ITEMS[i][3])||"status".equals(MenuCatalog.ITEMS[i][3]))where+=MenuCatalog.ITEMS[i][0]+" ";
+            ok("system system ".equals(where),"reset and information live on the page System");}
         // 0.5.2.6: the row "Reset settings"
         {String oldStore=MenuSettings.store;MenuSettings.store=new File(base,"reset.conf").getPath();s=MenuSettings.open(null);
         s.set("settings.side","r");s.set("settings.mainscale","125");s.set("settings.bottom","100");s.set("settings.eta","false");s.set("settings.fps","20");s.set("settings.night","night");

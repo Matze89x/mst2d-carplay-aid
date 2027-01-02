@@ -21,7 +21,7 @@ Nothing here is needed to drive: without any file everything runs in its default
 | SD card: `mst2-eu-disable` | **kill switch:** all parts stand down from the start | parts work |
 | `/persistence/mst2-eu-off` | the same kill switch, stays after switch-off, needs no card | parts work |
 | `/dev/shmem/mst2-eu-disable` | the same kill switch until the next switch-off; also set by the boot protection when it trips | parts work |
-| `/dev/shmem/mst2-eu-feat-direct` | "Picture directly": the phone's stream is carried unchanged in the factory stream (menu "Picture and speed") | factory encoder |
+| `/dev/shmem/mst2-eu-feat-direct` | "Picture directly": the phone's stream is carried unchanged in the factory stream (menu page "Advanced") | factory encoder |
 | `/dev/shmem/mst2-eu-feat-arrows` | first character `0`: factory arrows off | arrows on |
 | `/dev/shmem/mst2-eu-feat-turnto` | first character `c`: show the current street first | street the turn leads into |
 | `/dev/shmem/mst2-eu-feat-nowplaying` | first character `0`: no title/artist/album in the cluster | on |
@@ -77,7 +77,7 @@ Zum Fahren ist nichts davon nötig: ohne jede Datei läuft alles in der Grundein
 | SD-Karte: `mst2-eu-disable` | **Notschalter:** alle Teile bleiben vom Start an aus | Teile arbeiten |
 | `/persistence/mst2-eu-off` | derselbe Notschalter, bleibt nach dem Ausschalten, braucht keine Karte | Teile arbeiten |
 | `/dev/shmem/mst2-eu-disable` | derselbe Notschalter bis zum nächsten Ausschalten; setzt auch der Boot-Schutz, wenn er auslöst | Teile arbeiten |
-| `/dev/shmem/mst2-eu-feat-direct` | „Bild direkt": der Strom des Telefons wird unverändert im Werksstrom getragen (Menü „Bild und Tempo") | Werks-Encoder |
+| `/dev/shmem/mst2-eu-feat-direct` | „Bild direkt": der Strom des Telefons wird unverändert im Werksstrom getragen (Menüseite „Erweitert") | Werks-Encoder |
 | `/dev/shmem/mst2-eu-feat-arrows` | erstes Zeichen `0`: Werks-Pfeile aus | Pfeile an |
 | `/dev/shmem/mst2-eu-feat-turnto` | erstes Zeichen `c`: zuerst die aktuelle Straße zeigen | Straße, in die abgebogen wird |
 | `/dev/shmem/mst2-eu-feat-nowplaying` | erstes Zeichen `0`: kein Titel/Interpret/Album im Kombi | an |

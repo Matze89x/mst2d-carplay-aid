@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.14 (work state on `main`) | 2027-01-02 | The menu is called "CarPlay settings" and is tidied: one main page with headings, further pages "Advanced" and "System" | this file |
 | 0.5.2.13 (work state on `main`) | 2027-01-02 | Two menu rows for the arrows of the radio: turn arrow standard / earlier / always, straight-ahead arrow always / from 5, 3, 1 km / never | below |
 | 0.5.2.12 (work state on `main`) | 2027-01-02 | Music in the cluster is always on; its three switches and the page "Music" are gone | below |
 | 0.5.2.11 (work state on `main`) | 2027-01-02 | The menu always speaks the language of the radio; the row "Language" is gone | below |
@@ -83,6 +84,23 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.14 – work state on `main`, towards 0.5.2 – the menu is called "CarPlay settings" and is tidied
+
+No download; the download is 0.5.1 Public Beta. **No setting changes its meaning or its value; only the places of the rows change.**
+
+- **Name:** the page is called "CarPlay settings" (German "CarPlay Einstellungen"), in all 27 languages of the menu. The tile in the main menu still says "CarPlay AID" until the entry moves into the App-Connect settings.
+- **One main page** with everything that is used often, under headings:
+  - *Map in the cluster:* map on/off, map view, map colours, arrival time, place of the instructions.
+  - *Arrows and texts:* arrows of the radio, text for the arrow, turn arrow, straight-ahead arrow.
+  - *Steering wheel keys:* change the view with OK, map zoom.
+  - *More:* the pages "Advanced" and "System".
+- **Page "Advanced":** display area (map section, upper and lower edge, place of the displays), picture and speed (picture directly, pictures per second, scaling from iOS 26 on), long texts.
+- **Page "System":** reset settings, information.
+- The four former pages (map, arrows, keys, picture) are gone; every row of them is still there.
+- **Still to come, as own steps:** rows that look like the radio's own settings pages and act at once without "Save", and the entry inside the App-Connect settings.
+- **Not tested in a car.** Checked on a computer: every setting has exactly one row, every page can be reached, the name in the languages.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.13 – work state on `main`, towards 0.5.2 – two rows for the arrows of the radio: when the turn arrow appears, and the straight-ahead arrow
 
@@ -701,6 +719,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.14 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt: eine Hauptseite mit Überschriften, dazu die Seiten „Erweitert“ und „System“ | diese Datei |
 | 0.5.2.13 (Arbeitsstand auf `main`) | 2027-01-02 | Zwei Menüzeilen für die Pfeile des Radios: Abbiegepfeil Standard / Früher / Immer, Pfeil geradeaus Immer / ab 5, 3, 1 km / Nie | unten |
 | 0.5.2.12 (Arbeitsstand auf `main`) | 2027-01-02 | Musik im Kombi ist immer an; ihre drei Schalter und die Seite „Musik" sind weg | unten |
 | 0.5.2.11 (Arbeitsstand auf `main`) | 2027-01-02 | Das Menü spricht immer die Sprache des Radios; die Zeile „Sprache" ist weg | unten |
@@ -774,6 +793,23 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.14 – Arbeitsstand auf `main`, Richtung 0.5.2 – das Menü heißt „CarPlay Einstellungen“ und ist aufgeräumt
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Keine Einstellung ändert ihre Bedeutung oder ihren Wert; nur die Plätze der Zeilen ändern sich.**
+
+- **Name:** Die Seite heißt „CarPlay Einstellungen“, in allen 27 Sprachen des Menüs. Die Kachel im Hauptmenü heißt weiter „CarPlay AID“, bis der Einstieg in die App-Connect-Einstellungen umzieht.
+- **Eine Hauptseite** mit allem, was man oft braucht, unter Überschriften:
+  - *Karte im Kombi:* Karte an/aus, Ansicht der Karte, Farben der Karte, Ankunftszeit, Lage der Anweisung.
+  - *Pfeile und Texte:* Pfeile des Radios, Text zum Pfeil, Abbiegepfeil, Pfeil geradeaus.
+  - *Tasten am Lenkrad:* Ansicht wechseln mit OK, Karten-Zoom.
+  - *Weiteres:* die Seiten „Erweitert“ und „System“.
+- **Seite „Erweitert“:** Anzeigebereich (Kartenausschnitt, oberer und unterer Rand, Lage der Anzeigen), Bild und Tempo (Bild direkt, Bilder je Sekunde, Skalierung ab iOS 26), lange Texte.
+- **Seite „System“:** Einstellungen zurücksetzen, Information.
+- Die vier früheren Seiten (Karte, Pfeile, Tasten, Bild) gibt es nicht mehr; jede ihrer Zeilen ist weiter da.
+- **Kommt noch, als eigene Schritte:** Zeilen, die aussehen wie die eigenen Einstellungsseiten des Radios und sofort wirken, ohne „Speichern“, und der Einstieg in den App-Connect-Einstellungen.
+- **Nicht im Auto getestet.** Am Rechner geprüft: Jede Einstellung hat genau eine Zeile, jede Seite ist erreichbar, der Name in den Sprachen.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.13 – Arbeitsstand auf `main`, Richtung 0.5.2 – zwei Zeilen für die Pfeile des Radios: ab wann der Abbiegepfeil kommt, und der Pfeil geradeaus
 

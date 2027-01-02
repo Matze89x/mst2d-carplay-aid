@@ -951,19 +951,7 @@ final class NativeModMenu implements ViewChangedListener {
                 || (settings.aidChanged() && !MenuSettings.RECOVERY.equals(state)
                     && !MenuSettings.APPLIED_PENDING.equals(state));
         if (aidInstructions) bottom -= AID_INSTRUCTIONS_HEIGHT;
-        ArrayList rows = new ArrayList();
-        String group = "";
-        for (int i = 0; i < MenuCatalog.ITEMS.length; i++) {
-            String[] item = MenuCatalog.ITEMS[i];
-            if (!MenuCatalog.ROOT.equals(item[0])) continue;
-            if (!group.equals(item[5])) {
-                group = item[5];
-                boolean settingsGroup = "settings".equals(group);
-                rows.add(new PageRow(settingsGroup ? "SettingsGroup" : "InformationGroup",
-                        text(settingsGroup ? "ui.settings" : "ui.information"), content, 27, 17, ACCENT));
-            }
-            rows.add(catalogRow(item, content));
-        }
+        ArrayList rows = pageRows(MenuCatalog.ROOT, content);
         rows.add(new PageRow("ProjectCredit", text("ui.project_credit"), content, 27, 15, DISABLED_TEXT));
         scrollList(widgets, rows, width, bottom);
         if (aidInstructions) {
@@ -1003,14 +991,24 @@ final class NativeModMenu implements ViewChangedListener {
 
     private void renderCatalog(ArrayList widgets, int width) {
         int content = listWidth(width);
+        ArrayList rows = pageRows(page.id, content);
+        scrollList(widgets, rows, width, root.get_height() - FOOTER_PADDING);
+    }
+
+    /** The rows of a page in the order of the catalogue, a heading above the first row of each group (0.5.2.14). */
+    private ArrayList pageRows(String id, int content) {
         ArrayList rows = new ArrayList();
+        String group = "";
         for (int i = 0; i < MenuCatalog.ITEMS.length; i++) {
             String[] item = MenuCatalog.ITEMS[i];
-            if (page.id.equals(item[0]) && MenuCatalog.visible(item, profile())) {
-                rows.add(catalogRow(item, content));
+            if (!id.equals(item[0]) || !MenuCatalog.visible(item, profile())) continue;
+            if (!group.equals(item[5])) {
+                group = item[5];
+                if (group.length() != 0) rows.add(new PageRow(key("Group.", group), text(group), content, 27, 17, ACCENT));
             }
+            rows.add(catalogRow(item, content));
         }
-        scrollList(widgets, rows, width, root.get_height() - FOOTER_PADDING);
+        return rows;
     }
 
     private PageRow catalogRow(final String[] item, int width) {
