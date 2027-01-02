@@ -40,6 +40,7 @@ static void f_set(CFMutableDictionaryRef d, CFTypeRef k, CFTypeRef v)
     if (i >= 0) { drop(o->value[i]); o->value[i] = n; return; }
     o->key[o->count] = hold(k); o->value[o->count++] = n;
 }
+static int64_t f_get_i64(CFDictionaryRef d, CFTypeRef k, OSStatus *e) { int i = at(O(d), O(k)->text); if (i < 0 || O(d)->value[i]->kind != 2) { *e = -1; return 0; } *e = 0; return O(d)->value[i]->number; }
 static void f_set_i64(CFMutableDictionaryRef d, CFTypeRef k, int64_t v) { struct obj *n = make(2); n->number = v; f_set(d, k, (CFTypeRef)n); drop(n); }
 static void f_remove(CFMutableDictionaryRef d, CFTypeRef k) { struct obj *o = O(d); int i = at(o, O(k)->text); if (i < 0) return; drop(o->key[i]); drop(o->value[i]); --o->count; o->key[i] = o->key[o->count]; o->value[i] = o->value[o->count]; }
 static CFIndex f_count(const void *d) { return O(d)->count; }
@@ -55,18 +56,19 @@ static CFTypeRef true_word = (CFTypeRef)&yes, false_word = (CFTypeRef)&no;
 /* ---- files and clock ---- */
 static int fake_errno;
 int *__get_errno_ptr(void) { return &fake_errno; }
-static char menu[16], round_text[16];
+static char menu[16], round_text[16], scale_text[16];
 static int reading; static unsigned read_at;
 int open(const char *path, int flags, ...)
 {
     read_at = 0;
     if (same(path, DCC_NIGHT_FILE) && menu[0]) { reading = 1; return 50; }
     if (same(path, DCC_COLOUR_ROUND_FILE) && ((flags & O_WRONLY) || round_text[0])) { reading = 2; if (flags & O_WRONLY) round_text[0] = 0; return 51; }
+    if (same(path, DCC_MAINSCALE_FILE) && scale_text[0]) { reading = 3; return 52; }
     return -1;
 }
 ssize_t read(int fd, void *to, size_t n)
 {
-    const char *from = fd == 50 ? menu : fd == 51 ? round_text : "";
+    const char *from = fd == 50 ? menu : fd == 51 ? round_text : fd == 52 ? scale_text : "";
     size_t i = 0;
     while (i < n && from[read_at]) ((char *)to)[i++] = from[read_at++];
     return (ssize_t)i;
@@ -163,6 +165,7 @@ static void view_areas(void)
     CHECK(live == base, "view areas: nothing left behind");
 }
 
+static void main_scaling(void);
 static int run_all(void)
 {
     struct obj *i, *a, *c, *old;
@@ -221,11 +224,36 @@ static int run_all(void)
 
     refuse = 0;
     view_areas();
+    main_scaling();
 
     out_int((unsigned)checks); out(" checks, "); out_int((unsigned)failures); out(" failed\n");
     out(failures || misuse ? "COLOUR HOST TEST FAILED\n" : "COLOUR HOST TEST PASSED\n");
     _exit(failures || misuse ? 1 : 0);
     return 0;
+}
+
+/* 0.5.2.3: display scaling of the radio's own screen, in the real hook: only the millimetres of the first display, in a copy */
+static void scale_text_set(const char *t) { int k = 0; while (t[k] && k < 15) { scale_text[k] = t[k]; ++k; } scale_text[k] = 0; }
+static void main_scaling(void)
+{
+    struct obj *old, *i, *a, *c, *list;
+    cf_dict_get_i64 = f_get_i64;
+    i = info(&old); put_number(old, "widthPhysical", 174); put_number(old, "heightPhysical", 104); put_number(old, "widthPixels", 800);
+    list = O(i->value[at(i, "displays")]); c = shown(i, 1);
+    scale_text_set(""); main_scale((CFMutableDictionaryRef)i);
+    CHECK(O(i->value[at(i, "displays")]) == list && shown(i, 0) == old && num(old, "widthPhysical") == 174 && st_mainscale_percent == 100u && st_mainscale_done == 0, "scaling: no file, nothing is touched");
+    scale_text_set("100\n"); main_scale((CFMutableDictionaryRef)i);
+    scale_text_set("130\n"); main_scale((CFMutableDictionaryRef)i);
+    CHECK(O(i->value[at(i, "displays")]) == list && shown(i, 0) == old && st_mainscale_done == 0 && st_mainscale_failed == 0, "scaling: 100 and a value that is no step touch nothing");
+    scale_text_set("125\n"); main_scale((CFMutableDictionaryRef)i);
+    a = shown(i, 0);
+    CHECK(a != old && num(a, "widthPhysical") == 218 && num(a, "heightPhysical") == 130 && num(a, "widthPixels") == 800 && num(a, "type") == 110 && num(a, "features") == 2, "scaling 125: a copy of the first display with 218 x 130 mm, pixels and the rest as they were");
+    CHECK(num(old, "widthPhysical") == 174 && num(old, "heightPhysical") == 104, "scaling: the radio's own dictionary is untouched");
+    CHECK(O(i->value[at(i, "displays")])->count == 2 && shown(i, 1) == c && st_mainscale_done == 1 && st_mainscale_percent == 125u && st_mainscale_mm_w == 218u && st_mainscale_mm_h == 130u, "scaling: the other display is the same one, the counters say it");
+    i = info(&old);   /* a display that names no size in millimetres */
+    scale_text_set("115\n"); main_scale((CFMutableDictionaryRef)i);
+    CHECK(shown(i, 0) == old && st_mainscale_failed == 1 && st_mainscale_done == 1, "scaling: no size in millimetres, nothing is touched and it is counted");
+    scale_text_set("");
 }
 
 __attribute__((force_align_arg_pointer)) void _start(void) { _exit(run_all()); }

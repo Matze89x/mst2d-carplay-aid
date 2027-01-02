@@ -9,6 +9,7 @@
 #include "dcc_guard.h"
 #include "dcc_mapurl.h"
 #include "dcc_zoom.h"
+#include "dcc_mainscale.h"
 #include "dcc_viewarea.h"
 #include "dcc_playkey.h"
 #include "dcc_night.h"
@@ -275,6 +276,7 @@ static int url_overridden(void)
 static void air_event(uint32_t ms, const char *text, int have_number, uint32_t number);
 static uint32_t st_disp_direct;   /* beta.38: 1 = the menu switch "picture directly" was on when the numbers were chosen (the rate of the 10.25" cluster goes by it) */
 static uint32_t st_view_areas_told;   /* 0.5.1.12: answers that named the second view area */
+static uint32_t st_mainscale_percent = 100u, st_mainscale_done, st_mainscale_failed, st_mainscale_mm_w, st_mainscale_mm_h;   /* 0.5.2.3: display scaling of the main screen */
 static uint32_t st_disp_kind;   /* the cluster the numbers without a file were chosen for: 0 = not known yet (12.3" numbers), 1 = 12.3", 2 = 10.25" */
 static uint32_t st_disp_loads, st_disp_source, st_disp_state, st_disp_line, st_disp_keys, st_disp_last_state, st_disp_last_source, st_disp_last_sig;
 
@@ -598,6 +600,7 @@ static void stage_flush(void)
     ITEM("mode_url_watch_valid", urlwatch.valid); ITEM("mode_url_changes", urlwatch.changes);
     ITEM("mode_url_sent", urlwatch.sent); ITEM("mode_url_refused", urlwatch.refused); ITEM("mode_url_completed_ok", urlwatch.ok);
     ITEM("mode_url_completed_failed", urlwatch.failed); ITEM("mode_url_last_status", urlwatch.status); ITEM("mode_url_keys", urlwatch.keys);
+    ITEM("mainscale_percent", st_mainscale_percent); ITEM("mainscale_answers", st_mainscale_done); ITEM("mainscale_not_possible", st_mainscale_failed); ITEM("mainscale_mm_width_told", st_mainscale_mm_w); ITEM("mainscale_mm_height_told", st_mainscale_mm_h);
     ITEM("view_areas_told", st_view_areas_told); ITEM("view_area_wanted", viewarea.want); ITEM("view_area_shown", viewarea.current); ITEM("view_area_changes", viewarea.changes); ITEM("view_area_sent", viewarea.sent); ITEM("view_area_refused", viewarea.refused); ITEM("view_area_ok", viewarea.ok); ITEM("view_area_failed", viewarea.failed); ITEM("view_area_status", viewarea.status); ITEM("view_area_gave_up", viewarea.gave_up);
     ITEM("zoom_steps_seen", zoom.steps_seen); ITEM("zoom_sent", zoom.sent); ITEM("zoom_refused", zoom.refused); ITEM("zoom_completed_ok", zoom.ok);
     ITEM("zoom_completed_failed", zoom.failed); ITEM("zoom_last_status", zoom.status); ITEM("zoom_given_up", zoom.given_up); ITEM("zoom_last_direction", st_zoom_last);
@@ -1263,6 +1266,47 @@ static void playkey_info(CFMutableDictionaryRef info)
     cf_release(list);
 }
 
+/* 0.5.2.3: display scaling of the main screen (dcc_mainscale.h). Only with a choice other than 100 in the menu: the first display of the list (the screen
+ * of the radio) is replaced by a copy whose size in millimetres is larger; pixels and everything else stay. Without a choice nothing is touched. */
+static void main_scale(CFMutableDictionaryRef info)
+{
+    char text[DCC_MAINSCALE_FILE_BYTES + 1u];
+    int got = read_text(DCC_MAINSCALE_FILE, text, sizeof(text));
+    unsigned percent = got > 0 ? dcc_mainscale_percent(text, (unsigned)got) : 100u;
+    CFArrayRef old;
+    CFMutableArrayRef list = NULL;
+    CFMutableDictionaryRef main_display = NULL;
+    int64_t w = 0, h = 0;
+    CFIndex i, n;
+    st_mainscale_percent = percent;
+    if (percent == 100u) return;
+    old = (CFArrayRef)dict_get(info, "displays");
+    n = old ? cf_array_count(old) : 0;
+    if (n < 1) { ++st_mainscale_failed; return; }
+    main_display = dict_clone((CFDictionaryRef)cf_array_get(old, 0));
+    list = cf_array_new(NULL, 0, array_callbacks);
+    if (main_display && list && !dict_i64(main_display, "widthPhysical", &w) && !dict_i64(main_display, "heightPhysical", &h)
+        && dcc_mainscale_mm(w, percent) != w && dcc_mainscale_mm(h, percent) != h) {
+        st_mainscale_mm_w = (uint32_t)dcc_mainscale_mm(w, percent);
+        st_mainscale_mm_h = (uint32_t)dcc_mainscale_mm(h, percent);
+        dict_set_i64(main_display, "widthPhysical", (int64_t)st_mainscale_mm_w);
+        dict_set_i64(main_display, "heightPhysical", (int64_t)st_mainscale_mm_h);
+        cf_array_append(list, main_display);
+        for (i = 1; i < n; ++i) cf_array_append(list, cf_array_get(old, i));
+        dict_set(info, "displays", list);
+        if (!st_mainscale_done) {
+            air_event(dcc_stage_ms(), "main screen scaling: per cent", 1, (uint32_t)percent);
+            air_event(dcc_stage_ms(), "main screen scaling: width in mm the radio named", 1, (uint32_t)w);
+            air_event(dcc_stage_ms(), "main screen scaling: width in mm told to the phone", 1, st_mainscale_mm_w);
+        }
+        ++st_mainscale_done;
+    } else {
+        ++st_mainscale_failed;
+    }
+    if (list) cf_release(list);
+    if (main_display) cf_release(main_display);
+}
+
 static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session,
                                            CFArrayRef properties, uint8_t *mac,
                                            OSStatus *error)
@@ -1287,6 +1331,7 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
              * guidance here too. In the car (2026-12-27) the word "carplay" of the connection before was left in the file and held them back. */
             instructions_write(NO_DISPLAY_URL, 1);
             if (ap_sender_ok()) start_sender_once();
+            main_scale((CFMutableDictionaryRef)result);   /* 0.5.2.3: the main screen can be scaled without the cluster picture too; 100 = untouched */
             return result;
         }
         disp_news = display_load();   /* beta.26: the numbers of the display (the standard of dcc_display.h unless mst2-eu-display.conf says otherwise) */
@@ -1341,6 +1386,7 @@ static CFDictionaryRef hooked_server_info_impl(AirPlayReceiverSessionRef session
         }
         night_info((CFMutableDictionaryRef)result);
         playkey_info((CFMutableDictionaryRef)result);
+        main_scale((CFMutableDictionaryRef)result);   /* 0.5.2.3, last: it wraps whatever list the steps above made */
     }
     return result;
 }

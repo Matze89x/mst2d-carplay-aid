@@ -10,6 +10,7 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 
 | Version | Date | What changed | Details |
 |---|---|---|---|
+| 0.5.2.3 (work state on `main`) | 2027-01-02 | Display scaling of the radio's own screen (iOS 26 and later) | below |
 | 0.5.2.2 (work state on `main`) | 2027-01-02 | Card 1: a picture of its own on a logs-only start | below |
 | 0.5.2.1 (work state on `main`) | 2027-01-02 | Card 1: the system log is no longer on the card many times | below |
 | **0.5.1 Public Beta** | 2027-01-01 | Corrections from tester reports and logs: day/night during the drive, edges on the 12.3 inch cluster, 12 pictures/s, update from 0.5.0 | below |
@@ -72,6 +73,16 @@ Status 2027-01-02: 0.5.0 Public Beta is confirmed in cars (reports in issues 7, 
 | beta.4 | 2026-11-03 | SD package reduced to install and uninstall (checked in a vehicle) | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.2–3 | 2026-11-03 | Installer copes with the small tool set of the radio | [archive](docs/archive/CHANGELOG-beta1-31.md) |
 | beta.1 | 2026-11-02 | First public version for the EU unit | [archive](docs/archive/CHANGELOG-beta1-31.md) |
+
+## 0.5.2.3 – work state on `main`, towards 0.5.2 – display scaling of the radio's own screen (iOS 26 and later)
+
+No download; the download is 0.5.1 Public Beta. **The idea and the numbers come from [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT), wiki page [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling), where it runs in cars on MST2 units. Thank you very much, xPaiiN.** No code was taken over; our package holds no file of the radio, so the same two numbers are changed at another place.
+
+- **New menu row "Radio screen: scaling (%, iOS 26+)"** on the page "Picture and speed": 100 (as from the factory, nothing is touched), 110, 115, 120 or 125. The radio tells the iPhone a larger screen size **in millimetres**; the pixels stay 800 × 480, so the video, the touch positions and the load of the radio do not change. iOS 26 and later then draw smaller, and more fits on the radio's screen (more icons per page, more map). **iOS 18 and earlier ignore the value.** It applies from the next connection on; Save connects CarPlay again. In all 27 menu languages.
+- **How:** our CarPlay part rewrites the description of the displays for the phone anyway (for the cluster picture). With a choice other than 100 it now also replaces the size in millimetres of the first display, the radio's own screen: `(mm × per cent + 50) / 100`. A size that is not plausible is left alone, and any value other than the four steps counts as 100. It also works with the cluster picture switched off.
+- **In the logs** (only with the debug file): `mainscale_percent`, `mainscale_answers`, `mainscale_not_possible` and the millimetres told.
+- **Not tested in a car with our package.** Checked on a computer: the rule (host test, 10 checks), the change inside the real CarPlay part with a stand-in for the phone (6 checks: only a copy of the first display changes, the radio's own data and the other displays stay), the menu row (all steps written, read back, kept over a restart, other values refused), the texts of all languages. What iOS 26 shows at each step is described with photos in the wiki named above.
+- **Updating:** card 1 of this state updates 0.5.0, 0.5.1 and every work state since in place; the setting starts at 100. Card 2 removes every version from 0.5.0 on, as always.
 
 ## 0.5.2.2 – work state on `main`, towards 0.5.2 – card 1: a picture of its own on a logs-only start
 
@@ -567,6 +578,7 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 
 | Version | Datum | Was sich geändert hat | Einzelheiten |
 |---|---|---|---|
+| 0.5.2.3 (Arbeitsstand auf `main`) | 2027-01-02 | Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26) | unten |
 | 0.5.2.2 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: eigenes Bild beim reinen Protokoll-Start | unten |
 | 0.5.2.1 (Arbeitsstand auf `main`) | 2027-01-02 | Karte 1: das Systemprotokoll liegt nicht mehr vielfach auf der Karte | unten |
 | **0.5.1 Public Beta** | 2027-01-01 | Korrekturen aus Tester-Berichten und Protokollen: Tag/Nacht während der Fahrt, Ränder am 12,3-Zoll-Kombi, 12 Bilder/s, Update von 0.5.0 | unten |
@@ -629,6 +641,16 @@ Stand 2027-01-02: 0.5.0 Public Beta ist in Autos bestätigt (Berichte in den Iss
 | beta.4 | 2026-11-03 | SD-Paket nur noch Installieren und Deinstallieren (im Fahrzeug geprüft) | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.2–3 | 2026-11-03 | Installer kommt mit dem kleinen Werkzeugsatz des Radios zurecht | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
 | beta.1 | 2026-11-02 | Erste öffentliche Version für das EU-Gerät | [Archiv](docs/archive/CHANGELOG-beta1-31.md#deutsch) |
+
+## 0.5.2.3 – Arbeitsstand auf `main`, Richtung 0.5.2 – Anzeige-Skalierung des Radio-Bildschirms (ab iOS 26)
+
+Kein Download; der Download ist 0.5.1 Public Beta. **Die Idee und die Zahlen stammen von [xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc) (MIT), Wiki-Seite [Main Display](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling), wo es in Autos auf MST2-Geräten läuft. Herzlichen Dank, xPaiiN.** Code wurde nicht übernommen; unser Paket enthält keine Datei des Radios, deshalb werden dieselben zwei Zahlen an anderer Stelle geändert.
+
+- **Neue Menüzeile „Radio-Bildschirm: Skalierung (%, iOS 26+)"** auf der Seite „Bild und Tempo": 100 (wie ab Werk, nichts wird angefasst), 110, 115, 120 oder 125. Das Radio nennt dem iPhone eine größere Bildschirmgröße **in Millimetern**; die Pixel bleiben 800 × 480, also ändern sich Video, Touch-Positionen und die Last des Radios nicht. iOS 26 und neuer zeichnen dann kleiner, und es passt mehr auf den Bildschirm des Radios (mehr Symbole je Seite, mehr Karte). **iOS 18 und älter ignorieren den Wert.** Es gilt ab der nächsten Verbindung; Speichern verbindet CarPlay neu. In allen 27 Menüsprachen.
+- **Wie:** Unser CarPlay-Teil schreibt die Beschreibung der Anzeigen für das Telefon ohnehin um (für das Kombi-Bild). Bei einer anderen Wahl als 100 ersetzt er jetzt auch die Größe in Millimetern der ersten Anzeige, des Radio-Bildschirms: `(mm × Prozent + 50) / 100`. Eine unplausible Größe bleibt unberührt, und jeder andere Wert als die vier Stufen zählt als 100. Es wirkt auch bei abgeschaltetem Kombi-Bild.
+- **In den Protokollen** (nur mit der Debug-Datei): `mainscale_percent`, `mainscale_answers`, `mainscale_not_possible` und die genannten Millimeter.
+- **Mit unserem Paket in keinem Auto getestet.** Am Rechner geprüft: die Regel (Host-Test, 10 Prüfungen), die Änderung im echten CarPlay-Teil mit einem Stellvertreter für das Telefon (6 Prüfungen: nur eine Kopie der ersten Anzeige ändert sich, die Daten des Radios und die anderen Anzeigen bleiben), die Menüzeile (alle Stufen geschrieben, zurückgelesen, über einen Neustart behalten, andere Werte abgelehnt), die Texte aller Sprachen. Was iOS 26 bei jeder Stufe zeigt, steht mit Fotos im genannten Wiki.
+- **Update:** Karte 1 dieses Stands aktualisiert 0.5.0, 0.5.1 und jeden Arbeitsstand seither an Ort und Stelle; die Einstellung beginnt bei 100. Karte 2 entfernt wie immer jede Version ab 0.5.0.
 
 ## 0.5.2.2 – Arbeitsstand auf `main`, Richtung 0.5.2 – Karte 1: eigenes Bild beim reinen Protokoll-Start
 
