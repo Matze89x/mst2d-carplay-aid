@@ -336,6 +336,7 @@ The uninstaller restores the four original files, compares them, copies the back
 | Changes per version | [`CHANGELOG.md`](CHANGELOG.md) |
 | How the parts fit together | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Arrows, distance, arrival time in the cluster | [`docs/PFEILE.md`](docs/PFEILE.md) |
+| Where every statement of the phone appears (cluster or map), and the open work for arrows and distances | [`docs/SITUATIONEN.md`](docs/SITUATIONEN.md) |
 | All switches, option files and state files | [`docs/SCHALTER.md`](docs/SCHALTER.md) |
 | Boot protection | [`docs/SCHUTZ.md`](docs/SCHUTZ.md) |
 | Reading the logs (`tools/diagnose.cjs`) | [`docs/DIAGNOSE.md`](docs/DIAGNOSE.md) |
